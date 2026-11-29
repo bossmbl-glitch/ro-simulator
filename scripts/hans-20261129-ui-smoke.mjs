@@ -58,6 +58,13 @@ try{
   await levels.first().locator('summary').click();
   assert.ok((await levels.first().locator('p').innerText()).length>0);
   assert.equal(await levels.nth(1).getAttribute('open'),null);
+  assert.equal(await detail.getByLabel('俄塞里斯卡疊加規則').count(),0);
+  await page.goto(origin+'?page=cards&lap=6&detail=card:4144',{waitUntil:'domcontentloaded'});
+  const osiris=page.getByLabel('俄塞里斯卡疊加規則');
+  await osiris.waitFor();
+  assert.match(await osiris.innerText(),/滿 HP 復活次數：可累加/);
+  assert.match(await osiris.innerText(),/每局 8 次滿 HP 復活/);
+  assert.match(await osiris.innerText(),/尋寶率：王卡不疊加，只取最高值/);
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('PASS',width,'px, merge/recycler/trade/party interactions and overflow');
