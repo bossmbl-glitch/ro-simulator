@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {changeRank,checkBuild,decodeBuild,encodeBuild,gateFor,talentBudget,talentList,usedPoints} from '../src/talents.ts';
+import {changeRank,checkBuild,decodeBuild,encodeBuild,gateFor,talentBudget,talentList,usedPoints,encodeCareer,decodeCareer} from '../src/talents.ts';
 
 const data=JSON.parse(readFileSync(new URL('../public/data/talents.json',import.meta.url),'utf8'));
 const mage=data.jobs.find(j=>j.job==='mage');
@@ -201,4 +201,19 @@ test('no third-job node is left with only a generic effect category',()=>{
  assert.equal(third.filter(n=>n.officialDesc).length,533);
  for(const n of third.filter(n=>n.officialDesc&&n.maxRank>1&&!n.officialDesc.includes('（1 級數值）')))assert.match(n.maxEffect,/^滿級時：/,n.id);
  assert.doesNotMatch(JSON.stringify(data),/[\u200b-\u200f\u2060-\u2064\ufeff]/);
+});
+
+test('ninja and gunslinger use the 70-point first-job cap and share links round-trip into third job',()=>{
+ for(const [first,third] of [['ninja','kagerou_rank3'],['gunslinger','rebellion_rank3']]){
+  const base=data.jobs.find(j=>j.job===first),top=data.jobs.find(j=>j.job===third);
+  assert.equal(talentBudget(data,base),70);
+  const fill=(job,pool)=>{let build={},moved=true;while(moved&&usedPoints(build)<70){moved=false;for(const n of pool){const next=changeRank(job,build,n.id,1,70,data.branchGate);if(next){build=next;moved=true;if(usedPoints(build)===70)break;}}}return build;};
+  const a=fill(base,talentList(base));
+  const b=fill(top,top.branches[0].talents.filter(n=>!n.path?.endsWith('b')));
+  assert.equal(usedPoints(a),70);assert.equal(usedPoints(b),70);
+  const token=encodeCareer(data,{active:third,jobs:[first,third],builds:{[first]:a,[third]:b}});
+  assert.deepEqual(decodeCareer(data,token).career?.builds,{[first]:a,[third]:b});
+  assert.match(checkBuild(base,a,50,data.branchGate)||'',/上限/);
+ }
+ assert.equal(talentBudget(data,data.jobs.find(j=>j.job==='swordsman')),50);
 });

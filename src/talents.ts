@@ -9,12 +9,12 @@ export interface TalentJob {job:string;sourceJobId?:string;originalName?:string;
 export interface TalentCatalog {
  server:'hans';version:number;sourceCommit:string;sourceDate:string;sha256:string;officialTalentPage?:string;
  careerSlots?:string[];
- pointsPerJob:number;pointsByRank?:Record<string,number>;gameThirdJobSourceSha256?:string;branchGate:number;jobs:TalentJob[];
+ pointsPerJob:number;pointsByRank?:Record<string,number>;pointsByJob?:Record<string,number>;gameThirdJobSourceSha256?:string;branchGate:number;jobs:TalentJob[];
 }
 export type TalentBuild=Record<string,number>;
 export const talentList=(job:TalentJob)=>job.branches.flatMap(b=>b.talents);
 export const usedPoints=(build:TalentBuild)=>Object.values(build).reduce((n,r)=>n+r,0);
-export const talentBudget=(data:TalentCatalog,job:TalentJob)=>data.pointsByRank?.[String(job.rank??1)]??data.pointsPerJob;
+export const talentBudget=(data:TalentCatalog,job:TalentJob)=>data.pointsByJob?.[job.job]??data.pointsByRank?.[String(job.rank??1)]??data.pointsPerJob;
 
 export function gateFor(node:TalentNode,branch:TalentBranch,step:number):number{
  // Match HANS RO_TROW: mutually exclusive path variants count only the larger

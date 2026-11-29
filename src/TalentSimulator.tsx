@@ -260,7 +260,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
     <div className={'tg-career-stage'+(job.rank===1?' active':'')}>
      <button type="button" onClick={()=>firstStage&&chooseJob(firstStage.job)} aria-current={job.rank===1?'step':undefined}>
       <small>一轉</small><strong>{firstStage?.name||'選擇職業'}</strong>
-      <span>{firstStage?usedPoints(career?.builds[firstStage.job]||{}):0} / 50 點</span>
+      <span>{firstStage?usedPoints(career?.builds[firstStage.job]||{}):0} / {firstStage?talentBudget(data,firstStage):50} 點</span>
      </button>
     </div>
     <div className={'tg-career-stage'+(job.rank===2?' active':'')}>

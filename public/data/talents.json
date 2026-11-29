@@ -5,6 +5,10 @@
   "sourceDate": "2026-11-20",
   "sha256": "0201182d55c963b52c029016dd74651640e02c783d487f9077a7cd92ce5bf600",
   "pointsPerJob": 50,
+  "pointsByJob": {
+    "ninja": 70,
+    "gunslinger": 70
+  },
   "pointsByRank": {
     "1": 50,
     "2": 50,
@@ -31227,7 +31231,7 @@
       "rank": 1,
       "developing": false,
       "description": "手裡劍如雨落下。",
-      "rule": "50 點天賦點數（每 1 Job Lv 一點），可隨意分配到三條分支。",
+      "rule": "70 點天賦點數（每 1 Job Lv 一點），可隨意分配到三條分支。",
       "skills": [
         {
           "id": "shuriken",
@@ -32251,7 +32255,7 @@
       "rank": 1,
       "developing": false,
       "description": "扇形彈幕連射。",
-      "rule": "50 點天賦點數（每 1 Job Lv 一點），可隨意分配到三條分支。",
+      "rule": "70 點天賦點數（每 1 Job Lv 一點），可隨意分配到三條分支。",
       "skills": [
         {
           "id": "triple_action",

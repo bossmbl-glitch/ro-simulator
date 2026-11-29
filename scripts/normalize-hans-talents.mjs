@@ -14,14 +14,16 @@ assert.equal(snapshot.server,'hans');
 assert.equal(snapshot.jobs.length,25);
 assert.equal(original.jobs.filter(j=>(j.rank??1)===1).length,9);
 const firstOrder=new Map(original.jobs.filter(j=>(j.rank??1)===1).map(j=>[j.job,j]));
+// HANS V0.17.3 game code: ninja/gunslinger have Job cap 70 (no second job).
+const expandedRule=job=>['ninja','gunslinger'].includes(job.job)?job.rule.replace(/^50 點/,'70 點'):job.rule;
 const output={server:'hans',version:3,sourceCommit:original.sourceCommit,sourceDate:'2026-11-20',
- sha256:original.sha256,pointsPerJob:50,pointsByRank:{1:50,2:50,3:70},branchGate:5,officialTalentPage:'https://ro.hans-webgametw.com/talents.html',jobs:[]};
+ sha256:original.sha256,pointsPerJob:50,pointsByRank:{1:50,2:50,3:70},pointsByJob:{ninja:70,gunslinger:70},branchGate:5,officialTalentPage:'https://ro.hans-webgametw.com/talents.html',jobs:[]};
 for(const job of snapshot.jobs){
  const old=firstOrder.get(job.job);
  if(job.rank===1)assert.ok(old,'missing original class '+job.job);
  const tree={
   job:job.job,name:job.name,rank:job.rank,developing:job.developing,
-  description:job.description,rule:job.rule,skills:job.skills,
+  description:job.description,rule:expandedRule(job),skills:job.skills,
   base:job.rank===2?({knight:'swordsman',crusader:'swordsman',wizard:'mage',sage:'mage',hunter:'archer',bard:'archer',priest:'acolyte',monk:'acolyte',assassin:'thief',rogue:'thief',blacksmith:'merchant',alchemist:'merchant',star_gladiator:'taekwon',soul_linker:'taekwon',kagerou:'ninja',rebellion:'gunslinger'})[job.job]:undefined,
   branches:[]
  };
