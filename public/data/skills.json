@@ -2903,10 +2903,10 @@
     },
     {
       "id": "greed",
-      "name": "貪婪",
+      "name": "蕭貪",
       "originalName": "Greed",
       "icon": "bs_greed",
-      "description": "一口氣撿起周圍所有戰利品，你的貪婪還會打中附近敵人（會掉些 Zeny 給你）。",
+      "description": "一口氣撿起周圍所有戰利品，你的蕭貪還會打中附近敵人（會掉些 Zeny 給你）。",
       "upgradeDescription": "+20% 傷害、+8% 範圍。",
       "descriptionSource": "hans-registered",
       "translationState": "official-zh",

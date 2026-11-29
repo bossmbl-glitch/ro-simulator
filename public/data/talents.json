@@ -24662,16 +24662,16 @@
           "id": 2,
           "name": "礦石",
           "originalName": "礦石",
-          "desc": "貪婪與尋找礦石：戰利品、Zeny 與礦石雨。",
+          "desc": "蕭貪與尋找礦石：戰利品、Zeny 與礦石雨。",
           "icon": "bs_findingore",
           "paths": [
             {
               "name": "長手臂",
-              "desc": "貪婪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。"
+              "desc": "蕭貪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。"
             },
             {
               "name": "錢袋滿滿",
-              "desc": "貪婪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。"
+              "desc": "蕭貪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。"
             },
             {
               "name": "坍方",
@@ -24705,8 +24705,8 @@
           "talents": [
             {
               "id": "blacksmith.2.s1",
-              "name": "貪婪",
-              "originalName": "貪婪",
+              "name": "蕭貪",
+              "originalName": "蕭貪",
               "icon": "bs_greed",
               "row": 0,
               "col": 0,
@@ -24716,7 +24716,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "習得技能 貪婪: 一口氣撿起周圍所有戰利品，你的貪婪還會打中附近敵人（會掉些 Zeny 給你）。",
+              "summary": "習得技能 蕭貪: 一口氣撿起周圍所有戰利品，你的蕭貪還會打中附近敵人（會掉些 Zeny 給你）。",
               "maxEffect": "",
               "notes": []
             },
@@ -24885,10 +24885,10 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1a",
-              "summary": "貪婪：範圍 +10%。",
-              "maxEffect": "滿級時: 貪婪：範圍 +30%。",
+              "summary": "蕭貪：範圍 +10%。",
+              "maxEffect": "滿級時: 蕭貪：範圍 +30%。",
               "notes": [
-                "路線: 長手臂 — 貪婪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
+                "路線: 長手臂 — 蕭貪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
                 "礦石需投入 5 點。"
               ]
             },
@@ -24905,10 +24905,10 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1a",
-              "summary": "貪婪：急速 +8。",
-              "maxEffect": "滿級時: 貪婪：急速 +24。",
+              "summary": "蕭貪：急速 +8。",
+              "maxEffect": "滿級時: 蕭貪：急速 +24。",
               "notes": [
-                "路線: 長手臂 — 貪婪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
+                "路線: 長手臂 — 蕭貪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
                 "礦石需投入 15 點。"
               ]
             },
@@ -24925,17 +24925,17 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1a",
-              "summary": "貪婪會讓被擊中的敵人緩速 0.5 秒。",
-              "maxEffect": "滿級時: 貪婪會讓被擊中的敵人緩速 1 秒。",
+              "summary": "蕭貪會讓被擊中的敵人緩速 0.5 秒。",
+              "maxEffect": "滿級時: 蕭貪會讓被擊中的敵人緩速 1 秒。",
               "notes": [
-                "路線: 長手臂 — 貪婪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
+                "路線: 長手臂 — 蕭貪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
                 "礦石需投入 30 點。"
               ]
             },
             {
               "id": "blacksmith.2.s1af",
-              "name": "反應貪婪",
-              "originalName": "反應貪婪",
+              "name": "反應蕭貪",
+              "originalName": "反應蕭貪",
               "icon": "mt_summon_abr_infinity",
               "row": 9,
               "col": 0,
@@ -24945,10 +24945,10 @@
               "ultimate": true,
               "weapon": false,
               "path": "s1a",
-              "summary": "（開局被動）普通攻擊有 12% 機率附加一次「貪婪」，造成其 60% 傷害（打中幾隻照「貪婪」本身）。這場沒選到「貪婪」也會觸發；選到後它的技能卡強化（傷害、目標數、範圍）都會套用，每強化一次觸發機率再 +2%（最多 30%）.",
+              "summary": "（開局被動）普通攻擊有 12% 機率附加一次「蕭貪」，造成其 60% 傷害（打中幾隻照「蕭貪」本身）。這場沒選到「蕭貪」也會觸發；選到後它的技能卡強化（傷害、目標數、範圍）都會套用，每強化一次觸發機率再 +2%（最多 30%）.",
               "maxEffect": "",
               "notes": [
-                "路線: 長手臂 — 貪婪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
+                "路線: 長手臂 — 蕭貪射程更遠、更頻繁觸發並能抓取，最終由你的攻擊施放。",
                 "礦石需投入 45 點。"
               ]
             },
@@ -24967,10 +24967,10 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1b",
-              "summary": "貪婪：+8% 傷害。",
-              "maxEffect": "滿級時: 貪婪：+24% 傷害。",
+              "summary": "蕭貪：+8% 傷害。",
+              "maxEffect": "滿級時: 蕭貪：+24% 傷害。",
               "notes": [
-                "路線: 錢袋滿滿 — 貪婪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
+                "路線: 錢袋滿滿 — 蕭貪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
                 "礦石需投入 5 點。"
               ]
             },
@@ -24987,10 +24987,10 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1b",
-              "summary": "貪婪對每個命中的敵人多搜刮 1 Zeny.",
-              "maxEffect": "滿級時: 貪婪對每個命中的敵人多搜刮 3 Zeny.",
+              "summary": "蕭貪對每個命中的敵人多搜刮 1 Zeny.",
+              "maxEffect": "滿級時: 蕭貪對每個命中的敵人多搜刮 3 Zeny.",
               "notes": [
-                "路線: 錢袋滿滿 — 貪婪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
+                "路線: 錢袋滿滿 — 蕭貪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
                 "礦石需投入 15 點。"
               ]
             },
@@ -25007,10 +25007,10 @@
               "ultimate": false,
               "weapon": false,
               "path": "s1b",
-              "summary": "被貪婪命中的敵人 5 秒內造成的傷害減少 8%。",
-              "maxEffect": "滿級時: 被貪婪命中的敵人 5 秒內造成的傷害減少 16%。",
+              "summary": "被蕭貪命中的敵人 5 秒內造成的傷害減少 8%。",
+              "maxEffect": "滿級時: 被蕭貪命中的敵人 5 秒內造成的傷害減少 16%。",
               "notes": [
-                "路線: 錢袋滿滿 — 貪婪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
+                "路線: 錢袋滿滿 — 蕭貪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
                 "礦石需投入 30 點。"
               ]
             },
@@ -25027,10 +25027,10 @@
               "ultimate": true,
               "weapon": false,
               "path": "s1b",
-              "summary": "貪婪會依造成傷害的 10% 為你回復生命.",
+              "summary": "蕭貪會依造成傷害的 10% 為你回復生命.",
               "maxEffect": "",
               "notes": [
-                "路線: 錢袋滿滿 — 貪婪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
+                "路線: 錢袋滿滿 — 蕭貪傷害更高、搜刮更多 Zeny 並削弱敵人，並以搜刮所得回復你的 HP。",
                 "礦石需投入 45 點。"
               ]
             },
@@ -32301,7 +32301,7 @@
             },
             {
               "name": "烈焰符咒",
-              "desc": "符咒爆得更旺，施放時再給傷害與爆擊。"
+              "desc": "符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。"
             }
           ],
           "rows": 12,
@@ -32380,8 +32380,8 @@
             },
             {
               "id": "kagerou.0.p1",
-              "name": "風魔握法",
-              "originalName": "風魔握法",
+              "name": "風魔要害",
+              "originalName": "風魔要害",
               "icon": "nj_huuma",
               "row": 1,
               "col": 2,
@@ -32391,8 +32391,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "彈道速度 +4%.",
-              "maxEffect": "滿級時: 彈道速度 +20%.",
+              "summary": "+1% 爆擊.",
+              "maxEffect": "滿級時: +5% 爆擊.",
               "notes": [
                 "風魔忍法需投入 5 點。"
               ]
@@ -32854,7 +32854,7 @@
               "summary": "符咒・炎天：+30% 傷害。",
               "maxEffect": "滿級時: 符咒・炎天：+90% 傷害。",
               "notes": [
-                "路線: 烈焰符咒 — 符咒爆得更旺，施放時再給傷害與爆擊。",
+                "路線: 烈焰符咒 — 符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。",
                 "風魔忍法需投入 20 點。"
               ]
             },
@@ -32874,7 +32874,7 @@
               "summary": "符咒・炎天：範圍 +10%。",
               "maxEffect": "滿級時: 符咒・炎天：範圍 +30%。",
               "notes": [
-                "路線: 烈焰符咒 — 符咒爆得更旺，施放時再給傷害與爆擊。",
+                "路線: 烈焰符咒 — 符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。",
                 "風魔忍法需投入 30 點。"
               ]
             },
@@ -32894,7 +32894,7 @@
               "summary": "施放符咒・炎天時，8 秒內傷害提升 3%。",
               "maxEffect": "滿級時: 施放符咒・炎天時，8 秒內傷害提升 9%。",
               "notes": [
-                "路線: 烈焰符咒 — 符咒爆得更旺，施放時再給傷害與爆擊。",
+                "路線: 烈焰符咒 — 符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。",
                 "風魔忍法需投入 35 點。"
               ]
             },
@@ -32914,7 +32914,7 @@
               "summary": "符咒・炎天：急速 +6。",
               "maxEffect": "滿級時: 符咒・炎天：急速 +12。",
               "notes": [
-                "路線: 烈焰符咒 — 符咒爆得更旺，施放時再給傷害與爆擊。",
+                "路線: 烈焰符咒 — 符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。",
                 "風魔忍法需投入 45 點。"
               ]
             },
@@ -32934,7 +32934,7 @@
               "summary": "符咒・炎天冷卻速度加快 37.5%。",
               "maxEffect": "",
               "notes": [
-                "路線: 烈焰符咒 — 符咒爆得更旺，施放時再給傷害與爆擊。",
+                "路線: 烈焰符咒 — 符咒爆得更旺、範圍更大，施放時再給傷害，冷卻更短。",
                 "風魔忍法需投入 55 點。"
               ]
             }
@@ -33097,8 +33097,8 @@
             },
             {
               "id": "kagerou.1.p4",
-              "name": "忍者藥",
-              "originalName": "忍者藥",
+              "name": "鍛體丸",
+              "originalName": "鍛體丸",
               "icon": "ko_meikyousisui",
               "row": 5,
               "col": 2,
@@ -33108,8 +33108,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時 +0.3 HP/秒.",
-              "maxEffect": "滿級時: 靜止時 +1.5 HP/秒.",
+              "summary": "最大 HP +1.5%.",
+              "maxEffect": "滿級時: 最大 HP +7.5%.",
               "notes": [
                 "苦無術需投入 25 點。"
               ]
@@ -33738,8 +33738,8 @@
             },
             {
               "id": "kagerou.2.p3",
-              "name": "影投",
-              "originalName": "影投",
+              "name": "影刃會心",
+              "originalName": "影刃會心",
               "icon": "nj_syuriken",
               "row": 4,
               "col": 2,
@@ -33749,8 +33749,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "彈道速度 +4%.",
-              "maxEffect": "滿級時: 彈道速度 +20%.",
+              "summary": "+1% 爆擊.",
+              "maxEffect": "滿級時: +5% 爆擊.",
               "notes": [
                 "影之術需投入 20 點。"
               ]
@@ -33806,8 +33806,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "+1% 穿透機率.",
-              "maxEffect": "滿級時: +5% 穿透機率.",
+              "summary": "+2% 穿透機率.",
+              "maxEffect": "滿級時: +10% 穿透機率.",
               "notes": [
                 "影之術需投入 40 點。"
               ]
@@ -35440,8 +35440,8 @@
             },
             {
               "id": "rebellion.0.p1",
-              "name": "高速彈",
-              "originalName": "高速彈",
+              "name": "會心彈",
+              "originalName": "會心彈",
               "icon": "gs_tripleaction",
               "row": 1,
               "col": 2,
@@ -35451,8 +35451,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "彈道速度 +4%.",
-              "maxEffect": "滿級時: 彈道速度 +20%.",
+              "summary": "+1% 爆擊.",
+              "maxEffect": "滿級時: +5% 爆擊.",
               "notes": [
                 "槍之舞需投入 5 點。"
               ]
@@ -36138,8 +36138,8 @@
             },
             {
               "id": "rebellion.1.p3",
-              "name": "加長槍管",
-              "originalName": "加長槍管",
+              "name": "精準瞄具",
+              "originalName": "精準瞄具",
               "icon": "gs_tracking",
               "row": 4,
               "col": 2,
@@ -36149,8 +36149,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "彈道速度 +4%.",
-              "maxEffect": "滿級時: 彈道速度 +20%.",
+              "summary": "+1% 爆擊.",
+              "maxEffect": "滿級時: +5% 爆擊.",
               "notes": [
                 "緋紅獵殺需投入 20 點。"
               ]
@@ -36206,8 +36206,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "+1% 穿透機率.",
-              "maxEffect": "滿級時: +5% 穿透機率.",
+              "summary": "+2% 穿透機率.",
+              "maxEffect": "滿級時: +10% 穿透機率.",
               "notes": [
                 "緋紅獵殺需投入 40 點。"
               ]
@@ -36669,7 +36669,7 @@
           "paths": [
             {
               "name": "雷霆之鎚",
-              "desc": "神之鎚範圍更大、暈得更久，最後每次都落下兩次。"
+              "desc": "神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。"
             },
             {
               "name": "神之重量",
@@ -36817,8 +36817,8 @@
             },
             {
               "id": "rebellion.2.p4",
-              "name": "野戰繃帶",
-              "originalName": "野戰繃帶",
+              "name": "強韌體格",
+              "originalName": "強韌體格",
               "icon": "gs_glittering",
               "row": 5,
               "col": 2,
@@ -36828,8 +36828,8 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時 +0.3 HP/秒.",
-              "maxEffect": "滿級時: 靜止時 +1.5 HP/秒.",
+              "summary": "最大 HP +1.5%.",
+              "maxEffect": "滿級時: 最大 HP +7.5%.",
               "notes": [
                 "爆破專家需投入 25 點。"
               ]
@@ -36928,7 +36928,7 @@
               "summary": "神之雷鎚：範圍 +10%。",
               "maxEffect": "滿級時: 神之雷鎚：範圍 +30%。",
               "notes": [
-                "路線: 雷霆之鎚 — 神之鎚範圍更大、暈得更久，最後每次都落下兩次。",
+                "路線: 雷霆之鎚 — 神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。",
                 "爆破專家需投入 5 點。"
               ]
             },
@@ -36948,7 +36948,7 @@
               "summary": "神之雷鎚：急速 +6。",
               "maxEffect": "滿級時: 神之雷鎚：急速 +18。",
               "notes": [
-                "路線: 雷霆之鎚 — 神之鎚範圍更大、暈得更久，最後每次都落下兩次。",
+                "路線: 雷霆之鎚 — 神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。",
                 "爆破專家需投入 15 點。"
               ]
             },
@@ -36968,7 +36968,7 @@
               "summary": "神之雷鎚有 8% 機率造成暈眩。",
               "maxEffect": "滿級時: 神之雷鎚有 24% 機率造成暈眩。",
               "notes": [
-                "路線: 雷霆之鎚 — 神之鎚範圍更大、暈得更久，最後每次都落下兩次。",
+                "路線: 雷霆之鎚 — 神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。",
                 "爆破專家需投入 25 點。"
               ]
             },
@@ -36988,7 +36988,7 @@
               "summary": "施放神之雷鎚時，6 秒內爆擊率提升 2%。",
               "maxEffect": "滿級時: 施放神之雷鎚時，6 秒內爆擊率提升 6%。",
               "notes": [
-                "路線: 雷霆之鎚 — 神之鎚範圍更大、暈得更久，最後每次都落下兩次。",
+                "路線: 雷霆之鎚 — 神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。",
                 "爆破專家需投入 40 點。"
               ]
             },
@@ -37008,7 +37008,7 @@
               "summary": "神之雷鎚必定連續發動兩次。",
               "maxEffect": "",
               "notes": [
-                "路線: 雷霆之鎚 — 神之鎚範圍更大、暈得更久，最後每次都落下兩次。",
+                "路線: 雷霆之鎚 — 神之鎚範圍更大、更容易暈眩，最後每次都落下兩次。",
                 "爆破專家需投入 55 點。"
               ]
             },
@@ -37566,7 +37566,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "傷害每級 +1%",
+              "summary": "傷害每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -38252,7 +38252,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "傷害每級 +1%",
+              "summary": "傷害每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -38887,7 +38887,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -39118,11 +39118,12 @@
               "ultimate": true,
               "weapon": false,
               "path": "s1a",
-              "summary": "延長持續時間（終極天賦）",
+              "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
                 "Everlasting Tree（A wider tree that stays longer and grows back sooner.）"
-              ]
+              ],
+              "officialDesc": "聖樹降臨 傷害 +60%、範圍 +20%，持續時間 +50%。"
             },
             {
               "id": "arch_bishop.2.s1b1",
@@ -39477,7 +39478,7 @@
             },
             {
               "name": "Iron Cart",
-              "desc": "The spin hits harder, tears and stuns, and heals you."
+              "desc": "The spin hits harder, tears, and heals you."
             }
           ],
           "rows": 12,
@@ -39680,7 +39681,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -40061,7 +40062,7 @@
               "summary": "傷害每級 +8%",
               "maxEffect": "",
               "notes": [
-                "Iron Cart（The spin hits harder, tears and stuns, and heals you.）"
+                "Iron Cart（The spin hits harder, tears, and heals you.）"
               ]
             },
             {
@@ -40080,7 +40081,7 @@
               "summary": "流血效果強化",
               "maxEffect": "",
               "notes": [
-                "Iron Cart（The spin hits harder, tears and stuns, and heals you.）"
+                "Iron Cart（The spin hits harder, tears, and heals you.）"
               ]
             },
             {
@@ -40099,7 +40100,7 @@
               "summary": "傷害每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Iron Cart（The spin hits harder, tears and stuns, and heals you.）"
+                "Iron Cart（The spin hits harder, tears, and heals you.）"
               ]
             },
             {
@@ -40118,7 +40119,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Iron Cart（The spin hits harder, tears and stuns, and heals you.）"
+                "Iron Cart（The spin hits harder, tears, and heals you.）"
               ]
             },
             {
@@ -40137,7 +40138,7 @@
               "summary": "吸收生命（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Iron Cart（The spin hits harder, tears and stuns, and heals you.）"
+                "Iron Cart（The spin hits harder, tears, and heals you.）"
               ]
             }
           ]
@@ -40332,7 +40333,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -42727,7 +42728,8 @@
               "maxEffect": "",
               "notes": [
                 "Lethal Cross（Seven strokes that crit and mark, until a single cross beheads.）"
-              ]
+              ],
+              "officialDesc": "十字衝擊 傷害 +150%。"
             },
             {
               "id": "guillotine_cross.1.s2a1",
@@ -42889,8 +42891,8 @@
               "id": "guillotine_cross.1.s2b4",
               "row": 9,
               "col": 4,
-              "name": "Wide Claw",
-              "originalName": "Wide Claw",
+              "name": "Keen Claw",
+              "originalName": "Keen Claw",
               "icon": "abc_abyss_square",
               "maxRank": 2,
               "requires": [],
@@ -42898,7 +42900,7 @@
               "ultimate": false,
               "weapon": false,
               "path": "s2b",
-              "summary": "技能範圍／射程每級 +10%",
+              "summary": "傷害每級 +10%",
               "maxEffect": "",
               "notes": [
                 "Deep Claw（Dark Claw hurts more, makes them bleed and empowers you after each claw.）"
@@ -43183,7 +43185,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -43312,11 +43314,12 @@
               "ultimate": true,
               "weapon": false,
               "path": "s1a",
-              "summary": "延長持續時間（終極天賦）",
+              "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
                 "Spreading Smoke（A wider, longer and slowing cloud that barely ever fades.）"
-              ]
+              ],
+              "officialDesc": "毒霧 傷害 +60%、範圍 +20%，持續時間 +50%。"
             },
             {
               "id": "guillotine_cross.2.s1b1",
@@ -43671,7 +43674,7 @@
             },
             {
               "name": "Blazing Charm",
-              "desc": "The charm burns hotter and casting it gives damage and critical."
+              "desc": "The charm burns hotter and wider, casting it gives damage, and it recharges sooner."
             }
           ],
           "rows": 12,
@@ -43823,7 +43826,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -44231,11 +44234,12 @@
               "ultimate": true,
               "weapon": false,
               "path": "s2a",
-              "summary": "延長持續時間（終極天賦）",
+              "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
                 "Lasting Charm（The charm lasts longer and recharges sooner, until it barely ends.）"
-              ]
+              ],
+              "officialDesc": "符咒・炎天 傷害 +60%、範圍 +20%，持續時間 +50%。"
             },
             {
               "id": "kagerou_rank3.0.s2b1",
@@ -44255,7 +44259,7 @@
               "summary": "傷害每級 +30%",
               "maxEffect": "",
               "notes": [
-                "Blazing Charm（The charm burns hotter and casting it gives damage and critical.）"
+                "Blazing Charm（The charm burns hotter and wider, casting it gives damage, and it recharges sooner.）"
               ]
             },
             {
@@ -44274,7 +44278,7 @@
               "summary": "技能範圍／射程每級 +10%",
               "maxEffect": "",
               "notes": [
-                "Blazing Charm（The charm burns hotter and casting it gives damage and critical.）"
+                "Blazing Charm（The charm burns hotter and wider, casting it gives damage, and it recharges sooner.）"
               ]
             },
             {
@@ -44293,7 +44297,7 @@
               "summary": "施放技能時追加增益",
               "maxEffect": "",
               "notes": [
-                "Blazing Charm（The charm burns hotter and casting it gives damage and critical.）"
+                "Blazing Charm（The charm burns hotter and wider, casting it gives damage, and it recharges sooner.）"
               ]
             },
             {
@@ -44312,7 +44316,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Blazing Charm（The charm burns hotter and casting it gives damage and critical.）"
+                "Blazing Charm（The charm burns hotter and wider, casting it gives damage, and it recharges sooner.）"
               ]
             },
             {
@@ -44331,7 +44335,7 @@
               "summary": "加快技能發動（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Blazing Charm（The charm burns hotter and casting it gives damage and critical.）"
+                "Blazing Charm（The charm burns hotter and wider, casting it gives damage, and it recharges sooner.）"
               ]
             }
           ]
@@ -44560,7 +44564,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -45229,7 +45233,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -45280,7 +45284,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "穿透率每級 +1%",
+              "summary": "穿透率每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -45510,7 +45514,8 @@
               "maxEffect": "",
               "notes": [
                 "Jyumonji（One perfect cross: crits on marked prey and hits much harder.）"
-              ]
+              ],
+              "officialDesc": "十字斬 傷害 +150%。"
             },
             {
               "id": "kagerou_rank3.2.s2a1",
@@ -45704,7 +45709,8 @@
               "maxEffect": "",
               "notes": [
                 "Shadow Blade（One shadow, but its blade crits and cuts much deeper.）"
-              ]
+              ],
+              "officialDesc": "影武者 傷害 +150%。"
             }
           ]
         }
@@ -46640,7 +46646,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -47343,7 +47349,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -47607,7 +47613,8 @@
               "maxEffect": "",
               "notes": [
                 "Silver Bullet（One turret with heavier shots that crit and mark.）"
-              ]
+              ],
+              "officialDesc": "自走砲台：銀色狙擊手 傷害 +150%。"
             },
             {
               "id": "mechanic.2.s2a1",
@@ -48017,7 +48024,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -48754,7 +48761,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -49229,7 +49236,7 @@
             },
             {
               "name": "Grand Coda",
-              "desc": "A single instrument that stuns longer and hits much harder."
+              "desc": "A single instrument that stuns more often and hits much harder."
             },
             {
               "name": "Ringing Strings",
@@ -49423,7 +49430,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -49627,7 +49634,7 @@
               "summary": "傷害每級 +8%",
               "maxEffect": "",
               "notes": [
-                "Grand Coda（A single instrument that stuns longer and hits much harder.）"
+                "Grand Coda（A single instrument that stuns more often and hits much harder.）"
               ]
             },
             {
@@ -49646,7 +49653,7 @@
               "summary": "暈眩效果強化",
               "maxEffect": "",
               "notes": [
-                "Grand Coda（A single instrument that stuns longer and hits much harder.）"
+                "Grand Coda（A single instrument that stuns more often and hits much harder.）"
               ]
             },
             {
@@ -49665,7 +49672,7 @@
               "summary": "標記效果強化",
               "maxEffect": "",
               "notes": [
-                "Grand Coda（A single instrument that stuns longer and hits much harder.）"
+                "Grand Coda（A single instrument that stuns more often and hits much harder.）"
               ]
             },
             {
@@ -49684,7 +49691,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Grand Coda（A single instrument that stuns longer and hits much harder.）"
+                "Grand Coda（A single instrument that stuns more often and hits much harder.）"
               ]
             },
             {
@@ -49703,7 +49710,7 @@
               "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Grand Coda（A single instrument that stuns longer and hits much harder.）"
+                "Grand Coda（A single instrument that stuns more often and hits much harder.）"
               ]
             },
             {
@@ -50114,7 +50121,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -50851,7 +50858,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -51326,7 +51333,7 @@
             },
             {
               "name": "Alpha Bite",
-              "desc": "One warg, but its bites crit and tear the prey apart."
+              "desc": "One warg, but its bites crit and mark the prey."
             },
             {
               "name": "Pinning Shot",
@@ -51520,7 +51527,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -51571,7 +51578,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "穿透率每級 +1%",
+              "summary": "穿透率每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -51724,7 +51731,7 @@
               "summary": "傷害每級 +8%",
               "maxEffect": "",
               "notes": [
-                "Alpha Bite（One warg, but its bites crit and tear the prey apart.）"
+                "Alpha Bite（One warg, but its bites crit and mark the prey.）"
               ]
             },
             {
@@ -51743,7 +51750,7 @@
               "summary": "爆擊效果強化",
               "maxEffect": "",
               "notes": [
-                "Alpha Bite（One warg, but its bites crit and tear the prey apart.）"
+                "Alpha Bite（One warg, but its bites crit and mark the prey.）"
               ]
             },
             {
@@ -51762,7 +51769,7 @@
               "summary": "標記效果強化",
               "maxEffect": "",
               "notes": [
-                "Alpha Bite（One warg, but its bites crit and tear the prey apart.）"
+                "Alpha Bite（One warg, but its bites crit and mark the prey.）"
               ]
             },
             {
@@ -51781,7 +51788,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Alpha Bite（One warg, but its bites crit and tear the prey apart.）"
+                "Alpha Bite（One warg, but its bites crit and mark the prey.）"
               ]
             },
             {
@@ -51800,7 +51807,7 @@
               "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Alpha Bite（One warg, but its bites crit and tear the prey apart.）"
+                "Alpha Bite（One warg, but its bites crit and mark the prey.）"
               ]
             },
             {
@@ -52211,7 +52218,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -52931,7 +52938,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -52982,7 +52989,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "穿透率每級 +1%",
+              "summary": "穿透率每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -53419,7 +53426,7 @@
           "paths": [
             {
               "name": "Thunder Hammer",
-              "desc": "A wider hammer that stuns longer, until it falls twice."
+              "desc": "A wider hammer that stuns more often, until it falls twice."
             },
             {
               "name": "God's Weight",
@@ -53634,7 +53641,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -53724,7 +53731,7 @@
               "summary": "技能範圍／射程每級 +10%",
               "maxEffect": "",
               "notes": [
-                "Thunder Hammer（A wider hammer that stuns longer, until it falls twice.）"
+                "Thunder Hammer（A wider hammer that stuns more often, until it falls twice.）"
               ]
             },
             {
@@ -53743,7 +53750,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Thunder Hammer（A wider hammer that stuns longer, until it falls twice.）"
+                "Thunder Hammer（A wider hammer that stuns more often, until it falls twice.）"
               ]
             },
             {
@@ -53762,7 +53769,7 @@
               "summary": "暈眩效果強化",
               "maxEffect": "",
               "notes": [
-                "Thunder Hammer（A wider hammer that stuns longer, until it falls twice.）"
+                "Thunder Hammer（A wider hammer that stuns more often, until it falls twice.）"
               ]
             },
             {
@@ -53781,7 +53788,7 @@
               "summary": "施放技能時追加增益",
               "maxEffect": "",
               "notes": [
-                "Thunder Hammer（A wider hammer that stuns longer, until it falls twice.）"
+                "Thunder Hammer（A wider hammer that stuns more often, until it falls twice.）"
               ]
             },
             {
@@ -53800,7 +53807,7 @@
               "summary": "觸發額外施放（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Thunder Hammer（A wider hammer that stuns longer, until it falls twice.）"
+                "Thunder Hammer（A wider hammer that stuns more often, until it falls twice.）"
               ]
             },
             {
@@ -54359,7 +54366,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "穿透率每級 +1%",
+              "summary": "穿透率每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -55028,7 +55035,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -55309,7 +55316,8 @@
               "maxEffect": "",
               "notes": [
                 "Crushing Press（A single crushing blow that crits and hits much harder.）"
-              ]
+              ],
+              "officialDesc": "盾壓 傷害 +150%。"
             },
             {
               "id": "royal_guard.1.s2a1",
@@ -56490,7 +56498,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -58553,7 +58561,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -59239,7 +59247,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -60973,7 +60981,8 @@
               "maxEffect": "",
               "notes": [
                 "Spear Rain（More spears that stun, until it rains thunder.）"
-              ]
+              ],
+              "officialDesc": "瓦雷特之矛 有 8% 機率多暈眩 1 秒（加在本身的 0.8 秒暈眩上）。（1 級數值）"
             },
             {
               "id": "sorcerer.0.s2a4",
@@ -62383,7 +62392,8 @@
               "maxEffect": "",
               "notes": [
                 "Crystal Storm（More ice strikes, until everything they hit freezes.）"
-              ]
+              ],
+              "officialDesc": "鑽石星塵 必定冰凍命中的敵人，冰凍時間 +1 秒（加在本身的 1.5 秒上，共 2.5 秒）。"
             },
             {
               "id": "sorcerer.2.s2b1",
@@ -62696,7 +62706,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -63433,7 +63443,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -63912,7 +63922,7 @@
             },
             {
               "name": "Soul Storm",
-              "desc": "The explosion heals you and comes back after a kill."
+              "desc": "A wider explosion that tears and stuns, and comes back after a kill."
             },
             {
               "name": "Soul Nova",
@@ -64403,7 +64413,7 @@
               "summary": "技能範圍／射程每級 +10%",
               "maxEffect": "",
               "notes": [
-                "Soul Storm（The explosion heals you and comes back after a kill.）"
+                "Soul Storm（A wider explosion that tears and stuns, and comes back after a kill.）"
               ]
             },
             {
@@ -64422,7 +64432,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Soul Storm（The explosion heals you and comes back after a kill.）"
+                "Soul Storm（A wider explosion that tears and stuns, and comes back after a kill.）"
               ]
             },
             {
@@ -64441,7 +64451,7 @@
               "summary": "流血效果強化",
               "maxEffect": "",
               "notes": [
-                "Soul Storm（The explosion heals you and comes back after a kill.）"
+                "Soul Storm（A wider explosion that tears and stuns, and comes back after a kill.）"
               ]
             },
             {
@@ -64460,7 +64470,7 @@
               "summary": "暈眩效果強化",
               "maxEffect": "",
               "notes": [
-                "Soul Storm（The explosion heals you and comes back after a kill.）"
+                "Soul Storm（A wider explosion that tears and stuns, and comes back after a kill.）"
               ]
             },
             {
@@ -64479,7 +64489,7 @@
               "summary": "重置技能效果（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Soul Storm（The explosion heals you and comes back after a kill.）"
+                "Soul Storm（A wider explosion that tears and stuns, and comes back after a kill.）"
               ]
             },
             {
@@ -65530,7 +65540,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -66005,7 +66015,7 @@
             },
             {
               "name": "Falling Comet",
-              "desc": "One kick, but it crits and tears the prey apart."
+              "desc": "One kick, but it crits and marks the prey."
             },
             {
               "name": "Red Giant",
@@ -66403,7 +66413,7 @@
               "summary": "傷害每級 +8%",
               "maxEffect": "",
               "notes": [
-                "Falling Comet（One kick, but it crits and tears the prey apart.）"
+                "Falling Comet（One kick, but it crits and marks the prey.）"
               ]
             },
             {
@@ -66422,7 +66432,7 @@
               "summary": "爆擊效果強化",
               "maxEffect": "",
               "notes": [
-                "Falling Comet（One kick, but it crits and tears the prey apart.）"
+                "Falling Comet（One kick, but it crits and marks the prey.）"
               ]
             },
             {
@@ -66441,7 +66451,7 @@
               "summary": "標記效果強化",
               "maxEffect": "",
               "notes": [
-                "Falling Comet（One kick, but it crits and tears the prey apart.）"
+                "Falling Comet（One kick, but it crits and marks the prey.）"
               ]
             },
             {
@@ -66460,7 +66470,7 @@
               "summary": "技能急速每級 +6%",
               "maxEffect": "",
               "notes": [
-                "Falling Comet（One kick, but it crits and tears the prey apart.）"
+                "Falling Comet（One kick, but it crits and marks the prey.）"
               ]
             },
             {
@@ -66479,7 +66489,7 @@
               "summary": "強化技能威力（終極天賦）",
               "maxEffect": "",
               "notes": [
-                "Falling Comet（One kick, but it crits and tears the prey apart.）"
+                "Falling Comet（One kick, but it crits and marks the prey.）"
               ]
             },
             {
@@ -66924,7 +66934,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "傷害每級 +1%",
+              "summary": "傷害每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -67559,7 +67569,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "靜止時恢復每級 +30%",
+              "summary": "最大 HP每級 +1.5%",
               "maxEffect": "",
               "notes": []
             },
@@ -68296,7 +68306,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "投射物飛行速度每級 +4%",
+              "summary": "爆擊率每級 +1%",
               "maxEffect": "",
               "notes": []
             },
@@ -68347,7 +68357,7 @@
               "ultimate": false,
               "weapon": false,
               "path": null,
-              "summary": "穿透率每級 +1%",
+              "summary": "穿透率每級 +2%",
               "maxEffect": "",
               "notes": []
             },
@@ -69361,7 +69371,8 @@
               "maxEffect": "",
               "notes": [
                 "Rockfall（More rocks, more stuns, and the ground keeps burning.）"
-              ]
+              ],
+              "officialDesc": "赤紅岩石 有 8% 機率多暈眩 1 秒（加在本身的 1 秒暈眩上）。（1 級數值）"
             },
             {
               "id": "warlock.0.s2a4",
@@ -70875,5 +70886,10 @@
       ]
     }
   ],
-  "gameThirdJobSourceSha256": "0201182d55c963b52c029016dd74651640e02c783d487f9077a7cd92ce5bf600"
+  "gameThirdJobSourceSha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0",
+  "gameAudit": {
+    "version": "0.17.3",
+    "date": "2026-11-29",
+    "soulSha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0"
+  }
 }

@@ -148,6 +148,7 @@ export function localizeTalentCatalog(data:TalentCatalog,skills:HANSNames):Talen
     const pathIndex=PATH_IDS.indexOf(node.path as typeof PATH_IDS[number]);
     const pathName=pathIndex>=0?translatedPaths[pathIndex].name:null;
     return {...node,name:(pathName?pathName+'・':'')+effectLabel(node),
+     summary:node.officialDesc??node.summary,
      notes:pathName?['路線：'+pathName,'英文原名：'+node.originalName]:['英文原名：'+node.originalName]};
    });
    // The effect helpers reuse generic categories across unrelated talents.

@@ -1,7 +1,7 @@
 export interface TalentNode {
  id:string;row:number;col:number;name:string;originalName:string|null;maxRank:number;
  icon:string|null;requires:string[];learn?:boolean;ultimate?:boolean;weapon?:boolean;
- path?:string|null;summary?:string;maxEffect?:string;notes?:string[];
+ path?:string|null;officialDesc?:string;summary?:string;maxEffect?:string;notes?:string[];
 }
 export interface TalentBranch {id:number;name:string;originalName:string;talents:TalentNode[];desc?:string;icon?:string|null;paths?:{name:string;desc:string}[];rows?:number;cols?:number;connections?:{from:string;to:string}[]}
 export interface TalentJob {job:string;sourceJobId?:string;originalName?:string;name?:string;rank?:number;developing?:boolean;description?:string;rule?:string;base?:string;skills?:{id:string;icon:string|null;name?:string}[];branches:TalentBranch[]}

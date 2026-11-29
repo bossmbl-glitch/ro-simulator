@@ -3,7 +3,8 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const audit=JSON.parse(readFileSync(new URL('../docs/HANS_SOURCE_AUDIT.json',import.meta.url),'utf8'));
-const latest=JSON.parse(readFileSync(new URL('../docs/HANS_CHAPTER3_SOURCE.json',import.meta.url),'utf8'));
+// Compare against the most recently reviewed snapshot, not an older catalog import baseline.
+const latest=audit.mechanicsLatest;
 const base=audit.hans.baseUrl.replace(/\/$/,'')+'/';
 const reportFile=process.argv.indexOf('--report-file')>=0?process.argv[process.argv.indexOf('--report-file')+1]:null;
 const digest=body=>createHash('sha256').update(body).digest('hex');

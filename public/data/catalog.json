@@ -55002,7 +55002,7 @@
       ]
     },
     {
-      "name": "白鼠（撕咬）",
+      "name": "撕咬塔羅鼠",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -55019,7 +55019,7 @@
       ]
     },
     {
-      "name": "白鼠（瘟疫）",
+      "name": "瘟疫塔羅鼠",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -55036,7 +55036,7 @@
       ]
     },
     {
-      "name": "白鼠（鑽地）",
+      "name": "鑽地塔羅鼠",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -55876,7 +55876,7 @@
       ]
     },
     {
-      "name": "哥布靈",
+      "name": "哥布林",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -56289,7 +56289,7 @@
       ]
     },
     {
-      "name": "蝗蟲之王",
+      "name": "蟋蟀王",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -56832,7 +56832,7 @@
       ]
     },
     {
-      "name": "藍瘋兔",
+      "name": "月蝕兔",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -56968,7 +56968,7 @@
       ]
     },
     {
-      "name": "曼陀羅",
+      "name": "曼陀羅魔花",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -57415,7 +57415,7 @@
       ]
     },
     {
-      "name": "犬妖",
+      "name": "狗頭人",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -58024,7 +58024,7 @@
       ]
     },
     {
-      "name": "甜餅人",
+      "name": "綠餅人",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -58882,7 +58882,7 @@
       ]
     },
     {
-      "name": "野狼",
+      "name": "狼",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -59028,7 +59028,7 @@
       ]
     },
     {
-      "name": "遊蕩狼",
+      "name": "流浪之狼",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -59226,7 +59226,7 @@
       ]
     },
     {
-      "name": "XMAS甜餅人",
+      "name": "甜餅人",
       "sprite": null,
       "fieldProvenance": {
         "name": "official",
@@ -59956,6 +59956,22 @@
         3950,
         4600
       ],
+      "lapHp": [
+        1,
+        1.5466,
+        2.3446,
+        3.9277,
+        7.1436,
+        14.0046
+      ],
+      "lapDamage": [
+        1,
+        1.3004,
+        1.6709,
+        2.28,
+        3.2692,
+        4.9042
+      ],
       "open": true,
       "season": false,
       "story": false,
@@ -60010,6 +60026,22 @@
         3500,
         4090,
         4750
+      ],
+      "lapHp": [
+        1,
+        1.5355,
+        2.3857,
+        4.0884,
+        7.5822,
+        14.9124
+      ],
+      "lapDamage": [
+        1,
+        1.2948,
+        1.6885,
+        2.3358,
+        3.3887,
+        5.0934
       ],
       "open": true,
       "season": false,
@@ -60068,6 +60100,22 @@
         4230,
         4900
       ],
+      "lapHp": [
+        1,
+        1.525,
+        2.4253,
+        4.2455,
+        8.0165,
+        15.8133
+      ],
+      "lapDamage": [
+        1,
+        1.2895,
+        1.7053,
+        2.3894,
+        3.5044,
+        5.2766
+      ],
       "open": true,
       "season": false,
       "story": false,
@@ -60124,6 +60172,22 @@
         4360,
         5050
       ],
+      "lapHp": [
+        1,
+        1.515,
+        2.4635,
+        4.399,
+        8.446,
+        16.706
+      ],
+      "lapDamage": [
+        1,
+        1.2844,
+        1.7214,
+        2.4411,
+        3.6163,
+        5.4541
+      ],
       "open": true,
       "season": false,
       "story": false,
@@ -60179,6 +60243,22 @@
         3800,
         4500,
         5200
+      ],
+      "lapHp": [
+        1,
+        1.5056,
+        2.5003,
+        4.5489,
+        8.8703,
+        17.5894
+      ],
+      "lapDamage": [
+        1,
+        1.2795,
+        1.7369,
+        2.4909,
+        3.7247,
+        5.626
       ],
       "open": true,
       "season": false,

@@ -320,7 +320,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
     </div>)}
    </div>
    {isCompact&&inspector}
-   <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱採用 HANS 繁中；其餘天賦與路線為依來源效果整理的中文提示，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為準，二轉內容仍可能調整。'}</div>
+   <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱採用 HANS 繁中；其餘天賦與路線為依來源效果整理的中文提示，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準，影狼／朧、叛亂者的部分被動與鐵匠「蕭貪」依 11/29 遊戲程式校正；二轉內容仍可能調整。'}</div>
     {job.rank!==3&&<a href={'https://ro.hans-webgametw.com/talents.html#'+job.job} target="_blank" rel="noopener noreferrer">查看 HANS 官方天賦 <ExternalLink size={15}/></a>}
    </div>
   </div>

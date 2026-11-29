@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
-const audit = require('../docs/HANS_RAID_SOURCE_20261123.json');
+const audit = require('../docs/HANS_RAID_SOURCE_20261129.json');
 const directory = path.resolve(process.argv[2] || path.join(root, audit.directory));
 const catalog = require('../public/data/catalog.json');
 
@@ -53,7 +53,7 @@ const raids = Object.entries(JSON.parse(preview[1]).raids).map(([id, raid]) => {
   }
   return {
     id, name:raid.name, boss:raid.boss.name, map:raid.key, tier:raid.tier,
-    gs:raid.pmin, minutes:raid.mins, gearPerBoss:raid.div, traits:raid.traits,
+    gs:raid.pmin, minutes:raid.mins, gearPer10:Math.round(raid.per*100)/10, traits:raid.traits,
     healerRequirements:(raid.heal || []).filter(([players])=>players>=6).sort(([a],[b])=>a-b),
     baseHealers:raid.heal?.find(([players])=>players===1)?.[1] || 0,
     recommendedRoles:raid.mixRoles.map(({label,pct,min})=>({label,percent:Math.round(pct*100),min})),
@@ -61,7 +61,7 @@ const raids = Object.entries(JSON.parse(preview[1]).raids).map(([id, raid]) => {
     materials:raid.ores, firstClear:raid.first,
   };
 });
-if (raids.length !== 8 || raidCards.size || rules.raid.mult !== 4.2) throw Error('Incomplete raid coverage');
+if (raids.some(raid => !(raid.gearPer10 > 0)) || raids.length !== 8 || raidCards.size || rules.raid.mult !== 4.2) throw Error('Incomplete raid coverage');
 
 const lines = raids.map(raid => '    ' + JSON.stringify(raid));
 const output = '{\n  "raids": [\n' + lines.join(',\n') + '\n  ],\n  "extraItems": ' + JSON.stringify(extraItems, null, 2).replace(/\n/g, '\n  ') + '\n}\n';

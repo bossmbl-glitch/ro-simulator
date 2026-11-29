@@ -190,11 +190,11 @@ export function CombatGuide() {
       <h2>組隊與掉落</h2>
       <dl className="combat-defenses combat-facts combat-party-facts">
         <div><dt>普通怪裝備名額<strong>100 × 隊伍人數</strong></dt><dd>共用名額；單人預設 100 件</dd></div>
-        <div><dt>擲骰資格<strong>5% 傷害或攻擊時間達標</strong></dt><dd>符合其一；補師另有條件</dd></div>
+        <div><dt>需求資格<strong>5% 傷害＋攻擊 5 分鐘</strong></dt><dd>遠征副本，兩項都要；補師在場 5 分鐘且有造成傷害</dd></div>
         <div><dt>隊友治療<strong>+25%</strong></dt><dd>治療及持續恢復 ×1.25</dd></div>
       </dl>
-      <details className="combat-details"><summary>掉落與擲骰適用限制</summary><p>V0.17.1–0.17.3：普通裝備名額由隊伍共用，伺服器可覆寫，小王與首領不受限。實際攻擊時間門檻、補師資格與伺服器分配演算法待確認。</p></details>
-      <details className="combat-details"><summary>需求、蕭貪與放棄代表什麼？</summary><p>「需求」（Need）表示希望優先取得掉落物；「蕭貪」（Greed，舊譯「貪婪」）表示願意參與一般競骰；「放棄」（Pass）則不參與。HANS V0.17.3 更新了「蕭貪」顯示名稱；以上為選項用途，實際需求與蕭貪的優先順序、骰點演算法及補師資格仍需以伺服器驗證，不直接套用其他 RO 版本。</p></details>
+      <details className="combat-details"><summary>掉落與擲骰適用限制</summary><p>V0.17.1–0.17.3：普通裝備名額由隊伍共用，伺服器可覆寫，小王與首領不受限。副本需求資格依官方公告：傷害未達 5% 或攻擊時間不足 5 分鐘只能選「蕭貪」；伺服器分配演算法待確認。</p></details>
+      <details className="combat-details"><summary>需求、蕭貪與放棄代表什麼？</summary><p>「需求」（Need）表示希望優先取得掉落物；「蕭貪」（Greed，舊譯「貪婪」）表示願意參與一般競骰；「放棄」（Pass）則不參與。HANS V0.17.3 更新了「蕭貪」顯示名稱；以上為選項用途，實際需求與蕭貪的優先順序、骰點演算法仍需以伺服器驗證，不直接套用其他 RO 版本。</p></details>
       <details className="combat-details"><summary>名額用完後的掉落</summary><p>V0.17.3 達普通裝備拾取名額後，地面普通裝備自動清除；小王、首領、卡片及寵物蛋維持原有規則。</p></details>
     </section>
 

@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-29",
+  "version": "0.17.3",
+  "directory": "evidence/hans-20261129-audit",
+  "main": {
+    "file": "main-BNOcv2PN.hz4e1846fb.js",
+    "sha256": "de63fbad96ecefba5f83c11f15c06d08e442dee741e0d801c6ac6e461255d766"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hz10d7743d.js",
+    "sha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "cb7c9a1af03f7d3461ae9ebb724bace6a67ff5d4c3aab1b7ff05fe018116a8b8"
+  }
+}

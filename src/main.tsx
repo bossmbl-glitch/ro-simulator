@@ -514,13 +514,15 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    {filtered&&<button type="button" className="search-more" onClick={()=>onChange({query:'',slot:'all',job:'all',tier:'all',attr:'all'})}>清除篩選</button>}
   </div>
   <div className="stage-lap-note">
-   <strong>V0.15.0 · 11/23 正式開放</strong>
-   <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每個副本每天可挑戰 1 次，失敗也計次。</p>
+   <strong>11/23 開放 · 資料核對至 V0.17.3（11/29）</strong>
+   <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
+   <p>現行副本預覽與出發限制訊息沒有補師人數門檻，客戶端另有補師（服事、祭司、大主教）×1.3 加成；但遊戲內說明頁仍寫著尼德霍格之巢、封印神殿的補師人數，實際限制以進場結果為準。</p>
    <details><summary>擲骰、勳章兌換與刻印規則</summary>
     <ul>
-     <li>首領和精英的戰利品以「需要／貪婪／放棄」擲骰分配。通關另得遠征勳章。</li>
+     <li>首領和精英的戰利品以「需要／蕭貪／放棄」擲骰分配。通關另得遠征勳章。</li>
+     <li>對王傷害未達全隊 5% 或有攻擊的時間不足 5 分鐘，不能選「需要」；補師在場活動滿 5 分鐘即可選。</li>
      <li>遠征勳章可兌換材料、刻印、副本品級裝備箱及卡片。卡片須首通對應副本。裝備箱須首通任一副本，依最高首通副本決定 Tier，可自選部位。</li>
-     <li>第 4 關起通關可獲遠征刻印，首通另有加發。傳說裝備可二選一追加職業適用詞條，之後可重洗，刻印後裝備綁定帳號。</li>
+     <li>通關可獲遠征刻印（第 1～3 關每次 1 顆，後面的副本較多），第 4 關起首通另有加發。傳說裝備可二選一追加職業適用詞條，之後可重洗，刻印後裝備綁定帳號。</li>
      <li>遊戲介面說明首通勳章為 3 倍，加發部分不計入每週上限。實際兌換價格、每週限額與伺服器調整以遊戲內為準。</li>
     </ul>
     <a href={gameSite}>漢斯服最新消息</a>
@@ -539,7 +541,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
   {result&&<article ref={resultsRef} className="raid-details" key={raid.id}>
    <h2>{raid.name}</h2>
    <p className="raid-detail-meta">首領 {raid.boss} · T{raid.tier} · 個人 GS {raid.gs.toLocaleString('zh-TW')} · {raid.minutes} 分鐘</p>
-   {raid.baseHealers>0&&<p><strong>硬性補師門檻</strong>　6 人起至少 {raid.baseHealers} 位{raid.healerRequirements.map(([players,healers])=>'；'+players+' 人起至少 '+healers+' 位').join('')}</p>}
+   {raid.baseHealers>0&&<p><strong>硬性補師門檻</strong>　6 人起至少 {raid.baseHealers} 位{(raid.healerRequirements as number[][]).map(([players,healers])=>'；'+players+' 人起至少 '+healers+' 位').join('')}</p>}
    {raid.recommendedRoles.length>0&&<p><strong>建議隊伍組成</strong>　{raid.recommendedRoles.map(({label,percent,min})=>label+(percent?' ≥'+percent+'%':'')+(min?' ≥'+min+' 位':'')).join('、')}</p>}
    <p>{raid.traits.join('；')}</p>
    <details className="stage-lap-note"><summary>關卡流程</summary>
@@ -553,7 +555,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
      source={raid.name} score={cardGsContribution(card,data.lapRules,view.lap,view.gsJob)} onOpen={openDetail}/>)}</div>
    </>}
    {gear.length>0&&<details className="stage-lap-note" open={filtered||kind==='item'?true:undefined}><summary>T{raid.tier} 擲骰裝備（{gear.length} 件）</summary>
-    <p>首領裝備池每 {raid.gearPerBoss} 人分配 1 件，精英另計。單品掉落機率未公開。</p>
+    <p>王約每 10 人掉 {raid.gearPer10} 件裝備（無條件進位），精英另計。單品掉落機率未公開。</p>
     <div className="raid-pool">{gear.map(item=><LootResult key={item.id} entry={item} rules={data.lapRules} lap={view.lap} tier={'T'+raid.tier}
      source={item.jobs.length?item.jobs.map(id=>jobNames.get(id)||id).join('／'):'全職業'} onOpen={openDetail}/>)}</div>
    </details>}

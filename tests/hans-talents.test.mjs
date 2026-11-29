@@ -13,7 +13,7 @@ test('HANS snapshot includes registered first, second and third jobs with unique
  assert.equal(data.jobs.filter(j=>j.rank===2).length,16);
  assert.equal(data.jobs.filter(j=>j.rank===3).length,16);
  assert.equal(data.jobs.flatMap(j=>j.branches).length,123);
- assert.equal(data.gameThirdJobSourceSha256,'0201182d55c963b52c029016dd74651640e02c783d487f9077a7cd92ce5bf600');
+ assert.equal(data.gameThirdJobSourceSha256,'bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0');
  const nodes=data.jobs.flatMap(talentList);
  assert.equal(nodes.length,3168);
  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
