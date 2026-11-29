@@ -117,7 +117,7 @@ export function BalanceHistory() {
    {family.jobs.some(job=>job.skillIds.length>0)&&
     <p className="balance-source">數值為更新前 → 更新後。實戰傷害另受角色屬性、天賦與整體傷害倍率影響。</p>}
   </section>}
-  <details className="balance-notes" key={release.version} open={!family||release.version==='0.16.0'}>
+  <details className="balance-notes" key={release.version} open={!family||release.version==='0.17.3'}>
    <summary>版本公告與來源</summary>
    <ul>{release.notes.map(note=><li key={note}>{note}</li>)}</ul>
    {release.snapshots&&<p className="balance-source">客戶端快照 {release.snapshots.join(' → ')}</p>}

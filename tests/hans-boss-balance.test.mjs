@@ -6,7 +6,7 @@ const read=p=>JSON.parse(readFileSync(new URL('../'+p,import.meta.url),'utf8'));
 const source=read('docs/HANS_SOURCE_AUDIT.json').bossSkillBalance;
 const data=read('src/data/hans-boss-skill-multipliers.json');
 const skills=read('public/data/skills.json');
-const latest=read('public/data/balance.json').releases[0];
+const latest=read('public/data/balance.json').releases.find(release=>release.version===data.version);
 
 test('V0.16.0 boss/elite-only multipliers are pinned and match the grouped balance and skill registry',()=>{
  assert.equal(data.sha256,source.main.sha256);

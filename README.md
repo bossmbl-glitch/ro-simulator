@@ -1,5 +1,12 @@
 # RO 倖存者｜HANS 粉絲維基（非官方）
 
+## 2026-11-29 HANS V0.17.1–V0.17.3 機制更新（Dev）
+
+- 遊戲機制分類新增 [怪物合體](https://hans-ro-fanwiki.github.io/?page=combat#merge)、[組隊掉落](https://hans-ro-fanwiki.github.io/?page=combat#party)、[卡片回收員](https://hans-ro-fanwiki.github.io/?page=combat#recycler) 與 [交易／拍賣](https://hans-ro-fanwiki.github.io/?page=combat#trading)。沿用原有深色與可摺疊設計。
+- 回收機率／保底及交易費率計算機使用玩家輸入的遊戲數字；不在維基預設尚未證實的伺服器機率或費率。
+- 33 張特殊卡 231 筆改造等級繁中原文重新比對 V0.17.3，經驗計算新增合體怪逐隻結算說明。
+- 開發來源與未確認項目：[11/29 機制稽核](docs/HANS_MECHANICS_20261129.md)。
+
 ## 2026-11-27 第三章、王卡與寵物（Dev）
 
 - 第三章三圖、六週目、裝備反查、單場經驗、全卡 GS、王卡套裝與寵物改造已同步至新版。版次、素材與計算依據見 [第三章來源稽核](docs/HANS_CHAPTER3_20261127.md)。

@@ -88,6 +88,11 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    {bossJobs.map(job=><p key={job.id}>{job.name}：×{modifiers[job.id][skill.id]}</p>)}
    <p className="sk-source-note">限此職業對首領或菁英怪的指定技能來源傷害，一般怪不變；不代表治療量、所有召喚物攻擊或最終 DPS。</p>
   </div>}
+  {skill.id==='new_moon_kick'&&<div className="sk-description">
+   <b>合體怪相性 · HANS V0.17.3</b>
+   <p>這招的新版本對主要合體怪目標增加濺射處理，能作用於其代表的普通怪群；不是所有技能都有同樣規則。怪物合體須由伺服器啟用，且僅限符合條件的單人遠征。</p>
+   <a href="?page=combat#merge">查看怪物合體機制</a>
+  </div>}
   <SkillCompatibility skillId={skill.id} skillName={skill.name}/>
   {(skill.cooldown!==null||skill.baseDamage!=null)&&<p className="sk-source-note">基礎值會受技能等級、角色屬性與天賦等效果影響。</p>}
   <p className="sk-source-note">{skill.translationState==='wiki-zh'?'依 HANS 效果整理':'HANS 遊戲資料'} · {reviewedAt}</p>

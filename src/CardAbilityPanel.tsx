@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {Card,Kind} from './types';
 import {abilityTriggers,cardAbilityDetails,cardAbilityText,cardSets,cardSetEffect} from './card-abilities';
 import {cardAbilities} from './card-combat-score';
+import officialMvpDescriptions from './data/hans-mvp-descriptions.json';
 
 const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':'改 '+(level-1);
 
@@ -10,15 +11,18 @@ export function CardAbilityPanel({card,lap,baseId}:{card:Card;lap:number;baseId:
  const details=cardAbilityDetails[baseId];
  if(!ability||!details)return null;
  const level=card.raidVariant?7:lap;
+ const officialDescriptions=officialMvpDescriptions.descriptions as Record<string,string[]>;
+ const officialEffect=officialDescriptions[baseId]?.[level-1];
  const effects=cardAbilityText(baseId,level)?.match(/[^。]+。?/g)??[];
  return <div className="card-gs-section">
   <h3>特殊能力 · {levelLabel(level)}</h3>
   <p><strong>觸發</strong> · {abilityTriggers[details.trigger]}</p>
   <ul className="combat-key-points">{effects.map(effect=><li key={effect}>{effect}</li>)}</ul>
-  <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · 王卡之間只取最高。<br/><a href="?page=combat#discovery">遊戲內顯示為「發現率」</a></p>
+  {officialEffect&&<details className="combat-details"><summary>查看 HANS V{officialMvpDescriptions.version} 遊戲原文</summary><p>{officialEffect}</p></details>}
+  <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · 王卡之間只取最高。<br/><a href="?page=combat#discovery">舊稱發現率；目前遊戲顯示為「尋寶率」</a></p>
   <details className="combat-details"><summary>比較各改造等級</summary>
    <ul>{ability.levels.slice(0,card.raid||card.raidVariant?7:6).map((_,index)=><li key={index}>
-    <strong>{levelLabel(index+1)}：</strong>{cardAbilityText(baseId,index+1)}
+    <strong>{levelLabel(index+1)}：</strong>{officialDescriptions[baseId]?.[index]??cardAbilityText(baseId,index+1)}
    </li>)}</ul>
   </details>
  </div>;

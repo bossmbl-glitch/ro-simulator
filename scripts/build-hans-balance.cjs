@@ -69,7 +69,7 @@ assert.equal(current.source.sha256,audit.skillsSoul.sha256);
 const output = {
   checkedAt:current.reviewedAt,
   releases:releases.map(({before,after,jobDamage,bossSkills,...release},index) => {
-    if(latestOnly&&index>0){
+    if(latestOnly&&previous?.releases.some(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date))){
       // Reuse already reviewed historical projections when old local source files are unavailable.
       const cached=previous.releases.find(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date));
       assert.ok(cached&&cached.date===release.date,'Missing historical projection '+release.version);

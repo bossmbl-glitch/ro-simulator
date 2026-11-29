@@ -48,6 +48,7 @@ export function ExperienceFormula({baseLevel}:{baseLevel?:number}){
         <div className="xp-equation"><span>普通怪物出怪量</span><code>來源波次每秒數量 × 怪物數量倍率</code></div>
         <div className="xp-equation"><span>菁英／怪物潮間隔</span><code>{spawn.eliteInterval} 秒／事件倍率、{spawn.hordeInterval} 秒／事件倍率</code></div>
         <p>菁英替代普通怪物生成，結算基礎經驗視同 5 倍。怪物潮增加出怪量；依各關卡原有波次及最後首領出場排程累計，不把現實耗時當成經驗倍率。</p>
+        <p><strong>V0.17.3 怪物合體：</strong>合體怪代表的普通怪物仍逐隻結算經驗與擊殺數，不應將畫面上的合體怪數量直接當作擊殺數。合體可能影響實際清怪效率，但不另乘經驗倍率。</p>
         <div className="xp-equation"><span>比較排名</span><code>單場累計 EXP（由高至低）</code></div>
       </section>
       <p className="xp-formula-disclaimer">試算限制：不模擬怪物堆積、移動、死亡、打王耗時變化或不同週目怪物血量對清怪速度的影響。GS 只用來過濾入場門檻，不會當作擊殺能力。相同經驗時，排行榜優先顯示較低週目；如要比較實際效率，請以遊戲結算紀錄校準。無實測時採理論出怪試算，並非保證擊殺數；實戰推估只沿用相同關卡與週目的樣本。</p>

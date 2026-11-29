@@ -41,6 +41,9 @@
 .combat-deity-list li+li {margin-top:.25rem}
 .combat-deity-list li::marker {color:var(--wiki-accent)}
 .combat-tool-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.combat-tool-nav button {overflow-wrap:anywhere;hyphens:auto}
+.combat-guide > section > .combat-guide {max-width:none;gap:1rem}
+.combat-guide > section > .combat-guide > .combat-tool {width:100%;box-sizing:border-box}
 .discovery-faq{display:grid;gap:0;margin:.75rem 0}
 .discovery-faq>div{display:grid;gap:.3rem;padding:.7rem 0;border-bottom:1px solid var(--wiki-border)}
 .discovery-faq dt{font-weight:700;color:var(--wiki-accent)}

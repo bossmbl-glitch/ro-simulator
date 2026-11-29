@@ -4,6 +4,9 @@ import compatibility from './combat-compatibility.json';
 import './combat.css';
 import {CooldownTool, CastTool, RangeTool, DefenseTool} from './CombatTools';
 import {DiscoveryGuide} from './DiscoveryGuide';
+import {RecyclerGuide} from './RecyclerGuide';
+import {TradingGuide} from './TradingGuide';
+import {groupLayers} from './monster-merge';
 
 const VERSION = `HANS V${compatibility.version}`;
 
@@ -134,6 +137,10 @@ const combatSections = [
   ['geometry', '範圍與距離'],
   ['defense', '承傷與減傷'],
   ['discovery', '尋寶率與掉落'],
+  ['merge', '怪物合體'],
+  ['party', '組隊與掉落'],
+  ['recycler', '卡片回收員'],
+  ['trading', '交易與拍賣'],
   ['abilities', '王卡特殊能力'],
   ['pets', '寵物圖鑑'],
 ] as const;
@@ -164,6 +171,27 @@ export function CombatGuide() {
     </nav>
     <section id="timing" hidden={active !== 'timing'} aria-label="急速與冷卻"><CooldownTool renderCompatibility={skill=><SkillCompatibility skillId={skill.id} skillName={skill.name}/>}/></section>
     <section id="cast" hidden={active !== 'cast'} aria-label="施法急速"><CastTool/></section>
+    <section id="merge" hidden={active !== 'merge'} aria-label="怪物合體">
+      <h2>怪物合體</h2><p className="combat-lead">V0.17.3 單人遠征效能改善；是否啟用由伺服器控制。</p>
+      <dl className="combat-defenses">
+        <div><dt>一般模式<strong>300 隻</strong></dt><dd>超過門檻時，符合條件的畫面外同種普通怪物可合體。</dd></div>
+        <div><dt>效能模式<strong>150 隻</strong></dt><dd>較早開始合體，降低畫面物件負擔。</dd></div>
+        <div><dt>經驗與掉落<strong>逐隻結算</strong></dt><dd>經驗、擊殺數、卡片、寵物蛋與裝備仍按代表的怪物數量結算；寶石、金幣、肉合併發放。</dd></div>
+      </dl>
+      <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。朔月腳與聖波類技能新增對主要合體目標的濺射處理。</p></details>
+      <details className="combat-details"><summary>適用限制</summary><p>菁英、小王、首領不合體；組隊遠征、副本、世界王與塔不適用。普通怪物須符合滿血、移動中、無異常狀態等條件。</p></details>
+      <p className="combat-note">來源：HANS V0.17.3 公告與客戶端靜態規則。</p>
+    </section>
+    <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
+      <h2>組隊與掉落</h2><p className="combat-lead">V0.17.1–0.17.3 規則整理。</p>
+      <dl className="combat-defenses">
+        <div><dt>普通怪裝備名額<strong>100 × 隊伍人數</strong></dt><dd>隊伍共用名額；單人預設 100 件，伺服器可覆寫。小王與首領不受此普通裝備名額限制。</dd></div>
+        <div><dt>擲骰資格<strong>5% 傷害或攻擊時間達標</strong></dt><dd>依 V0.17.2 公告，兩項符合其一；補師另有參與條件。實際時間門檻與伺服器分配演算法待確認。</dd></div>
+        <div><dt>隊友治療<strong>+25%</strong></dt><dd>補師治療來源對隊友的治療與持續恢復套用 1.25 倍。</dd></div>
+      </dl>
+      <details className="combat-details"><summary>需求、蕭貪與放棄代表什麼？</summary><p>「需求」（Need）表示希望優先取得掉落物；「蕭貪」（Greed，舊譯「貪婪」）表示願意參與一般競骰；「放棄」（Pass）則不參與。HANS V0.17.3 更新了「蕭貪」顯示名稱；以上為選項用途，實際需求與蕭貪的優先順序、骰點演算法及補師資格仍需以伺服器驗證，不直接套用其他 RO 版本。</p></details>
+      <details className="combat-details"><summary>名額用完後的掉落</summary><p>V0.17.3 達普通裝備拾取名額後，地面普通裝備自動清除；小王、首領、卡片及寵物蛋維持原有規則。</p></details>
+    </section>
 
     <section id="defense" hidden={active !== 'defense'} aria-labelledby="combat-defense-title">
       <h2 id="combat-defense-title">承傷與減傷</h2>
@@ -199,6 +227,8 @@ export function CombatGuide() {
     </section>
 
     <section id="discovery" hidden={active !== 'discovery'} aria-labelledby="discovery-title"><DiscoveryGuide/></section>
+    <section id="recycler" hidden={active !== 'recycler'} aria-label="卡片回收員"><RecyclerGuide/></section>
+    <section id="trading" hidden={active !== 'trading'} aria-label="交易與拍賣"><TradingGuide/></section>
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">
       <h2 id="abilities-title">王卡特殊能力</h2>
       <ul className="combat-key-points">
@@ -208,7 +238,7 @@ export function CombatGuide() {
       <div className="combat-jump">
         <a href="?page=cards&attr=special">查特殊能力與改造效果</a>
         <a href="?page=cards#card-sets">看王卡套裝</a>
-        <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看發現率</button>
+        <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
