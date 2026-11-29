@@ -140,3 +140,12 @@ test('HANS balance releases distinguish announcements from verified snapshot del
  }
  assert.ok(history.releases.some(entry=>entry.version==='0.8.0'&&!entry.snapshots&&entry.changes.length===0));
 });
+
+test('level-1 skill descriptions keep the sentences the client appends after registration',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const list=JSON.parse(readFileSync(new URL('../public/data/skills.json',import.meta.url),'utf8')).skills;
+ const text=id=>list.find(s=>s.id===id).description;
+ assert.ok(text('auto_counter').endsWith('會套用反擊天賦的命中效果。'));
+ assert.ok(text('asura_strike').endsWith('近戰距離的強化對它沒有作用。'));
+ for(const id of ['sandman','lullaby'])assert.ok(text(id).includes('這裡的「睡眠」就是暈眩'));
+});

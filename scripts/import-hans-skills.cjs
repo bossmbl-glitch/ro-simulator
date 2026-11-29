@@ -103,6 +103,20 @@ function readSkillSnapshot(source,index,file,inspectMissing=false) {
     return {cooldown:unique(cooldowns),baseDamage:unique(damage)};
   }
 
+  // skillbal3 appends a sentence to some level-1 skill descriptions after registration (table ST).
+  const appended = new Map();
+  (function findAppends(node) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'ST' && node.initializer &&
+        ts.isObjectLiteralExpression(node.initializer)) {
+      const rows = node.initializer.properties.map(p => ts.isPropertyAssignment(p) &&
+        ts.isArrayLiteralExpression(p.initializer) && p.initializer.elements.length === 2 &&
+        string(p.initializer.elements[0]) ? [keyOf(p.name),string(p.initializer.elements[0])] : null);
+      if (rows.length && rows.every(Boolean)) for (const [id,zh] of rows)
+        appended.set(id,zh.replace(/[\u00ad\u034f\u180e\u200b-\u200f\u2060-\u2064\ufeff\u{e0000}-\u{e007f}]/gu,'').trim());
+    }
+    ts.forEachChild(node,findAppends);
+  })(ast);
+
   const names = translationMap('aA'), translate = createTranslator(translationMap('KI'));
   const ids = new Set(talents.jobs.flatMap(job => (job.skills || []).map(skill => skill.id)));
   const registry = new Map();
@@ -123,7 +137,7 @@ function readSkillSnapshot(source,index,file,inspectMissing=false) {
         const factory = readFactory(node.arguments[advanced ? 5 : 4],id);
         registry.set(id,{
           id,name:manual?.name ?? (names.get(originalName) || originalName),originalName,icon,
-          description:manual?.description ?? base,upgradeDescription:manual?.upgradeDescription ?? upgrade,
+          description:manual?.description ?? (base && base + (appended.get(id) || '')),upgradeDescription:manual?.upgradeDescription ?? upgrade,
           descriptionSource:manual?.description ? 'wiki-review' : raw[0] ? 'hans-registered' : 'not-static',
           translationState:manual?.description ? 'wiki-zh' : base ? 'official-zh' : raw[0] ? 'untranslated' : 'dynamic',
           cooldown:number(prop(meta,'cd')) ?? factory.cooldown,baseDamage:factory.baseDamage,
