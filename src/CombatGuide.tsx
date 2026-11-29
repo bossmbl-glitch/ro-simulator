@@ -123,6 +123,7 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
         <summary>看加成用在這招的哪裡</summary>
         <CompatibilityRows rows={deity}/>
       </details>}
+      <p className="combat-note">神格內容核對版本：HANS V{compatibility.deityVersion}（讀取遊戲程式，未做實戰測試）。</p>
       <p className="combat-note">上面是神格給的加成。實際增加的傷害、範圍或冷卻還會依這招的規則計算。</p>
       <p className="combat-note">這招的神格和禁錮之神等全域神格用同一個欄位，換上新的會取代原本的。</p>
     </details>}

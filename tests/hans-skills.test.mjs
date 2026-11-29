@@ -149,3 +149,15 @@ test('level-1 skill descriptions keep the sentences the client appends after reg
  assert.ok(text('asura_strike').endsWith('近戰距離的強化對它沒有作用。'));
  for(const id of ['sandman','lullaby'])assert.ok(text(id).includes('這裡的「睡眠」就是暈眩'));
 });
+
+test('mage deity entries follow the V0.17.3 per-skill effects',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const data=JSON.parse(readFileSync(new URL('../src/combat-compatibility.json',import.meta.url),'utf8'));
+ assert.equal(data.deityVersion,'0.17.3');
+ const names={firebolt:'火球術',coldbolt:'冰霜累積',lightning:'連鎖電擊',soul_strike:'吸魂術',napalm:'念力連擊',fire_wall:'火柱攻擊',frost_diver:'冰霜爆裂',sight:'火之獵殺',thunderstorm:'怒雷強擊'};
+ for(const [id,name] of Object.entries(names)){
+  assert.ok(data.deities[id].triggers[0].startsWith(name),id);
+  assert.ok(!data.deities[id].bonuses.some(b=>/出血|冰凍機率|暈眩機率|標記|濺射/.test(b)),id);
+ }
+ assert.ok(!data.skills.frost_diver.some(r=>r.statId==='splash'||r.condition==='要先有神祇的額外濺射'));
+});
