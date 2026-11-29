@@ -19,11 +19,11 @@ export function CardAbilityPanel({card,lap,baseId}:{card:Card;lap:number;baseId:
   <p><strong>觸發</strong> · {abilityTriggers[details.trigger]}</p>
   <ul className="combat-key-points">{effects.map(effect=><li key={effect}>{effect}</li>)}</ul>
   {officialEffect&&<details className="combat-details"><summary>查看 HANS V{officialMvpDescriptions.version} 遊戲原文</summary><p>{officialEffect}</p></details>}
-  <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · 王卡之間只取最高。<br/><a href="?page=combat#discovery">舊稱發現率；目前遊戲顯示為「尋寶率」</a></p>
+  <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · <a href="?page=combat#discovery">王卡取最高值</a></p>
   <details className="combat-details"><summary>比較各改造等級</summary>
-   <ul>{ability.levels.slice(0,card.raid||card.raidVariant?7:6).map((_,index)=><li key={index}>
-    <strong>{levelLabel(index+1)}：</strong>{officialDescriptions[baseId]?.[index]??cardAbilityText(baseId,index+1)}
-   </li>)}</ul>
+   <div className="card-level-comparison">{ability.levels.slice(0,card.raid||card.raidVariant?7:6).map((_,index)=><details key={index} className="combat-effect-group">
+    <summary>{levelLabel(index+1)}{index+1===level?'（目前）':''}</summary><p>{officialDescriptions[baseId]?.[index]??cardAbilityText(baseId,index+1)}</p>
+   </details>)}</div>
   </details>
  </div>;
 }

@@ -16,21 +16,21 @@ export function RecyclerGuide(){
   const result=validRate?probabilityAtLeastOne(rate/100,count,validPity?pityCount:undefined):null;
   return <div className="combat-guide">
     <h2>卡片回收員</h2>
-    <p className="combat-lead">把不要的卡片回收，再抽取對應卡池。一般卡、副本卡的計算與保底獨立；實際費用、機率與保底以遊戲內回收員顯示為準。</p>
-    <dl className="combat-defenses">
-      <div><dt>一至四週目<strong>每日 20 抽</strong></dt><dd>V0.17.2 全服回收抽取次數調整；此值為公告標示的次數。</dd></div>
-      <div><dt>五週目<strong>每日 15 抽</strong></dt><dd>依 V0.17.2 公告。</dd></div>
-      <div><dt>六週目<strong>每日 10 抽</strong></dt><dd>依 V0.17.2 公告。</dd></div>
+    <p className="combat-lead">每日回收抽數 · 一般卡與副本卡獨立計算</p>
+    <dl className="combat-defenses combat-facts">
+      <div><dt>1–4 週目<strong>每日 20 抽</strong></dt></div>
+      <div><dt>5 週目<strong>每日 15 抽</strong></dt></div>
+      <div><dt>6 週目<strong>每日 10 抽</strong></dt></div>
     </dl>
     <div className="combat-tool">
-      <div className="combat-tool-heading"><h3>回收與抽卡試算</h3><p>依你的遊戲畫面輸入機率／保底門檻；網站不提供未證實的官方預設數值。</p></div>
+      <div className="combat-tool-heading"><h3>回收與抽卡試算</h3><p>機率與保底尚未證實，請自行填入試算。</p></div>
       <div className="combat-tool-fields">
         <label className="combat-field">卡池類型<select value={pool} onChange={e=>setPool(e.target.value as 'regular'|'raid')}><option value="regular">一般遠征卡</option><option value="raid">團隊副本卡</option></select></label>
         <label className="combat-field">卡片週目<select value={lap} onChange={e=>setLap(Number(e.target.value))}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n} 週目</option>)}</select></label>
         <label className="combat-field">預計抽取次數<input type="number" inputMode="numeric" min={1} max={10000} value={count} onChange={e=>setCount(Math.min(10000,Math.max(1,Math.floor(Number(e.target.value)||1))))}/></label>
         <label className="combat-field">目標卡單抽機率（%）<input type="number" inputMode="decimal" min="0.0001" max="100" step="any" placeholder="請輸入遊戲內顯示值" value={probability} onChange={e=>setProbability(e.target.value)}/></label>
-        <label className="combat-field">保底抽數（選填）<input type="number" inputMode="numeric" min="1" step="1" placeholder="未確認就留空" value={pity} onChange={e=>setPity(e.target.value)}/></label>
       </div>
+      <details className="combat-tool-advanced"><summary>保底抽數（選填）{validPity?' · '+pityCount+' 抽':''}</summary><label className="combat-field">保底抽數（選填）<input type="number" inputMode="numeric" min="1" step="1" placeholder="未確認就留空" value={pity} onChange={e=>setPity(e.target.value)}/></label></details>
       <div className="combat-tool-results" aria-live="polite">
         <div className="combat-tool-result"><span>目前選擇的每日抽數</span><strong>{recyclerSummary(lap).dailyLimit} 抽</strong><small>{pool==='raid'?'副本回收卡池獨立計算':'一般卡池；本次抽數不等於每天可抽數'}</small></div>
         <div className="combat-tool-result"><span>至少抽中一次（模型試算）</span><strong>{result===null?'待輸入':fmt(result*100)+'%'}</strong><small>{validPity?'以自行輸入的保底門檻推估':'未輸入保底時，假設每抽獨立'}</small></div>

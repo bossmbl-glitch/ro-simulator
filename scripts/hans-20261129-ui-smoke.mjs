@@ -8,13 +8,21 @@ try{
  await server.listen();
  const origin='http://127.0.0.1:'+server.httpServer.address().port+'/';
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
- for(const width of [320,390,1280]){
+ for(const width of [320,390,430,1280,1440,1728]){
   const context=await browser.newContext({viewport:{width,height:860},isMobile:width<500,hasTouch:width<500,locale:'zh-TW'});
   const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(origin+'?page=combat#merge',{waitUntil:'domcontentloaded'});
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
   await page.getByRole('heading',{name:'怪物合體'}).waitFor();
+  assert.equal(await nav.getByRole('button').count(),11);
+  assert.equal(await nav.locator('.combat-nav-group').count(),3);
+  const navSizes=await nav.getByRole('button').evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height})));
+  assert.ok(navSizes.every(({w,h})=>w>=44&&h>=44),JSON.stringify(navSizes));
+  const mergeDetails=page.locator('#merge .combat-details').first();
+  assert.equal(await mergeDetails.getAttribute('open'),null);
+  await mergeDetails.locator('summary').click();
+  assert.match(await mergeDetails.innerText(),/卡片、寵物蛋與裝備/);
   assert.match(await page.locator('#merge').innerText(),/300 隻|300隻/);
   const button=id=>nav.getByRole('button',{name:id,exact:true});
   if(width<500)await button('卡片回收員').tap();else await button('卡片回收員').click();
@@ -26,6 +34,7 @@ try{
   await recycler.getByLabel('目標卡單抽機率（%）').fill('10');
   await recycler.getByLabel('預計抽取次數').fill('10');
   assert.match(await recycler.locator('.combat-tool-result').nth(1).innerText(),/65\.13%/);
+  await recycler.getByText('保底抽數（選填）',{exact:true}).first().click();
   await recycler.getByLabel('保底抽數（選填）').fill('10');
   assert.match(await recycler.locator('.combat-tool-result').nth(1).innerText(),/100%/);
   if(width<500)await button('交易與拍賣').tap();else await button('交易與拍賣').click();
@@ -39,6 +48,16 @@ try{
   assert.match(await page.locator('#party').innerText(),/100 × 隊伍人數/);
   const dimensions=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(dimensions.scroll<=dimensions.width+2,JSON.stringify(dimensions));
+  await page.goto(origin+'?page=cards&detail=card:6004143',{waitUntil:'domcontentloaded'});
+  const detail=page.getByRole('dialog');
+  await detail.getByText('特殊能力 · 副本版',{exact:true}).waitFor();
+  await detail.getByText('比較各改造等級',{exact:true}).click();
+  const levels=detail.locator('.card-level-comparison details');
+  assert.equal(await levels.count(),7);
+  assert.equal(await levels.first().getAttribute('open'),null);
+  await levels.first().locator('summary').click();
+  assert.ok((await levels.first().locator('p').innerText()).length>0);
+  assert.equal(await levels.nth(1).getAttribute('open'),null);
   assert.deepEqual(errors,[]);
   await context.close();
   console.log('PASS',width,'px, merge/recycler/trade/party interactions and overflow');

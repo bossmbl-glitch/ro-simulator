@@ -40,7 +40,18 @@
 .combat-deity-list {margin:.3rem 0 .8rem;padding-inline-start:1.25em;line-height:1.6}
 .combat-deity-list li+li {margin-top:.25rem}
 .combat-deity-list li::marker {color:var(--wiki-accent)}
-.combat-tool-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.combat-tool-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.combat-nav-group {min-width:0;display:grid;gap:.35rem;align-content:start}
+.combat-nav-label {font-size:.76rem;font-weight:650;color:var(--wiki-muted)}
+.combat-nav-items {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.combat-facts {grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.combat-facts>div {padding:.65rem .55rem}
+.combat-facts dt {font-size:.8rem;color:var(--wiki-muted)}
+.combat-facts dt strong {font-size:clamp(.94rem,2.8vw,1.25rem);line-height:1.35;overflow-wrap:anywhere}
+.combat-facts dd {font-size:.8rem;line-height:1.4}
+.card-level-comparison {margin-top:.4rem}
+.card-level-comparison summary {min-height:44px;box-sizing:border-box}
+.card-level-comparison p {overflow-wrap:anywhere}
 .combat-tool-nav button {overflow-wrap:anywhere;hyphens:auto}
 .combat-guide > section > .combat-guide {max-width:none;gap:1rem}
 .combat-guide > section > .combat-guide > .combat-tool {width:100%;box-sizing:border-box}
@@ -90,7 +101,16 @@
 @media (max-width: 480px) {
   .combat-defenses {grid-template-columns:1fr}
   .combat-guide {gap:1.15rem}
-  .combat-tool-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .combat-tool-nav {grid-template-columns:1fr;gap:.4rem}
+  .combat-nav-group {gap:.2rem}
+  .combat-nav-items {grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem}
+  .combat-nav-group:last-child .combat-nav-items {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .combat-tool-nav button {padding:.35rem .15rem;font-size:.79rem;line-height:1.35}
+  .combat-facts {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .combat-party-facts {grid-template-columns:1fr}
+  .combat-party-facts dt strong {display:inline;margin-left:.55rem}
+  .combat-facts>div {padding:.45rem}
+  .combat-guide > section > .combat-guide {gap:.65rem}
   .combat-tool {padding:.8rem}
   .combat-tool-fields {gap:.65rem}
   .combat-tool-results {grid-template-columns:repeat(2,minmax(0,1fr))}

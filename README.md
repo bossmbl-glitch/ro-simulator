@@ -1,6 +1,8 @@
 # RO 倖存者｜HANS 粉絲維基（非官方）
 
-## 2026-11-29 HANS V0.17.1–V0.17.3 機制更新（Dev）
+## 2026-11-29 HANS V0.17.1–V0.17.3 機制更新
+
+- 介面依戰鬥、遠征與掉落、養成與交易分組；手機三組緊湊導覽、重要數字摘要，詳細規則及各改造等級按需展開。保底抽數選填收合，原公式、資料及深連結維持不變。
 
 - 遊戲機制分類新增 [怪物合體](https://hans-ro-fanwiki.github.io/?page=combat#merge)、[組隊掉落](https://hans-ro-fanwiki.github.io/?page=combat#party)、[卡片回收員](https://hans-ro-fanwiki.github.io/?page=combat#recycler) 與 [交易／拍賣](https://hans-ro-fanwiki.github.io/?page=combat#trading)。沿用原有深色與可摺疊設計。
 - 回收機率／保底及交易費率計算機使用玩家輸入的遊戲數字；不在維基預設尚未證實的伺服器機率或費率。
