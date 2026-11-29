@@ -66,6 +66,9 @@ function CareerPicker({jobs,route,onPick}:{jobs:SkillJob[];route:CareerRoute|nul
  </section>;
 }
 
+// HANS V0.17.3 RO_NOAREA: area bonuses are added to the damage bonus for these skills.
+const AREA_TO_DAMAGE=new Set(['arrow_vulcan','back_stab','earth_spike','jupitel_thunder','steal_coin']);
+
 function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs:SkillJob[]}){
  const modifiers=bossBalance.jobs as Record<string,Record<string,number>>;
  const bossJobs=jobs.filter(job=>modifiers[job.id]?.[skill.id]!=null);
@@ -92,6 +95,11 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    <b>合體怪相性 · HANS V0.17.3</b>
    <p>這招的新版本對主要合體怪目標增加濺射處理，能作用於其代表的普通怪群；不是所有技能都有同樣規則。怪物合體須由伺服器啟用，且僅限符合條件的單人遠征。</p>
    <a href="?page=combat#merge">查看怪物合體機制</a>
+  </div>}
+  {AREA_TO_DAMAGE.has(skill.id)&&<div className="sk-description">
+   <b>範圍加成改算傷害 · HANS V0.17.3</b>
+   <p>針對這招取得的範圍加成（例如這招的技能強化），會以相同百分比併入傷害加成，和這招的其他傷害加成相加。角色通用的「範圍」能力不適用這項換算。</p>
+   <p className="sk-source-note">依遊戲程式的傷害公式整理，未經實戰測試。</p>
   </div>}
   <SkillCompatibility skillId={skill.id} skillName={skill.name}/>
   {(skill.cooldown!==null||skill.baseDamage!=null)&&<p className="sk-source-note">基礎值會受技能等級、角色屬性與天賦等效果影響。</p>}
