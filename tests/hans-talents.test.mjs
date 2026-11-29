@@ -179,3 +179,26 @@ test('packed links made before the second-job pages were removed still resolve',
  assert.deepEqual(warlock.career.jobs,['mage','wizard','warlock']);
  assert.deepEqual(warlock.career.builds.warlock,{'warlock.0.s1':1});
 });
+
+// Pinned to the V0.17.3 client: templates, RO_TB balance wrapper and TT overrides.
+test('talent effect text follows the current client, including the later balance pass',()=>{
+ const byId=new Map(data.jobs.flatMap(talentList).map(n=>[n.id,n]));
+ const text=id=>byId.get(id).officialDesc??byId.get(id).summary;
+ assert.equal(text('knight.1.s1af'),'連刺攻擊的每次命中會彈射到附近另一名敵人，造成 100% 傷害；連刺攻擊 傷害 +30%。');
+ assert.match(text('knight.1.s2af'),/造成其 15\.6% 傷害/);
+ assert.match(text('knight.1.s1bf'),/低於 30%.*傷害 \+40%/);
+ assert.equal(text('crusader.2.s2bf'),'自動防禦冷卻速度加快 44.4%。');
+ assert.equal(text('crusader.0.s1af'),'長矛加速術的持續時間增加 60%。');
+ assert.equal(text('soul_linker.1.s2bf'),'+12% 傷害, +20 最大 HP, 急速 +10。');
+ // Per-node overrides win over the shared template.
+ assert.equal(text('wizard.1.s2af'),'暴風雪必定冰凍命中的敵人 2.5 秒。');
+});
+
+test('no third-job node is left with only a generic effect category',()=>{
+ const third=data.jobs.filter(j=>j.rank===3).flatMap(talentList);
+ const vague=third.filter(n=>!n.learn&&!/\d/.test(n.summary||'')&&!n.officialDesc);
+ assert.deepEqual(vague.map(n=>n.id),[]);
+ assert.equal(third.filter(n=>n.officialDesc).length,533);
+ for(const n of third.filter(n=>n.officialDesc&&n.maxRank>1&&!n.officialDesc.includes('（1 級數值）')))assert.match(n.maxEffect,/^滿級時：/,n.id);
+ assert.doesNotMatch(JSON.stringify(data),/[\u200b-\u200f\u2060-\u2064\ufeff]/);
+});
