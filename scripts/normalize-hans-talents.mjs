@@ -3,6 +3,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {RETIRED_JOBS} from '../src/retired-jobs.ts';
 import {extractThirdJobs} from './extract-hans-third-talents.mjs';
 const original=JSON.parse(readFileSync('evidence/hans-talents-20261120/first-job-talents.json','utf8'));
 const snapshotBytes=readFileSync('evidence/hans-talents-20261120/official-rendered.json');
@@ -64,5 +65,10 @@ output.gameThirdJobSourceSha256=third.sha256;
 output.jobs.push(...third.jobs);
 assert.equal(output.jobs.filter(j=>j.rank===3).length,16);
 assert.equal(output.jobs.reduce((n,j)=>n+j.branches.reduce((m,b)=>m+b.talents.length,0),0),3168);
+// HANS V0.17.3 registers kagerou/rebellion only as third jobs, so the second-job
+// pages from the 11/20 talent page are dropped. Slots keep old share links valid.
+output.careerSlots=output.jobs.map(j=>j.job);
+output.jobs=output.jobs.filter(j=>!(j.job in RETIRED_JOBS));
+assert.equal(output.jobs.length,39);
 writeFileSync('public/data/talents.json',JSON.stringify(output,null,2)+'\n');
 console.log('output',output.jobs.length,'jobs',output.jobs.reduce((n,j)=>n+j.branches.reduce((m,b)=>m+b.talents.length,0),0),'nodes');

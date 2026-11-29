@@ -11,7 +11,7 @@ const third=localized.jobs.filter(job=>job.rank===3);
 const hasChinese=text=>Array.from(text||'').some(ch=>ch.codePointAt(0)>=0x3400&&ch.codePointAt(0)<=0x9fff);
 
 test('HANS talent localization keeps audited data and stable share identifiers',()=>{
- assert.equal(localized.jobs.length,41);
+ assert.equal(localized.jobs.length,39);
  assert.equal(localized.sourceCommit,raw.sourceCommit);
  assert.equal(localized.sha256,raw.sha256);
  assert.equal(localized.gameThirdJobSourceSha256,raw.gameThirdJobSourceSha256);

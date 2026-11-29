@@ -1043,17 +1043,6 @@
               ]
             },
             {
-              "id": "rebellion",
-              "name": "叛亂者",
-              "rank": 2,
-              "skillIds": [
-                "crimson_marker",
-                "dragon_tail",
-                "hammer_of_god",
-                "howling_mine"
-              ]
-            },
-            {
               "id": "rebellion_rank3",
               "name": "反叛者（三轉）",
               "rank": 3,
@@ -2420,15 +2409,6 @@
               ]
             },
             {
-              "id": "kagerou",
-              "name": "影狼 / 朧",
-              "rank": 2,
-              "skillIds": [
-                "swirling_petal",
-                "kunai_splash"
-              ]
-            },
-            {
               "id": "kagerou_rank3",
               "name": "影狼／朧（三轉）",
               "rank": 3,
@@ -2450,16 +2430,6 @@
               "skillIds": [
                 "triple_action",
                 "desperado"
-              ]
-            },
-            {
-              "id": "rebellion",
-              "name": "叛亂者",
-              "rank": 2,
-              "skillIds": [
-                "fire_dance",
-                "round_trip",
-                "crimson_marker"
               ]
             },
             {

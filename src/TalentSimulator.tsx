@@ -1,3 +1,4 @@
+import {currentJobId} from './retired-jobs.ts';
 import {useEffect,useMemo,useState} from 'react';
 import {
  ArrowRight,BookOpen,Check,ChevronDown,ChevronUp,Copy,Crosshair,Droplets,ExternalLink,
@@ -152,7 +153,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
    .then(r=>{if(!r.ok)throw Error(path+': '+r.status);return r.json()});
   Promise.all([load('talents.json') as Promise<TalentCatalog>,load('skills.json') as Promise<HANSNames>])
    .then(([talents,skills])=>{
-    if(talents.server!=='hans'||talents.jobs?.length!==41||skills.server!=='hans')
+    if(talents.server!=='hans'||talents.jobs?.length!==39||skills.server!=='hans')
      throw Error('HANS 天賦或官方技能翻譯資料不完整');
     setData(localizeTalentCatalog(talents,skills));
    })
@@ -174,12 +175,12 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
  },[selectedId]);
  const decoded=useMemo(()=>{
   if(!data)return {career:null,error:null};
-  const legacy=data.jobs.find(j=>j.job===jobId)||data.jobs[0];
+  const legacy=data.jobs.find(j=>j.job===currentJobId(jobId))||data.jobs[0];
   if(packed)return decodeCareer(data,packed);
   const old=decodeBuild(legacy,token,data.sourceCommit,talentBudget(data,legacy),data.branchGate);
   return {career:createCareer(data,legacy,old.build),error:old.error};
  },[data,jobId,token,packed]);
- const job=useMemo(()=>data?.jobs.find(j=>j.job===decoded.career?.active)||data?.jobs.find(j=>j.job===jobId)||data?.jobs[0]||null,[data,decoded.career?.active,jobId]);
+ const job=useMemo(()=>data?.jobs.find(j=>j.job===decoded.career?.active)||data?.jobs.find(j=>j.job===currentJobId(jobId))||data?.jobs[0]||null,[data,decoded.career?.active,jobId]);
  const career=data&&job?(decoded.career||createCareer(data,job)):null;
  useEffect(()=>{setBranchIndex(0);setSelectedId(null);setDetailExpanded(false);setFeedback('')},[job?.job]);
  const total=job&&data?talentBudget(data,job):50;
@@ -205,6 +206,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
  const [firstStage,secondStage,thirdStage]=stages;
  const secondOptions=data?.jobs.filter(j=>j.rank===2&&j.base===firstStage?.job)||[];
  const thirdOptions=data?.jobs.filter(j=>j.rank===3&&(j.base===secondStage?.job||j.base===firstStage?.job))||[];
+ const directThirdOnly=!!firstStage&&!secondOptions.length;
  const selectNode=(id:string)=>{
   if(id!==selectedId)setDetailExpanded(false);
   setSelectedId(id);
@@ -263,8 +265,8 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
     </div>
     <div className={'tg-career-stage'+(job.rank===2?' active':'')}>
      <button type="button" disabled={!secondStage} onClick={()=>secondStage&&chooseJob(secondStage.job)} aria-current={job.rank===2?'step':undefined}>
-      <small>二轉</small><strong>{secondStage?.name||'尚未選擇'}</strong>
-      <span>{secondStage?usedPoints(career?.builds[secondStage.job]||{}):0} / 50 點</span>
+      <small>二轉</small><strong>{secondStage?.name||(directThirdOnly?'無二轉':'尚未選擇')}</strong>
+      <span>{directThirdOnly?'直接轉三轉':(secondStage?usedPoints(career?.builds[secondStage.job]||{}):0)+' / 50 點'}</span>
      </button>
      {secondOptions.length>0&&<select aria-label="選擇二轉職業" value={secondStage?.job||''} onChange={e=>e.target.value&&chooseJob(e.target.value)}>
       <option value="">選擇二轉路線</option>{secondOptions.map(j=><option key={j.job} value={j.job}>{j.name}</option>)}

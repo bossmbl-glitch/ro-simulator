@@ -11,10 +11,10 @@ test('HANS skills encyclopedia is source-pinned, complete, and remains HANS only
  assert.equal(data.server,'hans');
  assert.equal(data.schemaVersion,1);
  assert.equal(data.source.sha256,audit.skillsSoul.sha256);
- assert.equal(data.jobs.length,41);
+ assert.equal(data.jobs.length,39);
  assert.equal(data.skills.length,244);
  assert.equal(new Set(data.skills.map(s=>s.id)).size,244);
- assert.equal(data.jobs.reduce((n,job)=>n+job.skills.length,0),256);
+ assert.equal(data.jobs.reduce((n,job)=>n+job.skills.length,0),244);
  const registry=new Map(data.skills.map(skill=>[skill.id,skill]));
  for(const job of talents.jobs){
   const matched=data.jobs.find(j=>j.id===job.job);
@@ -63,10 +63,8 @@ test('Nine first jobs form sixteen exact HANS career paths, including unusual sp
  const ids=new Set(routes.map(r=>r.id));
  assert.equal(ids.size,16,'A terminal job may not be in multiple branches');
  for(const route of routes){
-  assert.equal(route.jobs[0].rank,1);
-  assert.equal(route.jobs[1].rank,2);
-  assert.equal(route.jobs[2].rank,3);
-  assert.equal(route.jobs.length,3);
+  const direct=['ninja','gunslinger'].includes(route.base.id);
+  assert.deepEqual(route.jobs.map(j=>j.rank),direct?[1,3]:[1,2,3]);
  }
  const mage=routes.filter(r=>r.base.id==='mage');
  assert.deepEqual(mage.map(r=>r.id),['warlock','sorcerer']);
@@ -75,8 +73,9 @@ test('Nine first jobs form sixteen exact HANS career paths, including unusual sp
  assert.deepEqual(routeForJob(data.jobs,'wizard').jobs.map(j=>j.id),['mage','wizard','warlock']);
  assert.deepEqual(routeForJob(data.jobs,'mage').jobs.map(j=>j.id),['mage','wizard','warlock']);
  assert.deepEqual(routeForSkill(data.jobs,'comet').jobs.map(j=>j.id),['mage','wizard','warlock']);
- assert.deepEqual(routeForJob(data.jobs,'kagerou_rank3').jobs.map(j=>j.id),['ninja','kagerou','kagerou_rank3']);
- assert.deepEqual(routeForJob(data.jobs,'rebellion_rank3').jobs.map(j=>j.id),['gunslinger','rebellion','rebellion_rank3']);
+ assert.deepEqual(routeForJob(data.jobs,'kagerou_rank3').jobs.map(j=>j.id),['ninja','kagerou_rank3']);
+ assert.deepEqual(routeForJob(data.jobs,'kagerou').jobs.map(j=>j.id),['ninja','kagerou_rank3']);
+ assert.deepEqual(routeForJob(data.jobs,'rebellion_rank3').jobs.map(j=>j.id),['gunslinger','rebellion_rank3']);
  for(const base of data.jobs.filter(j=>j.rank===1)){
   const paths=routes.filter(r=>r.base.id===base.id);
   assert.ok(paths.length>=1&&paths.length<=2,'Expected one or two career choices for '+base.id);
@@ -89,7 +88,7 @@ test('Job skill selection shows a complete first-to-third-job progression',()=>{
  for(const id of ['mage','wizard','sage','warlock','sorcerer'])assert.ok(mage.includes(id));
  assert.deepEqual(jobsForSelection(data.jobs,'warlock',3).map(j=>j.id),['warlock']);
  assert.deepEqual(jobsForSelection(data.jobs,'all',1).length,9);
- assert.deepEqual(jobsForSelection(data.jobs,'all',2).length,16);
+ assert.deepEqual(jobsForSelection(data.jobs,'all',2).length,14);
  assert.deepEqual(jobsForSelection(data.jobs,'all',3).length,16);
  const byId=new Map(data.skills.map(s=>[s.id,s]));
  assert.ok(searchSkillName(byId.get('firebolt'),'火箭'));

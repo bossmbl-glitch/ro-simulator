@@ -372,22 +372,6 @@
       ]
     },
     {
-      "id": "kagerou",
-      "sourceId": "kagerou",
-      "name": "影狼 / 朧",
-      "rank": 2,
-      "base": "ninja",
-      "developing": true,
-      "skills": [
-        "swirling_petal",
-        "spirit_charm",
-        "kunai_explosion",
-        "kunai_splash",
-        "cross_slash",
-        "shadow_warrior"
-      ]
-    },
-    {
       "id": "gunslinger",
       "sourceId": "gunslinger",
       "name": "神槍手",
@@ -401,22 +385,6 @@
         "desperado",
         "ground_drift",
         "tracking"
-      ]
-    },
-    {
-      "id": "rebellion",
-      "sourceId": "rebellion",
-      "name": "叛亂者",
-      "rank": 2,
-      "base": "gunslinger",
-      "developing": true,
-      "skills": [
-        "fire_dance",
-        "round_trip",
-        "crimson_marker",
-        "dragon_tail",
-        "hammer_of_god",
-        "howling_mine"
       ]
     },
     {

@@ -1,3 +1,4 @@
+import {currentJobId} from './retired-jobs.ts';
 export interface Skill {
  id:string;
  name:string;
@@ -52,6 +53,9 @@ export function careerRoutes(jobs:SkillJob[]):CareerRoute[]{
  const first=jobs.filter(job=>job.rank===1);
  for(const base of first){
   const seconds=jobs.filter(job=>job.rank===2&&job.base===base.id);
+  // HANS has no second job for Ninja and Gunslinger: they advance straight to third.
+  if(!seconds.length)for(const third of jobs.filter(job=>job.rank===3&&job.base===base.id))
+   result.push({id:third.id,base,second:null,third,jobs:[base,third]});
   for(const second of seconds){
    const thirds=jobs.filter(job=>job.rank===3&&(job.base===second.id||(seconds.length===1&&job.base===base.id)));
    if(!thirds.length){
@@ -63,7 +67,8 @@ export function careerRoutes(jobs:SkillJob[]):CareerRoute[]{
  }
  return result;
 }
-export function routeForJob(jobs:SkillJob[],jobId:string):CareerRoute|null{
+export function routeForJob(jobs:SkillJob[],requested:string):CareerRoute|null{
+ const jobId=currentJobId(requested);
  const routes=careerRoutes(jobs);
  const exact=routes.find(route=>route.id===jobId);
  if(exact)return exact;

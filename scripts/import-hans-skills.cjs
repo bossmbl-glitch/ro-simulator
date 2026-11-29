@@ -17,7 +17,7 @@ function readSkillSnapshot(source,index,file,inspectMissing=false) {
   if (sha256 !== source.sha256) throw Error('HANS skill source SHA differs from audited snapshot');
   const ast = ts.createSourceFile('hans-soul.js',bytes.toString('utf8'),ts.ScriptTarget.Latest,true);
   if (ast.parseDiagnostics.length) throw Error('Unable to parse audited HANS skill source');
-  if (talents.server !== 'hans' || talents.jobs.length !== 41) throw Error('Unexpected HANS job registry');
+  if (talents.server !== 'hans' || talents.jobs.length !== 39) throw Error('Unexpected HANS job registry');
   const {number} = createReader(ast);
   const array = node => node && ts.isArrayLiteralExpression(node) ? node.elements.map(string).filter(Boolean) : [];
 

@@ -271,21 +271,9 @@
         "scaling": "ranged"
       },
       {
-        "id": "kagerou",
-        "name": "影狼 / 朧",
-        "rank": 2,
-        "scaling": "ranged"
-      },
-      {
         "id": "gunslinger",
         "name": "神槍手",
         "rank": 1,
-        "scaling": "ranged"
-      },
-      {
-        "id": "rebellion",
-        "name": "叛亂者",
-        "rank": 2,
         "scaling": "ranged"
       },
       {

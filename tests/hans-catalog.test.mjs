@@ -152,15 +152,15 @@ test('HANS card socket slots are known and combat/battle filters share one sourc
  assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,23);
  assert.ok(attributeMatches(catalog.cards.find(c=>c.id===4001),'crit'));
 });
-test('audited HANS lap rules cover six laps, 41 professions, and all 229 card registrations',async()=>{
+test('audited HANS lap rules cover six laps, 39 professions, and all 229 card registrations',async()=>{
  const {cardEffects,cardId,cardName,cardScore,cardMultiplier}=await import('../src/laps.ts');
  const rules=catalog.lapRules;
  assert.equal(catalog.schemaVersion,2);
  assert.deepEqual(rules.multipliers,[1,1.5,2,2.5,3,3.5]);
  assert.deepEqual(rules.noScaleCardIds,[4144]);
  assert.equal(rules.cardStep,1000000);
- assert.equal(rules.jobs.length,41);
- assert.deepEqual([...new Set(rules.jobs.map(j=>j.id))].length,41);
+ assert.equal(rules.jobs.length,39);
+ assert.deepEqual([...new Set(rules.jobs.map(j=>j.id))].length,39);
  const allIds=new Set();
  for(const card of catalog.cards){
   if(card.sources.every(source=>source.sourceType==='raid'))continue;
@@ -195,10 +195,10 @@ test('audited HANS lap rules cover six laps, 41 professions, and all 229 card re
   for(let lap=1;lap<=6;lap++)
    assert.ok(cardScore(card,rules,lap,'swordsman')>=Math.round(rules.bossFloors[card.bossRank]*cardMultiplier(card,rules,lap)));
 });
-test('card GS has exactly three class weight profiles, while all 41 historic job IDs remain compatible',async()=>{
+test('card GS has exactly three class weight profiles, while all 39 job IDs remain compatible',async()=>{
  const {cardScore,gsScalingForJob,gsRepresentativeJob,GS_SCALING_LABELS}=await import('../src/laps.ts');
  const rules=catalog.lapRules;
- const expected={melee:20,magic:10,ranged:11};
+ const expected={melee:20,magic:10,ranged:9};
  assert.deepEqual(GS_SCALING_LABELS.map(x=>x.id),['melee','magic','ranged']);
  assert.deepEqual(Object.keys(rules.scoring.classes).sort(),Object.keys(expected).sort());
  for(const [scaling,count] of Object.entries(expected)){

@@ -1,3 +1,4 @@
+import {RETIRED_JOBS} from './retired-jobs.ts';
 export interface TalentNode {
  id:string;row:number;col:number;name:string;originalName:string|null;maxRank:number;
  icon:string|null;requires:string[];learn?:boolean;ultimate?:boolean;weapon?:boolean;
@@ -7,6 +8,7 @@ export interface TalentBranch {id:number;name:string;originalName:string;talents
 export interface TalentJob {job:string;sourceJobId?:string;originalName?:string;name?:string;rank?:number;developing?:boolean;description?:string;rule?:string;base?:string;skills?:{id:string;icon:string|null;name?:string}[];branches:TalentBranch[]}
 export interface TalentCatalog {
  server:'hans';version:number;sourceCommit:string;sourceDate:string;sha256:string;officialTalentPage?:string;
+ careerSlots?:string[];
  pointsPerJob:number;pointsByRank?:Record<string,number>;gameThirdJobSourceSha256?:string;branchGate:number;jobs:TalentJob[];
 }
 export type TalentBuild=Record<string,number>;
@@ -116,6 +118,8 @@ export function chooseCareerJob(data:TalentCatalog,current:TalentCareer,selected
  for(const id of ids)if(current.builds[id])builds[id]=current.builds[id];
  return {active:selected.job,jobs:ids,builds};
 }
+// Packed links store a job as a slot number, so slots never move when a job is removed.
+const careerSlots=(data:TalentCatalog)=>data.careerSlots??data.jobs.map(j=>j.job);
 function checksum(bytes:number[]):number{
  let crc=0xffff;
  for(const b of bytes){
@@ -132,7 +136,7 @@ export function encodeCareer(data:TalentCatalog,career:TalentCareer):string{
  for(let i=0;i<8;i+=2)bytes.push(parseInt(data.sourceCommit.slice(i,i+2),16));
  for(const rank of [1,2,3]){
   const job=data.jobs.find(j=>career.jobs.includes(j.job)&&j.rank===rank);
-  const index=job?data.jobs.indexOf(job):255;
+  const index=job?careerSlots(data).indexOf(job.job):255;
   const body:number[]=[];
   if(job){
    let last=-1;
@@ -170,7 +174,10 @@ export function decodeCareer(data:TalentCatalog,token:string):{career:TalentCare
    const index=bytes[offset++],length=bytes[offset++];
    if(offset+length>bytes.length-2)return {career:null,error:invalid};
    if(index===255){if(length)return {career:null,error:invalid};continue}
-   const job=data.jobs[index];
+   const slot=careerSlots(data)[index];
+   const job=data.jobs.find(j=>j.job===slot);
+   // A removed second-job page: drop its points and keep the other stages.
+   if(!job&&rank===2&&slot&&RETIRED_JOBS[slot]){offset+=length;continue}
    if(!job||job.rank!==rank)return {career:null,error:invalid};
    const build:TalentBuild={},nodes=talentList(job);
    let pos=-1;
@@ -192,7 +199,7 @@ export function decodeCareer(data:TalentCatalog,token:string):{career:TalentCare
   if(jobs[1]&&jobs[1].rank===2&&jobs[1].base!==jobs[0].job)return {career:null,error:invalid};
   const third=jobs.find(j=>j.rank===3),second=jobs.find(j=>j.rank===2);
   if(third&&third.base!==jobs[0].job&&third.base!==second?.job)return {career:null,error:invalid};
-  const active=jobs.find(j=>j.rank===bytes[0]-0x20);
+  const active=jobs.find(j=>j.rank===bytes[0]-0x20)??(bytes[0]===0x22?jobs.at(-1):undefined);
   if(!active)return {career:null,error:invalid};
   return {career:{active:active.job,jobs:jobs.map(j=>j.job),builds},error:null};
  }catch{return {career:null,error:invalid}}

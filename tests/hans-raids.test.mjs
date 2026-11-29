@@ -34,6 +34,6 @@ test('all V0.17.3 raid-preview rewards resolve to the wiki equipment and raid-ca
 });
 
 test('current raid preview has no hard healer thresholds and keeps suggested roles',()=>{
- assert.deepEqual(raids.filter(raid=>raid.baseHealers||raid.healerRequirements.length),[]);
+ assert.deepEqual(raids.filter(raid=>'baseHealers' in raid||'healerRequirements' in raid),[]);
  assert(!raids.find(raid=>raid.id==='r6').recommendedRoles.some(role=>role.label==='補師'));
 });

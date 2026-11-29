@@ -516,7 +516,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
   <div className="stage-lap-note">
    <strong>11/23 開放 · 資料核對至 V0.17.3（11/29）</strong>
    <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
-   <p>現行副本預覽與出發限制訊息沒有補師人數門檻，客戶端另有補師（服事、祭司、大主教）×1.3 加成；但遊戲內說明頁仍寫著尼德霍格之巢、封印神殿的補師人數，實際限制以進場結果為準。</p>
+   <p>補師（服事、祭司、大主教）有 ×1.3 加成。</p>
    <details><summary>擲骰、勳章兌換與刻印規則</summary>
     <ul>
      <li>首領和精英的戰利品以「需要／蕭貪／放棄」擲骰分配。通關另得遠征勳章。</li>
@@ -541,7 +541,6 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
   {result&&<article ref={resultsRef} className="raid-details" key={raid.id}>
    <h2>{raid.name}</h2>
    <p className="raid-detail-meta">首領 {raid.boss} · T{raid.tier} · 個人 GS {raid.gs.toLocaleString('zh-TW')} · {raid.minutes} 分鐘</p>
-   {raid.baseHealers>0&&<p><strong>硬性補師門檻</strong>　6 人起至少 {raid.baseHealers} 位{(raid.healerRequirements as number[][]).map(([players,healers])=>'；'+players+' 人起至少 '+healers+' 位').join('')}</p>}
    {raid.recommendedRoles.length>0&&<p><strong>建議隊伍組成</strong>　{raid.recommendedRoles.map(({label,percent,min})=>label+(percent?' ≥'+percent+'%':'')+(min?' ≥'+min+' 位':'')).join('、')}</p>}
    <p>{raid.traits.join('；')}</p>
    <details className="stage-lap-note"><summary>關卡流程</summary>

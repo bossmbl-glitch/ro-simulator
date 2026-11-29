@@ -8,14 +8,14 @@ const mage=data.jobs.find(j=>j.job==='mage');
 
 test('HANS snapshot includes registered first, second and third jobs with unique source-backed talents',()=>{
  assert.equal(data.server,'hans');
- assert.equal(data.jobs.length,41);
+ assert.equal(data.jobs.length,39);
  assert.equal(data.jobs.filter(j=>j.rank===1).length,9);
- assert.equal(data.jobs.filter(j=>j.rank===2).length,16);
+ assert.equal(data.jobs.filter(j=>j.rank===2).length,14);
  assert.equal(data.jobs.filter(j=>j.rank===3).length,16);
- assert.equal(data.jobs.flatMap(j=>j.branches).length,123);
+ assert.equal(data.jobs.flatMap(j=>j.branches).length,117);
  assert.equal(data.gameThirdJobSourceSha256,'bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0');
  const nodes=data.jobs.flatMap(talentList);
- assert.equal(nodes.length,3168);
+ assert.equal(nodes.length,2982);
  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
  for(const job of data.jobs) {
   const ids=new Set(talentList(job).map(n=>n.id));
@@ -157,9 +157,25 @@ test('changing a second-job path removes incompatible stages but keeps the share
  assert.equal(changed.builds.warlock,undefined);
  assert.deepEqual(decodeCareer(data,encodeCareer(data,changed)).career,changed);
  const ninja=data.jobs.find(j=>j.job==='ninja');
- const second=data.jobs.find(j=>j.rank===2&&j.base==='ninja');
  const third=data.jobs.find(j=>j.rank===3&&j.base==='ninja');
- assert.ok(ninja&&second&&third);
- const direct=chooseCareerJob(data,chooseCareerJob(data,createCareer(data,ninja),second),third);
+ assert.ok(ninja&&third);
+ assert.equal(data.jobs.some(j=>j.rank===2&&j.base==='ninja'),false);
+ const direct=chooseCareerJob(data,createCareer(data,ninja),third);
+ assert.deepEqual(direct.jobs,['ninja','kagerou_rank3']);
  assert.deepEqual(decodeCareer(data,encodeCareer(data,direct)).career,direct);
+});
+
+// Tokens below were encoded from the 41-job registry before the two pages were removed.
+test('packed links made before the second-job pages were removed still resolve',async()=>{
+ const {decodeCareer}=await import('../src/talents.ts');
+ const kept={gunslinger:{'gunslinger.0.chain_action':1},rebellion_rank3:{'rebellion_rank3.0.s1':1}};
+ for(const [token,active] of [['Ixs65oYXAQEYAQEgAQFdlw','rebellion_rank3'],['Ihs65oYXAQEYAQEgAQEm9g','rebellion_rank3']]){
+  const {career,error}=decodeCareer(data,token);
+  assert.equal(error,null);
+  assert.deepEqual(career,{active,jobs:['gunslinger','rebellion_rank3'],builds:kept});
+ }
+ const warlock=decodeCareer(data,'Ixs65oYDAQEEAQEoAQEqQA');
+ assert.equal(warlock.error,null);
+ assert.deepEqual(warlock.career.jobs,['mage','wizard','warlock']);
+ assert.deepEqual(warlock.career.builds.warlock,{'warlock.0.s1':1});
 });

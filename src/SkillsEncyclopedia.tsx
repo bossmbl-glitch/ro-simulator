@@ -109,7 +109,7 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
   fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:ac.signal,cache:'no-cache'})
    .then(r=>{if(!r.ok)throw Error('skills HTTP '+r.status);return r.json()})
    .then((result:SkillCatalog)=>{
-    if(result.server!=='hans'||result.schemaVersion!==1||result.jobs.length!==41)
+    if(result.server!=='hans'||result.schemaVersion!==1||result.jobs.length!==39)
      throw Error('技能圖鑑資料版本不相容');
     setData({...result,skills:result.skills.map(skill=>({...skill,name:localizedSkillName(skill)}))});
    })
