@@ -205,7 +205,10 @@ function App(){
  const usagePrev=useRef<View|null>(null);
  useEffect(()=>{trackUsage(usageEvents(usagePrev.current,state));usagePrev.current=state;},[state]);
  useEffect(()=>setShowFilters(false),[state.page]);
- useEffect(()=>setVisibleCount(40),[state.page,state.slot,state.job,state.tier,state.source,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob]);
+ const [minGs,setMinGs]=useState('');
+ const [allLaps,setAllLaps]=useState(false);
+ const minGsValue=Math.max(0,Number(minGs)||0);
+ useEffect(()=>setVisibleCount(40),[minGs,allLaps,state.page,state.slot,state.job,state.tier,state.source,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob]);
  const navigate=useCallback((patch:Partial<View>,top=false,replace=false)=>{
   const next={...state,...patch};
   history.replaceState({...history.state,scroll:scrollY},'',location.href);
@@ -281,6 +284,17 @@ function App(){
  const rankedCards=useMemo(()=>catalog&&state.page==='cards'&&state.mode==='gs'
   ?rankCardsByGs(cardList,catalog.lapRules,state.lap,state.gsJob):[],
   [catalog,cardList,state.page,state.mode,state.lap,state.gsJob]);
+ // "All laps" expands every card into one row per lap, keeping rows at or above the minimum GS.
+ const lapRows=useMemo(()=>{
+  if(!catalog||state.page!=='cards'||state.mode!=='gs'||!allLaps)return [];
+  const rows:{card:Card;lap:number;score:number}[]=[];
+  for(const card of cardList)for(let lap=1;lap<=catalog.lapRules.max;lap++){
+   const score=cardGsContribution(card,catalog.lapRules,lap,state.gsJob);
+   if(score!==null&&score>=minGsValue)rows.push({card,lap,score});
+  }
+  return rows.sort((a,b)=>b.score-a.score||a.card.id-b.card.id||a.lap-b.lap);
+ },[catalog,cardList,state.page,state.mode,state.gsJob,allLaps,minGsValue]);
+ const gsRows=useMemo(()=>allLaps?[]:rankedCards.filter(({score})=>score>=minGsValue),[allLaps,rankedCards,minGsValue]);
  const previewGsScores=useMemo(()=>{
   if(!catalog||state.page!=='cards')return new Map<number,number|null>();
   if(state.mode==='gs')return new Map<number,number|null>(rankedCards.map(({card,score})=>[card.id,score]));
@@ -289,7 +303,7 @@ function App(){
  const browseLocations=state.page==='stages'||state.mode==='stages';
  const showRaids=browseLocations&&(!!state.raid||state.source==='raid');
  const reportHref=feedbackUrl(location.href);
- const list:GameEntry[]=state.page==='cards'?(state.mode==='gs'?rankedCards.map(({card})=>card):cardList):equip;
+ const list:GameEntry[]=state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.map(({card})=>card):gsRows.map(({card})=>card)):cardList):equip;
  const searchActive=Boolean(state.query.trim()||state.attr!=='all');
  const advancedCount=Number(state.attr!=='all')+Number(state.source!=='all')+Number(state.page==='items'&&state.showUnknown);
  const attributeName=ATTRIBUTE_GROUPS.reduce<string|undefined>((found,group)=>{
@@ -346,7 +360,7 @@ function App(){
   <main className="container" id="wiki-main" tabIndex={-1}>
    <section className="content-section">
     <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='experience'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
-      {state.page==='items'?equip.length:state.page==='cards'?(state.mode==='gs'?rankedCards.length:cardList.length):showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
+      {state.page==='items'?equip.length:state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.length:gsRows.length):cardList.length):showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div><div className="section-actions">{state.page==='stages'&&<button type="button" className="search-more calculator-entry" onClick={()=>navigate({...EMPTY,page:'experience'},true)}><Calculator size={16} aria-hidden="true"/>經驗計算機</button>}{(state.page==='items'||state.page==='cards')&&<a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a>}<FeedbackLink href={reportHref}>回報／許願</FeedbackLink></div></div>
     {state.page==='combat'?<CombatGuide/>:state.page==='experience'?<Suspense fallback={<p role="status">讀取中…</p>}><ExperienceCalculator onClose={()=>navigate({...EMPTY,page:'stages'},true)}/></Suspense>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
@@ -400,10 +414,16 @@ function App(){
      {(state.page==='items'||state.page==='cards')&&<>
       {state.page==='cards'&&state.mode!=='stages'&&<div className="gs-ranking-panel">
        <GsClassPicker rules={catalog.lapRules} gsJob={state.gsJob} onChange={gsJob=>navigate({gsJob})}/>
+       {state.mode==='gs'&&<div className="gs-filter-row">
+        <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>setMinGs(e.target.value)}/></label>
+        <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>setAllLaps(e.target.checked)}/> 同時列出所有週目（一般～改5）</label>
+       </div>}
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}
       {state.mode!=='stages'?<div className="cards-list">
-       {list.slice(0,visibleCount).map(entry=><LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
+       {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map(row=><LootResult key={row.card.id+':'+row.lap} entry={row.card} rules={catalog.lapRules} lap={row.lap}
+        onOpen={openDetail} source={sourceLine(row.card)} score={row.score}/>)}
+       {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map(entry=><LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
         onOpen={openDetail} source={sourceLine(entry)} score={previewGsScores.get(entry.id)}
         tier={'slot'in entry?equipmentTier(entry,stages).text:undefined}
         nameSuffix={'slot'in entry&&state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined}
