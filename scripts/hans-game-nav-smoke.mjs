@@ -13,8 +13,8 @@ try{
    page.on('pageerror',e=>errors.push(e.message));
    await page.goto(base+'?page=items',{waitUntil:'domcontentloaded'});
    const nav=page.getByRole('navigation',{name:'主要分類'});
-   assert.equal(await nav.getByRole('button').count(),7);
-   assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','技能','天賦','遊戲機制','平衡紀錄']);
+   assert.equal(await nav.getByRole('button').count(),5);
+   assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','職業','遊戲機制']);
    const size=await nav.evaluate(el=>({position:getComputedStyle(el).position,scroll:el.scrollWidth,client:el.clientWidth,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('span').getBoundingClientRect();return {w:r.width,h:r.height,l:r.left,r:r.right,labelL:s.left,labelR:s.right}})}));
    assert.equal(size.position,width<=760?'fixed':'static');
    assert.ok(size.scroll<=size.client+1,JSON.stringify({width,size}));
@@ -25,7 +25,7 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page overflow '+width);
    await nav.getByRole('button',{name:'遊戲機制'}).click();
    assert.equal(await nav.getByRole('button',{name:'遊戲機制'}).getAttribute('aria-current'),'page');
-   assert.equal(await nav.getByRole('button',{name:'技能'}).getAttribute('aria-current'),null);
+   assert.equal(await nav.getByRole('button',{name:'職業'}).getAttribute('aria-current'),null);
    assert.equal(await page.locator('h1').innerText(),'遊戲機制');
    await page.getByRole('button',{name:'尋寶率與掉落',exact:true}).click();
    await page.locator('#discovery').waitFor({state:'visible'});

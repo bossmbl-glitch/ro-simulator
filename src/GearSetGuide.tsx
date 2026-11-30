@@ -1,13 +1,24 @@
+import {useState} from 'react';
 import sets from './data/hans-gear-sets.json';
 import {PendingBadge} from './PendingBadge';
 
-export function GearSetGuide() {
+export function GearSetGuide({standalone=false}:{standalone?:boolean}) {
+ const [query,setQuery]=useState('');
+ const [tier,setTier]=useState('all');
+ const keyword=query.trim().toLowerCase();
+ const shown=sets.sets.filter(set=>(tier==='all'||(tier==='old'?!set.tier:String(set.tier)===tier))&&(!keyword||set.name.toLowerCase().includes(keyword)||set.pieces.some(slot=>slot.some(piece=>piece.name.toLowerCase().includes(keyword)))));
  return <div className="combat-guide">
-  <h2>裝備套裝</h2>
+  {!standalone&&<h2>裝備套裝</h2>}
   <p className="combat-lead">穿齊同套的指定裝備可得額外加成。V0.18.1 公告提到 T8～T10 共 11 套，加上原有 5 套，客戶端 V{sets.version} 套裝表共 {sets.sets.length} 套。同一套穿越多件效果越好。<PendingBadge/></p>
   <p className="combat-note">兌換：遠征副本管理員的自選套裝箱——T8 公告寫 90 個遠征刻印；T10 自選裝備客戶端資料為 180 顆（未見公告，待驗證）。</p>
+  {standalone&&<div className="gear-set-tools">
+   <input type="search" aria-label="搜尋套裝或裝備名稱" placeholder="搜尋套裝或裝備名稱，例如 冥府、骷髏鎧甲" value={query} onChange={event=>setQuery(event.target.value)}/>
+   <div className="chips" role="group" aria-label="套裝 Tier">{([['all','全部'],['old','早期'],['8','T8'],['9','T9'],['10','T10']] as const).map(([value,label])=><button type="button" key={value} className={'chip'+(tier===value?' selected':'')} aria-pressed={tier===value} onClick={()=>setTier(value)}>{label}</button>)}</div>
+   <p className="gear-set-count" role="status">共 {shown.length} 套</p>
+  </div>}
+  {!shown.length&&<p className="empty-inline">沒有符合的套裝，試試清除搜尋或改選「全部」。</p>}
   <div className="gear-set-list">
-   {sets.sets.map(set=><details className="combat-details gear-set" key={set.id}>
+   {shown.map(set=><details className="combat-details gear-set" key={set.id}>
     <summary>{set.name}<small>{set.tier?'T'+set.tier+' · ':''}{set.pieces.length} 件</small></summary>
     <p className="gear-set-source">{set.source}</p>
     {set.get.length>0&&<ul className="gear-set-get" aria-label={set.name+'取得方式'}>{set.get.map(line=><li key={line}>{line}</li>)}</ul>}

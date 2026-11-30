@@ -179,3 +179,9 @@
 .gs-filter-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem 1.25rem;margin-top:.75rem}
 .gs-filter-row .combat-field{max-width:9rem}
 .gs-all-laps{display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;cursor:pointer}
+.sub-tabs{margin:0 0 16px;width:fit-content;max-width:100%;overflow-x:auto}
+.sub-tabs button{white-space:nowrap;min-height:40px}
+.gear-set-tools{display:grid;gap:.6rem;margin:.6rem 0 1rem}
+.gear-set-tools input{width:100%;min-height:44px;padding:.5rem .8rem;border:1px solid var(--wiki-border,#dbe5dd);border-radius:12px;background:var(--wiki-field,#fff);color:inherit}
+.gear-set-count{margin:0;color:var(--wiki-muted);font-size:.85rem}
+.gear-set-get{margin:.3rem 0;padding-inline-start:1.2rem;font-size:.9rem}
