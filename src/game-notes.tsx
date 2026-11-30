@@ -19,9 +19,10 @@ export function FestivalNotes({id}:{id:string}){
  </div>;
 }
 
-export function GameNotes(){
- return <details className="stage-lap-note">
-  <summary>世界王與其他活動</summary>
+export function GameNotes({standalone=false}:{standalone?:boolean}){
+ const Wrap=standalone?'div':'details';
+ return <Wrap className="stage-lap-note">
+  {!standalone&&<summary>世界王與其他活動</summary>}
   <h3>世界王</h3>
   <p>11/22 公告為暫停維修，當前狀態以遊戲內為準。11/21 規則為每場 10 個戰場、每個戰場 400 人，全服共 4,000 席，設參加獎與傷害排名獎。</p>
   <h3>無限之塔</h3>
@@ -31,5 +32,5 @@ export function GameNotes(){
   <h3>節慶司儀與卡片回收</h3>
   <p>公告列出元宵燈會裝備池 32 件，聖誕裝備池含燈會裝備共 119 件。卡片回收員已加入第二章卡片，各池的個別品項請以遊戲內為準。</p>
   <a href={gameSite}>漢斯服最新消息</a>
- </details>;
+ </Wrap>;
 }
