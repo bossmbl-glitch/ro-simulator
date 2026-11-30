@@ -64,16 +64,20 @@
   "mechanicsLatest": {
     "date": "2026-11-30",
     "version": "0.18.0",
-    "directory": "hans-20261130b",
-    "preMaintenance": {"directory": "hans-20261130", "main": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5", "soul": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f"},
-    "note": "11/30 維修後：入場費 2/5/8 萬、隊長分配移除、世界王面板收合、背包擴充；其餘與 hans-20261130 比對無差異。",
+    "directory": "hans-20261130c",
+    "preMaintenance": {
+      "directory": "hans-20261130",
+      "main": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5",
+      "soul": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f"
+    },
+    "note": "11/30 夜間（遊戲內 V0.18.1）：卡片合成 ・改⁵+N、個人副本、打孔、補償卡、卡片擲骰 +40；22:00 版之後再更新：背包／倉庫篩選與格子標記、雲端存檔合併。",
     "main": {
-      "file": "main-BNOcv2PN.hz9ca7961d.js",
-      "sha256": "568557fa383197f8ca1e45e1da4dc8e62daecec39296cc52c62b01cd6e74bbf0"
+      "file": "main-BNOcv2PN.hzc35de934.js",
+      "sha256": "806c911ab71b1ffcbd962d561bec54887c21a9ff78d5df19c38f2fc30e2afce5"
     },
     "soul": {
-      "file": "soul_linker-DllBVIRO.hz17d371b7.js",
-      "sha256": "5e488d1a2c3a80d935422fa88a6c3230619cd861de8cdf64c08b8d91bc0909fd"
+      "file": "soul_linker-DllBVIRO.hzdd1eb156.js",
+      "sha256": "70392f687498b9647404f5285a5701aece2ee37720de4c0922b1bc65c8df673d"
     },
     "manifest": {
       "file": "manifest.json",
@@ -99,6 +103,12 @@
         "sha256": "cb7c9a1af03f7d3461ae9ebb724bace6a67ff5d4c3aab1b7ff05fe018116a8b8"
       },
       "scope": "V0.17.1–V0.17.3 mechanics, recycler announcements, party eligibility, heal, loot caps, monster merging, discovery label; catalog and skill numeric baselines stay independently pinned pending full import."
+    },
+    "eveningMaintenance": {
+      "directory": "hans-20261130b",
+      "main": "568557fa383197f8ca1e45e1da4dc8e62daecec39296cc52c62b01cd6e74bbf0",
+      "soul": "5e488d1a2c3a80d935422fa88a6c3230619cd861de8cdf64c08b8d91bc0909fd",
+      "note": "11/30 維修後（白天）版本"
     }
   },
   "snapshotDirectory": "evidence/hans-20261122",
