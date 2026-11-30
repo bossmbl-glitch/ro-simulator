@@ -52,3 +52,35 @@ export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0):
  }
  return {values,partial};
 }
+
+export interface GsEffectOption{id:string;label:string;unit:'flat'|'pct'}
+export const GS_EFFECT_OPTIONS:ReadonlyArray<GsEffectOption>=[
+ {id:'str',label:'STR',unit:'flat'},{id:'agi',label:'AGI',unit:'flat'},{id:'vit',label:'VIT',unit:'flat'},
+ {id:'int',label:'INT',unit:'flat'},{id:'dex',label:'DEX',unit:'flat'},{id:'luk',label:'LUK',unit:'flat'},
+ {id:'damageMult',label:'傷害',unit:'pct'},{id:'critChance',label:'爆擊率',unit:'pct'},{id:'critMult',label:'爆擊傷害',unit:'pct'},
+ {id:'pierceChance',label:'穿透率',unit:'pct'},{id:'areaMult',label:'範圍',unit:'pct'},{id:'haste',label:'急速',unit:'pct'},
+ {id:'castHaste',label:'施法急速',unit:'pct'},{id:'reachMult',label:'近戰距離',unit:'pct'},{id:'doubleChance',label:'雙倍投擲',unit:'pct'},
+ {id:'bossUndeadMult',label:'對頭目與不死系傷害',unit:'pct'},{id:'dotDmg',label:'持續傷害',unit:'pct'},{id:'lowHpDamage',label:'低 HP 時傷害',unit:'pct'},
+ {id:'stunChance',label:'暈眩機率',unit:'pct'},{id:'maxHp',label:'最大 HP',unit:'flat'},{id:'maxHpPct',label:'最大 HP %',unit:'pct'},
+ {id:'armor',label:'護甲',unit:'flat'},{id:'flee',label:'Flee（迴避）',unit:'pct'},{id:'damageReduction',label:'傷害減免',unit:'pct'},
+ {id:'regen',label:'HP 回復（每秒）',unit:'flat'},{id:'speedMult',label:'移動速度',unit:'pct'},{id:'projSpeedMult',label:'投射物飛行速度',unit:'pct'},
+ {id:'extraProjectiles',label:'額外投射物',unit:'flat'},{id:'expMult',label:'EXP 獲得',unit:'pct'},{id:'zenyMult',label:'Zeny 獲得',unit:'pct'},
+ {id:'potionMult',label:'肉類回復量',unit:'pct'},{id:'skill',label:'技能傷害（你的職業會用這招才算）',unit:'pct'},
+];
+export interface GsEstimateInput{cls:GsClass;atk:number;matk:number;def:number;tier:number;quality:number;effects:Array<{stat:string;value:number}>}
+export interface GsEstimate{total:number;parts:Array<{label:string;value:number}>}
+const SKILL_AFFIX_WEIGHT=60;
+/** 依輸入的基礎能力與每一行詞條，用同一組權重試算裝備 GS。 */
+export function estimateGs(input:GsEstimateInput):GsEstimate{
+ const parts:Array<{label:string;value:number}>=[];
+ const base=weight(input.cls,'atk')*input.atk+weight(input.cls,'matk')*input.matk+DEF_WEIGHT*input.def;
+ parts.push({label:'基礎 ATK／MATK／DEF',value:base});
+ parts.push({label:'Tier 與品質固定分',value:TIER_FLAT*input.tier*(1+QUALITY_STEP*input.quality)});
+ for(const {stat,value} of input.effects){
+  const option=GS_EFFECT_OPTIONS.find(x=>x.id===stat);
+  if(!option||!value)continue;
+  const amount=option.unit==='pct'?value/100:value;
+  parts.push({label:option.label+' '+(value>0?'+':'')+value+(option.unit==='pct'?'%':''),value:(stat==='skill'?SKILL_AFFIX_WEIGHT:weight(input.cls,stat))*amount});
+ }
+ return {total:Math.max(0,Math.round(parts.reduce((sum,x)=>sum+x.value,0))),parts};
+}

@@ -15,3 +15,8 @@ test('starter gear has no flat or base score; stats text unchanged',()=>{
  assert.equal(equipmentBaseGs(item(1101),{tier:1,raid:false},0).values.melee,0);
  assert.deepEqual(equipmentBaseStats(item(1107),{tier:3,raid:false},0).length>0,true);
 });
+import {estimateGs} from '../src/equipment-gs.ts';
+test('affix calculator matches two in-game T8 legendary items (melee)',()=>{
+ assert.equal(estimateGs({cls:'melee',atk:0,matk:0,def:32,tier:8,quality:4,effects:[{stat:'str',value:8},{stat:'vit',value:8},{stat:'areaMult',value:8},{stat:'flee',value:8},{stat:'skill',value:16}]}).total,183);
+ assert.equal(estimateGs({cls:'melee',atk:77,matk:0,def:0,tier:8,quality:4,effects:[{stat:'agi',value:8},{stat:'vit',value:8},{stat:'haste',value:8},{stat:'maxHp',value:40}]}).total,194);
+});

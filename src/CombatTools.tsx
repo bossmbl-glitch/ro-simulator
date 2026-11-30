@@ -3,11 +3,11 @@ import {castSeconds,cooldownSeconds,effectiveRange,normalDamage} from './combat-
 
 const fmt=(n:number)=>Number(n.toFixed(2)).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const pct=(n:number)=>fmt(n)+'%';
-function Field({label,value,onChange,max=10000,step=1,min=0}:{label:string;value:number;onChange:(n:number)=>void;max?:number;step?:number;min?:number}){
+export function Field({label,value,onChange,max=10000,step=1,min=0}:{label:string;value:number;onChange:(n:number)=>void;max?:number;step?:number;min?:number}){
  const id=useId();
  return <label className="combat-field" htmlFor={id}><span>{label}</span><input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={e=>onChange(Math.min(max,Math.max(min,Number(e.target.value)||0)))}/></label>;
 }
-function Result({label,value,detail}:{label:string;value:string;detail?:string}){
+export function Result({label,value,detail}:{label:string;value:string;detail?:string}){
  return <div className="combat-tool-result"><span>{label}</span><strong>{value}</strong>{detail&&<small>{detail}</small>}</div>;
 }
 function Bars({values,unit='秒'}:{values:{label:string;value:number}[];unit?:string}){

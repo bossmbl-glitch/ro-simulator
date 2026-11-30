@@ -1,4 +1,5 @@
 import {PetGuide} from './PetGuide';
+import {EquipmentGsTool} from './EquipmentGsTool';
 import {useEffect, useId, useRef, useState} from 'react';
 import compatibility from './combat-compatibility.json';
 import './combat.css';
@@ -143,6 +144,7 @@ const combatSections = [
   ['recycler', '卡片回收員'],
   ['trading', '交易與拍賣'],
   ['abilities', '王卡特殊能力'],
+  ['gs', '裝備 GS 試算'],
   ['pets', '寵物圖鑑'],
 ] as const;
 type CombatSection = typeof combatSections[number][0];
@@ -168,7 +170,7 @@ export function CombatGuide() {
   }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','abilities','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
+      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','abilities','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
         <span className="combat-nav-label">{group}</span>
         <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
       </div>)}
@@ -252,6 +254,7 @@ export function CombatGuide() {
         <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>
+    <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
     <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與爆擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>爆擊率超過 100% 時，每超過 1 個百分點，爆擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 爆擊率額外增加 100% 爆擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
