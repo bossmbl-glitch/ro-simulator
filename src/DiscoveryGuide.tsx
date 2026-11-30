@@ -1,7 +1,26 @@
 import {useState} from 'react';
-import {discoveryProbabilities,qualityNames} from './discovery';
+import {averageDifficultyMultiple,bossDropChance,discoveryProbabilities,qualityNames} from './discovery';
 const fmt=(p:number)=>(100*p).toFixed(2)+'%';
+const fmtDrop=(p:number)=>(100*p).toFixed(p<.01?2:1)+'%';
 const colors=['#9ba3aa','#6dbb81','#71a6ee','#bc91e8','#efaa59'];
+
+function BossDropCalculator(){
+ const [levels,setLevels]=useState<string[]>(['100','100','100','100','100','100']);
+ const percents=levels.map(v=>Math.max(100,Math.min(100000,Number(v)||100)));
+ const average=averageDifficultyMultiple(percents);
+ const result=bossDropChance(average);
+ const setAll=(v:number)=>setLevels(levels.map(()=>String(v)));
+ return <div className="combat-tool">
+  <div className="combat-tool-heading"><h3>首領卡／蛋掉落率計算機</h3><p>填入六項難度滑桿（含刷關等級）的百分比；劇情關和無限之塔不掉裝備、卡片。</p></div>
+  <div className="combat-tool-fields">{levels.map((v,i)=><label className="combat-field" key={i}>難度滑桿 {i+1}（%）
+   <input type="number" inputMode="numeric" min="100" max="100000" value={v} onChange={e=>setLevels(levels.map((x,j)=>j===i?e.target.value:x))} onBlur={()=>setLevels(percents.map(String))}/></label>)}</div>
+  <div className="combat-jump">{[100,500,1000,2000].map(n=><button type="button" key={n} onClick={()=>setAll(n)}>全部 {n}%</button>)}</div>
+  <div className="combat-tool-results">
+   <div className="combat-tool-result"><span>六項平均倍數</span><strong>{average.toFixed(2)} 倍</strong><small>六項倍數相乘後開 6 次方</small></div>
+   <div className="combat-tool-result"><span>首領卡／蛋每次擊殺機率</span><strong>{fmtDrop(result.chance)}</strong><small>{result.capped?'超過 20 倍的公告資料不足，暫以 20 倍的 7.5% 顯示':result.estimated?'試算：只公布 1／5／10／20 倍，中間值為線性內插':'官方公告值'}</small></div>
+  </div>
+ </div>;
+}
 export function DiscoveryGuide(){
  const [input,setInput]=useState('100');
  const [minimum,setMinimum]=useState(0);
@@ -34,6 +53,7 @@ export function DiscoveryGuide(){
 
    <details className="combat-tool-advanced"><summary>公式、效益遞減及適用範圍</summary><p>首領最低品質、難度保底、傳說降級與高章節／週目修正可能改變裝備最終品質。此處使用共用品質抽選。</p><p>尋寶率 d = 額外尋寶率百分比 ÷ 100；第 n 階（普通為 0、傳說為 4）的權重乘以 (1 + d ÷ (1 + d)) 的 n 次方，再除以所有可選品質權重的總和。</p><p>原始權重依序為 55、25、13、6.6、1.5。尋寶率越高，每增加同樣百分點帶來的收益越少。</p></details>
   </div>
+  <BossDropCalculator/>
   <details className="combat-details"><summary>卡片與寵物蛋的掉落率</summary>
    <p>一般遠征王卡原始機率 0.1%，另乘六項難度的獨立掉落倍率；所有難度都設相同時，基礎算例如下。</p>
    <dl className="discovery-faq">{[[100,'0.1%'],[500,'2%'],[1000,'5%'],[2000,'7.5%']].map(([n,p])=><div key={n}><dt>六項難度皆 {n}%</dt><dd>{p}</dd></div>)}</dl>

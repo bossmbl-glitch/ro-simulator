@@ -11,3 +11,15 @@ test('HANS discovery base legendary chance and diminishing returns',()=>{
  }
  assert.equal(discoveryProbabilities(100,4)[4],1);
 });
+
+import {averageDifficultyMultiple,bossDropChance} from '../src/discovery.ts';
+test('boss card drop anchors and six-slider geometric mean',()=>{
+ assert.equal(averageDifficultyMultiple([500,500,500,500,500,500]),5);
+ assert.ok(Math.abs(averageDifficultyMultiple([100,100,100,100,100,1000])-Math.pow(10,1/6))<1e-9);
+ assert.deepEqual(bossDropChance(1),{chance:.001,estimated:false,capped:false});
+ assert.deepEqual(bossDropChance(5),{chance:.02,estimated:false,capped:false});
+ assert.deepEqual(bossDropChance(10),{chance:.05,estimated:false,capped:false});
+ assert.deepEqual(bossDropChance(20),{chance:.075,estimated:false,capped:false});
+ assert.equal(bossDropChance(50).capped,true);
+ const mid=bossDropChance(7.5);assert.equal(mid.estimated,true);assert.ok(mid.chance>.02&&mid.chance<.05);
+});

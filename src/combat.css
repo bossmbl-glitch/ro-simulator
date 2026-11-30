@@ -174,3 +174,5 @@
 .gs-flat{margin-top:.8rem;padding:.7rem .85rem;border-radius:var(--wiki-radius-control);background:var(--wiki-accent-soft)}
 .gs-flat p{margin:.3rem 0 0}
 @media (max-width:700px){.gs-classes{grid-template-columns:minmax(0,1fr)}}
+.combat-jump button{min-height:2.75rem;padding:0 .9rem;border:1px solid var(--wiki-border,#3a5a50);border-radius:.6rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.combat-jump button:hover,.combat-jump button:focus-visible{border-color:var(--wiki-accent,#6dbb81)}
