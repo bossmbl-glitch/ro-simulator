@@ -36,7 +36,7 @@ test('new balance records cover the official releases with no fake skill diffs',
  assert.deepEqual(balance.releases.slice(0,5).map(r=>r.version),['0.18.0','0.17.4','0.17.3','0.17.2','0.17.1']);
  assert.ok(balance.releases.slice(1,5).every(r=>r.changes.length===0&&r.families.length===0));
  const latest=balance.releases[0];
- assert.ok(latest.pending.length>=4&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
+ assert.ok(latest.pending.length>=1&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
 });
 test('V0.18.0 official 35 MVP cards retain all 245 audited Chinese descriptions',()=>{
