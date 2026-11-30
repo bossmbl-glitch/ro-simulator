@@ -26,6 +26,7 @@ jobs:
       - name: Build clean public-safe static site
         env:
           VITE_PUBLIC_MODE: '1'
+          VITE_USAGE_ENDPOINT: https://hans-wiki-usage.bn26910586.workers.dev
         run: npm run build
       - name: Reject private assets from Pages artifact
         run: node scripts/verify-public-dist.mjs

@@ -1,0 +1,11 @@
+{
+  "name": "hans-wiki-usage",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "hans-wiki-usage", "database_id": "bb063e0f-fa70-4343-b25f-b93094b8b431" }
+  ],
+  "triggers": { "crons": ["17 19 * * *"] },
+  "vars": { "ALLOWED_ORIGINS": "https://hans-ro-fanwiki.github.io", "RETENTION_DAYS": "120" }
+}

@@ -20,6 +20,8 @@ import {SkillsEncyclopedia} from './SkillsEncyclopedia';
 import {CombatGuide} from './CombatGuide';
 import {BalanceHistory} from './BalanceHistory';
 import {equipmentTier,equipmentTierOptions,equipmentMatchesTier,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
+import {usageEvents} from './usage-events';
+import {trackUsage} from './usage-tracker';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,equipmentSearchEffects,gearRecord,EQUIPMENT_QUALITIES} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
@@ -198,6 +200,8 @@ function App(){
   window.addEventListener('popstate',pop);return ()=>window.removeEventListener('popstate',pop);
  },[]);
  useEffect(()=>{document.body.style.overflow=state.detail?'hidden':'';return ()=>{document.body.style.overflow='';};},[state.detail]);
+ const usagePrev=useRef<View|null>(null);
+ useEffect(()=>{trackUsage(usageEvents(usagePrev.current,state));usagePrev.current=state;},[state]);
  useEffect(()=>setShowFilters(false),[state.page]);
  useEffect(()=>setVisibleCount(40),[state.page,state.slot,state.job,state.tier,state.source,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob]);
  const navigate=useCallback((patch:Partial<View>,top=false,replace=false)=>{
@@ -700,6 +704,15 @@ function DropRoutes({sources,stages,monsters,openDetail}:{sources:Source[];stage
 function DetailHero({kind,entry,title,sub}:{kind:Kind;entry?:Equipment|Card|Monster;title:string;sub?:string}){
  return <div className="detail-hero"><Artwork kind={kind} entity={entry} large/><div className="hero-info"><h2>{title}</h2>{sub&&<p>{sub}</p>}</div></div>;
 }
+const AFFIX_SLOTS:string[][]=[[],['能力值'],['能力值','攻擊類'],['能力值','能力值','攻擊類','防禦類'],['能力值','能力值','攻擊類','防禦類','技能傷害']];
+function AffixSlotOrder({quality}:{quality:number}){
+ const slots=AFFIX_SLOTS[quality]??[];
+ return <div className="affix-order">
+  <div className="affix-order-title"><strong>詞綴順序</strong><small>{EQUIPMENT_QUALITIES[quality]}</small></div>
+  {slots.length?<ol className="affix-slots">{slots.map((label,i)=><li key={i} data-kind={label}><b>{i+1}</b><span>{label}</span></li>)}</ol>:<p className="tier-note">普通裝備沒有隨機詞綴。</p>}
+  {slots.length>0&&<p className="tier-note">依此順序產生；兩條能力值不會重複。{quality===4?'技能傷害需有合法技能池才會出現。':''}傳說可洗鍊指定詞綴，並非更改固定效果。順序依 V0.17.3 客戶端解析。</p>}
+ </div>;
+}
 function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentTierOptions(item,stages);
@@ -725,7 +738,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
    {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
    {affixes&&<><h3 className="sheet-section">隨機／可洗鍊詞綴</h3>
-    <p className="tier-note">{['普通：無隨機詞綴','優良：1 條能力值','稀有：1 條能力值、1 條攻擊類','史詩：2 條能力值、1 條攻擊類、1 條防禦類','傳說：2 條能力值、1 條攻擊類、1 條防禦類；符合條件時另有技能傷害'][quality]}。傳說可洗鍊指定詞綴，並非更改固定效果。</p>
+    <AffixSlotOrder quality={quality}/>
     <details className="search-extra" open={quality>0}><summary className="search-subtitle">查看可出現的隨機詞綴</summary>
      <div className="equipment-affix-group"><strong>能力值</strong><div className="bonus-list">{affixes.attributes.map(t=><span key={t}>{t}</span>)}</div></div>
      <div className="equipment-affix-group"><strong>攻擊類</strong><div className="bonus-list">{affixes.offensive.map(t=><span key={t}>{t}</span>)}</div></div>

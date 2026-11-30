@@ -170,3 +170,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .gs-ranking-heading strong,.ranking-score{color:#a5e8c7}
 .gs-ranking-heading span{color:var(--wiki-muted)}
 .card-gs-review-label{color:#f0c78a}
+
+.affix-slots li{background:#29463c;border-color:#406a59;color:#c1ebd2}.affix-slots li b{background:#6cae98;color:#10231c}.affix-slots li[data-kind="攻擊類"]{background:#4a3426;border-color:#6e4c36;color:#f0cdb2}.affix-slots li[data-kind="攻擊類"] b{background:#e0a47c}.affix-slots li[data-kind="防禦類"]{background:#26394d;border-color:#3d587a;color:#bcd6f2}.affix-slots li[data-kind="防禦類"] b{background:#7fb0e6}.affix-slots li[data-kind="技能傷害"]{background:#3a2d4a;border-color:#58446f;color:#dcc8f2}.affix-slots li[data-kind="技能傷害"] b{background:#b794dd}.affix-order-title small{color:var(--wiki-muted)}
