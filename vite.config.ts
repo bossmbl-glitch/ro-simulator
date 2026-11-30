@@ -1,11 +1,16 @@
 import { defineConfig } from 'vite';
 
+// Anonymous usage counting posts only to this one endpoint, and only when the build sets it.
+const usageOrigin = (() => {
+  try { return process.env.VITE_USAGE_ENDPOINT ? new URL(process.env.VITE_USAGE_ENDPOINT).origin : ''; } catch { return ''; }
+})();
+
 const contentSecurityPolicy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data: https://ro.hans-webgametw.com",
-  "connect-src 'self'",
+  `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}`,
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');
