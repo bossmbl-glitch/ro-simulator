@@ -15,9 +15,9 @@ assert.equal(deployed.server,'hans','Refuse publishing any non-HANS catalog');
 assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
-assert.ok(deployed.items.length===727,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===243,'Unexpectedly incomplete HANS cards');
-assert.ok(deployed.stages.length===20,'Unexpectedly incomplete HANS stage list');
+assert.ok(deployed.items.length===743,'Unexpectedly incomplete HANS equipment');
+assert.ok(deployed.cards.length===258,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.stages.length===21,'Unexpectedly incomplete HANS stage list');
 assert.equal(deployed.schemaVersion,2,'HANS lap-aware catalog missing');
 assert.equal(deployed.lapRules.max,6);
 assert.equal(deployed.lapRules.jobs.length,39);
