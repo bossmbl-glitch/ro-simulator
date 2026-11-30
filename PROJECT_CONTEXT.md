@@ -1,5 +1,12 @@
 # RO 倖存者｜HANS 粉絲維基（HANS）：專案狀態（2026-11-20）
 
+## 2026-11-30 HANS V0.18.0 資料同步（dev/hans-v0180-20261130，未合入 main）
+
+- 資料基準：`docs/HANS_SOURCE_AUDIT.json` 的 `mechanicsLatest`／`skillsSoul` 與 `docs/HANS_CHAPTER3_SOURCE.json` 已指向 V0.18.0（main `5ab94f13…`、soul `71ac29f6…`）。catalog 743 件裝備、258 張卡、21 個關卡。細節與待驗證清單見 `docs/HANS_V0180_20261130.md`。
+- 平衡倍率放在 `src/data/hans-job-balance-layers.json`（客戶端資料），由 `scripts/build-hans-balance.cjs` 產生平衡紀錄的職業倍率；不是公告數字。
+- 規則：未確認的入場費、巫師／賢者倍率、卡片合成、難度系統一律標「待驗證」（共用 `.pending-badge`／`.pending-note`），不寫成官方值。副本難度客戶端標註隱藏，不可寫成已開放。
+- 用詞以遊戲為準：暴擊、閃避、怪物；舊詞只作搜尋同義詞。`scripts/sync-hans-stat-labels.mjs` 可重複執行。
+
 ## 2026-11-29 全站資料校正（dev/hans-audit-20261129，已授權合入 main）
 
 - 範圍、驗證方式與未確認項目見 `docs/HANS_DATA_AUDIT_20261129.md`。使用者已於 11/29 授權合入 main；部署以 GitHub Actions 與 Pages 驗證為準。詞條相容清單僅神格部分核對至 V0.17.3，其他列仍為 0.15.1。
