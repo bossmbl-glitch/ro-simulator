@@ -317,17 +317,19 @@ function App(){
  const reportHref=feedbackUrl(location.href);
  const list:GameEntry[]=state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.map(({card})=>card):gsRows.map(({card})=>card)):cardList):equip;
  const searchActive=Boolean(state.query.trim()||state.attr!=='all');
- const advancedCount=Number(state.attr!=='all')+Number(state.source!=='all')+Number(state.page==='items'&&state.showUnknown);
+ const chapterOn=state.page==='items'&&state.mode==='list'&&state.stageChapter!=='all';
+ const advancedCount=Number(state.attr!=='all')+Number(state.source!=='all')+Number(state.page==='items'&&state.showUnknown)+Number(chapterOn);
  const attributeName=ATTRIBUTE_GROUPS.reduce<string|undefined>((found,group)=>{
   if(found)return found;
   for(const [key,label] of group.options)if(key===state.attr)return label;
   return undefined;
  },undefined)??(state.attr==='special'?'有特殊能力':Object.entries(abilityTriggers).find(([id])=>state.attr==='trigger:'+id)?.[1]);
- const activeAdvancedLabels=[
-  state.attr!=='all'?attributeName||state.attr:null,
-  state.source!=='all'?SOURCES[state.source]||state.source:null,
-  state.page==='items'&&state.showUnknown?'含取得方式未確認的裝備':null
- ].filter(Boolean).join(' · ');
+ const appliedChips:{label:string;clear:()=>void}[]=[
+  ...(state.attr!=='all'?[{label:attributeName||state.attr,clear:()=>navigate({attr:'all'})}]:[]),
+  ...(state.source!=='all'?[{label:SOURCES[state.source]||state.source,clear:()=>navigate({source:'all'})}]:[]),
+  ...(chapterOn?[{label:(state.stageChapter==='all'?'':stageChapterLabels[state.stageChapter]),clear:()=>navigate({stageChapter:'all',stage:null})}]:[]),
+  ...(state.page==='items'&&state.showUnknown?[{label:'含取得方式未確認的裝備',clear:()=>navigate({showUnknown:false})}]:[])
+ ];
  const clearSearchFilters=()=>navigate({query:'',slot:'all',job:'all',tier:'all',source:'all',attr:'all',stageChapter:'all',showUnknown:false});
 
  const [detailKind,...detailParts]=state.detail?.split(':')||[];
@@ -395,7 +397,6 @@ function App(){
       </div>
       {state.page!=='stages'&&<div className="primary-filters catalog-filters">
        {state.page==='items'?<>
-        {state.mode==='list'&&<CatalogSelect label="裝備章節" value={state.stageChapter} options={[['all','全部章節'],...Object.entries(stageChapterLabels)]} onChange={value=>navigate({stageChapter:parseStageChapter(value),stage:null})}/>}
         <EquipmentSlotSelect label="裝備部位" items={catalog.items} job={state.job} value={state.slot} onChange={slot=>navigate({slot})}/>
         <EquipmentJobSelect label="職業" data={catalog} value={state.job} onChange={job=>navigate({job,slot:normalizeEquipmentSlot(state.slot,job,catalog.items)})}/>
         <CatalogSelect label="裝備等級" value={state.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>navigate({tier})}/>
@@ -416,8 +417,9 @@ function App(){
         {state.page!=='stages'&&state.mode!=='stages'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'stages',raid:'all',stage:null},true)}>查團隊副本</button>}
        </div>
       </div>
-      {advancedCount>0&&<div className="search-filter-row"><span className="applied-filters" aria-label="已套用的進階篩選">已套用：{activeAdvancedLabels}</span><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:'all',showUnknown:false})}>清除進階條件</button></div>}
+      {advancedCount>0&&<div className="search-filter-row applied-row"><span className="applied-filters" id="applied-label">已套用：</span><ul className="applied-chips" aria-labelledby="applied-label">{appliedChips.map(chip=><li key={chip.label}><button type="button" className="chip selected applied-chip" onClick={chip.clear} aria-label={'移除篩選：'+chip.label}>{chip.label}<X size={14} aria-hidden="true"/></button></li>)}</ul><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:'all',showUnknown:false,stageChapter:'all'})}>清除進階條件</button></div>}
       <div className="filter-panel" id="advanced-filters" hidden={!showFilters}>
+       {state.page==='items'&&state.mode==='list'&&<div className="filter-block"><div className="filter-label">裝備章節</div><div className="chips"><Chip active={state.stageChapter==='all'} onClick={()=>navigate({stageChapter:'all',stage:null})}>全部章節</Chip>{Object.entries(stageChapterLabels).map(([value,label])=><Chip key={value} active={state.stageChapter===value} onClick={()=>navigate({stageChapter:parseStageChapter(value),stage:null})}>{label}</Chip>)}</div></div>}
        {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([key,label])=><Chip key={key} active={state.attr===key} onClick={()=>navigate({attr:state.attr===key?'all':key})}>{label}</Chip>)}</div></div>)}
        {state.page==='cards'&&<div className="filter-block"><div className="filter-label">王卡特殊效果</div><div className="chips">{Object.values(abilityTags).map(label=><Chip key={label} active={state.attr===label} onClick={()=>navigate({attr:state.attr===label?'all':label})}>{label}</Chip>)}</div></div>}
        <div className="filter-block"><div className="filter-label">取得方式</div><div className="chips"><Chip active={state.source==='all'} onClick={()=>navigate({source:'all'})}>全部</Chip>{Object.entries(SOURCES).filter(([v])=>state.page==='items'||['monsterDrop','bossDrop','event','raid'].includes(v)).map(([v,name])=><Chip key={v} active={state.source===v} onClick={()=>navigate({source:v})}>{name}</Chip>)}</div></div>

@@ -19,7 +19,7 @@ try{
    const amatsu=stages.getByRole('button',{name:/天津・百鬼夜行祭/});
    await amatsu.waitFor();
    assert.match(await amatsu.innerText(),/三章 T8 · GS 7000/);
-   assert.equal(await stages.locator('.stage-heading').count(),3);
+   assert.equal(await stages.locator('.stage-heading').count(),4);
    await press(amatsu);
    const drop=stages.getByRole('button',{name:/狐狸面具・三章T8/}).first();
    await drop.waitFor();
@@ -38,7 +38,7 @@ try{
    await detail.waitFor({state:'hidden'});
 
    await go('?page=items');
-   await page.getByLabel('裝備章節').selectOption('3');
+   await page.getByRole('button',{name:'更多篩選'}).click();await page.getByRole('button',{name:'第三章',exact:true}).click();
    assert.match(page.url(),/ch=3/);
    await page.getByRole('textbox',{name:'搜尋裝備、卡片或屬性'}).fill('狐狸面具');
    await page.locator('.loot-result').filter({hasText:'狐狸面具・三章T8'}).first().waitFor();
