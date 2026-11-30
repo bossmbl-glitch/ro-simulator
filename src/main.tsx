@@ -25,6 +25,7 @@ import {trackUsage} from './usage-tracker';
 import {GS_CLASSES,equipmentBaseGs} from './equipment-gs';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,equipmentSearchEffects,gearRecord,EQUIPMENT_QUALITIES} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
+import {intruderLabel} from './stage-intruder';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
 import {cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
 import type {LapRules} from './types';
@@ -683,7 +684,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
       {([['一般怪物',stage.normalMonsterIds],['Boss',stage.bossMonsterIds]] as const).map(([label,ids])=><div className="stage-encounter-group" key={label}>
        <strong>{label}（{ids.length}）</strong>
        <div className="stage-monster-chips">{ids.map(id=><button key={id} type="button" onClick={()=>openDetail('monster',id)}>
-        {monsterMap.get(id)?.name||id}{stage.intruderBossId===id?' · 闖入 Boss':''}
+        {monsterMap.get(id)?.name||id}{stage.intruderBossId===id?' · '+intruderLabel(stage.id):''}
        </button>)}</div>
       </div>)}
      </div>
@@ -702,7 +703,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
       nameSuffix={'slot'in row.item&&stage.chapter===3?equipmentChapterSuffix({itemId:row.item.id,tier:8,ilvl:71},!!row.item.chapterThree,!!row.source.chapterThree):undefined}
       effect={row.kind==='item'?matchedEffect(row.item,query,localAttr!=='all'?localAttr:attr)||undefined:undefined}
       score={'slot'in row.item?undefined:cardGsContribution(row.item,data.lapRules,lap,gsJob)}
-      source={[row.source.verificationState==='official'?'':'取得待確認',row.boss?(stage.intruderBossId===row.source.monsterId?'闖入 Boss':'Boss'):'',
+      source={[row.source.verificationState==='official'?'':'取得待確認',row.boss?(stage.intruderBossId===row.source.monsterId?intruderLabel(stage.id):'Boss'):'',
        sourceMonsterName(row.source,monsterMap)].filter(Boolean).join(' · ')}/>)}</div>:<div className="stage-no-results">這個關卡沒有符合條件的掉落物</div>}
     </div>}
    </section>;
@@ -721,7 +722,7 @@ function DropRoutes({sources,stages,monsters,openDetail}:{sources:Source[];stage
   {s.monsterId&&<button onClick={()=>openDetail('monster',s.monsterId!)}><Target size={16}/><span>{sourceMonsterName(s,monsters)}</span><ChevronRight size={16}/></button>}
    {s.stageRefs.map(r=>{
     const stage=stages.get(r.stageId);
-    const boss=r.boss?(stage?.intruderBossId===s.monsterId?' · 闖入 Boss':' · Boss'):'';
+    const boss=r.boss?(stage?.intruderBossId===s.monsterId&&stage?' · '+intruderLabel(stage.id):' · Boss'):'';
     return <button key={r.stageId} onClick={()=>openDetail('stage',r.stageId)}><MapIcon size={16}/><span>{stage?.name||r.stageId}{stage?.season?'（活動）':''}{boss}</span><ChevronRight size={16}/></button>;
    })}
   {s.sourceType==='monsterDrop'&&!s.stageRefs.length&&<small>出現關卡尚未確認</small>}
