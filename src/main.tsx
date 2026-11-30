@@ -22,6 +22,7 @@ import {BalanceHistory} from './BalanceHistory';
 import {equipmentTier,equipmentTierOptions,equipmentMatchesTier,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
 import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
+import {GS_CLASSES,equipmentBaseGs} from './equipment-gs';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,equipmentSearchEffects,gearRecord,EQUIPMENT_QUALITIES} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
@@ -724,6 +725,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
  const fixed=fixedEquipmentEffects(item,option);
  const base=option?equipmentBaseStats(item,option,quality):[];
  const affixes=equipmentAffixPools(item,option);
+ const baseGs=option&&record&&!record.starter?equipmentBaseGs(item,option,quality):null;
  return <><DetailHero kind="item" entry={item} title={item.name} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
   <section className="equipment-preview">
    <h3 className="sheet-section">裝備能力預覽</h3>
@@ -737,6 +739,11 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
    <h3 className="sheet-section">固定專屬效果</h3>
    {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
+   {baseGs&&<div className="card-gs-section equipment-gs">
+    <div className="card-gs-title"><h3>基礎 GS（試算）</h3></div>
+    <dl className="equipment-gs-list">{GS_CLASSES.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{baseGs.values[key]}</dd></div>)}</dl>
+    <p className="card-gs-note">依客戶端公式換算：基礎 ATK／MATK／DEF、固定效果與 Tier、品質加分。遊戲 GS 依職業計算，不含隨機詞綴、精煉、升星、卡片與刻印，尚未與遊戲內顯示逐件比對。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
+   </div>}
    {affixes&&<><h3 className="sheet-section">隨機／可洗鍊詞綴</h3>
     <AffixSlotOrder quality={quality}/>
     <details className="search-extra" open={quality>0}><summary className="search-subtitle">查看可出現的隨機詞綴</summary>

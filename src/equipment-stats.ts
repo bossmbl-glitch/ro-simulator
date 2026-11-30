@@ -32,18 +32,24 @@ export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):str
  const factor=option?option.tier+(option.raid?1:0):undefined;
  return [...item.bonuses,...record.fixed.map(key=>effect(key,factor===undefined?undefined:fixedValues[key]*factor))];
 }
-export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0):string[]{
- const r=gearRecord(item);if(!r||r.starter)return [];
+export interface EquipmentBaseValues{atk:number;matk:number;def:number}
+export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0):EquipmentBaseValues|null{
+ const r=gearRecord(item);if(!r)return null;
+ if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
  const tier=option.raid?Math.min(11,t+1):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
- if(r.slot!=='weapon'){const def=(defense[r.slot]??0)*tier;return def?['DEF +'+number(Math.round(def*10)/10)]:[];}
+ if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*10)/10};
  const weight=weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
  const [low,high]=data.weaponRange;
  const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1);
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
- const atk=Math.round(raw*(magic?data.weaponMagicRatio:1));
- const matk=magic||r.magicBase?Math.round(raw):0;
- return [atk?'ATK +'+atk:null,matk?'MATK +'+matk:null].filter((x):x is string=>x!==null);
+ return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)),matk:magic||r.magicBase?Math.round(raw):0,def:0};
+}
+export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0):string[]{
+ const r=gearRecord(item);if(!r||r.starter)return [];
+ const v=equipmentBaseValues(item,option,quality);if(!v)return [];
+ if(r.slot!=='weapon')return v.def?['DEF +'+number(v.def)]:[];
+ return [v.atk?'ATK +'+v.atk:null,v.matk?'MATK +'+v.matk:null].filter((x):x is string=>x!==null);
 }
 export function equipmentSearchEffects(item:Equipment):string[]{
  const r=gearRecord(item);
