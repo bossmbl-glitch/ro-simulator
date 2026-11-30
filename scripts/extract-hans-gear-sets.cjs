@@ -1,4 +1,4 @@
-// Extract the V0.18.0 equipment set table (RO_GSET) from the SHA-pinned client as plain data.
+// Extract the V0.18.1 equipment set table (RO_GSET) from the SHA-pinned client as plain data.
 // Reads text only: the bundle is never executed and never published.
 const fs=require('node:fs');
 const path=require('node:path');
@@ -28,7 +28,7 @@ const setsStart=text.indexOf('[',marker);
 const sets=JSON.parse(balanced(setsStart,'[',']'));
 const statsStart=text.indexOf('{"dmg":["damageMult"',setsStart);
 const stats=JSON.parse(balanced(statsStart,'{','}'));
-assert.equal(sets.length,5);
+assert.equal(sets.length,16,'Expected 16 sets (5 earlier + 11 T8–T10)');
 const catalog=require('../public/data/catalog.json');
 const items=new Map(catalog.items.map(item=>[item.id,item]));
 const label=(key,value)=>{
@@ -38,9 +38,9 @@ const label=(key,value)=>{
 const output={
   version:source.version,reviewedAt:source.date,
   source:{directory:source.directory,file:source.main.file,sha256:source.main.sha256,symbol:'RO_GSET'},
-  policy:'依客戶端靜態解析的裝備套裝表；公告未提，套裝取得與實際生效以遊戲內為準（待驗證）。同一格列多個道具代表任一件即可。',
+  policy:'依客戶端靜態解析的裝備套裝表；V0.18.1 公告提到 T8～T10 共 11 套與 T8 自選套裝箱（90 個遠征刻印），套裝實際生效以遊戲內為準（待驗證）。同一格列多個道具代表任一件即可。',
   sets:sets.map(set=>({
-    id:set.id,name:set.name,source:set.src,
+    id:set.id,name:set.name,tier:set.tier,source:set.src,get:set.get||[],
     pieces:set.pieces.map(ids=>ids.map(id=>{
       const item=items.get(id);
       assert.ok(item,'Set item missing from catalog: '+id);

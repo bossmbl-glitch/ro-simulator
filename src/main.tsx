@@ -36,6 +36,7 @@ import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
 import {feedbackUrl} from './feedback';
+import gearSets from './data/hans-gear-sets.json';
 import './raids.css';
 import './experience.css';
 import './wiki-layout.css';
@@ -796,6 +797,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
   </section>
   {item.fieldProvenance.name==='unknown'&&<p className="tier-note">HANS 已登錄此裝備。名稱及圖片索引待確認，目前以遊戲 ID 顯示。</p>}
   {item.jobs.length>0&&<><h3 className="sheet-section">可用職業</h3><div className="bonus-list">{rules.jobs.filter(job=>equipmentUsableBy(item,job.id)).map(job=><span key={job.id}>{job.name}</span>)}</div>{item.gender&&<p className="tier-note">此裝備另有性別限制（{item.gender==='m'?'男性':item.gender==='f'?'女性':item.gender}）。</p>}</>}
+  {(()=>{const owned=gearSets.sets.filter(set=>set.pieces.some(slot=>slot.some(piece=>piece.id===item.id)));return owned.length>0&&<><h3 className="sheet-section">所屬套裝</h3>{owned.map(set=><details className="combat-details gear-set" key={set.id}><summary>{set.name}<small>{set.tier?'T'+set.tier+' · ':''}{set.pieces.length} 件</small></summary><dl className="gear-set-bonuses">{set.bonuses.map(bonus=><div key={bonus.pieces}><dt>{bonus.pieces} 件</dt><dd>{bonus.effects.join('、')}</dd></div>)}</dl><p className="tier-note"><a href="?page=combat#sets">看完整成員與取得方式</a>（套裝實際生效待驗證）</p></details>)}</>;})()}
   <h3 className="sheet-section">取得方式</h3><DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail}/>
  </>;
 }
