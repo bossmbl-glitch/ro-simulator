@@ -29,6 +29,8 @@ import {intruderLabel} from './stage-intruder';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
 import {cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
 import type {LapRules} from './types';
+import {plusCardScore} from './laps.ts';
+import {PLUS_LAP_MULTIPLIERS} from './card-gs-rules.ts';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
@@ -208,8 +210,9 @@ function App(){
  useEffect(()=>setShowFilters(false),[state.page]);
  const [minGs,setMinGs]=useState('');
  const [allLaps,setAllLaps]=useState(false);
+ const [includePlus,setIncludePlus]=useState(false);
  const minGsValue=Math.max(0,Number(minGs)||0);
- useEffect(()=>setVisibleCount(40),[minGs,allLaps,state.page,state.slot,state.job,state.tier,state.source,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob]);
+ useEffect(()=>setVisibleCount(40),[minGs,allLaps,includePlus,state.page,state.slot,state.job,state.tier,state.source,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob]);
  const navigate=useCallback((patch:Partial<View>,top=false,replace=false)=>{
   const next={...state,...patch};
   history.replaceState({...history.state,scroll:scrollY},'',location.href);
@@ -288,13 +291,17 @@ function App(){
  // "All laps" expands every card into one row per lap, keeping rows at or above the minimum GS.
  const lapRows=useMemo(()=>{
   if(!catalog||state.page!=='cards'||state.mode!=='gs'||!allLaps)return [];
-  const rows:{card:Card;lap:number;score:number}[]=[];
+  const rows:{card:Card;lap:number;plus:number;score:number}[]=[];
   for(const card of cardList)for(let lap=card.raidVariant?catalog.lapRules.max:1;lap<=catalog.lapRules.max;lap++){ // raid cards have one fixed score
    const score=cardGsContribution(card,catalog.lapRules,lap,state.gsJob);
-   if(score!==null&&score>=minGsValue)rows.push({card,lap,score});
+   if(score!==null&&score>=minGsValue)rows.push({card,lap,plus:0,score});
   }
-  return rows.sort((a,b)=>b.score-a.score||a.card.id-b.card.id||a.lap-b.lap);
- },[catalog,cardList,state.page,state.mode,state.gsJob,allLaps,minGsValue]);
+  if(includePlus)for(const card of cardList)for(let plus=1;plus<=5;plus++){
+   const score=plusCardScore(card,catalog.lapRules,plus,state.gsJob);
+   if(score!==null&&score>=minGsValue)rows.push({card,lap:catalog.lapRules.max,plus,score});
+  }
+  return rows.sort((a,b)=>b.score-a.score||a.card.id-b.card.id||a.lap-b.lap||a.plus-b.plus);
+ },[catalog,cardList,state.page,state.mode,state.gsJob,allLaps,includePlus,minGsValue]);
  const gsRows=useMemo(()=>allLaps?[]:rankedCards.filter(({score})=>score>=minGsValue),[allLaps,rankedCards,minGsValue]);
  const previewGsScores=useMemo(()=>{
   if(!catalog||state.page!=='cards')return new Map<number,number|null>();
@@ -418,11 +425,13 @@ function App(){
        {state.mode==='gs'&&<div className="gs-filter-row">
         <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>setMinGs(e.target.value)}/></label>
         <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>setAllLaps(e.target.checked)}/> 同時列出所有週目（一般～改5）</label>
+        {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>setIncludePlus(e.target.checked)}/> 加列 ・改⁵＋1～＋5（試算）</label>}
+        {allLaps&&includePlus&&<p className="card-gs-note">・改⁵＋N 的 GS 是用客戶端倍率（×3.64～×4.2）套進同一套算法的試算，未與遊戲內「分數」逐張比對，且假設用 ・改⁵ 的參考數值。以下卡客戶端沒說明怎麼延伸到 ・改⁵＋N，所以不列出：有特殊能力或逐周目對照表的卡（歐西里斯、吸血、低血量加傷類等）、帶閃避的卡（維基用生存模型估算，閃避上限 50%，本來就未和遊戲核對）、副本卡。</p>}
        </div>}
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}
       {state.mode!=='stages'?<div className="cards-list">
-       {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map(row=><LootResult key={row.card.id+':'+row.lap} entry={row.card} rules={catalog.lapRules} lap={row.lap}
+       {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map(row=><LootResult key={row.card.id+':'+row.lap+':'+row.plus} entry={row.card} rules={catalog.lapRules} lap={row.lap} plus={row.plus}
         onOpen={openDetail} source={sourceLine(row.card)} score={row.score}/>)}
        {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map(entry=><LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
         onOpen={openDetail} source={sourceLine(entry)} score={previewGsScores.get(entry.id)}
@@ -481,17 +490,17 @@ function GsClassPicker({rules,gsJob,onChange}:{rules:LapRules;gsJob:string;onCha
   {!selected&&<p className="gs-unknown">請重新選擇計算類型。</p>}
  </div>;
 }
-function LootResult({entry,rules,lap,source,tier,effect,score,nameSuffix,onOpen}:{
- entry:GameEntry;rules:LapRules;lap:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;
+function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,onOpen}:{
+ entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;
  onOpen:(kind:'item'|'card',id:number)=>void;
 }){
  const item='slot'in entry?entry:null;
  const card='slot'in entry?null:entry;
  return <button type="button" className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id)}>
   <Artwork kind={item?'item':'card'} entity={entry}/>
-  <span className="result-main"><strong>{card?cardName(card,rules,lap):entry.name+(nameSuffix||'')}</strong>
+  <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
-    <span>{effect||(card?cardEffects(card,rules,lap).join(' · '):shortStats(entry,3))}</span></span>
+    <span>{effect||(card?cardEffects(card,rules,lap,plus?PLUS_LAP_MULTIPLIERS[plus-1]:undefined).join(' · '):shortStats(entry,3))}</span></span>
    {source&&<small className="result-place">{source}</small>}
   </span>
   {card?<CardGsBadge score={score??null}/>:<ChevronRight className="list-arrow" size={18}/>}

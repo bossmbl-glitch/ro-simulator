@@ -14,3 +14,6 @@ export const RAID_GS_EXTRA_MULTIPLIER=1.2;
 // Osiris effect multiplier = lap; GS = rounded base raw GS × (1 + .3 × (lap-1)).
 export const CARD_PER_LAP_IDS:ReadonlySet<number>=new Set([4144]);
 export const PER_LAP_GS_INCREMENT=.3;
+
+/** ・改⁵＋1～＋5 效果倍率（11/30 夜間版客戶端 plus.mult＝3.5＋0.14×N）。GS 換算屬試算，未與遊戲內分數逐張比對。 */
+export const PLUS_LAP_MULTIPLIERS:readonly number[]=[3.64,3.78,3.92,4.06,4.2];

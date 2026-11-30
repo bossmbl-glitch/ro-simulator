@@ -1,6 +1,6 @@
-import {abilityGsEffects,cardCombatScore} from './card-combat-score.ts';
+import {abilityGsEffects,cardCombatScore,hasLevelTables} from './card-combat-score.ts';
 import type {Card,LapRules,Stage} from './types';
-import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT} from './card-gs-rules.ts';
+import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LAP_MULTIPLIERS} from './card-gs-rules.ts';
 
 export function clampLap(value:number,max=6):number{
  return Number.isInteger(value)&&value>=1&&value<=max?value:1;
@@ -60,7 +60,13 @@ export function gsRepresentativeJob(rules:LapRules,scaling:string):string|null{
  const candidates=rules.jobs.filter(job=>job.scaling===scaling);
  return (candidates.find(job=>job.rank===1)||candidates[0])?.id||null;
 }
-export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string):number|null{
+/** ・改⁵＋N（plus 1～5）的 GS 試算：只支援一般效果卡；特殊能力卡、逐周目表、閃避卡、歐西里斯、副本卡回傳 null。 */
+export function plusCardScore(card:Card,rules:LapRules,plus:number,jobId:string):number|null{
+ if(!Number.isInteger(plus)||plus<1||plus>PLUS_LAP_MULTIPLIERS.length)return null;
+ if(card.raidVariant||CARD_PER_LAP_IDS.has(card.id)||rules.noScaleCardIds.includes(card.id)||hasLevelTables(card.id)||card.effects.some(e=>e.stat==='flee'))return null; // 閃避卡：維基用生存模型（上限 50%）估算，遊戲顯示的值未驗證，倍率越高越不可靠
+ return cardScore(card,rules,rules.max,jobId,PLUS_LAP_MULTIPLIERS[plus-1]);
+}
+export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number):number|null{
  const job=rules.jobs.find(j=>j.id===jobId);
  if(!job)return null;
  const base=rules.scoring.base,extra=rules.scoring.classes[job.scaling];
@@ -68,7 +74,7 @@ export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string):numb
  const level=clampLap(lap,rules.max);
  const perLap=!card.raidVariant&&CARD_PER_LAP_IDS.has(card.id)&&level>1;
  // The special GS path uses base raw score, not the scaled revival effect.
- const multiplier=perLap?1:cardMultiplier(card,rules,lap);
+ const multiplier=perLap?1:multiplierOverride??cardMultiplier(card,rules,lap);
  const baseId=card.raidVariant?card.id-rules.max*rules.cardStep:card.id;
  const upgrade=card.raidVariant?7:level;
  const scaled=card.effects.map(effect=>{

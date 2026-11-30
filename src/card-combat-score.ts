@@ -80,3 +80,9 @@ export function abilityGsEffects(id:number,level:number):CardEffect[] {
   {stat:'lowHpDamage',value:ability?.lowHpDamage?.[level-1]||0}
  ].filter(effect=>effect.value!==0);
 }
+
+/** 有逐周目對照表或特殊能力的卡：・改⁵＋N 要用哪一級的表客戶端沒說，維基不估算。 */
+export function hasLevelTables(id:number):boolean {
+ const ability=cardAbilities[id];
+ return !!(rawBonus[id]||modeledBonus[id]||ability?.lifesteal||ability?.lowHpDamage||ability?.burnCrit);
+}

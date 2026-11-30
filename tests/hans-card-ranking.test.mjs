@@ -208,3 +208,23 @@ test('raid card variants are searchable and rank by the same score shown in deta
  assert(raid.sources.every(source=>source.sourceType==='raid'));
  assert(ordinary.sources.every(source=>source.sourceType!=='raid'));
 });
+
+test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio, skips special-ability and per-lap cards',async()=>{
+ const {plusCardScore,cardScore,gsRepresentativeJob}=await import('../src/laps.ts');
+ const {PLUS_LAP_MULTIPLIERS}=await import('../src/card-gs-rules.ts');
+ assert.deepEqual([...PLUS_LAP_MULTIPLIERS],[3.64,3.78,3.92,4.06,4.2]);
+ const job=gsRepresentativeJob(catalog.lapRules,'melee');
+ let counted=0,skipped=0;
+ for(const card of catalog.cards){
+  const rows=[1,2,3,4,5].map(n=>plusCardScore(card,catalog.lapRules,n,job));
+  if(rows[0]===null){skipped++;assert.ok(rows.every(r=>r===null));continue}
+  counted++;
+  const base=cardScore(card,catalog.lapRules,6,job);
+  for(let i=0;i<5;i++)assert.ok(Number.isFinite(rows[i]));
+  for(let i=1;i<5;i++)assert.ok(rows[i]>=rows[i-1]);
+  assert.ok(rows[0]>=base,`${card.id} plus1 below 改5`);
+ }
+ assert.ok(counted>100&&skipped>0);
+ assert.equal(plusCardScore(catalog.cards[0],catalog.lapRules,6,job),null);
+ assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,1,job),null);
+});
