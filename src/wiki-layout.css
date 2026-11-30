@@ -142,7 +142,7 @@
   .top-inner .bottom-nav button {flex:1}
 }
 @media(max-width:760px) {
-  .topbar .bottom-nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding-inline:5px}
+  .topbar .bottom-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:0;padding-inline:5px}
   .topbar .bottom-nav button {width:100%;min-width:0;min-height:52px;padding-inline:0}
   .topbar .bottom-nav button span {white-space:nowrap;line-height:1.2}
   .site-footer {padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
