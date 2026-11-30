@@ -18,7 +18,7 @@ const unitText=(id:string)=>GS_EFFECT_OPTIONS.find(x=>x.id===id)!.unit==='pct'?'
 /** 詞條速查：分數全部由 equipment-gs.ts 的權重算出，和計算機同一來源。 */
 export function GsCheatSheet(){
  const value=(cls:GsClass,id:string)=>id==='skill'?0.6:gsPerUnit(cls,id);
- return <details className="gs-cheat" open>
+ return <details className="gs-cheat">
   <summary><strong>詞條速查圖</strong><small>不想開計算機，看這張就好</small></summary>
   <p className="combat-note">分數 = 每 +1% 或 +1 點的 GS 分數；數字越大越划算。GS 分數高不等於實戰最強。</p>
   <h3>三系通用（分數相同）</h3>
