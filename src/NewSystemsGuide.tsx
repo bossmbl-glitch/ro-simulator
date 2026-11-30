@@ -14,7 +14,7 @@ export function NewSystemsGuide() {
    <div><dt>上鎖<strong>不能賣、換、上架、回收</strong></dt><dd>裝備、卡片、卡普拉點數</dd></div>
   </dl>
   <details className="combat-details"><summary>背包與倉庫擴充</summary>
-   <p>公告：背包與倉庫可用卡普拉點數擴充，價格 100 萬～500 萬。V0.17.3 起背包上限為 250。</p>
+   <p>公告：背包與倉庫可用卡普拉點數擴充，價格 100 萬～500 萬。11/30 維修後，「角色 → 背包」也能直接擴充背包。V0.17.3 起背包上限為 250。</p>
    <p>擴充後的背包上限與每一級的價格公告沒寫；客戶端資料顯示最多可到 500，各級價格未逐一確認。<PendingBadge/></p>
   </details>
   <details className="combat-details"><summary>上鎖</summary>

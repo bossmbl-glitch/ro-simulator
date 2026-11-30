@@ -18,7 +18,7 @@ export function TradingGuide(){
    <details className="combat-tool-advanced"><summary>計算方式與資料不確定性</summary><p>假設手續費由收款者負擔，費用 = ceil(交易金額 × 輸入費率)，實收 = 交易金額 − 費用。這是前端客戶端呈現的預覽計算方式，尚未證明與實際伺服器結算一致。</p><p>官方 V0.17.1 公告指出 100 萬以上可能採 5–16% 分級手續費；當前客戶端的本地預覽階梯與公告區間並不完全一致。為避免誤導，不在此預填任一費率。交易前請以遊戲結算視窗為準。</p></details>
   </div>
   <details className="combat-details"><summary>第二主城斐揚</summary><p>V0.17.2 公告指出可從普隆德拉的藍色傳送門前往第二主城「斐揚」。此處先列已確認的入口，不推測 NPC 座標、開放服務或傳送限制。</p></details>
-  <details className="combat-details"><summary>拍賣與擺攤規則</summary><p>V0.17.1 公告預告高額交易分級手續費，拍賣所與擺攤上限調整為 3,000 萬，仍以伺服器與交易結算視窗為準。</p><p>V0.17.2 起可使用空白分隔名稱、卡片、詞條、技能等搜尋詞，結果以遊戲即時顯示為準。</p></details>
+  <details className="combat-details"><summary>拍賣與擺攤規則</summary><p>11/30 維修後公告：擺攤每日上架上限由 30 件提高到 100 件。</p><p>V0.17.1 公告預告高額交易分級手續費，拍賣所與擺攤上限調整為 3,000 萬，仍以伺服器與交易結算視窗為準。</p><p>V0.17.2 起可使用空白分隔名稱、卡片、詞條、技能等搜尋詞，結果以遊戲即時顯示為準。</p></details>
   <p className="combat-note">來源：HANS V0.17.1–V0.17.3 官方公告與客戶端靜態資訊。</p>
  </div>;
 }

@@ -28,6 +28,8 @@ const LABEL_STAT:Record<string,string>={'傷害':'damageMult','爆擊率':'critC
  'EXP 獲得':'expMult','Zeny 獲得':'zenyMult','雙倍投擲':'doubleChance','暈眩機率':'stunChance','額外投射物':'extraProjectiles','低 HP 時傷害':'lowHpDamage',
  '肉類回復量':'potionMult','施法急速':'castHaste','持續傷害':'dotDmg','最大 HP':'maxHpPct'};
 const weight=(cls:GsClass,stat:string)=>({...BASE,...CLASS[cls]})[stat]??0;
+/** 詞條速查用：每 +1 點（百分比詞條為每 +1%）的 GS 分數。 */
+export const gsPerUnit=(cls:GsClass,stat:string)=>{const option=GS_EFFECT_OPTIONS.find(x=>x.id===stat);return weight(cls,stat)/(option?.unit==='pct'?100:1);};
 
 export interface EquipmentBaseGs{values:Record<GsClass,number>;partial:boolean}
 export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0):EquipmentBaseGs|null{

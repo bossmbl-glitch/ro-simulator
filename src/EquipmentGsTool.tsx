@@ -3,6 +3,7 @@ import {GS_CLASSES,GS_EFFECT_OPTIONS,estimateGs,type GsClass} from './equipment-
 import {EQUIPMENT_QUALITIES} from './equipment-stats';
 import {Field,Result} from './CombatTools';
 import {NumberInput} from './NumberInput';
+import {GsCheatSheet} from './GsCheatSheet';
 
 interface Row{key:number;stat:string;value:number}
 const EXAMPLE={atk:77,matk:0,def:0,tier:8,quality:4,rows:[['agi',8],['vit',8],['haste',8],['maxHp',40]] as const};
@@ -19,6 +20,7 @@ export function EquipmentGsTool(){
   setRows(EXAMPLE.rows.map(([stat,value],i)=>({key:next+i,stat,value})));setNext(next+EXAMPLE.rows.length);
  }
  return <div className="combat-tool equipment-gs-tool">
+  <GsCheatSheet/>
   <div className="combat-tool-heading"><h2>裝備 GS 試算</h2><p>照遊戲裝備卡片上的數字填，算出該件裝備在你職業類型的 GS（含詞綴）。</p></div>
   <div className="combat-tool-fields">
    <label className="combat-field" htmlFor={id+'cls'}><span>職業類型</span><select id={id+'cls'} value={cls} onChange={e=>setCls(e.target.value as GsClass)}>{GS_CLASSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
