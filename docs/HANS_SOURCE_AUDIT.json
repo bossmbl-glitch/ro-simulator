@@ -64,14 +64,16 @@
   "mechanicsLatest": {
     "date": "2026-11-30",
     "version": "0.18.0",
-    "directory": "hans-20261130",
+    "directory": "hans-20261130b",
+    "previous": {"directory": "hans-20261130", "main": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5", "soul": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f"},
+    "note": "11/30 維修後：入場費 2/5/8 萬、隊長分配移除、世界王面板收合、背包擴充；其餘與 hans-20261130 比對無差異。",
     "main": {
-      "file": "main-BNOcv2PN.hzbf5deb90.js",
-      "sha256": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5"
+      "file": "main-BNOcv2PN.hz9ca7961d.js",
+      "sha256": "568557fa383197f8ca1e45e1da4dc8e62daecec39296cc52c62b01cd6e74bbf0"
     },
     "soul": {
-      "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-      "sha256": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f"
+      "file": "soul_linker-DllBVIRO.hz17d371b7.js",
+      "sha256": "5e488d1a2c3a80d935422fa88a6c3230619cd861de8cdf64c08b8d91bc0909fd"
     },
     "manifest": {
       "file": "manifest.json",

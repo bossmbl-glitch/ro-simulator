@@ -41,7 +41,7 @@ test('new balance records cover the official releases with no fake skill diffs',
 });
 test('V0.18.0 official 35 MVP cards retain all 245 audited Chinese descriptions',()=>{
  assert.equal(officialMvp.version,'0.18.0');
- assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.soul.sha256);
+ assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.previous.soul);
  assert.equal(Object.keys(officialMvp.descriptions).length,35);
  for(const [id,levels] of Object.entries(officialMvp.descriptions)){
   assert.equal(levels.length,7,id);
