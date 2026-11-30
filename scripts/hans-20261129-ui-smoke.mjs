@@ -15,8 +15,8 @@ try{
   await page.goto(origin+'?page=combat#merge',{waitUntil:'domcontentloaded'});
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
   await page.getByRole('heading',{name:'怪物合體'}).waitFor();
-  assert.equal(await nav.getByRole('button').count(),11);
-  assert.equal(await nav.locator('.combat-nav-group').count(),3);
+  assert.equal(await nav.getByRole('button').count(),15);
+  assert.equal(await nav.locator('.combat-nav-group').count(),4);
   const navSizes=await nav.getByRole('button').evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height})));
   assert.ok(navSizes.every(({w,h})=>w>=44&&h>=44),JSON.stringify(navSizes));
   const mergeDetails=page.locator('#merge .combat-details').first();

@@ -15,7 +15,7 @@ try{
    assert.equal(response.status(),200);
    const select=page.getByLabel('更新版本');
    await select.waitFor();
-   assert.equal(await select.inputValue(),'0.16.0');
+   await select.selectOption('0.16.0');
    const buttons=page.getByRole('group',{name:'選擇職業系'}).getByRole('button');
    assert.equal(await buttons.count(),9);
    let rows=0;

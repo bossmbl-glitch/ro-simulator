@@ -30,7 +30,7 @@ interface Family {
  name:string;
  jobs:BalanceJob[];
 }
-interface Release {
+export interface Release {
  version:string;
  date:string;
  title:string;
@@ -40,7 +40,7 @@ interface Release {
  changes:SkillChange[];
  families:Family[];
 }
-interface History {checkedAt:string;releases:Release[]}
+export interface History {checkedAt:string;releases:Release[]}
 
 function change(values:[number,number]|undefined,unit='') {
  return values ? values.join(' → ')+unit : '—';
@@ -129,11 +129,9 @@ function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
  </>;
 }
 
-export function BalanceHistory() {
+export function useBalanceHistory() {
  const [history,setHistory]=useState<History|null>(null);
  const [error,setError]=useState(false);
- const [version,setVersion]=useState('');
- const [familyId,setFamilyId]=useState('');
  useEffect(()=>{
   const controller=new AbortController();
   fetch(import.meta.env.BASE_URL+'data/balance.json?view=families',{cache:'no-cache',signal:controller.signal})
@@ -145,9 +143,17 @@ export function BalanceHistory() {
    .catch(()=>{if(!controller.signal.aborted)setError(true)});
   return ()=>controller.abort();
  },[]);
+ return {history,error};
+}
+
+export function BalanceHistory() {
+ const {history,error}=useBalanceHistory();
+ const [version,setVersion]=useState('');
+ const [familyId,setFamilyId]=useState('');
  if(error)return <p className="empty-state">平衡紀錄載入失敗，請重新整理。</p>;
  if(!history)return <p role="status">載入平衡紀錄…</p>;
- const release=history.releases.find(entry=>entry.version===version)??history.releases[0];
+ const releases=history.releases.filter(entry=>(entry.families?.length??0)>0||entry.changes.length>0);
+ const release=releases.find(entry=>entry.version===version)??releases[0];
  if(!release)return <p className="empty-state">目前沒有平衡紀錄。</p>;
  const families=release.families??[];
  const family=families.find(entry=>entry.id===familyId)??families[0];
@@ -155,7 +161,7 @@ export function BalanceHistory() {
   <label className="balance-version">
    <span>更新版本</span>
    <select value={release.version} onChange={event=>setVersion(event.target.value)}>
-    {history.releases.map(entry=><option key={entry.version} value={entry.version}>
+    {releases.map(entry=><option key={entry.version} value={entry.version}>
      {entry.date.slice(5).replace('-','/')} · V{entry.version} {entry.title}
     </option>)}
    </select>
@@ -174,11 +180,6 @@ export function BalanceHistory() {
    {family.jobs.some(job=>job.skillIds.length>0)&&
     <p className="balance-source">數值為更新前 → 更新後。實戰傷害另受角色屬性、天賦與整體傷害倍率影響。</p>}
   </section>}
-  <details className="balance-notes" key={release.version} open={!family||release.version===history.releases[0].version}>
-   <summary>版本公告與來源</summary>
-   <ul>{release.notes.map(note=><li key={note}>{note}</li>)}</ul>
-   {release.snapshots&&<p className="balance-source">客戶端快照 {release.snapshots.join(' → ')}</p>}
-   <p className="balance-source"><a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 原站「最新消息」</a></p>
-  </details>
+  <p className="balance-source">這裡只放職業倍率與技能數值的變動。各版本的完整遊戲公告在 <a href="?page=combat#notes">遊戲機制 → 遊戲公告</a>。</p>
  </div>;
 }
