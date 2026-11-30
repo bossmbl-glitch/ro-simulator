@@ -9,6 +9,9 @@ const KNOWN=new Set(features.map(f=>f.key));
 let queue:string[]=[];
 let timer:number|undefined;
 let sid='';
+let queued=0;
+// Batch for 30 s (was 4 s) and stop after 200 events per tab: far fewer requests to the free-tier collector.
+const FLUSH_MS=30000,FLUSH_AT=20,TAB_CAP=200;
 
 function enabled(){
  if(!ENDPOINT||typeof window==='undefined')return false;
@@ -36,10 +39,10 @@ export function flushUsage(){
  }catch{/* analytics must never break the site */}
 }
 export function trackUsage(keys:string[]){
- if(!enabled())return;
- for(const k of keys)if(KNOWN.has(k))queue.push(k);
- if(queue.length>=10)flushUsage();
- else if(!timer)timer=window.setTimeout(flushUsage,4000);
+ if(!enabled()||queued>=TAB_CAP)return;
+ for(const k of keys)if(KNOWN.has(k)&&queued<TAB_CAP){queue.push(k);queued++;}
+ if(queue.length>=FLUSH_AT)flushUsage();
+ else if(queue.length&&!timer)timer=window.setTimeout(flushUsage,FLUSH_MS);
 }
 if(typeof document!=='undefined'){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushUsage();});
