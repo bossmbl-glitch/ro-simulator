@@ -236,7 +236,7 @@ export function CombatGuide() {
 
     <section id="geometry" hidden={active !== 'geometry'} aria-labelledby="combat-geometry-title">
       <h2 id="combat-geometry-title">範圍與近戰距離</h2>
-      <p className="combat-lead"><strong>廣域藥水</strong>擴大技能範圍，<strong>範圍藥水</strong>增加近戰距離。</p>
+      <p className="combat-lead"><strong>廣域藥水</strong>擴大技能範圍，<strong>範圍藥水</strong>增加近戰距離。全域範圍有遞減：例如 4 張巴風特卡片（範圍 +20%×4 = +80%），實際約 +57%；風之刃等環繞自身的技能吃的是全域範圍，不是近戰距離。</p>
       <RangeTool/>
       <details className="combat-details"><summary>範例技能</summary><div className="combat-jump">
         <a href="?page=skills&sj=sura">修羅技能</a>
