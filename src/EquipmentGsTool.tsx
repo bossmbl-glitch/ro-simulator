@@ -2,6 +2,7 @@ import {useId,useState} from 'react';
 import {GS_CLASSES,GS_EFFECT_OPTIONS,estimateGs,type GsClass} from './equipment-gs';
 import {EQUIPMENT_QUALITIES} from './equipment-stats';
 import {Field,Result} from './CombatTools';
+import {NumberInput} from './NumberInput';
 
 interface Row{key:number;stat:string;value:number}
 const EXAMPLE={atk:77,matk:0,def:0,tier:8,quality:4,rows:[['agi',8],['vit',8],['haste',8],['maxHp',40]] as const};
@@ -22,7 +23,7 @@ export function EquipmentGsTool(){
   <div className="combat-tool-fields">
    <label className="combat-field" htmlFor={id+'cls'}><span>職業類型</span><select id={id+'cls'} value={cls} onChange={e=>setCls(e.target.value as GsClass)}>{GS_CLASSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
    <label className="combat-field" htmlFor={id+'q'}><span>裝備品質</span><select id={id+'q'} value={quality} onChange={e=>setQuality(Number(e.target.value))}>{EQUIPMENT_QUALITIES.map((label,i)=><option key={label} value={i}>{label}</option>)}</select></label>
-   <Field label="Tier（卡片顯示的數字）" value={tier} onChange={setTier} max={11}/>
+   <label className="combat-field" htmlFor={id+'t'}><span>Tier（卡片顯示的數字）</span><select id={id+'t'} value={tier} onChange={e=>setTier(Number(e.target.value))}>{Array.from({length:11},(_,i)=>i+1).map(n=><option key={n} value={n}>T{n}</option>)}</select></label>
    <Field label="ATK" value={atk} onChange={setAtk}/>
    <Field label="MATK" value={matk} onChange={setMatk}/>
    <Field label="DEF" value={def} onChange={setDef} step={0.1}/>
@@ -33,7 +34,7 @@ export function EquipmentGsTool(){
     const option=GS_EFFECT_OPTIONS.find(x=>x.id===row.stat)!;
     return <div className="equipment-gs-row" key={row.key}>
      <select aria-label="詞條種類" value={row.stat} onChange={e=>update(row.key,{stat:e.target.value})}>{GS_EFFECT_OPTIONS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select>
-     <input aria-label="數值" type="number" inputMode="decimal" step="any" value={row.value} onChange={e=>update(row.key,{value:Number(e.target.value)||0})}/>
+     <NumberInput aria-label="數值" min={-1000} max={100000} value={row.value} onNumber={n=>update(row.key,{value:n})}/>
      <span>{option.unit==='pct'?'%':''}</span>
      <button type="button" aria-label="刪除這行" onClick={()=>setRows(list=>list.filter(r=>r.key!==row.key))}>×</button>
     </div>;

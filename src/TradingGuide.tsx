@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {NumberInput} from './NumberInput';
 import {tradeFeeEstimate} from './trade-calculators';
 const fmt=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:0});
 export function TradingGuide(){
@@ -11,7 +12,7 @@ export function TradingGuide(){
   <h2>交易與拍賣所</h2>
   <dl className="combat-defenses combat-facts"><div><dt>高額交易<strong>100 萬起</strong></dt></div><div><dt>交易上限<strong>3,000 萬</strong></dt></div><div><dt>拍賣搜尋<strong>多關鍵字</strong></dt></div></dl>
   <div className="combat-tool"><div className="combat-tool-heading"><h3>交易手續費計算機</h3><p>費率尚未確認，請填遊戲結算視窗顯示值。</p></div>
-   <div className="combat-tool-fields"><label className="combat-field">交易金額（Zeny）<input type="number" inputMode="numeric" min="0" max="30000000" step="1" value={amount} onChange={e=>setAmount(Math.max(0,Math.min(30000000,Math.floor(Number(e.target.value)||0))))}/></label><label className="combat-field">遊戲顯示費率（%）<input type="number" inputMode="decimal" min="0" max="100" step="any" placeholder="請以遊戲結算值填入" value={rate} onChange={e=>setRate(e.target.value)}/></label></div>
+   <div className="combat-tool-fields"><label className="combat-field">交易金額（Zeny）<NumberInput min={0} max={30000000} value={amount} onNumber={n=>setAmount(Math.floor(n))}/></label><label className="combat-field">遊戲顯示費率（%）<input type="number" inputMode="decimal" min="0" max="100" step="any" placeholder="請以遊戲結算值填入" value={rate} onChange={e=>setRate(e.target.value)}/></label></div>
    <div className="combat-tool-results" aria-live="polite"><div className="combat-tool-result"><span>交易手續費</span><strong>{result===null?'待輸入':fmt(result.fee)+' Z'}</strong></div><div className="combat-tool-result"><span>扣費後實收</span><strong>{result===null?'待輸入':fmt(result.received)+' Z'}</strong></div></div>
    {rate!==''&&!valid&&<p role="alert" className="combat-note">費率請填 0 至 100 之間的數字。</p>}
    <details className="combat-tool-advanced"><summary>計算方式與資料不確定性</summary><p>假設手續費由收款者負擔，費用 = ceil(交易金額 × 輸入費率)，實收 = 交易金額 − 費用。這是前端客戶端呈現的預覽計算方式，尚未證明與實際伺服器結算一致。</p><p>官方 V0.17.1 公告指出 100 萬以上可能採 5–16% 分級手續費；當前客戶端的本地預覽階梯與公告區間並不完全一致。為避免誤導，不在此預填任一費率。交易前請以遊戲結算視窗為準。</p></details>

@@ -1,4 +1,5 @@
 import {useMemo,useState} from 'react';
+import {NumberInput} from './NumberInput';
 import {defaultExperienceOptions,estimateExperience,eventIntervals,experienceData,groupEquivalentLaps,rankExperience} from './experience';
 import type {ExperienceOptions} from './experience';
 import {ExperienceFormula} from './ExperienceFormula';
@@ -81,7 +82,7 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
         <label>目前職業階段<select value={options.advancement} onChange={event=>update('advancement',event.target.value as ExperienceOptions['advancement'])}>
           <option value="first">一轉</option><option value="expanded">忍者／神槍手</option><option value="second">二轉</option><option value="third">三轉</option>
         </select></label>
-        <label>目前 Job Lv<input type="number" min={1} max={jobLimit} value={model.jobLevel} onChange={event=>update('jobLevel',Math.floor(optionalNumber(event.target.value,1,jobLimit)??1))}/></label>
+        <label>目前 Job Lv<NumberInput min={1} max={jobLimit} value={model.jobLevel} onNumber={n=>update('jobLevel',Math.floor(n))}/></label>
       </>}
     </div>
     <div className="xp-fields xp-difficulty">
@@ -96,9 +97,9 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
       <summary>進階試算</summary>
       <p className="xp-hint">預設依關卡完整出怪排程試算，不假設玩家的實際清怪比例。</p>
       <div className="xp-fields">
-        <label>開局 Base 經驗進度（%）<input type="number" min={0} max={99.9} step={.1} value={Math.round(options.baseProgress*1000)/10} onChange={event=>update('baseProgress',(optionalNumber(event.target.value,0,99.9)??0)/100)}/></label>
-        {target==='base'&&<><label>實測職業階段<select value={options.advancement} onChange={event=>update('advancement',event.target.value as ExperienceOptions['advancement'])}><option value="first">一轉</option><option value="expanded">忍者／神槍手</option><option value="second">二轉</option><option value="third">三轉</option></select></label><label>實測開局 Job Lv<input type="number" min={1} max={jobLimit} value={model.jobLevel} onChange={event=>update('jobLevel',Math.floor(optionalNumber(event.target.value,1,jobLimit)??1))}/></label></>}
-        <label>開局 Job 經驗進度（%）<input type="number" min={0} max={99.9} step={.1} value={Math.round(options.jobProgress*1000)/10} onChange={event=>update('jobProgress',(optionalNumber(event.target.value,0,99.9)??0)/100)}/></label>
+        <label>開局 Base 經驗進度（%）<NumberInput min={0} max={99.9} value={Math.round(options.baseProgress*1000)/10} onNumber={n=>update('baseProgress',n/100)}/></label>
+        {target==='base'&&<><label>實測職業階段<select value={options.advancement} onChange={event=>update('advancement',event.target.value as ExperienceOptions['advancement'])}><option value="first">一轉</option><option value="expanded">忍者／神槍手</option><option value="second">二轉</option><option value="third">三轉</option></select></label><label>實測開局 Job Lv<NumberInput min={1} max={jobLimit} value={model.jobLevel} onNumber={n=>update('jobLevel',Math.floor(n))}/></label></>}
+        <label>開局 Job 經驗進度（%）<NumberInput min={0} max={99.9} value={Math.round(options.jobProgress*1000)/10} onNumber={n=>update('jobProgress',n/100)}/></label>
         <label>全服經驗倍率<select value={options.serverExp} onChange={event=>update('serverExp',Number(event.target.value))}>
           {[1,1.25,1.5,1.75,2,2.5,3,4,5].map(multiplier=><option key={multiplier} value={multiplier}>{multiplier}×</option>)}
         </select></label>

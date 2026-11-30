@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {NumberInput} from './NumberInput';
 import {recyclerSummary,expectedDraws,probabilityAtLeastOne} from './recycler-calculators';
 
 const fmt=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
@@ -27,7 +28,7 @@ export function RecyclerGuide(){
       <div className="combat-tool-fields">
         <label className="combat-field">卡池類型<select value={pool} onChange={e=>setPool(e.target.value as 'regular'|'raid')}><option value="regular">一般遠征卡</option><option value="raid">團隊副本卡</option></select></label>
         <label className="combat-field">卡片週目<select value={lap} onChange={e=>setLap(Number(e.target.value))}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n} 週目</option>)}</select></label>
-        <label className="combat-field">預計抽取次數<input type="number" inputMode="numeric" min={1} max={10000} value={count} onChange={e=>setCount(Math.min(10000,Math.max(1,Math.floor(Number(e.target.value)||1))))}/></label>
+        <label className="combat-field">預計抽取次數<NumberInput min={1} max={10000} value={count} onNumber={n=>setCount(Math.floor(n))}/></label>
         <label className="combat-field">目標卡單抽機率（%）<input type="number" inputMode="decimal" min="0.0001" max="100" step="any" placeholder="請輸入遊戲內顯示值" value={probability} onChange={e=>setProbability(e.target.value)}/></label>
       </div>
       <details className="combat-tool-advanced"><summary>保底抽數（選填）{validPity?' · '+pityCount+' 抽':''}</summary><label className="combat-field">保底抽數（選填）<input type="number" inputMode="numeric" min="1" step="1" placeholder="未確認就留空" value={pity} onChange={e=>setPity(e.target.value)}/></label></details>
