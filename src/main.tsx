@@ -732,6 +732,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
  const affixes=equipmentAffixPools(item,option);
  const baseGs=option&&record&&!record.starter?equipmentBaseGs(item,option,quality):null;
  return <><DetailHero kind="item" entry={item} title={item.name} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
+  {item.slot==='weapon'&&weaponLabel(item)==='短劍'&&/拳刃/.test(item.name)&&<p className="card-gs-note">此武器名稱為拳刃，但遊戲內歸類為短劍，所以篩選請選「短劍」，拳刃分類裡找不到。</p>}
   <section className="equipment-preview">
    <h3 className="sheet-section">裝備能力預覽</h3>
    {options.length>0&&!record?.starter&&<div className="stage-controls equipment-preview-controls">
