@@ -1,8 +1,9 @@
 import {PendingBadge} from './PendingBadge';
 
-// 卡片合成師：所需張數與費用取自 V0.18.0 客戶端資料欄位（靜態解析，SHA 釘選）；合成方向與機率公告未寫。
-const synthNeed = [['一般卡', 10], ['小王卡', 8], ['MVP 卡', 5]] as const;
-const synthFees = [[2, '10 萬'], [3, '25 萬'], [4, '50 萬'], [5, '100 萬'], [6, '250 萬']] as const;
+// 卡片合成師、打孔、個人副本：數字取自客戶端資料欄位與遊戲內更新說明（V0.18.1，11/30 夜間版，靜態解析）；伺服器可覆寫的值標待驗證。
+const synthFees = [['・改', '8 萬'], ['・改²', '20 萬'], ['・改³', '40 萬'], ['・改⁴', '80 萬'], ['・改⁵', '100 萬'], ['・改⁵+1', '250 萬'], ['・改⁵+2', '350 萬'], ['・改⁵+3', '450 萬'], ['・改⁵+4', '550 萬'], ['・改⁵+5', '650 萬']] as const;
+const plusMult = [['・改⁵', 3.5, '—'], ['・改⁵+1', 3.64, 5], ['・改⁵+2', 3.78, 3], ['・改⁵+3', 3.92, 3], ['・改⁵+4', 4.06, 3], ['・改⁵+5', 4.2, 3]] as const;
+const holePrice = [50, 100, 200, 350, 500, 800] as const;
 
 export function NewSystemsGuide() {
  return <div className="combat-guide">
@@ -33,19 +34,35 @@ export function NewSystemsGuide() {
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
   <details className="combat-details"><summary>卡片合成師</summary>
-   <p>公告只說「用卡片合成其他卡片」。以下取自客戶端資料欄位，合成方向、成功率與保底都沒有任何公開數字。<PendingBadge/></p>
-   <dl className="combat-defenses">
-    {synthNeed.map(([name,count])=><div key={name}><dt>{name}<strong>{count} 張</strong></dt><dd>合成所需張數（客戶端資料）</dd></div>)}
-   </dl>
-   <table className="combat-table" aria-label="卡片合成費用（客戶端資料）">
-    <thead><tr><th scope="col">合成後等級</th><th scope="col">費用（Zeny）</th></tr></thead>
-    <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level} 級</th><td>{fee}</td></tr>)}</tbody>
+   <p>卡冊裡「同一張卡、同一個等級」合成高一級，一次只升一級：一般卡 10 張、小王卡 8 張、MVP 卡 5 張合成 1 張；手續費每合成 1 張收卡普拉點數。數字取自客戶端與遊戲內更新說明（11/30 夜間版）；成功率公告沒寫，遊戲內說明未提到失敗。<PendingBadge/></p>
+   <table className="combat-table" aria-label="卡片合成手續費">
+    <thead><tr><th scope="col">合成後等級</th><th scope="col">手續費（每張）</th></tr></thead>
+    <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level}</th><td>{fee}</td></tr>)}</tbody>
    </table>
-   <p className="combat-note">最高 6 級。費用與張數是客戶端預設值，伺服器可能另有設定。</p>
+   <p><strong>・改⁵＋N（11/30 夜間新增）</strong>　・改⁵ 之後可繼續合成到 ・改⁵＋5；＋1 要 5 張 ・改⁵，之後每級要 3 張前一級（不分一般／小王／MVP）。效果倍率如下，數字取自客戶端。</p>
+   <table className="combat-table" aria-label="・改⁵＋N 倍率與張數">
+    <thead><tr><th scope="col">等級</th><th scope="col">效果倍率</th><th scope="col">所需前一級張數</th></tr></thead>
+    <tbody>{plusMult.map(([lv,m,n])=><tr key={lv}><th scope="row">{lv}</th><td>×{m}</td><td>{n}</td></tr>)}</tbody>
+   </table>
+   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；歐西里斯卡（4144）不能合成到 ・改⁵＋。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 倍率對 GS 與卡片效果的影響維基尚未納入計算。</p>
+  </details>
+  <details className="combat-details"><summary>打孔（多一個卡孔）</summary>
+   <p>在背包點裝備的詳細資料按「打孔」，用遠征勳章付費，一定成功。第 1～6 孔依序花 {holePrice.join('／')} 枚；一般裝備最多 4 孔、武器最多 6 孔。打出來的孔是空的，用卡片鑲嵌。</p>
+   <p>打過孔的裝備綁定帳號（不能交易、拍賣、擺攤、存公會倉庫）；精煉失敗裝備消失時，打的孔一起消失；初始裝備不能打孔。遊戲內更新說明與客戶端數字一致；遠征副本關閉時不能打孔。</p>
+  </details>
+  <details className="combat-details"><summary>個人副本「試煉洞窟」</summary>
+   <p>NPC「遠征副本管理員」的「個人副本」分頁。單人限定（組隊中不能進）、固定地圖、每日 3 次，入場費依你帳號打過的最高章節周目分三檔：第一章 2 萬、第二章 5 萬、第三章 10 萬（卡普拉點數，開打時扣，失敗不退）。主要獎勵是遠征勳章，和遠征副本共用每週上限；不算關卡周目進度。</p>
+   <p>打倒 MVP 且遊戲時間至少 14 分鐘才拿全額勳章；沒打倒但撐過 5 分鐘有安慰獎。解鎖條件：第一章一周目迷宮森林 MVP 打過。怪物血量、傷害與各進度勳章數客戶端有一張對照表，但伺服器可能調整，維基暫不逐列列出。<PendingBadge/></p>
+  </details>
+  <details className="combat-details"><summary>全服補償卡「大神官卡片・漢斯先生的禮物」</summary>
+   <p>到信箱領取。效果是墮落大神官 悉潘卡片的 80%，任何部位都能插，可交易、拍賣、擺攤、寄信、存公會倉庫。客戶端資料：低血量時傷害 +16%、尋寶率 +2.4%，賣價 5 萬。</p>
+  </details>
+  <details className="combat-details"><summary>副本卡片擲骰：選「需要」多 40 點</summary>
+   <p>卡片擲骰選「需要」多 40 點，與選「蕭貪」的人一起比，點數最高者得（需要不再一定贏蕭貪）；能選「需要」的條件不變。裝備照舊：需要優先於蕭貪。</p>
   </details>
   <details className="combat-details"><summary>組隊遠征的怪物合體</summary>
    <p>公告：組隊遠征也有怪物合體，不再是「組隊不合體」。組隊的觸發門檻與層級是否與單人相同，公告沒寫。<PendingBadge/></p>
   </details>
-  <p className="combat-note">來源：HANS V0.18.0 公告（11/30）與客戶端靜態比對，未做實戰測試。</p>
+  <p className="combat-note">來源：HANS V0.18.0 公告（11/30）、11/30 夜間版（遊戲內「V0.18.1」更新說明）與客戶端靜態比對，未做實戰測試。</p>
  </div>;
 }
