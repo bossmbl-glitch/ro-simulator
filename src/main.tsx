@@ -288,7 +288,7 @@ function App(){
  const lapRows=useMemo(()=>{
   if(!catalog||state.page!=='cards'||state.mode!=='gs'||!allLaps)return [];
   const rows:{card:Card;lap:number;score:number}[]=[];
-  for(const card of cardList)for(let lap=1;lap<=catalog.lapRules.max;lap++){
+  for(const card of cardList)for(let lap=card.raidVariant?catalog.lapRules.max:1;lap<=catalog.lapRules.max;lap++){ // raid cards have one fixed score
    const score=cardGsContribution(card,catalog.lapRules,lap,state.gsJob);
    if(score!==null&&score>=minGsValue)rows.push({card,lap,score});
   }
