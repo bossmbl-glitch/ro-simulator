@@ -30,7 +30,8 @@ import {cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,
 import type {LapRules} from './types';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
-import {addRaidSources,parseRaid,raids,raidUrl} from './raids';
+import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
+import {RaidEntryFee} from './RaidEntryFee';
 import {feedbackUrl} from './feedback';
 import './raids.css';
 import './experience.css';
@@ -519,15 +520,19 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    {filtered&&<button type="button" className="search-more" onClick={()=>onChange({query:'',slot:'all',job:'all',tier:'all',attr:'all'})}>清除篩選</button>}
   </div>
   <div className="stage-lap-note">
-   <strong>11/23 開放 · 資料核對至 V0.17.3（11/29）</strong>
+   <strong>11/23 開放 · 資料核對至 V0.18.0（11/30）</strong>
    <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
    <p>補師（服事、祭司、大主教）有 ×1.3 加成。</p>
+   <p><strong>入場費（V0.18.0）</strong>　{raidFeeNote.announcement}各副本費用見下方詳情。</p>
    <details><summary>擲骰、勳章兌換與刻印規則</summary>
     <ul>
      <li>首領和精英的戰利品以「需要／蕭貪／放棄」擲骰分配。通關另得遠征勳章。</li>
      <li>對王傷害達 5% 或攻擊時間足夠，其中一項達標才能選「需要」，否則只能選「蕭貪」（V0.17.2 起；舊版需兩項都達標）。攻擊時間的分鐘數官方未公開，補師的現行條件也未再公告。</li>
      <li>遠征勳章可兌換材料、刻印、副本品級裝備箱及卡片。卡片須首通對應副本。裝備箱須首通任一副本，依最高首通副本決定 Tier，可自選部位。</li>
      <li>通關可獲遠征刻印（第 1～3 關每次 1 顆，後面的副本較多），第 4 關起首通另有加發。傳說裝備可二選一追加職業適用詞條，之後可重洗，刻印後裝備綁定帳號。</li>
+     <li>隊長分配：建團時可選；被拒絕的那一件可以重新選人（公告）。客戶端分配等待 60 秒、逾時改擲骰（靜態解析，<span className="pending-badge">待驗證</span>）。</li>
+     <li>解除刻印：花 12 顆遠征刻印可拿掉裝備上的刻印詞綴（公告）。</li>
+     <li>客戶端有惡夢、地獄、地獄改²～改⁵ 的副本難度設定，但標註「這一版先隱藏」，由伺服器開關控制；目前不視為已開放（<span className="pending-badge">待驗證</span>）。</li>
      <li>遊戲介面說明首通勳章為 3 倍，加發部分不計入每週上限。實際兌換價格、每週限額與伺服器調整以遊戲內為準。</li>
     </ul>
     <a href={gameSite}>漢斯服最新消息</a>
@@ -546,6 +551,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
   {result&&<article ref={resultsRef} className="raid-details" key={raid.id}>
    <h2>{raid.name}</h2>
    <p className="raid-detail-meta">首領 {raid.boss} · T{raid.tier} · 個人 GS {raid.gs.toLocaleString('zh-TW')} · {raid.minutes} 分鐘</p>
+   <RaidEntryFee fee={raid.entryFee}/>
    {raid.recommendedRoles.length>0&&<p><strong>建議隊伍組成</strong>　{raid.recommendedRoles.map(({label,percent,min})=>label+(percent?' ≥'+percent+'%':'')+(min?' ≥'+min+' 位':'')).join('、')}</p>}
    <p>{raid.traits.join('；')}</p>
    <details className="stage-lap-note"><summary>關卡流程</summary>
@@ -639,7 +645,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>setExpanded(new Set())}>全部收合</button></div>}</div>
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
    <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
-   {group.chapter===3&&<p className="stage-lap-note">通過第二章五週目「尼芙菲姆原野」後解鎖第三章。三張地圖的入場 GS 依週目為 4500／4950／5400／5900／6450／7000。</p>}
+   {group.chapter===3&&<p className="stage-lap-note">通過第二章五週目「尼芙菲姆原野」後解鎖第三章。四張地圖的入場 GS 依週目為 4500／4950／5400／5900／6450／7000。第三章 n 週目須先打倒 n−1 週目的第 4 關「達納托斯之塔」才會開啟（V0.18.0 公告；已在打高週目的玩家需回頭先打倒前一週目的第 4 關）。</p>}
    {group.chapter===2&&<p className="stage-lap-note">帳號任一角色擊敗第一章三週目「迷宮森林・改²」的 MVP 後解鎖。第二章有獨立週目，組隊時所有隊員的帳號都須解鎖欲挑戰的週目。</p>}
    {group.stages.map(stage=>{
    const rows=rowsByStage.get(stage.id)??stageRows(data,stage.id).filter(row=>eligible(row,stage.id,query));

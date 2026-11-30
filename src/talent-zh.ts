@@ -104,13 +104,13 @@ const effectLabel = (node:TalentNode):string => {
  const source=(node.summary||'').replace(/（終極天賦）/g,'').trim();
  if(node.ultimate)return '終極・'+(source||'天賦強化');
  const perLevel=source.match(/^(.+?)每級\s*\+/);
- if(perLevel)return perLevel[1].trim().replace(/Flee（迴避）/g,'迴避')+'提升';
+ if(perLevel)return perLevel[1].trim().replace(/Flee（迴避）/g,'閃避')+'提升';
  // The game's helper defines the category but not always a numeric benefit.
  return source && !/[A-Za-z]{3}/.test(source)?source:'天賦效果強化';
 };
 const localizeAcronyms=(s:string):string=>s
- .replace(/Flee（迴避）/g,'迴避率')
- .replace(/\bFlee\b/g,'迴避率')
+ .replace(/Flee（迴避）/g,'閃避率')
+ .replace(/\bFlee\b/g,'閃避率')
  .replace(/\bEXP\b/g,'經驗值')
  .replace(/\bINT\b/g,'智力');
 

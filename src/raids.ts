@@ -3,6 +3,7 @@ import audit from '../docs/HANS_RAID_SOURCE_20261123.json';
 import type {Catalog, Equipment, ImageEvidence, Source} from './types';
 
 export const raids = data.raids;
+export const raidFeeNote = data.entryFeeNote;
 export type Raid = (typeof raids)[number];
 
 export function parseRaid(value: string | null): string | null {

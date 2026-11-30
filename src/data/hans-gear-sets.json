@@ -1,0 +1,299 @@
+{
+  "version": "0.18.0",
+  "reviewedAt": "2026-11-30",
+  "source": {
+    "directory": "hans-20261130",
+    "file": "main-BNOcv2PN.hzbf5deb90.js",
+    "sha256": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5",
+    "symbol": "RO_GSET"
+  },
+  "policy": "依客戶端靜態解析的裝備套裝表；公告未提，套裝取得與實際生效以遊戲內為準（待驗證）。同一格列多個道具代表任一件即可。",
+  "sets": [
+    {
+      "id": "angel",
+      "name": "天使套裝",
+      "source": "普隆德拉（T1）：鎧甲、鞋子、盾牌；第三章格拉斯海姆（T8）：天使之吻",
+      "pieces": [
+        [
+          {
+            "id": 2355,
+            "name": "天使的守護",
+            "slot": "armor"
+          }
+        ],
+        [
+          {
+            "id": 2420,
+            "name": "天使的轉生",
+            "slot": "shoes"
+          }
+        ],
+        [
+          {
+            "id": 2116,
+            "name": "天使之保護",
+            "slot": "shield"
+          }
+        ],
+        [
+          {
+            "id": 5125,
+            "name": "天使之吻",
+            "slot": "head_top"
+          }
+        ]
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            "最大 HP +5%",
+            "LUK +3"
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            "減傷 +3%",
+            "Flee +2%"
+          ]
+        },
+        {
+          "pieces": 4,
+          "effects": [
+            "傷害 +5%",
+            "最大 HP +5%",
+            "經驗值 +5%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "goibne",
+      "name": "哥夫內套裝",
+      "source": "迷宮森林巴風特（T3）：軍靴；第二章深淵湖（T8）：頭具、鎧甲、肩飾",
+      "pieces": [
+        [
+          {
+            "id": 5128,
+            "name": "哥夫內的頭具",
+            "slot": "head_top"
+          }
+        ],
+        [
+          {
+            "id": 2354,
+            "name": "哥夫內的鎧甲",
+            "slot": "armor"
+          }
+        ],
+        [
+          {
+            "id": 2520,
+            "name": "哥夫內肩飾",
+            "slot": "garment"
+          }
+        ],
+        [
+          {
+            "id": 2419,
+            "name": "哥夫內軍靴",
+            "slot": "shoes"
+          }
+        ]
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            "VIT +5",
+            "最大 HP +6%"
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            "減傷 +4%"
+          ]
+        },
+        {
+          "pieces": 4,
+          "effects": [
+            "最大 HP +8%",
+            "傷害 +6%",
+            "STR +3"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valkyrie",
+      "name": "女武神套裝",
+      "source": "第二章尼芙菲姆（T8）：頭具、斗篷、長靴",
+      "pieces": [
+        [
+          {
+            "id": 5171,
+            "name": "巴基力頭具",
+            "slot": "head_top"
+          }
+        ],
+        [
+          {
+            "id": 2524,
+            "name": "巴基力的斗篷",
+            "slot": "garment"
+          }
+        ],
+        [
+          {
+            "id": 2421,
+            "name": "巴基力的長靴",
+            "slot": "shoes"
+          }
+        ]
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            "STR +2",
+            "AGI +2",
+            "VIT +2",
+            "INT +2",
+            "DEX +2",
+            "LUK +2"
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            "傷害 +8%",
+            "暴擊率 +3%",
+            "Flee +3%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "morpheus",
+      "name": "摩菲斯套裝",
+      "source": "第二章深淵湖（T8）：頭巾、戒指、臂環",
+      "pieces": [
+        [
+          {
+            "id": 5126,
+            "name": "摩菲斯的頭巾",
+            "slot": "head_top"
+          }
+        ],
+        [
+          {
+            "id": 2648,
+            "name": "摩菲斯戒指",
+            "slot": "acc"
+          }
+        ],
+        [
+          {
+            "id": 2649,
+            "name": "摩菲斯臂環",
+            "slot": "acc"
+          }
+        ]
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            "INT +5",
+            "DEX +3"
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            "傷害 +8%",
+            "對頭目與菁英的傷害 +5%"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diabolus",
+      "name": "魔王套裝",
+      "source": "第二章吉芬／格拉斯海姆／尼芙菲姆＋第三章雷神／格菲尼亞（T8）",
+      "pieces": [
+        [
+          {
+            "id": 5808,
+            "name": "黑暗巴西里昂冠",
+            "slot": "head_top"
+          }
+        ],
+        [
+          {
+            "id": 2374,
+            "name": "魔王的外袍",
+            "slot": "armor"
+          },
+          {
+            "id": 2375,
+            "name": "魔王的鎧甲",
+            "slot": "armor"
+          }
+        ],
+        [
+          {
+            "id": 2537,
+            "name": "魔王的斗篷",
+            "slot": "garment"
+          }
+        ],
+        [
+          {
+            "id": 2433,
+            "name": "魔王的長靴",
+            "slot": "shoes"
+          }
+        ],
+        [
+          {
+            "id": 2729,
+            "name": "赤焰小惡魔魔戒",
+            "slot": "acc"
+          }
+        ]
+      ],
+      "bonuses": [
+        {
+          "pieces": 2,
+          "effects": [
+            "傷害 +4%"
+          ]
+        },
+        {
+          "pieces": 3,
+          "effects": [
+            "最大 HP +6%",
+            "減傷 +3%"
+          ]
+        },
+        {
+          "pieces": 4,
+          "effects": [
+            "暴擊率 +4%",
+            "暴擊傷害 +10%"
+          ]
+        },
+        {
+          "pieces": 5,
+          "effects": [
+            "傷害 +8%",
+            "對頭目與菁英的傷害 +8%"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -56,8 +56,8 @@ test('ordinary random affixes reflect tier and eligible equipment category only'
  const pool=equipmentAffixPools(shoe,normal(8));
  assert.equal(pool.attributes.length,6);
  assert.ok(pool.attributes.includes('INT +8'));
- assert.deepEqual(pool.offensive,['爆擊率 +8%','急速 +8%','範圍 +8%']);
- assert.deepEqual(pool.defensive,['HP +40','護甲 +3.2','移動速度 +8%','Flee（迴避） +8%']);
+ assert.deepEqual(pool.offensive,['暴擊率 +8%','急速 +8%','範圍 +8%']);
+ assert.deepEqual(pool.defensive,['HP +40','護甲 +3.2','移動速度 +8%','閃避 +8%']);
  assert.ok(equipmentAffixPools(catalog.items.find(x=>x.slot==='armor'&&!gearRecord(x).starter),normal(8)).offensive.includes('穿透率 +8%'));
- assert.deepEqual(equipmentAffixPools(shoe,{tier:8,raid:true}).offensive,['爆擊率','急速','範圍']);
+ assert.deepEqual(equipmentAffixPools(shoe,{tier:8,raid:true}).offensive,['暴擊率','急速','範圍']);
 });

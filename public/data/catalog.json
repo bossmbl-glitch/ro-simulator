@@ -1041,7 +1041,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +6%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "sources": [],
       "image": {
@@ -3350,7 +3350,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +4%"
+        "暴擊率 +4%"
       ],
       "sources": [
         {
@@ -4098,7 +4098,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +7%",
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "sources": [],
       "image": {
@@ -4130,7 +4130,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +4%"
+        "暴擊率 +4%"
       ],
       "sources": [],
       "image": {
@@ -4162,7 +4162,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +6%"
+        "暴擊率 +6%"
       ],
       "sources": [],
       "image": {
@@ -4503,7 +4503,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +15%",
-        "爆擊率 +6%"
+        "暴擊率 +6%"
       ],
       "sources": [
         {
@@ -4692,7 +4692,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +16%",
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "sources": [],
       "image": {
@@ -9081,7 +9081,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +3%"
+        "暴擊率 +3%"
       ],
       "sources": [
         {
@@ -13988,7 +13988,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +12%",
-        "爆擊率 +4%"
+        "暴擊率 +4%"
       ],
       "sources": [
         {
@@ -14473,7 +14473,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +7%",
-        "爆擊率 +3%"
+        "暴擊率 +3%"
       ],
       "sources": [
         {
@@ -14673,7 +14673,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +3%"
+        "暴擊率 +3%"
       ],
       "sources": [],
       "image": {
@@ -17213,7 +17213,7 @@
       "gender": "m",
       "bonuses": [
         "傷害 +14%",
-        "爆擊率 +4%"
+        "暴擊率 +4%"
       ],
       "sources": [
         {
@@ -18226,7 +18226,7 @@
       "gender": "f",
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +3%"
+        "暴擊率 +3%"
       ],
       "sources": [],
       "image": {
@@ -21855,7 +21855,7 @@
       "gender": null,
       "bonuses": [
         "急速 +4%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "sources": [],
       "image": {
@@ -23520,7 +23520,7 @@
       "gender": null,
       "bonuses": [
         "護甲 +1",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "sources": [],
       "image": {
@@ -23709,7 +23709,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "爆擊率 +4%",
+        "暴擊率 +4%",
         "投射物飛行速度 +8%"
       ],
       "sources": [
@@ -23766,7 +23766,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "Flee（迴避） +3%",
+        "閃避 +3%",
         "移動速度 +2%"
       ],
       "sources": [
@@ -25538,7 +25538,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "爆擊率 +3%",
+        "暴擊率 +3%",
         "投射物飛行速度 +5%"
       ],
       "sources": [
@@ -25762,7 +25762,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "Flee（迴避） +4%",
+        "閃避 +4%",
         "移動速度 +3%"
       ],
       "sources": [],
@@ -26443,7 +26443,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "爆擊率 +5%",
+        "暴擊率 +5%",
         "傷害 +3%"
       ],
       "sources": [],
@@ -28315,7 +28315,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +6%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "sources": [
         {
@@ -28469,7 +28469,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "對頭目與不死系傷害 +4%"
       ],
       "sources": [
@@ -28634,7 +28634,7 @@
       "gender": null,
       "bonuses": [
         "移動速度 +5%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "sources": [],
       "image": {
@@ -30346,7 +30346,7 @@
       "gender": null,
       "bonuses": [
         "HP +40",
-        "爆擊率 +3%",
+        "暴擊率 +3%",
         "傷害 +4%"
       ],
       "sources": [],
@@ -30420,13 +30420,13 @@
     },
     {
       "id": 2616,
-      "name": "爆擊戒指",
+      "name": "暴擊戒指",
       "originalName": "Critical Ring",
       "slot": "acc",
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "sources": [
         {
@@ -30581,7 +30581,7 @@
       "gender": null,
       "bonuses": [
         "投射物飛行速度 +10%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "sources": [
         {
@@ -30632,7 +30632,7 @@
       "gender": null,
       "bonuses": [
         "Zeny 獲得 +15%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "sources": [
         {
@@ -33347,7 +33347,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "爆擊率 +3%"
+        "暴擊率 +3%"
       ],
       "sources": [],
       "image": {
@@ -43114,8 +43114,8 @@
       "monsterId": "poring",
       "equipSlot": "armor",
       "bonuses": [
-        "Flee（迴避） +3%",
-        "爆擊率 +2%"
+        "閃避 +3%",
+        "暴擊率 +2%"
       ],
       "effects": [
         {
@@ -43332,8 +43332,8 @@
       "monsterId": "lunatic",
       "equipSlot": "garment",
       "bonuses": [
-        "爆擊率 +3%",
-        "Flee（迴避） +2%"
+        "暴擊率 +3%",
+        "閃避 +2%"
       ],
       "effects": [
         {
@@ -43708,7 +43708,7 @@
       "monsterId": "condor",
       "equipSlot": "accessory",
       "bonuses": [
-        "Flee（迴避） +5%"
+        "閃避 +5%"
       ],
       "effects": [
         {
@@ -43758,7 +43758,7 @@
       "monsterId": "thief_bug",
       "equipSlot": "armor",
       "bonuses": [
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -43859,7 +43859,7 @@
       "equipSlot": "weapon",
       "bonuses": [
         "傷害 +3%",
-        "爆擊率 +1%"
+        "暴擊率 +1%"
       ],
       "effects": [
         {
@@ -44233,7 +44233,7 @@
       "monsterId": "thief_bug_female",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +2%",
+        "暴擊率 +2%",
         "傷害 +2%"
       ],
       "effects": [
@@ -44392,7 +44392,7 @@
       "equipSlot": "weapon",
       "bonuses": [
         "傷害 +6%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "effects": [
         {
@@ -44667,7 +44667,7 @@
       "monsterId": "snake",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +3%",
+        "暴擊率 +3%",
         "傷害 +2%"
       ],
       "effects": [
@@ -44784,7 +44784,7 @@
       "equipSlot": "accessory",
       "bonuses": [
         "移動速度 +4%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "effects": [
         {
@@ -44893,7 +44893,7 @@
       "monsterId": "ghostring",
       "equipSlot": "armor",
       "bonuses": [
-        "Flee（迴避） +12%",
+        "閃避 +12%",
         "HP 回復 -0.5 HP/s"
       ],
       "effects": [
@@ -45493,7 +45493,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +5%",
-        "Flee（迴避） +1%"
+        "閃避 +1%"
       ],
       "effects": [
         {
@@ -45856,7 +45856,7 @@
       "monsterId": "skel_soldier",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "effects": [
         {
@@ -46019,7 +46019,7 @@
       "monsterId": "kobold",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "effects": [
         {
@@ -46186,7 +46186,7 @@
       "monsterId": "marse",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +5%"
+        "閃避 +5%"
       ],
       "effects": [
         {
@@ -46293,7 +46293,7 @@
       "monsterId": "dokebi",
       "equipSlot": "armor",
       "bonuses": [
-        "Flee（迴避） +4%",
+        "閃避 +4%",
         "移動速度 +2%"
       ],
       "effects": [
@@ -46406,7 +46406,7 @@
       "monsterId": "whisper",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +8%",
+        "閃避 +8%",
         "傷害減免 -4%"
       ],
       "effects": [
@@ -46626,7 +46626,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +4%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -46794,7 +46794,7 @@
       "monsterId": "marionette",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "傷害減免 +2%"
       ],
       "effects": [
@@ -46963,7 +46963,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +5%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "effects": [
         {
@@ -47068,7 +47068,7 @@
       "equipSlot": "armor",
       "bonuses": [
         "傷害減免 +4%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -47404,7 +47404,7 @@
       "equipSlot": "headgear",
       "bonuses": [
         "護甲 +2",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -47509,7 +47509,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "急速 +3%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "effects": [
         {
@@ -47568,7 +47568,7 @@
       "bonuses": [
         "移動速度 +8%",
         "移動中 HP 回復 +0.6 HP/s",
-        "Flee（迴避） +5%"
+        "閃避 +5%"
       ],
       "effects": [
         {
@@ -47629,7 +47629,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +6%",
-        "Flee（迴避） +1%"
+        "閃避 +1%"
       ],
       "effects": [
         {
@@ -47800,7 +47800,7 @@
       "bonuses": [
         "對頭目與菁英怪傷害 +15%",
         "傷害 +7%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "effects": [
         {
@@ -48396,7 +48396,7 @@
       "monsterId": "goblin_archer",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊傷害 +12%",
+        "暴擊傷害 +12%",
         "對頭目與不死系傷害 +4%"
       ],
       "effects": [
@@ -48455,7 +48455,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "AGI +2",
-        "Flee（迴避） +5%"
+        "閃避 +5%"
       ],
       "effects": [
         {
@@ -48526,7 +48526,7 @@
       ],
       "bonuses": [
         "穿透率 +12%",
-        "爆擊傷害 +12%"
+        "暴擊傷害 +12%"
       ],
       "tags": [],
       "sources": [
@@ -48858,7 +48858,7 @@
       "monsterId": "the_paper",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊傷害 +15%",
+        "暴擊傷害 +15%",
         "傷害 +5%"
       ],
       "effects": [
@@ -49027,7 +49027,7 @@
       "monsterId": "dullahan",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊傷害 +15%",
+        "暴擊傷害 +15%",
         "對頭目與菁英怪傷害 +15%"
       ],
       "effects": [
@@ -49136,7 +49136,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "AGI +2",
-        "Flee（迴避） +7%"
+        "閃避 +7%"
       ],
       "effects": [
         {
@@ -49805,8 +49805,8 @@
       "monsterId": "mastering",
       "equipSlot": "accessory",
       "bonuses": [
-        "Flee（迴避） +6%",
-        "爆擊率 +3%",
+        "閃避 +6%",
+        "暴擊率 +3%",
         "傷害 +5%"
       ],
       "effects": [
@@ -50140,7 +50140,7 @@
       "equipSlot": "shield",
       "bonuses": [
         "傷害減免 +6%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -50304,7 +50304,7 @@
       "monsterId": "wanderer",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +7%",
+        "閃避 +7%",
         "暈眩機率 +4%"
       ],
       "effects": [
@@ -50360,7 +50360,7 @@
       "equipSlot": "headgear",
       "bonuses": [
         "移動速度 +8%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -50464,7 +50464,7 @@
       "monsterId": "bloody_murderer",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊傷害 +15%",
+        "暴擊傷害 +15%",
         "傷害 +5%"
       ],
       "effects": [
@@ -50988,7 +50988,7 @@
         }
       ],
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "移動速度 +3%"
       ],
       "tags": [],
@@ -52518,7 +52518,7 @@
         }
       ],
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "護甲 +1"
       ],
       "tags": [],
@@ -52564,7 +52564,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +5%",
-        "Flee（迴避） +1%"
+        "閃避 +1%"
       ],
       "effects": [
         {
@@ -52675,7 +52675,7 @@
       "monsterId": "kobold_leader",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +5%",
+        "暴擊率 +5%",
         "傷害 +5%"
       ],
       "effects": [
@@ -52733,7 +52733,7 @@
       "monsterId": "cookie",
       "equipSlot": "accessory",
       "bonuses": [
-        "爆擊率 +4%",
+        "暴擊率 +4%",
         "傷害 +3%"
       ],
       "effects": [
@@ -52792,7 +52792,7 @@
       "equipSlot": "accessory",
       "bonuses": [
         "移動速度 +5%",
-        "Flee（迴避） +4%"
+        "閃避 +4%"
       ],
       "effects": [
         {
@@ -52896,8 +52896,8 @@
       "monsterId": "cruiser",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊傷害 +12%",
-        "爆擊率 +4%"
+        "暴擊傷害 +12%",
+        "暴擊率 +4%"
       ],
       "effects": [
         {
@@ -53174,7 +53174,7 @@
       "monsterId": "giant_whisper",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +6%",
+        "閃避 +6%",
         "傷害 +4%"
       ],
       "effects": [
@@ -53231,7 +53231,7 @@
       "monsterId": "toad",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "最大 HP +3%"
       ],
       "effects": [
@@ -53908,7 +53908,7 @@
       "equipSlot": "garment",
       "bonuses": [
         "傷害減免 +6%",
-        "Flee（迴避） +3%"
+        "閃避 +3%"
       ],
       "effects": [
         {
@@ -54134,7 +54134,7 @@
       "monsterId": "orc_baby",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "傷害減免 +2%"
       ],
       "effects": [
@@ -54248,7 +54248,7 @@
       "equipSlot": "headgear",
       "bonuses": [
         "急速 +5%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "effects": [
         {
@@ -54305,7 +54305,7 @@
       "equipSlot": "weapon",
       "bonuses": [
         "傷害 +7%",
-        "爆擊率 +5%"
+        "暴擊率 +5%"
       ],
       "effects": [
         {
@@ -54698,7 +54698,7 @@
       "monsterId": "ancient_mimic",
       "equipSlot": "armor",
       "bonuses": [
-        "Flee（迴避） +5%",
+        "閃避 +5%",
         "AGI +2"
       ],
       "effects": [
@@ -54764,7 +54764,7 @@
       ],
       "bonuses": [
         "對頭目與不死系傷害 +12%",
-        "爆擊傷害 +12%"
+        "暴擊傷害 +12%"
       ],
       "tags": [],
       "sources": [
@@ -55388,7 +55388,7 @@
         }
       ],
       "bonuses": [
-        "爆擊率 +5%",
+        "暴擊率 +5%",
         "穿透率 +10%"
       ],
       "tags": [],
@@ -55444,7 +55444,7 @@
       ],
       "bonuses": [
         "施法急速 +12%",
-        "Flee（迴避） +4%"
+        "閃避 +4%"
       ],
       "tags": [],
       "sources": [
@@ -56011,7 +56011,7 @@
       ],
       "bonuses": [
         "傷害 +10%",
-        "爆擊率 +8%",
+        "暴擊率 +8%",
         "範圍 +6%"
       ],
       "tags": [],
@@ -56122,7 +56122,7 @@
       ],
       "bonuses": [
         "傷害 +5%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "tags": [],
       "sources": [
@@ -56394,7 +56394,7 @@
         "傷害 +11%",
         "對頭目與菁英怪傷害 +19%",
         "急速 -4%",
-        "爆擊率 +2%"
+        "暴擊率 +2%"
       ],
       "effects": [
         {
@@ -56538,7 +56538,7 @@
       "bonuses": [
         "傷害 +10%",
         "對頭目與菁英怪傷害 +20%",
-        "爆擊率 +8%"
+        "暴擊率 +8%"
       ],
       "tags": [],
       "sources": [
@@ -56597,7 +56597,7 @@
       ],
       "bonuses": [
         "傷害 +12%",
-        "爆擊率 +8%",
+        "暴擊率 +8%",
         "範圍 +10%"
       ],
       "tags": [],
@@ -56718,7 +56718,7 @@
       "bonuses": [
         "移動速度 +8%",
         "急速 +10%",
-        "Flee（迴避） +8%"
+        "閃避 +8%"
       ],
       "tags": [],
       "sources": [
@@ -56817,8 +56817,8 @@
       "monsterId": "kraken",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +8%",
-        "爆擊率 +3%",
+        "閃避 +8%",
+        "暴擊率 +3%",
         "傷害減免 +3.5%"
       ],
       "effects": [
@@ -57262,7 +57262,7 @@
       "monsterId": "faceworm_queen",
       "equipSlot": "garment",
       "bonuses": [
-        "Flee（迴避） +4%",
+        "閃避 +4%",
         "傷害減免 +2%"
       ],
       "effects": [
@@ -57369,8 +57369,8 @@
       "monsterId": "grim_reaper_ankou",
       "equipSlot": "weapon",
       "bonuses": [
-        "爆擊率 +4%",
-        "爆擊傷害 +8%",
+        "暴擊率 +4%",
+        "暴擊傷害 +8%",
         "傷害 +2%"
       ],
       "effects": [
@@ -57487,7 +57487,7 @@
       "equipSlot": "shoes",
       "bonuses": [
         "移動速度 +3%",
-        "Flee（迴避） +2%"
+        "閃避 +2%"
       ],
       "effects": [
         {

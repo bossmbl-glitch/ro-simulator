@@ -50,13 +50,13 @@
     ]
   },
   "flee": {
-    "label": "Flee（迴避）",
+    "label": "閃避",
     "aliases": [
+      "Flee",
+      "Flee（迴避）",
       "迴避",
       "迴避率",
-      "閃避",
-      "閃避率",
-      "Flee"
+      "閃避率"
     ]
   },
   "stunChance": {
@@ -132,17 +132,17 @@
     ]
   },
   "critChance": {
-    "label": "爆擊率",
+    "label": "暴擊率",
     "aliases": [
-      "暴擊率",
+      "爆擊率",
       "critical chance",
       "crit chance"
     ]
   },
   "critMult": {
-    "label": "爆擊傷害",
+    "label": "暴擊傷害",
     "aliases": [
-      "暴擊傷害",
+      "爆擊傷害",
       "critical damage",
       "crit damage"
     ]

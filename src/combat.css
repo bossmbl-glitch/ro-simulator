@@ -130,3 +130,15 @@
 }
 
 .equipment-gs-rows{display:grid;gap:.5rem}.equipment-gs-row{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem auto 2.75rem;gap:.4rem;align-items:center}.equipment-gs-row select,.equipment-gs-row input{min-height:44px;min-width:0;box-sizing:border-box}.equipment-gs-row button{min-height:44px}.equipment-gs-actions{display:flex;flex-wrap:wrap;gap:.5rem}.equipment-gs-parts{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}.equipment-gs-parts li{display:flex;justify-content:space-between;gap:1rem}
+.combat-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:.5rem 0}
+.combat-table th,.combat-table td{padding:.45rem .5rem;border-bottom:1px solid var(--wiki-border);text-align:left}
+.combat-table thead th{color:var(--wiki-muted);font-size:.82rem;font-weight:500}
+.gear-set summary small{margin-inline-start:.5rem;color:var(--wiki-muted);font-weight:400}
+.gear-set-source{margin:.2rem 0 .5rem;color:var(--wiki-muted);font-size:.86rem}
+.gear-set-pieces{margin:.3rem 0 .6rem;padding-inline-start:1.2rem}
+.gear-set-pieces li{margin:.2rem 0;line-height:1.5}
+.gear-set-pieces a{color:var(--wiki-accent)}
+.gear-set-bonuses{display:grid;gap:.4rem;margin:0}
+.gear-set-bonuses>div{display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:.5rem;align-items:baseline}
+.gear-set-bonuses dt{font-weight:700;color:var(--wiki-accent)}
+.gear-set-bonuses dd{margin:0;overflow-wrap:anywhere}

@@ -39,4 +39,19 @@ update('src/combat-compatibility.json',data=>walk(data,entry=>{
   entry.stat=labels[entry.statId].label;changed++;
  }
 }));
+
+// V0.18.0 official wording: 暴擊 / 閃避 / 怪物 replace 爆擊 / 迴避 / 魔物. Applied to displayed text only; ids and numbers stay.
+const wording=[['爆擊','暴擊'],['迴避','閃避'],['魔物','怪物']];
+const unify=text=>wording.reduce((value,[old,next])=>value.split(old).join(next),text);
+function unifyStrings(o){
+ if(Array.isArray(o)){o.forEach((v,i)=>{if(typeof v==='string'){const next=unify(v);if(next!==v){o[i]=next;changed++;}}else unifyStrings(v);});return;}
+ if(!o||typeof o!=='object')return;
+ for(const [k,v] of Object.entries(o)){
+  if(typeof v==='string'){const next=unify(v);if(next!==v){o[k]=next;changed++;}}else unifyStrings(v);
+ }
+}
+update('public/data/talents.json',unifyStrings);
+update('public/data/skills.json',unifyStrings);
+update('public/data/catalog.json',unifyStrings);
+update('src/combat-compatibility.json',unifyStrings);
 console.log('Updated '+changed+' existing stat labels; numerical values unchanged.');

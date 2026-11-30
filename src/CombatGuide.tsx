@@ -7,6 +7,10 @@ import {CooldownTool, CastTool, RangeTool, DefenseTool} from './CombatTools';
 import {DiscoveryGuide} from './DiscoveryGuide';
 import {RecyclerGuide} from './RecyclerGuide';
 import {TradingGuide} from './TradingGuide';
+import {GearSetGuide} from './GearSetGuide';
+import {NewSystemsGuide} from './NewSystemsGuide';
+import {PendingBadge} from './PendingBadge';
+import {cardAbilityDetails,cardSets} from './card-abilities';
 import {groupLayers} from './monster-merge';
 
 const VERSION = `HANS V${compatibility.version}`;
@@ -101,6 +105,7 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
 
   return <section className="combat-compat">
     <h3>哪些詞條會影響這招？</h3>
+    {skillId === 'frost_diver' && <p className="pending-note"><strong>待驗證</strong>V0.18.0 起冰凍術會造成傷害（客戶端靜態解析），先前「只控場」的前提已不成立。下列詞條清單仍是 V0.17.3 的核對結果，傷害類詞條是否生效尚未重核。</p>}
     {!rows?.length && <p>這招還沒查到可確認的效果。</p>}
     {global.length > 0 && <CompatibilityRows rows={[
       ...global.filter(row=>row.status!=='ineffective'),
@@ -143,6 +148,8 @@ const combatSections = [
   ['party', '組隊與掉落'],
   ['recycler', '卡片回收員'],
   ['trading', '交易與拍賣'],
+  ['newsys', '背包、上鎖與合成'],
+  ['sets', '裝備套裝'],
   ['abilities', '王卡特殊能力'],
   ['gs', '裝備 GS 試算'],
   ['pets', '寵物圖鑑'],
@@ -170,7 +177,7 @@ export function CombatGuide() {
   }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','abilities','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
+      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
         <span className="combat-nav-label">{group}</span>
         <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
       </div>)}
@@ -184,9 +191,9 @@ export function CombatGuide() {
         <div><dt>效能模式<strong>150 隻</strong></dt></div>
         <div><dt>經驗與掉落<strong>逐隻結算</strong></dt></div>
       </dl>
-      <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。</p><p>菁英、小王、首領不合體；組隊、副本、世界王與塔不適用。</p></details>
+      <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。</p><p>菁英、小王、首領不合體；副本、世界王與塔不適用。V0.18.0 起組隊遠征也有怪物合體，組隊的門檻與層級公告沒寫，尚未確認是否與單人相同。<PendingBadge/></p></details>
       <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。</p></details>
-      <p className="combat-note">來源：HANS V0.17.3 公告與客戶端靜態規則。</p>
+      <p className="combat-note">來源：HANS V0.17.3、V0.18.0 公告與客戶端靜態規則。</p>
     </section>
     <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
       <h2>組隊與掉落</h2>
@@ -245,8 +252,8 @@ export function CombatGuide() {
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">
       <h2 id="abilities-title">王卡特殊能力</h2>
       <ul className="combat-key-points">
-        <li><strong>33 張特殊能力卡</strong> · 可依命中、爆擊、閃避等條件篩選。</li>
-        <li><strong>3 組套裝</strong> · 同時裝上指定的兩張卡才啟動。</li>
+        <li><strong>{Object.keys(cardAbilityDetails).length} 張特殊能力卡</strong> · 可依命中、暴擊、閃避等條件篩選。</li>
+        <li><strong>{cardSets.length} 組套裝</strong> · 同時裝上指定的兩張卡才啟動。</li>
       </ul>
       <div className="combat-jump">
         <a href="?page=cards&attr=special">查特殊能力與改造效果</a>
@@ -254,9 +261,11 @@ export function CombatGuide() {
         <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>
+    <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、上鎖與卡片合成"><NewSystemsGuide/></section>
+    <section id="sets" hidden={active !== 'sets'} aria-label="裝備套裝"><GearSetGuide/></section>
     <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
-    <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與爆擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>爆擊率超過 100% 時，每超過 1 個百分點，爆擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 爆擊率額外增加 100% 爆擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
+    <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與暴擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
   </div>;
 }
