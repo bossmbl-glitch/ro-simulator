@@ -5,7 +5,6 @@ export function GameAnnouncements() {
  if(error)return <p className="empty-state">遊戲公告載入失敗，請重新整理。</p>;
  if(!history)return <p role="status">載入遊戲公告…</p>;
  return <div className="combat-guide">
-  <h2>遊戲公告</h2>
   <p className="combat-lead">各版本公告與客戶端快照紀錄，由新到舊。職業倍率與技能數值的變動請看「職業 → 職業平衡」。<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 原站「最新消息」</a></p>
   <div className="gear-set-list">
    {history.releases.map((release,index)=><details className="combat-details gear-set" key={release.version} open={index===0}>

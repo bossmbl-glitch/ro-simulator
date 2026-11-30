@@ -1,4 +1,3 @@
-import {GameAnnouncements} from './GameAnnouncements';
 import {PetGuide} from './PetGuide';
 import {EquipmentGsTool} from './EquipmentGsTool';
 import {useEffect, useId, useRef, useState} from 'react';
@@ -150,7 +149,6 @@ const combatSections = [
   ['trading', '交易與拍賣'],
   ['newsys', '背包、上鎖與合成'],
   ['sets', '裝備套裝'],
-  ['notes', '遊戲公告'],
   ['abilities', '王卡特殊能力'],
   ['gs', '裝備 GS 試算'],
   ['pets', '寵物圖鑑'],
@@ -178,7 +176,7 @@ export function CombatGuide() {
   }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']], ['公告', ['notes']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
+      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
         <span className="combat-nav-label">{group}</span>
         <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
       </div>)}
@@ -264,7 +262,6 @@ export function CombatGuide() {
       </div>
     </section>
     <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、上鎖與卡片合成"><NewSystemsGuide/></section>
-    <section id="notes" hidden={active !== 'notes'} aria-label="遊戲公告"><GameAnnouncements/></section>
     <section id="sets" hidden={active !== 'sets'} aria-label="裝備套裝"><div className="combat-guide"><h2>裝備套裝</h2><p className="combat-lead">套裝已移到裝備頁。<a href="?page=sets">前往「裝備 → 套裝」</a></p></div></section>
     <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>

@@ -180,6 +180,6 @@ export function BalanceHistory() {
    {family.jobs.some(job=>job.skillIds.length>0)&&
     <p className="balance-source">數值為更新前 → 更新後。實戰傷害另受角色屬性、天賦與整體傷害倍率影響。</p>}
   </section>}
-  <p className="balance-source">這裡只放職業倍率與技能數值的變動。各版本的完整遊戲公告在 <a href="?page=combat#notes">遊戲機制 → 遊戲公告</a>。</p>
+  <p className="balance-source">這裡只放職業倍率與技能數值的變動。各版本的完整遊戲公告在 <a href="?page=notes">頂部「公告」</a>。</p>
  </div>;
 }

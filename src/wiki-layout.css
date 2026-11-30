@@ -137,7 +137,8 @@
 
 /* Seven primary destinations: keep the mobile thumb bar, without tiny targets. */
 @media(min-width:761px) and (max-width:860px) {
-  .top-inner {display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px}
+  .top-inner {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px}
+  .top-inner .top-notes {grid-column:3;grid-row:1;margin-left:0}
   .top-inner .bottom-nav {grid-column:1/-1;margin-left:0;justify-content:space-between}
   .top-inner .bottom-nav button {flex:1}
 }
@@ -150,3 +151,8 @@
 @media(max-width:360px) {
   .topbar .bottom-nav button {font-size:10px}
 }
+
+.top-notes{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:8px 12px;border:1px solid var(--wiki-border,#dbe5dd);border-radius:10px;background:transparent;color:inherit;font-size:.875rem;font-weight:700;margin-left:auto;order:2}
+.top-notes.active{background:var(--wiki-accent-soft,#e4f3eb);color:var(--wiki-accent,#28684e);border-color:currentColor}
+@media(min-width:761px){.top-inner{flex-wrap:nowrap}.top-inner .bottom-nav{order:1;margin-left:0}}
+@media(max-width:760px){.top-inner{grid-template-columns:auto minmax(0,1fr) auto}.top-notes{margin-left:0;padding:8px 10px}}
