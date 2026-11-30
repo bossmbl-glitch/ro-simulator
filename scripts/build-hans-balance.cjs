@@ -7,6 +7,7 @@ const releases = require('../docs/HANS_BALANCE_RELEASES.json');
 const audit = require('../docs/HANS_SOURCE_AUDIT.json');
 const current = require('../public/data/skills.json');
 const bossBalance = require('../src/data/hans-boss-skill-multipliers.json');
+const layerData = require('../src/data/hans-job-balance-layers.json');
 const latestOnly = process.argv.includes('--latest-only');
 const previous = latestOnly ? require('../public/data/balance.json') : null;
 const root = path.resolve(__dirname,'..');
@@ -51,7 +52,29 @@ function rootJob(job) {
   return job.id;
 }
 const familyJobs=new Map(roots.map(root=>[root.id,current.jobs.filter(job=>rootJob(job)===root.id)]));
-function groupByFamily(changes,jobDamage={},bossSkills={}) {
+
+// V0.18.0 global multiplier layers: old = M, raid = ER, solo = ES (each falls back to M, then 1); K/B multiply per damage source.
+function jobLayers() {
+  const sourceName = id => layerData.basicAttackLabels[id] || current.skills.find(skill => skill.id === id)?.name;
+  const wikiId = id => layerData.idMap[id] || id;
+  const ids = new Set([...Object.keys(layerData.ER),...Object.keys(layerData.ES),...Object.keys(layerData.K),...Object.keys(layerData.B)]);
+  const result = {};
+  for (const sourceId of ids) {
+    const id = wikiId(sourceId);
+    assert.ok(jobs.has(id),'Unknown HANS balance job: '+sourceId);
+    const before = layerData.M[sourceId] ?? 1;
+    const raid = layerData.ER[sourceId] ?? before, solo = layerData.ES[sourceId] ?? before;
+    const sources = Object.entries(layerData.K[sourceId] || {}).flatMap(([skillId,[inRaid,inSolo]]) => {
+      assert.ok(sourceName(skillId),'Unknown HANS balance source: '+skillId);
+      return inRaid !== 1 || inSolo !== 1 ? [{id:skillId,name:sourceName(skillId),raid:inRaid,solo:inSolo,basic:skillId.startsWith('atk_')}] : [];
+    });
+    const basic = layerData.B[sourceId]?.atk_gun;
+    if (raid === before && solo === before && !sources.length && !basic) continue;
+    result[id] = {raid:[before,raid],solo:[before,solo],sources,...basic&&{gunBasic:basic},...layerData.pending[sourceId]&&{pending:layerData.pending[sourceId]}};
+  }
+  return result;
+}
+function groupByFamily(changes,jobDamage={},bossSkills={},layers={}) {
   const changed=new Set(changes.map(skill=>skill.id));
   for(const [id,multiplier] of Object.entries(jobDamage))
     assert.ok(jobs.has(id)&&Number.isFinite(multiplier)&&multiplier>1,'Invalid HANS job damage: '+id);
@@ -60,7 +83,8 @@ function groupByFamily(changes,jobDamage={},bossSkills={}) {
       const skillIds=skills.filter(skillId=>changed.has(skillId));
       const damage=jobDamage[id];
       const boss=bossSkills[id];
-      return skillIds.length||damage||boss ? [{id,name,rank,skillIds,...damage&&{damage:[1,damage]},...boss&&{bossSkills:Object.entries(boss).map(([skillId,multiplier])=>({id:skillId,name:current.skills.find(skill=>skill.id===skillId).name,multiplier}))}}] : [];
+      const layer=layers[id];
+      return skillIds.length||damage||boss||layer ? [{id,name,rank,skillIds,...layer&&{layers:layer},...damage&&{damage:[1,damage]},...boss&&{bossSkills:Object.entries(boss).map(([skillId,multiplier])=>({id:skillId,name:current.skills.find(skill=>skill.id===skillId).name,multiplier}))}}] : [];
     });
     return jobs.length ? [{id:root.id,name:root.name+'系',jobs}] : [];
   });
@@ -68,7 +92,7 @@ function groupByFamily(changes,jobDamage={},bossSkills={}) {
 assert.equal(current.source.sha256,audit.skillsSoul.sha256);
 const output = {
   checkedAt:current.reviewedAt,
-  releases:releases.map(({before,after,jobDamage,bossSkills,...release},index) => {
+  releases:releases.map(({before,after,jobDamage,bossSkills,jobLayers:withLayers,extraChanges,...release},index) => {
     if(latestOnly&&previous?.releases.some(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date))){
       // Reuse already reviewed historical projections when old local source files are unavailable.
       const cached=previous.releases.find(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date));
@@ -76,11 +100,15 @@ const output = {
       return {...cached,...release};
     }
     if(bossSkills)assert.equal(release.version,bossBalance.version);
-    const changes = compare({...release,before,after});
+    const changes = [...compare({...release,before,after}),...(extraChanges||[]).map(({id,values}) => {
+      const skill = current.skills.find(row => row.id === id);
+      assert.ok(skill,'Unknown HANS balance skill: '+id);
+      return {id,name:skill.name,values,reviewed:true};
+    })];
     return {
       ...release,
       ...(before && after ? {snapshots:[before,after].map(i=>versions[i-1].version ? 'V'+versions[i-1].version : versions[i-1].date)} : {}),
-      changes, families:groupByFamily(changes,jobDamage,bossSkills?bossBalance.jobs:{})
+      changes, families:groupByFamily(changes,jobDamage,bossSkills?bossBalance.jobs:{},withLayers?jobLayers():{})
     };
   })
 };

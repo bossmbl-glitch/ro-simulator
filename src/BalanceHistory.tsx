@@ -6,6 +6,7 @@ interface SkillChange {
  id:string;
  name:string;
  values:{cooldown?:[number,number];baseDamage?:[number,number]};
+ reviewed?:boolean;
 }
 interface BalanceJob {
  id:string;
@@ -14,6 +15,15 @@ interface BalanceJob {
  skillIds:string[];
  damage?:[number,number];
  bossSkills?:{id:string;name:string;multiplier:number}[];
+ layers?:JobLayers;
+}
+interface LayerSource {id:string;name:string;raid:number;solo:number;basic:boolean}
+interface JobLayers {
+ raid:[number,number];
+ solo:[number,number];
+ sources:LayerSource[];
+ gunBasic?:number;
+ pending?:string;
 }
 interface Family {
  id:string;
@@ -26,6 +36,7 @@ interface Release {
  title:string;
  notes:string[];
  snapshots?:[string,string];
+ pending?:string[];
  changes:SkillChange[];
  families:Family[];
 }
@@ -43,6 +54,47 @@ function JobLabel({job}:{job:BalanceJob}) {
  </span>;
 }
 
+
+const fixed=(value:number)=>'×'+Number(value.toFixed(2));
+function Pair({label,values}:{label:string;values:[number,number]}) {
+ const same=values[0]===values[1];
+ return <span className={'balance-pair'+(same?' is-same':'')}>
+  {label} {fixed(values[0])} → <em>{fixed(values[1])}</em>{same&&'（不變）'}
+ </span>;
+}
+
+function LayerList({jobs}:{jobs:BalanceJob[]}) {
+ const rows=jobs.filter(job=>job.layers);
+ if(!rows.length)return null;
+ return <>
+  <p className="balance-layers-help">全域倍數為更新前 → 更新後，另有逐來源倍數與首領／菁英倍率相乘；點開職業看各來源。客戶端資料，非公告數字。</p>
+  <div className="balance-layers" role="list" aria-label="職業倍率（客戶端資料）">
+   {rows.map(job=>{
+    const layers=job.layers!;
+    return <details className="balance-layer" key={job.id} role="listitem">
+     <summary>
+      <span><b>{job.name}</b><small>{RANK_LABELS[job.rank]}</small>{layers.pending&&<> <span className="pending-badge">待驗證</span></>}</span>
+      <Pair label="副本" values={layers.raid}/>
+      <Pair label="單人" values={layers.solo}/>
+     </summary>
+     <div className="balance-layer-body">
+      {layers.pending&&<p className="pending-note"><strong>待驗證</strong>{layers.pending}</p>}
+      {layers.gunBasic&&<p className="balance-source">槍械普攻另乘 {fixed(layers.gunBasic)}（副本與單人皆適用）。</p>}
+      {!!layers.sources.length&&<table className="balance-sources" aria-label={job.name+'逐來源倍率'}>
+       <thead><tr><th scope="col">來源</th><th scope="col">副本</th><th scope="col">單人</th></tr></thead>
+       <tbody>{layers.sources.map(source=><tr key={source.id}>
+        <th scope="row">{source.basic?source.name:<a href={'?'+new URLSearchParams({page:'skills',sj:job.id,sk:source.id})}>{source.name}</a>}</th>
+        <td>{fixed(source.raid)}</td><td>{fixed(source.solo)}</td>
+       </tr>)}</tbody>
+      </table>}
+      {!layers.sources.length&&!layers.gunBasic&&<p className="balance-source">只有全域倍數變動，沒有逐來源倍率。</p>}
+     </div>
+    </details>;
+   })}
+  </div>
+ </>;
+}
+
 function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
  const modifiers=family.jobs.filter(job=>job.damage);
  const owners=new Map<string,BalanceJob[]>();
@@ -51,6 +103,7 @@ function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
   owners.set(id,[...current,job]);
  }
  return <>
+  <LayerList jobs={family.jobs}/>
   {!!modifiers.length&&<ul className="balance-modifiers" aria-label={family.name+"職業傷害"}>
    {modifiers.map(job=><li key={job.id}><JobLabel job={job}/></li>)}
   </ul>}
@@ -69,7 +122,7 @@ function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
     return <tr key={skill.id}>
      <th scope="row"><a href={href}>{skill.name}</a><small>{jobs.map(job=>job.name).join("、")}</small></th>
      <td>{change(skill.values.cooldown," 秒")}</td>
-     <td>{change(skill.values.baseDamage)}</td>
+     <td>{change(skill.values.baseDamage)}{skill.reviewed&&<small>客戶端靜態解析</small>}</td>
     </tr>;
    })}</tbody>
   </table>}
@@ -107,6 +160,10 @@ export function BalanceHistory() {
     </option>)}
    </select>
   </label>
+  {!!release.pending?.length&&<aside className="pending-note balance-pending" aria-label="待驗證項目">
+   <strong>待驗證</strong>
+   <ul>{release.pending.map(item=><li key={item}>{item}</li>)}</ul>
+  </aside>}
   {family&&<section className="balance-family-panel" aria-label="職業系變動">
    <div className="balance-picker" role="group" aria-label="選擇職業系">
     {families.map(entry=><button key={entry.id} type="button" aria-pressed={family.id===entry.id}
@@ -117,7 +174,7 @@ export function BalanceHistory() {
    {family.jobs.some(job=>job.skillIds.length>0)&&
     <p className="balance-source">數值為更新前 → 更新後。實戰傷害另受角色屬性、天賦與整體傷害倍率影響。</p>}
   </section>}
-  <details className="balance-notes" key={release.version} open={!family||release.version==='0.17.3'}>
+  <details className="balance-notes" key={release.version} open={!family||release.version===history.releases[0].version}>
    <summary>版本公告與來源</summary>
    <ul>{release.notes.map(note=><li key={note}>{note}</li>)}</ul>
    {release.snapshots&&<p className="balance-source">客戶端快照 {release.snapshots.join(' → ')}</p>}

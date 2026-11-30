@@ -11,7 +11,7 @@ const latest=read('public/data/balance.json').releases.find(release=>release.ver
 test('V0.16.0 boss/elite-only multipliers are pinned and match the grouped balance and skill registry',()=>{
  assert.equal(data.sha256,source.main.sha256);
  assert.equal(latest.version,data.version);
- assert.equal(data.reviewedAt,skills.reviewedAt);
+ assert.equal(data.reviewedAt,source.date);
  assert.equal(latest.changes.length,0);
  assert.equal(Object.keys(data.jobs).length,13);
  const rows=latest.families.flatMap(f=>f.jobs);

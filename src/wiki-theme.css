@@ -11,9 +11,19 @@
   --wiki-accent:#9ce3c4;
   --wiki-accent-soft:#254239;
   --wiki-focus:#a9f2d3;
+  --wiki-pending:#f1d28b;
+  --wiki-pending-soft:#37301f;
+  --wiki-pending-border:#6b5a2e;
   --wiki-radius-control:10px;
   --wiki-radius-panel:16px;
   --wiki-width:1120px;
   background:var(--wiki-bg);
   color:var(--wiki-text);
 }
+
+/* 待驗證：客戶端或公告有出入、尚未實測的項目；與一般官方資料並列時用琥珀色區分。 */
+.pending-badge{display:inline-flex;align-items:center;min-height:22px;padding:1px 8px;border:1px solid var(--wiki-pending-border);border-radius:999px;background:var(--wiki-pending-soft);color:var(--wiki-pending);font-size:.74rem;font-weight:700;line-height:1.4;white-space:nowrap;vertical-align:middle}
+.pending-note{margin:0;padding:12px 14px;border:1px solid var(--wiki-pending-border);border-radius:var(--wiki-radius-control);background:var(--wiki-pending-soft);color:var(--wiki-text);line-height:1.6}
+.pending-note>strong{display:block;margin-bottom:4px;color:var(--wiki-pending)}
+.pending-note ul{margin:0;padding-inline-start:20px}
+.pending-note li{margin:5px 0}

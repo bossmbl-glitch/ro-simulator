@@ -27,9 +27,29 @@
 .balance-notes ul{margin:4px 0 10px;padding-inline-start:20px}
 .balance-notes li{line-height:1.5;margin:6px 0}
 .balance-source{margin:8px 0;line-height:1.55}
+.balance-layers{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.balance-layer{border:1px solid var(--wiki-border);border-radius:10px;background:var(--wiki-raised);min-width:0}
+.balance-layer>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 14px;min-height:48px;padding:10px 12px;cursor:pointer;list-style:none}
+.balance-layer>summary::-webkit-details-marker{display:none}
+.balance-layer>summary b{font-weight:650}
+.balance-layer>summary small{color:var(--wiki-muted);font-weight:400;margin-inline-start:6px}
+.balance-pair{font-variant-numeric:tabular-nums;font-size:.86rem;color:var(--wiki-muted);white-space:nowrap}
+.balance-pair em{font-style:normal;color:var(--wiki-accent);font-weight:650}
+.balance-pair.is-same em{color:var(--wiki-muted);font-weight:500}
+.balance-layer-body{padding:0 12px 12px}
+.balance-layer-body .pending-note{margin:0 0 10px}
+.balance-sources{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.balance-sources th,.balance-sources td{padding:6px 4px;border-bottom:1px solid var(--wiki-border);text-align:left;font-size:.88rem}
+.balance-sources thead th{color:var(--wiki-muted);font-size:.8rem;font-weight:500}
+.balance-sources td:nth-child(n+2){width:22%}
+.balance-layers-help{margin:0 0 10px;color:var(--wiki-muted);font-size:.85rem;line-height:1.55}
+.balance-pending{margin-bottom:2px}
 @media(max-width:520px){
+ .balance-layer>summary{grid-template-columns:minmax(0,1fr);gap:4px}
+ .balance-pair{white-space:normal}
  .balance-picker{grid-template-columns:repeat(3,minmax(0,1fr))}
  .balance-picker button{font-size:.82rem}
  .balance-table th,.balance-table td{padding-inline:4px}
  .balance-table td{font-size:.8rem}
 }
+.balance-table td small{display:block;margin-top:3px;color:var(--wiki-muted);font-size:.74rem}

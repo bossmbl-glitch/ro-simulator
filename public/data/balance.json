@@ -1,6 +1,1795 @@
 {
-  "checkedAt": "2026-11-27",
+  "checkedAt": "2026-11-30",
   "releases": [
+    {
+      "version": "0.18.0",
+      "date": "2026-11-30",
+      "title": "第三章第 4 關、卡片合成師與職業平衡",
+      "notes": [
+        "公告：新增第三章第 4 關「達納托斯之塔」（第三章 n 周目需先打倒 n−1 周目的該關）、天賦頁、卡片合成師、上鎖、背包與倉庫擴充、解除刻印、組隊遠征怪物合體。",
+        "公告：多個職業在副本與單人遠征的傷害提高（巫師、賢者不變），未逐職業列出倍率；下表倍率取自 SHA 釘選的客戶端 RO_JOBMULT 靜態解析，不是公告數字。",
+        "客戶端倍率分三層相乘：全域倍數（副本取 ER、單人取 ES、不在表內退回舊 M 表）、逐來源倍數 K（副本／單人各一，對所有目標生效）、首領／菁英另乘舊的 S 表。槍手普攻另乘 ×3、叛亂者 ×1.5。",
+        "法師線技能（客戶端靜態解析）：聖靈召喚每級傷害改為乘算 +10%、射程 420→600；心靈爆破每級乘算 +18.5%；火狩每級乘算 +15%；雷爆術基礎傷害 20.7→51.75；暴風雪基礎傷害 30→90；冰凍術原本只控場，現在造成傷害（冷卻 2.4 秒，每級冰凍時間 +0.3 秒）。",
+        "公告：用詞統一為暴擊、怪物、戰力（GS）、閃避、刻印詞綴、蕭貪、雙重施放；拍賣所搜尋舊說法仍找得到。",
+        "公告：吉他、鞭子改為雙手武器；副本入場費調整（首次通關前免費，真的進場才扣）。"
+      ],
+      "pending": [
+        "副本入場費：公告寫舊格拉斯特海姆、死者之國、封印神殿各 50 萬、單場最多 50 萬；客戶端預設 r6–r8 為 15 萬且上限 15 萬，實際以伺服器設定為準，待驗證。",
+        "巫師、賢者：公告說不變，客戶端卻有火箭術／冰箭術／雷擊術的單人逐來源倍率（巫師 ×1.7、賢者 ×1.66），待遊戲內實測。",
+        "各職業倍率與法師技能數值皆為客戶端靜態解析，未在遊戲內量測；伺服器是否另有覆寫未知。",
+        "副本難度（惡夢～地獄改⁴）在客戶端由伺服器開關控制且標註先隱藏，不視為已開放。"
+      ],
+      "snapshots": [
+        "V0.16.0",
+        "V0.18.0"
+      ],
+      "changes": [
+        {
+          "id": "storm_gust",
+          "name": "暴風雪",
+          "values": {
+            "baseDamage": [
+              30,
+              90
+            ]
+          }
+        },
+        {
+          "id": "thunderstorm",
+          "name": "雷爆術",
+          "values": {
+            "baseDamage": [
+              20.7,
+              51.75
+            ]
+          },
+          "reviewed": true
+        }
+      ],
+      "families": [
+        {
+          "id": "swordsman",
+          "name": "劍士系",
+          "jobs": [
+            {
+              "id": "knight",
+              "name": "騎士",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.02,
+                  1.53
+                ],
+                "solo": [
+                  1.02,
+                  1.02
+                ],
+                "sources": [
+                  {
+                    "id": "atk_twohand",
+                    "name": "普攻（雙手劍）",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": true
+                  },
+                  {
+                    "id": "spear_boomerang",
+                    "name": "投擲長矛攻擊",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_lance",
+                    "name": "普攻（長槍）",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": true
+                  },
+                  {
+                    "id": "sword_dance",
+                    "name": "劍刃之舞",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": false
+                  },
+                  {
+                    "id": "auto_counter",
+                    "name": "反擊",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": false
+                  },
+                  {
+                    "id": "magnum",
+                    "name": "怒爆",
+                    "raid": 2,
+                    "solo": 1.45,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "crusader",
+              "name": "十字軍",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.29,
+                  1.29
+                ],
+                "solo": [
+                  1.29,
+                  1.29
+                ],
+                "sources": [
+                  {
+                    "id": "shield_boomerang",
+                    "name": "迴旋盾擊",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": false
+                  },
+                  {
+                    "id": "shield_bash",
+                    "name": "盾擊",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_spear",
+                    "name": "普攻（矛）",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": true
+                  },
+                  {
+                    "id": "auto_guard",
+                    "name": "自動防禦",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": false
+                  },
+                  {
+                    "id": "sword_dance",
+                    "name": "劍刃之舞",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_lance",
+                    "name": "普攻（長槍）",
+                    "raid": 2,
+                    "solo": 1.3,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "royal_guard",
+              "name": "皇家禁衛隊",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.5,
+                  1.5
+                ],
+                "solo": [
+                  1.5,
+                  1.5
+                ],
+                "sources": [
+                  {
+                    "id": "earth_drive",
+                    "name": "大地衝擊",
+                    "raid": 1.31,
+                    "solo": 1.05,
+                    "basic": false
+                  },
+                  {
+                    "id": "genesis_ray",
+                    "name": "創世之光",
+                    "raid": 1.31,
+                    "solo": 1.05,
+                    "basic": false
+                  },
+                  {
+                    "id": "shield_boomerang",
+                    "name": "迴旋盾擊",
+                    "raid": 1.31,
+                    "solo": 1.05,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "rune_knight",
+              "name": "盧恩騎士",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.5
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "ignition_break",
+                    "name": "點火爆破",
+                    "raid": 1.55,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "wind_cutter",
+                    "name": "風之刃",
+                    "raid": 1.55,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "spear_boomerang",
+                    "name": "投擲長矛攻擊",
+                    "raid": 1.55,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_twohand",
+                    "name": "普攻（雙手劍）",
+                    "raid": 1.55,
+                    "solo": 1.26,
+                    "basic": true
+                  },
+                  {
+                    "id": "hundred_spear",
+                    "name": "百槍刺",
+                    "raid": 1.55,
+                    "solo": 1.26,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "mage",
+          "name": "魔法師系",
+          "jobs": [
+            {
+              "id": "mage",
+              "name": "魔法師",
+              "rank": 1,
+              "skillIds": [
+                "thunderstorm"
+              ]
+            },
+            {
+              "id": "wizard",
+              "name": "巫師",
+              "rank": 2,
+              "skillIds": [
+                "storm_gust"
+              ],
+              "layers": {
+                "raid": [
+                  1.23,
+                  1.23
+                ],
+                "solo": [
+                  1.23,
+                  1.23
+                ],
+                "sources": [
+                  {
+                    "id": "firebolt",
+                    "name": "火箭術",
+                    "raid": 1,
+                    "solo": 1.7,
+                    "basic": false
+                  },
+                  {
+                    "id": "coldbolt",
+                    "name": "冰箭術",
+                    "raid": 1,
+                    "solo": 1.7,
+                    "basic": false
+                  },
+                  {
+                    "id": "lightning",
+                    "name": "雷擊術",
+                    "raid": 1,
+                    "solo": 1.7,
+                    "basic": false
+                  }
+                ],
+                "pending": "公告稱巫師、賢者不變，但客戶端為火箭術／冰箭術／雷擊術新增單人逐來源倍率；以客戶端資料為準，待遊戲內實測確認。"
+              }
+            },
+            {
+              "id": "sage",
+              "name": "賢者",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "firebolt",
+                    "name": "火箭術",
+                    "raid": 1,
+                    "solo": 1.66,
+                    "basic": false
+                  },
+                  {
+                    "id": "coldbolt",
+                    "name": "冰箭術",
+                    "raid": 1,
+                    "solo": 1.66,
+                    "basic": false
+                  },
+                  {
+                    "id": "lightning",
+                    "name": "雷擊術",
+                    "raid": 1,
+                    "solo": 1.66,
+                    "basic": false
+                  }
+                ],
+                "pending": "公告稱巫師、賢者不變，但客戶端為火箭術／冰箭術／雷擊術新增單人逐來源倍率；以客戶端資料為準，待遊戲內實測確認。"
+              }
+            },
+            {
+              "id": "sorcerer",
+              "name": "妖術師",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.06,
+                  1.23
+                ],
+                "solo": [
+                  1.06,
+                  1.06
+                ],
+                "sources": [
+                  {
+                    "id": "firebolt",
+                    "name": "火箭術",
+                    "raid": 1,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "coldbolt",
+                    "name": "冰箭術",
+                    "raid": 1,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "lightning",
+                    "name": "雷擊術",
+                    "raid": 1,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "varetyr_spear",
+                    "name": "瓦雷特之矛",
+                    "raid": 1,
+                    "solo": 1.53,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "warlock",
+              "name": "咒術士",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.26,
+                  1.33
+                ],
+                "solo": [
+                  1.26,
+                  1.26
+                ],
+                "sources": [
+                  {
+                    "id": "firebolt",
+                    "name": "火箭術",
+                    "raid": 1,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "coldbolt",
+                    "name": "冰箭術",
+                    "raid": 1,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "lightning",
+                    "name": "雷擊術",
+                    "raid": 1,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "crimson_rock",
+                    "name": "赤紅岩石",
+                    "raid": 1,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "comet",
+                    "name": "彗星術",
+                    "raid": 1,
+                    "solo": 1.49,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "archer",
+          "name": "弓箭手系",
+          "jobs": [
+            {
+              "id": "hunter",
+              "name": "獵人",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.15,
+                  1.15
+                ],
+                "solo": [
+                  1.15,
+                  1.15
+                ],
+                "sources": [
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 1.35,
+                    "solo": 1.37,
+                    "basic": true
+                  },
+                  {
+                    "id": "arrow_shower",
+                    "name": "箭雨",
+                    "raid": 1.35,
+                    "solo": 1.37,
+                    "basic": false
+                  },
+                  {
+                    "id": "blitz_beat",
+                    "name": "閃電衝擊",
+                    "raid": 1.35,
+                    "solo": 1.37,
+                    "basic": false
+                  },
+                  {
+                    "id": "double_strafe",
+                    "name": "二連矢",
+                    "raid": 1.35,
+                    "solo": 1.37,
+                    "basic": false
+                  },
+                  {
+                    "id": "fire_arrow",
+                    "name": "火焰箭",
+                    "raid": 1.35,
+                    "solo": 1.37,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bard",
+              "name": "吟遊詩人 / 舞孃",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.58,
+                  1.58
+                ],
+                "solo": [
+                  1.58,
+                  1.58
+                ],
+                "sources": [
+                  {
+                    "id": "dissonance",
+                    "name": "不諧和音",
+                    "raid": 1.5,
+                    "solo": 1.34,
+                    "basic": false
+                  },
+                  {
+                    "id": "arrow_vulcan",
+                    "name": "奧義箭亂舞",
+                    "raid": 1.5,
+                    "solo": 1.34,
+                    "basic": false
+                  },
+                  {
+                    "id": "arrow_shower",
+                    "name": "箭雨",
+                    "raid": 1.5,
+                    "solo": 1.34,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 1.5,
+                    "solo": 1.34,
+                    "basic": true
+                  },
+                  {
+                    "id": "double_strafe",
+                    "name": "二連矢",
+                    "raid": 1.5,
+                    "solo": 1.34,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "minstrel",
+              "name": "宮廷樂師／浪姬舞者",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.23,
+                  1.23
+                ],
+                "solo": [
+                  1.23,
+                  1.23
+                ],
+                "sources": [
+                  {
+                    "id": "dissonance",
+                    "name": "不諧和音",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  },
+                  {
+                    "id": "severe_rainstorm",
+                    "name": "嚴酷暴雨",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  },
+                  {
+                    "id": "arrow_vulcan",
+                    "name": "奧義箭亂舞",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  },
+                  {
+                    "id": "arrow_shower",
+                    "name": "箭雨",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  },
+                  {
+                    "id": "reverberation",
+                    "name": "回響",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  },
+                  {
+                    "id": "metallic_sound",
+                    "name": "金屬之音",
+                    "raid": 1.11,
+                    "solo": 1.17,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "ranger",
+              "name": "遊俠",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.18
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "arrow_storm",
+                    "name": "萬箭齊發",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": true
+                  },
+                  {
+                    "id": "arrow_shower",
+                    "name": "箭雨",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": false
+                  },
+                  {
+                    "id": "blitz_beat",
+                    "name": "閃電衝擊",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": false
+                  },
+                  {
+                    "id": "cluster_bomb",
+                    "name": "集束炸彈",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": false
+                  },
+                  {
+                    "id": "aimed_bolt",
+                    "name": "瞄準射擊",
+                    "raid": 1.38,
+                    "solo": 1.22,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "acolyte",
+          "name": "服事系",
+          "jobs": [
+            {
+              "id": "priest",
+              "name": "祭司",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.48,
+                  2.22
+                ],
+                "solo": [
+                  1.48,
+                  1.48
+                ],
+                "sources": [
+                  {
+                    "id": "signum_crucis",
+                    "name": "天使之光",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "holy_light",
+                    "name": "神聖之光",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "sanctuary",
+                    "name": "光耀之堂",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "magnus_exorcismus",
+                    "name": "十字驅魔攻擊",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "monk",
+              "name": "武道家",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.42,
+                  1.42
+                ],
+                "solo": [
+                  1.42,
+                  1.42
+                ],
+                "sources": [
+                  {
+                    "id": "finger_offensive",
+                    "name": "彈指神通",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_knuckle",
+                    "name": "普攻（拳套）",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": true
+                  },
+                  {
+                    "id": "atk_blunt",
+                    "name": "普攻（鈍器）",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": true
+                  },
+                  {
+                    "id": "combo_finish",
+                    "name": "猛龍誇強",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "signum_crucis",
+                    "name": "天使之光",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "asura_strike",
+                    "name": "阿修羅霸凰拳",
+                    "raid": 1.98,
+                    "solo": 1.49,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "arch_bishop",
+              "name": "大主教",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.1,
+                  1.31
+                ],
+                "solo": [
+                  1.1,
+                  1.1
+                ],
+                "sources": [
+                  {
+                    "id": "signum_crucis",
+                    "name": "天使之光",
+                    "raid": 1.47,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "adoramus",
+                    "name": "讚頌",
+                    "raid": 1.47,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "sanctuary",
+                    "name": "光耀之堂",
+                    "raid": 1.47,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "epiclesis",
+                    "name": "聖樹降臨",
+                    "raid": 1.47,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "holy_light",
+                    "name": "神聖之光",
+                    "raid": 1.47,
+                    "solo": 1.26,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sura",
+              "name": "修羅",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.12,
+                  1.12
+                ],
+                "solo": [
+                  1.12,
+                  1.12
+                ],
+                "sources": [
+                  {
+                    "id": "skynet_blow",
+                    "name": "天羅地網",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  },
+                  {
+                    "id": "rampage_blaster",
+                    "name": "狂暴爆破",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  },
+                  {
+                    "id": "finger_offensive",
+                    "name": "彈指神通",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  },
+                  {
+                    "id": "asura_strike",
+                    "name": "阿修羅霸凰拳",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  },
+                  {
+                    "id": "knuckle_arrow",
+                    "name": "拳之箭",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  },
+                  {
+                    "id": "holy_smite",
+                    "name": "聖擊",
+                    "raid": 1.21,
+                    "solo": 1.29,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "thief",
+          "name": "盜賊系",
+          "jobs": [
+            {
+              "id": "thief",
+              "name": "盜賊",
+              "rank": 1,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.52,
+                  1.52
+                ],
+                "solo": [
+                  1.52,
+                  1.52
+                ],
+                "sources": [
+                  {
+                    "id": "fan_of_knives",
+                    "name": "刀扇",
+                    "raid": 1.05,
+                    "solo": 1.05,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_dagger",
+                    "name": "普攻（短劍）",
+                    "raid": 1.05,
+                    "solo": 1.05,
+                    "basic": true
+                  },
+                  {
+                    "id": "poison_bomb",
+                    "name": "毒彈",
+                    "raid": 1.05,
+                    "solo": 1.05,
+                    "basic": false
+                  },
+                  {
+                    "id": "envenom",
+                    "name": "施毒",
+                    "raid": 1.05,
+                    "solo": 1.05,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 1.05,
+                    "solo": 1.05,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "assassin",
+              "name": "刺客",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.47,
+                  1.47
+                ],
+                "solo": [
+                  1.47,
+                  1.47
+                ],
+                "sources": [
+                  {
+                    "id": "fan_of_knives",
+                    "name": "刀扇",
+                    "raid": 2,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "venom_knife",
+                    "name": "毒刃",
+                    "raid": 2,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "grimtooth",
+                    "name": "無影之牙",
+                    "raid": 2,
+                    "solo": 1.53,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_dagger",
+                    "name": "普攻（短劍）",
+                    "raid": 2,
+                    "solo": 1.53,
+                    "basic": true
+                  },
+                  {
+                    "id": "venom_dust",
+                    "name": "病毒散撥",
+                    "raid": 2,
+                    "solo": 1.53,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "rogue",
+              "name": "流氓",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.23,
+                  1.64
+                ],
+                "solo": [
+                  1.23,
+                  1.23
+                ],
+                "sources": [
+                  {
+                    "id": "fan_of_knives",
+                    "name": "刀扇",
+                    "raid": 2,
+                    "solo": 1.39,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 2,
+                    "solo": 1.39,
+                    "basic": true
+                  },
+                  {
+                    "id": "graffiti",
+                    "name": "塗鴉",
+                    "raid": 2,
+                    "solo": 1.39,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_dagger",
+                    "name": "普攻（短劍）",
+                    "raid": 2,
+                    "solo": 1.39,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "guillotine_cross",
+              "name": "十字斬首者",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.34,
+                  1.34
+                ],
+                "solo": [
+                  1.34,
+                  1.34
+                ],
+                "sources": [
+                  {
+                    "id": "rolling_cutter",
+                    "name": "迴旋斬",
+                    "raid": 1.09,
+                    "solo": 1.07,
+                    "basic": false
+                  },
+                  {
+                    "id": "cross_ripper_slasher",
+                    "name": "十字撕裂斬",
+                    "raid": 1.09,
+                    "solo": 1.07,
+                    "basic": false
+                  },
+                  {
+                    "id": "fan_of_knives",
+                    "name": "刀扇",
+                    "raid": 1.09,
+                    "solo": 1.07,
+                    "basic": false
+                  },
+                  {
+                    "id": "venom_knife",
+                    "name": "毒刃",
+                    "raid": 1.09,
+                    "solo": 1.07,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "shadow_chaser",
+              "name": "魅影追蹤者",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.27
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "fan_of_knives",
+                    "name": "刀扇",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_bow",
+                    "name": "普攻（弓）",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": true
+                  },
+                  {
+                    "id": "graffiti",
+                    "name": "塗鴉",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": false
+                  },
+                  {
+                    "id": "triangle_shot",
+                    "name": "三角射擊",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_dagger",
+                    "name": "普攻（短劍）",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": true
+                  },
+                  {
+                    "id": "reproduce",
+                    "name": "複製",
+                    "raid": 1.46,
+                    "solo": 1.18,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "merchant",
+          "name": "商人系",
+          "jobs": [
+            {
+              "id": "merchant",
+              "name": "商人",
+              "rank": 1,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.43,
+                  1.74
+                ],
+                "solo": [
+                  1.43,
+                  1.74
+                ],
+                "sources": []
+              }
+            },
+            {
+              "id": "blacksmith",
+              "name": "鐵匠",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.2,
+                  1.8
+                ],
+                "solo": [
+                  1.2,
+                  1.2
+                ],
+                "sources": [
+                  {
+                    "id": "axe_tornado",
+                    "name": "戰斧颶風",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "zeny_rain",
+                    "name": "撒錢術",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "axe_boomerang",
+                    "name": "迴旋斧",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "greed",
+                    "name": "蕭貪",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "rush_quake",
+                    "name": "衝擊撼動",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_axe2",
+                    "name": "普攻（斧）",
+                    "raid": 2,
+                    "solo": 1.41,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "alchemist",
+              "name": "鍊金術師",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.14,
+                  1.14
+                ],
+                "solo": [
+                  1.14,
+                  1.14
+                ],
+                "sources": [
+                  {
+                    "id": "demonstration",
+                    "name": "火煙瓶投擲",
+                    "raid": 2,
+                    "solo": 1.37,
+                    "basic": false
+                  },
+                  {
+                    "id": "acid_terror",
+                    "name": "強酸攻擊",
+                    "raid": 2,
+                    "solo": 1.37,
+                    "basic": false
+                  },
+                  {
+                    "id": "zeny_rain",
+                    "name": "撒錢術",
+                    "raid": 2,
+                    "solo": 1.37,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "genetic",
+              "name": "基因學者",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.5
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "demonstration",
+                    "name": "火煙瓶投擲",
+                    "raid": 1.78,
+                    "solo": 1.28,
+                    "basic": false
+                  },
+                  {
+                    "id": "cart_cannon",
+                    "name": "推車砲",
+                    "raid": 1.78,
+                    "solo": 1.28,
+                    "basic": false
+                  },
+                  {
+                    "id": "acid_terror",
+                    "name": "強酸攻擊",
+                    "raid": 1.78,
+                    "solo": 1.28,
+                    "basic": false
+                  },
+                  {
+                    "id": "cart_tornado",
+                    "name": "推車龍捲風",
+                    "raid": 1.78,
+                    "solo": 1.28,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "mechanic",
+              "name": "機械工匠",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.44
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "axe_tornado",
+                    "name": "戰斧颶風",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "arms_cannon",
+                    "name": "臂砲",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "flame_launcher",
+                    "name": "火焰噴射器",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "vulcan_arm",
+                    "name": "機關砲臂",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "axe_boomerang",
+                    "name": "迴旋斧",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_axe2",
+                    "name": "普攻（斧）",
+                    "raid": 1.46,
+                    "solo": 1.2,
+                    "basic": true
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "taekwon",
+          "name": "跆拳少年系",
+          "jobs": [
+            {
+              "id": "star_gladiator",
+              "name": "拳聖",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.54,
+                  1.54
+                ],
+                "solo": [
+                  1.54,
+                  2.31
+                ],
+                "sources": [
+                  {
+                    "id": "warmth_sun",
+                    "name": "太陽的溫暖",
+                    "raid": 2,
+                    "solo": 2,
+                    "basic": false
+                  },
+                  {
+                    "id": "full_moon_kick",
+                    "name": "滿月腳",
+                    "raid": 2,
+                    "solo": 2,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "soul_linker",
+              "name": "悟靈士",
+              "rank": 2,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.5
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "tornado_kick",
+                    "name": "迴旋踢",
+                    "raid": 2,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "estin",
+                    "name": "艾斯提",
+                    "raid": 2,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "counter_kick",
+                    "name": "還擊踢",
+                    "raid": 2,
+                    "solo": 1.49,
+                    "basic": false
+                  },
+                  {
+                    "id": "roundhouse",
+                    "name": "轉身踢",
+                    "raid": 2,
+                    "solo": 1.49,
+                    "basic": false
+                  }
+                ]
+              }
+            },
+            {
+              "id": "soul_reaper",
+              "name": "獵靈士",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.14,
+                  1.71
+                ],
+                "solo": [
+                  1.14,
+                  1.14
+                ],
+                "sources": [
+                  {
+                    "id": "curse_explosion",
+                    "name": "詛咒爆炸",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": false
+                  },
+                  {
+                    "id": "eswhoo",
+                    "name": "艾斯乎",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": false
+                  },
+                  {
+                    "id": "tornado_kick",
+                    "name": "迴旋踢",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": false
+                  },
+                  {
+                    "id": "roundhouse",
+                    "name": "轉身踢",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": false
+                  },
+                  {
+                    "id": "counter_kick",
+                    "name": "還擊踢",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_rod",
+                    "name": "普攻（杖）",
+                    "raid": 1.66,
+                    "solo": 1.19,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "star_emperor",
+              "name": "星帝",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1.21
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "warmth_sun",
+                    "name": "太陽的溫暖",
+                    "raid": 1.45,
+                    "solo": 1.21,
+                    "basic": false
+                  },
+                  {
+                    "id": "prominence_kick",
+                    "name": "日珥踢",
+                    "raid": 1.45,
+                    "solo": 1.21,
+                    "basic": false
+                  },
+                  {
+                    "id": "full_moon_kick",
+                    "name": "滿月腳",
+                    "raid": 1.45,
+                    "solo": 1.21,
+                    "basic": false
+                  },
+                  {
+                    "id": "star_emperor_advent",
+                    "name": "星帝降臨",
+                    "raid": 1.45,
+                    "solo": 1.21,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "ninja",
+          "name": "忍者系",
+          "jobs": [
+            {
+              "id": "ninja",
+              "name": "忍者",
+              "rank": 1,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.27,
+                  1.27
+                ],
+                "solo": [
+                  1.27,
+                  1.27
+                ],
+                "sources": [
+                  {
+                    "id": "huuma",
+                    "name": "投擲風魔飛鏢",
+                    "raid": 1.01,
+                    "solo": 1.01,
+                    "basic": false
+                  },
+                  {
+                    "id": "shuriken",
+                    "name": "投擲飛鏢",
+                    "raid": 1.01,
+                    "solo": 1.01,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_shuriken",
+                    "name": "普攻（手裏劍）",
+                    "raid": 1.01,
+                    "solo": 1.01,
+                    "basic": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "kagerou_rank3",
+              "name": "影狼／朧（三轉）",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.41,
+                  1.41
+                ],
+                "solo": [
+                  1.41,
+                  1.41
+                ],
+                "sources": [
+                  {
+                    "id": "kunai_explosion",
+                    "name": "爆裂苦無",
+                    "raid": 1.07,
+                    "solo": 1.16,
+                    "basic": false
+                  },
+                  {
+                    "id": "kunai_splash",
+                    "name": "八方苦無",
+                    "raid": 1.07,
+                    "solo": 1.16,
+                    "basic": false
+                  },
+                  {
+                    "id": "huuma",
+                    "name": "投擲風魔飛鏢",
+                    "raid": 1.07,
+                    "solo": 1.16,
+                    "basic": false
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "gunslinger",
+          "name": "神槍手系",
+          "jobs": [
+            {
+              "id": "gunslinger",
+              "name": "神槍手",
+              "rank": 1,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1.11,
+                  1.8
+                ],
+                "solo": [
+                  1.11,
+                  1.8
+                ],
+                "sources": [
+                  {
+                    "id": "desperado",
+                    "name": "亡命之徒",
+                    "raid": 1.2,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "atk_gun",
+                    "name": "普攻（槍）",
+                    "raid": 1.2,
+                    "solo": 1.2,
+                    "basic": true
+                  },
+                  {
+                    "id": "spread_attack",
+                    "name": "火力全開",
+                    "raid": 1.2,
+                    "solo": 1.2,
+                    "basic": false
+                  },
+                  {
+                    "id": "triple_action",
+                    "name": "三連攻擊",
+                    "raid": 1.2,
+                    "solo": 1.2,
+                    "basic": false
+                  }
+                ],
+                "gunBasic": 3
+              }
+            },
+            {
+              "id": "rebellion_rank3",
+              "name": "反叛者（三轉）",
+              "rank": 3,
+              "skillIds": [],
+              "layers": {
+                "raid": [
+                  1,
+                  1
+                ],
+                "solo": [
+                  1,
+                  1
+                ],
+                "sources": [
+                  {
+                    "id": "fire_dance",
+                    "name": "烈火之舞",
+                    "raid": 1.4,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "round_trip",
+                    "name": "往返射擊",
+                    "raid": 1.4,
+                    "solo": 1.26,
+                    "basic": false
+                  },
+                  {
+                    "id": "desperado",
+                    "name": "亡命之徒",
+                    "raid": 1.4,
+                    "solo": 1.26,
+                    "basic": false
+                  }
+                ],
+                "gunBasic": 1.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.17.4",
+      "date": "2026-11-30",
+      "title": "效能改善與拍賣所加速",
+      "notes": [
+        "改良伺服器存檔與記憶體回收，尖峰時段卡頓減少；拍賣所搜尋加速。",
+        "副本獎勵判定改良：先前被誤扣的獎勵已補發。",
+        "交易安全檢查全面更新，舊版檢查造成的交易鎖定已解除。"
+      ],
+      "changes": [],
+      "families": []
+    },
     {
       "version": "0.17.3",
       "date": "2026-11-29",
@@ -1549,7 +3338,7 @@
         },
         {
           "id": "greed",
-          "name": "蕭貪",
+          "name": "貪婪",
           "values": {
             "baseDamage": [
               24,

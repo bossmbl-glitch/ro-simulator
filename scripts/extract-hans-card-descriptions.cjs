@@ -1,4 +1,4 @@
-// Extract ONLY the 33 reviewed HANS MVP card descriptions, using a SHA-pinned static AST.
+// Extract ONLY the 35 reviewed HANS MVP card descriptions, using a SHA-pinned static AST.
 // Never execute game bundles or publish source files.
 const fs=require('node:fs');
 const path=require('node:path');
@@ -24,7 +24,7 @@ function visit(element){
 visit(node);
 assert.equal(tables.length,1,'Ambiguous card descriptions');
 const data=doc.literal(tables[0]);
-assert.equal(Object.keys(data).length,33);
+assert.equal(Object.keys(data).length,35);
 const descriptions=Object.fromEntries(Object.entries(data).map(([id,record])=>{
  assert.equal(record.zh.length,7,id+' description levels');
  assert.ok(record.zh.every(text=>typeof text==='string'&&text.includes('尋寶率')&&!text.includes('發現率')),id+' new zh labels');

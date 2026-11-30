@@ -55,11 +55,11 @@
     "scope": "RO_JOBMULT.S target-specific multiplier; separate from the overall M table and the skill base damage."
   },
   "skillsSoul": {
-    "file": "soul_linker-DllBVIRO.hz77006d70.js",
-    "sha256": "77d8daed777e72f0b999ff1d8e68cf5d8ccfb5915fced9280bce3e7a6f26194b",
-    "date": "2026-11-27",
-    "version": "0.16.0",
-    "directory": "hans-20261127"
+    "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
+    "sha256": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+    "date": "2026-11-30",
+    "version": "0.18.0",
+    "directory": "hans-20261130"
   },
   "mechanicsLatest": {
     "date": "2026-11-30",
@@ -139,6 +139,13 @@
       "date": "2026-11-25",
       "version": "0.15.1",
       "directory": "hans-20261125"
+    },
+    {
+      "file": "soul_linker-DllBVIRO.hz77006d70.js",
+      "sha256": "77d8daed777e72f0b999ff1d8e68cf5d8ccfb5915fced9280bce3e7a6f26194b",
+      "date": "2026-11-27",
+      "version": "0.16.0",
+      "directory": "hans-20261127"
     }
   ]
 }

@@ -32,14 +32,17 @@ test('trading fee derives only from player supplied rate, integer-ceil',()=>{
  assert.throws(()=>tradeFeeEstimate(30000001,.05),RangeError);
  assert.throws(()=>tradeFeeEstimate(10000,-.1),RangeError);
 });
-test('new balance records cover all three official releases with no fake skill diffs',()=>{
- assert.deepEqual(balance.releases.slice(0,3).map(r=>r.version),['0.17.3','0.17.2','0.17.1']);
- assert.ok(balance.releases.slice(0,3).every(r=>r.changes.length===0&&r.families.length===0));
+test('new balance records cover the official releases with no fake skill diffs',()=>{
+ assert.deepEqual(balance.releases.slice(0,5).map(r=>r.version),['0.18.0','0.17.4','0.17.3','0.17.2','0.17.1']);
+ assert.ok(balance.releases.slice(1,5).every(r=>r.changes.length===0&&r.families.length===0));
+ const latest=balance.releases[0];
+ assert.ok(latest.pending.length>=4&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
+ assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
 });
-test('V0.17.3 official 33 MVP cards retain all 231 audited Chinese descriptions',()=>{
- assert.equal(officialMvp.version,'0.17.3');
+test('V0.18.0 official 35 MVP cards retain all 245 audited Chinese descriptions',()=>{
+ assert.equal(officialMvp.version,'0.18.0');
  assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.soul.sha256);
- assert.equal(Object.keys(officialMvp.descriptions).length,33);
+ assert.equal(Object.keys(officialMvp.descriptions).length,35);
  for(const [id,levels] of Object.entries(officialMvp.descriptions)){
   assert.equal(levels.length,7,id);
   for(const content of levels){

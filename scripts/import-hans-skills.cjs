@@ -57,6 +57,8 @@ function readSkillSnapshot(source,index,file,inspectMissing=false) {
     }
     if (ts.isCallExpression(node)) {
       if (node.expression.getText(ast) === 'L' && node.arguments.length === 2) return description(node.arguments[1]);
+      // V0.18.0 four-language wrapper K7(es, en, zh, pt): the third argument is the official Traditional Chinese text.
+      if (node.expression.getText(ast) === 'K7' && node.arguments.length === 4) return description(node.arguments[2]);
       if (node.arguments.length === 1) return description(node.arguments[0]);
     }
     return null;
