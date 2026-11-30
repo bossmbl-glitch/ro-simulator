@@ -6,7 +6,7 @@ const {join,resolve} = require('node:path');
 const ts = require('typescript');
 
 const root = resolve(__dirname,'..');
-const directory = resolve(process.argv[2] || join(root,'evidence/hans-20261127-loot'));
+const directory = resolve(process.argv[2] || join(root,'evidence/hans-20261130'));
 const audited = require('../docs/HANS_CHAPTER3_SOURCE.json');
 const source = {version:audited.version,main:audited.main,soul:audited.soul};
 function readClient({file,sha256}) {
@@ -84,7 +84,7 @@ const stages = catalog.stages.filter(stage=>stage.open||stage.season).map(stage=
     ...(rule.bossEase && {bossEase:rule.bossEase}),
     ...(laterChapter[stage.id] && {laterChapterBase:laterChapter[stage.id].map(row=>row.mult)})};
 });
-assert.equal(stages.length,19);
+assert.equal(stages.length,20);
 assert.equal(stages.filter(stage=>stage.season).length,2);
 const chapterOne = definitions.map(def=>stages.find(stage=>stage.id===def?.id))
   .filter(stage=>stage && !stage.season && !stage.laterChapterBase).map(stage=>stage.id);

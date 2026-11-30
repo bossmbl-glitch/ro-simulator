@@ -10,7 +10,7 @@ const options=(ids:string[]):[string,string][]=>ids.map(id=>[id,stats[id].label]
 export const ATTRIBUTE_GROUPS=[
  {label:'角色屬性',options:options(['str','agi','vit','int','dex','luk'])},
  {label:'攻擊與戰鬥',options:[['attack','攻擊力'],['damage','傷害'],['crit','爆擊'],['hit','命中'],['cooldown',stats.haste.label],['casthaste',stats.castHaste.label],['range',stats.areaMult.label],...options(['doubleChance','critChance','critMult','reachMult','projSpeedMult','extraProjectiles','pierceChance','stunChance','bossUndeadMult','bossEliteMult','dotDmg','lowHpDamage'])]},
- {label:'防禦與生存',options:[['hp','HP'],['armor',stats.armor.label],['flee',stats.flee.label],['reduction',stats.damageReduction.label],...options(['maxHpPct','regen','regenMoving','speedMult','potionMult','pickupRadius','revives','expMult','zenyMult'])]}
+ {label:'防禦與生存',options:[['hp','HP'],['armor',stats.armor.label],['flee',stats.flee.label],['reduction',stats.damageReduction.label],...options(['maxHpPct','regen','regenMoving','regenStill','speedMult','potionMult','pickupRadius','revives','expMult','zenyMult'])]}
 ] as const;
 
 const aliases=new Map<string,string>();

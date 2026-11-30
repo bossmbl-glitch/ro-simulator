@@ -39,7 +39,7 @@ const modifierStats = {
   Js:'stunChance', mn:'zenyMult', zt:'doubleChance', ls:'bossEliteMult', Fn:'expMult',
   Dd:'potionMult', rl:'pickupRadius', Ls:'maxHpPct', Ks:'castHaste', za:'critMult',
   _u:'agi', qd:'str', Oy:'vit', Sp:'int', Uy:'dex', NA:'luk', jA:'extraProjectiles',
-  ON:'pierceChance', HA:'revives', bu:'regenMoving', Zr:'lowHpDamage', IA:'dotDmg',
+  ON:'pierceChance', HA:'revives', bu:'regenMoving', Ld:'regenStill', Zr:'lowHpDamage', IA:'dotDmg',
 };
 const flat = new Set(['maxHp','armor','str','agi','vit','int','dex','luk','revives','extraProjectiles']);
 const formatEffect = ({stat,value}) => {
@@ -72,7 +72,7 @@ function runtimeTable() {
     ts.forEachChild(node, visit);
   }
   visit(main.ast);
-  assert.equal(Object.keys(table).length, 33);
+  assert.equal(Object.keys(table).length, 35);
   assert.ok(Object.values(table).every(levels=>levels.length===7));
   return table;
 }
@@ -150,7 +150,7 @@ const sourceFor = (monsterId, key, rawRate) => {
 const monsterDefs = new Map(soul.calls(['be'],ts.isObjectLiteralExpression).map(row=>[row.args[0].id,row.args[0]]));
 const registrations = soul.calls(['Me','Z','re','wr']);
 const cardsRaw = registrations.filter(row=>row.op==='Me');
-assert.equal(cardsRaw.length,243);
+assert.equal(cardsRaw.length,258);
 const mappedCard = new Map(cardsRaw.map(row=>[row.args[1],row.args[0]]));
 const mvp = new Set(), mini = new Set();
 for (const definition of definitions) {
@@ -216,7 +216,7 @@ for (const row of registrations.filter(row=>row.op!=='Me')) {
   }
   items.set(id,entry);
 }
-assert.equal(items.size,727);
+assert.equal(items.size,743);
 for (const [monsterId,table] of Object.entries(soul.findLiteral('UA'))) {
   for (const {id,rate} of table) items.get(id)?.sources.push(sourceFor(monsterId,'UA:'+monsterId+':'+id,rate));
 }
@@ -230,7 +230,7 @@ const pets = main.calls(['lt'],ts.isStringLiteral).map(row=>{
   const raw = monsterDefs.get(id)?.name;
   return {id, name:raw?zh(raw):id, egg, accessory:accessory??null, from:from??null, effects:effects(row,petModifiers)};
 });
-assert.equal(pets.length,39);
+assert.equal(pets.length,40);
 const knownMonsters = new Map(catalog.monsters.map(monster=>[monster.id,monster]));
 const linkedMonsters = new Set([...members.keys(), ...Object.keys(soul.findLiteral('UA')), ...mappedCard.keys()]);
 for (const id of linkedMonsters) {
@@ -255,7 +255,7 @@ for (const [id, entry] of items) {
     ...meta.secret&&{secret:true},...entry.baseStats?.matk&&{magicBase:true}};
 }
 
-const output = {...catalog,sourceVersion:'HANS V0.16.0 · 2026-11-27',generatedAt:'2026-11-27',
+const output = {...catalog,sourceVersion:'HANS V0.18.0 · 2026-11-30',generatedAt:'2026-11-30',
   official:{...catalog.official,main:source.main,soul:source.soul,manifest:source.manifest},
   stages,cards,items:[...items.values()].sort((a,b)=>a.id-b.id),monsters:[...knownMonsters.values()].sort((a,b)=>a.name.localeCompare(b.name,'zh')),
   lapRules:{...catalog.lapRules,scoring:{base:main.findLiteral('Bk'),classes:main.findLiteral('CC'),relative:main.findLiteral('TC')}},

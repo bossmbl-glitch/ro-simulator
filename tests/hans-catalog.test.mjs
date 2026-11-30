@@ -11,10 +11,10 @@ test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
  assert.equal(catalog.official.main.sha256,audit.main.sha256);
 });
 test('HANS registered equipment, cards, stages are complete at snapshot baseline',()=>{
- assert.equal(catalog.items.length,727);
- assert.equal(catalog.cards.length,243);
- assert.equal(catalog.stages.length,20);
- assert.equal(catalog.monsters.length,258);
+ assert.equal(catalog.items.length,743);
+ assert.equal(catalog.cards.length,258);
+ assert.equal(catalog.stages.length,21);
+ assert.equal(catalog.monsters.length,273);
 });
 test('HANS Chapter 2 stages and source rules are included',()=>{
  const stages=catalog.stages.filter(s=>s.id.startsWith('c2_'));
@@ -53,12 +53,12 @@ test('Chapter 2 tab, chapter grouping and legacy stage type filters preserve all
  assert.equal(parseStageChapter(null),'all');
  assert.equal(parseStageChapter('3'),'3');
  assert.equal(parseStageChapter('2'),'2');
- assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[3,3],[2,5],[1,12]]);
+ assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[3,4],[2,5],[1,12]]);
  assert.deepEqual(groups('2','all').map(g=>[g.chapter,g.stages.length]),[[2,5]]);
  assert.deepEqual(groups('1','all').map(g=>[g.chapter,g.stages.length]),[[1,12]]);
  assert.deepEqual(groups('2','event'),[]);
  assert.deepEqual(groups('2','normal').map(g=>g.stages.length),[5]);
- assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[3,5,9]);
+ assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[4,5,9]);
 });
 test('equipment drop refs derive only from HANS monster pools',()=>{
  const stages=new Map(catalog.stages.map(s=>[s.id,s]));
@@ -121,7 +121,7 @@ test('deprecated Coffee image catalog is removed',()=>{
  assert.ok(!existsSync(new URL('../docs/SOURCE_AUDIT.json',import.meta.url)));
 });
 test('all HANS stages use source-manifest minimaps without shipping game image files',()=>{
- assert.equal(catalog.stages.filter(s=>s.image).length,20);
+ assert.equal(catalog.stages.filter(s=>s.image).length,21);
  const unique=new Set();
  for(const stage of catalog.stages.filter(stage=>stage.image)){
   assert.equal(stage.image.rights,'not-cleared');
@@ -137,8 +137,8 @@ test('stage type filters show seasonal and story stages separately with legacy l
  assert.equal(parseStageType(null,'0'),'all');
  assert.equal(parseStageType('event','1'),'event');
  assert.equal(parseStageType('story',null),'story');
- assert.equal(catalog.stages.filter(s=>matchesStageType(s,'all')).length,20);
- assert.equal(catalog.stages.filter(s=>matchesStageType(s,'normal')).length,17);
+ assert.equal(catalog.stages.filter(s=>matchesStageType(s,"all")).length,21);
+ assert.equal(catalog.stages.filter(s=>matchesStageType(s,'normal')).length,18);
  assert.deepEqual(catalog.stages.filter(s=>matchesStageType(s,'event')).map(s=>s.id),['xmas','louyang']);
  assert.deepEqual(catalog.stages.filter(s=>matchesStageType(s,'story')).map(s=>s.id),['prt_castle']);
 });
@@ -149,10 +149,10 @@ test('HANS card socket slots are known and combat/battle filters share one sourc
  assert.equal(catalog.cards.find(c=>c.id===4001).equipSlot,'armor');
  assert.deepEqual(ATTRIBUTE_GROUPS.map(g=>g.label),['角色屬性','攻擊與戰鬥','防禦與生存']);
  assert.equal(new Set(ATTRIBUTE_GROUPS.flatMap(g=>g.options.map(([id])=>id))).size,ATTRIBUTE_GROUPS.flatMap(g=>g.options).length);
- assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,23);
+ assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,24);
  assert.ok(attributeMatches(catalog.cards.find(c=>c.id===4001),'crit'));
 });
-test('audited HANS lap rules cover six laps, 39 professions, and all 229 card registrations',async()=>{
+test('audited HANS lap rules cover six laps, 39 professions, and all 244 card registrations',async()=>{
  const {cardEffects,cardId,cardName,cardScore,cardMultiplier}=await import('../src/laps.ts');
  const rules=catalog.lapRules;
  assert.equal(catalog.schemaVersion,2);
@@ -178,7 +178,7 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 229 card re
    }
   }
  }
- assert.equal(allIds.size,229*6);
+ assert.equal(allIds.size,244*6);
  const poring=catalog.cards.find(c=>c.id===4001);
  assert.deepEqual(cardEffects(poring,rules,2),['Flee（迴避） +4.5%','爆擊率 +3%']);
  assert.equal(cardId(poring,rules,2),1004001);

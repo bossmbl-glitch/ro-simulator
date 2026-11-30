@@ -181,6 +181,13 @@
       "移動回復"
     ]
   },
+  "regenStill": {
+    "label": "靜止時 HP 回復",
+    "aliases": [
+      "靜止回復",
+      "站立回復"
+    ]
+  },
   "pickupRadius": {
     "label": "拾取範圍",
     "aliases": [

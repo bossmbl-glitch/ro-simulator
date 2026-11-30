@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 
-test('all 229 ordinary scoreable cards sort before paging and match detail GS across three classes and six laps',async()=>{
+test('all 244 ordinary scoreable cards sort before paging and match detail GS across three classes and six laps',async()=>{
  const {rankCardsByGs,cardGsContribution}=await import('../src/card-ranking.ts');
  const {gsRepresentativeJob,isRaidOnlyCard}=await import('../src/laps.ts');
  const included=catalog.cards.filter(c=>!isRaidOnlyCard(c));
- assert.equal(included.length,229);
+ assert.equal(included.length,244);
  for(const type of ['melee','ranged','magic'])for(let lap=1;lap<=6;lap++){
   const job=gsRepresentativeJob(catalog.lapRules,type);
   const rows=rankCardsByGs(catalog.cards,catalog.lapRules,lap,job);
@@ -69,14 +69,14 @@ test('zero GS stays, ties sort by zh-Hant card name then numeric ID; pure raid c
  assert.deepEqual(rows.map(r=>r.card.id),[990003,990001,990002]);
 });
 
-test('the audited V0.16.0 registry keeps all 243 card modifiers and socket identities intact',()=>{
+test('the audited V0.16.0 registry keeps all 258 card modifiers and socket identities intact',()=>{
  const rows=catalog.cards.slice().sort((a,b)=>a.id-b.id)
   .map(c=>({id:c.id,monsterId:c.monsterId,equipSlot:c.equipSlot,effects:c.effects,bossRank:c.bossRank}));
- assert.equal(rows.length,243);
- assert.equal(new Set(rows.map(c=>c.id)).size,243);
- // Pinned to the 2026-11-27 SHA-reviewed HANS V0.16.0 Me registrations.
+ assert.equal(rows.length,258);
+ assert.equal(new Set(rows.map(c=>c.id)).size,258);
+ // Pinned to the 2026-11-30 SHA-reviewed HANS V0.18.0 Me registrations.
  assert.equal(createHash('sha256').update(JSON.stringify(rows)).digest('hex'),
-  '9d215e1eb04f1b99c22b36e8c3706db7e290c96217bfc6a5f16ed8014927e1fd');
+  'f638577b2ddeb2a2ff76e4b6ee0da5cf95b6210909b6f381d49f6ad0633e7089');
  let effectsChecked=0;
  for(const card of catalog.cards){
   assert.equal(card.effects.length,card.bonuses.length);
@@ -90,18 +90,18 @@ test('the audited V0.16.0 registry keeps all 243 card modifiers and socket ident
    effectsChecked++;
   }
  }
- assert.equal(effectsChecked,459);
+ assert.equal(effectsChecked,493);
 });
 
-test('V0.16.0 GS across 244 display variants, six weeks and three scaling profiles',async()=>{
+test('V0.16.0 GS across 259 display variants, six weeks and three scaling profiles',async()=>{
  const {catalogCardVariants}=await import('../src/card-ranking.ts');
  const {cardScore}=await import('../src/laps.ts');
  const cards=catalogCardVariants(catalog.cards,catalog.lapRules);
  const jobs=['swordsman','archer','mage'];
  const matrix=cards.map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job)))]);
- assert.equal(matrix.length,244);
+ assert.equal(matrix.length,259);
  assert.ok(matrix.every(([, ...scores])=>scores.every(score=>Number.isInteger(score)&&score>=0)));
- assert.equal(createHash('sha256').update(JSON.stringify(matrix)).digest('hex'),'f7e12bbafdd95fff19a83786e11f2d24355f414452fad54286da37639d3209fa');
+ assert.equal(createHash('sha256').update(JSON.stringify(matrix)).digest('hex'),'80e4e45d002a9abbb4be641707ba36256ace7ef8a11f1213b3774cdb440f0e8d');
 });
 
 test('reference model, special ability and raid floor can each govern the score',async()=>{
@@ -163,7 +163,7 @@ test('all 15 raid variants match 11/27 source scores and rank consistently for a
  const expected={4143:252,4145:176,4456:158,4533:84,4534:189,4601:127,4603:84,
   4980:147,4981:84,4982:84,4983:126,4984:84,4985:202,4986:84,4987:84};
  const variants=cards.filter(c=>c.raidVariant);
- assert.equal(cards.length,244);
+ assert.equal(cards.length,259);
  assert.equal(variants.length,Object.keys(expected).length);
  for(const card of variants){
   const base=card.id-rules.max*rules.cardStep;
@@ -178,7 +178,7 @@ test('all 15 raid variants match 11/27 source scores and rank consistently for a
  }
  for(const job of rules.jobs)for(let lap=1;lap<=6;lap++){
   const ranking=rankCardsByGs(cards,rules,lap,job.id);
-  assert.equal(ranking.length,244);
+  assert.equal(ranking.length,259);
   for(const row of ranking)assert.equal(row.score,cardGsContribution(row.card,rules,lap,job.id));
   for(let i=1;i<ranking.length;i++)assert.ok(ranking[i-1].score>=ranking[i].score);
  }

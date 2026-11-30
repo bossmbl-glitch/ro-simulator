@@ -62,23 +62,42 @@
     "directory": "hans-20261127"
   },
   "mechanicsLatest": {
-    "date": "2026-11-29",
-    "version": "0.17.3",
-    "directory": "hans-20261129-audit",
+    "date": "2026-11-30",
+    "version": "0.18.0",
+    "directory": "hans-20261130",
     "main": {
-      "file": "main-BNOcv2PN.hz4e1846fb.js",
-      "sha256": "de63fbad96ecefba5f83c11f15c06d08e442dee741e0d801c6ac6e461255d766"
+      "file": "main-BNOcv2PN.hzbf5deb90.js",
+      "sha256": "5ab94f13ee33c5300c548c6820833adcbb979a29e4a05e409d0cce424c2f3cc5"
     },
     "soul": {
-      "file": "soul_linker-DllBVIRO.hz10d7743d.js",
-      "sha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0"
+      "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
+      "sha256": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f"
     },
     "manifest": {
       "file": "manifest.json",
-      "directory": "hans-20261127-loot",
-      "sha256": "cb7c9a1af03f7d3461ae9ebb724bace6a67ff5d4c3aab1b7ff05fe018116a8b8"
+      "directory": "hans-20261130",
+      "sha256": "bc64997cf4cf210349caa8303dde55f3acde2df6d125ae55d60e62c121b90577"
     },
-    "scope": "V0.17.1–V0.17.3 mechanics, recycler announcements, party eligibility, heal, loot caps, monster merging, discovery label; catalog and skill numeric baselines stay independently pinned pending full import."
+    "scope": "V0.17.4–V0.18.0：第三章第 4 關（達納托斯）、15 隻怪、16 件裝備、15 張卡（含 4399／4488 特殊能力與套裝）、靜止回血屬性；catalog、卡片與經驗以此快照匯入。副本入場費、平衡覆寫層、機制頁文字另列待驗證，詳見更新比對報告。",
+    "previous": {
+      "date": "2026-11-29",
+      "version": "0.17.3",
+      "directory": "hans-20261129-audit",
+      "main": {
+        "file": "main-BNOcv2PN.hz4e1846fb.js",
+        "sha256": "de63fbad96ecefba5f83c11f15c06d08e442dee741e0d801c6ac6e461255d766"
+      },
+      "soul": {
+        "file": "soul_linker-DllBVIRO.hz10d7743d.js",
+        "sha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0"
+      },
+      "manifest": {
+        "file": "manifest.json",
+        "directory": "hans-20261127-loot",
+        "sha256": "cb7c9a1af03f7d3461ae9ebb724bace6a67ff5d4c3aab1b7ff05fe018116a8b8"
+      },
+      "scope": "V0.17.1–V0.17.3 mechanics, recycler announcements, party eligibility, heal, loot caps, monster merging, discovery label; catalog and skill numeric baselines stay independently pinned pending full import."
+    }
   },
   "snapshotDirectory": "evidence/hans-20261122",
   "skillHistory": [

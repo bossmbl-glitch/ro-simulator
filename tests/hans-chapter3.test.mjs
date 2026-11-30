@@ -10,8 +10,8 @@ import {equipmentChapterSuffix} from '../src/equipment-name.ts';
 
 test('Chapter 3 has three complete stage pools, six T8 gates and equipment reverse lookups',()=>{
  const stages=catalog.stages.filter(stage=>stage.chapter===3);
- assert.deepEqual(stages.map(stage=>stage.id),['c3_amatsu','c3_gefenia','c3_thor']);
- const expectedPools=[9,11,8];
+ assert.deepEqual(stages.map(stage=>stage.id),['c3_amatsu','c3_gefenia','c3_thor','c3_thanatos']);
+ const expectedPools=[9,11,8,8];
  for(const [i,stage] of stages.entries()){
   assert.equal(stage.normalMonsterIds.length,expectedPools[i]);
   assert.equal(stage.bossMonsterIds.length,7);
@@ -24,14 +24,14 @@ test('Chapter 3 has three complete stage pools, six T8 gates and equipment rever
   assert.equal(lapExperience(xp,6).levelOffset,0);
  }
  const items=catalog.items.filter(item=>item.sources.some(source=>source.stageRefs.some(ref=>ref.stageId.startsWith('c3_'))));
- assert.equal(items.length,204);
- assert.equal(items.filter(item=>item.fieldProvenance.name==='official').length,204);
+ assert.equal(items.length,220);
+ assert.equal(items.filter(item=>item.fieldProvenance.name==='official').length,220);
  assert.ok(items.every(item=>item.image&&item.icon));
  assert.ok(catalog.cards.filter(card=>card.sources.some(source=>source.stageRefs.some(ref=>ref.stageId.startsWith('c3_')))).every(card=>card.image));
 });
 
-test('33 special ability tables, trigger and effect searches, and all three pair previews',()=>{
- assert.equal(Object.keys(cardAbilities).length,33);
+test('35 special ability tables, trigger and effect searches, and all four pair previews',()=>{
+ assert.equal(Object.keys(cardAbilities).length,35);
  for(const [id,ability] of Object.entries(cardAbilities)){
   assert.equal(ability.levels.length,7);
   for(let level=1;level<=7;level++)
@@ -42,14 +42,15 @@ test('33 special ability tables, trigger and effect searches, and all three pair
  }
  assert.ok(entryMatches(catalog.cards.find(card=>card.id===4490),'','trigger:dodge'));
  assert.ok(!entryMatches(catalog.cards.find(card=>card.id===4490),'','trigger:cast'));
- assert.deepEqual(cardSets.map(set=>[set.sealed,set.partner]),[[4490,4263],[4485,4407],[4487,4430]]);
+ assert.deepEqual(cardSets.map(set=>[set.sealed,set.partner]),[[4490,4263],[4485,4407],[4487,4430],[4488,4399]]);
  assert.match(cardSetEffect(4490,1),/5 個目標.+15%/);
  assert.match(cardSetEffect(4485,6),/7 秒.+52.5%/);
  assert.match(cardSetEffect(4487,1),/80%.+25%/);
+ assert.match(cardSetEffect(4488,1),/最多 5 個.+印記/);
 });
 
 test('pet modifiers multiply and evolved entries reference a registered parent',()=>{
- assert.equal(petData.pets.length,39);
+ assert.equal(petData.pets.length,40);
  assert.deepEqual(petData.lapMultipliers,[1,1.25,1.5,1.75,2,2.25]);
  assert.equal(petMultiplier(6,910,true),3.375);
  assert.equal(petMultiplier(2,750,false),.9375);
