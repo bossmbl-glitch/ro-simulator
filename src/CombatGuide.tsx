@@ -182,21 +182,27 @@ export function CombatGuide() {
         <div><dt>效能模式<strong>150 隻</strong></dt></div>
         <div><dt>經驗與掉落<strong>逐隻結算</strong></dt></div>
       </dl>
-      <details className="combat-details"><summary>合體觸發與收益結算</summary><p>V0.17.3 是否啟用由伺服器控制。超過模式門檻時，符合條件的畫面外同種普通怪物可合體，降低畫面物件負擔。</p><p>經驗、擊殺數、卡片、寵物蛋與裝備按代表的怪物數量結算；寶石、金幣、肉合併發放。</p></details>
-      <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。朔月腳與聖波類技能新增對主要合體目標的濺射處理。</p></details>
-      <details className="combat-details"><summary>適用限制</summary><p>菁英、小王、首領不合體；組隊遠征、副本、世界王與塔不適用。普通怪物須符合滿血、移動中、無異常狀態等條件。</p></details>
+      <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。</p><p>菁英、小王、首領不合體；組隊、副本、世界王與塔不適用。</p></details>
+      <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。</p></details>
       <p className="combat-note">來源：HANS V0.17.3 公告與客戶端靜態規則。</p>
     </section>
     <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
       <h2>組隊與掉落</h2>
       <dl className="combat-defenses combat-facts combat-party-facts">
         <div><dt>普通怪裝備名額<strong>100 × 隊伍人數</strong></dt><dd>共用名額；單人預設 100 件</dd></div>
-        <div><dt>需求資格<strong>5% 傷害＋攻擊 5 分鐘</strong></dt><dd>遠征副本，兩項都要；補師在場 5 分鐘且有造成傷害</dd></div>
+        <div><dt>副本「需要」資格<strong>傷害 5% 或攻擊時間足夠</strong></dt><dd>其中一項達標即可；沒資格只能選蕭貪</dd></div>
         <div><dt>隊友治療<strong>+25%</strong></dt><dd>治療及持續恢復 ×1.25</dd></div>
       </dl>
-      <details className="combat-details"><summary>掉落與擲骰適用限制</summary><p>V0.17.1–0.17.3：普通裝備名額由隊伍共用，伺服器可覆寫，小王與首領不受限。副本需求資格依官方公告：傷害未達 5% 或攻擊時間不足 5 分鐘只能選「蕭貪」；伺服器分配演算法待確認。</p></details>
-      <details className="combat-details"><summary>需求、蕭貪與放棄代表什麼？</summary><p>「需求」（Need）表示希望優先取得掉落物；「蕭貪」（Greed，舊譯「貪婪」）表示願意參與一般競骰；「放棄」（Pass）則不參與。HANS V0.17.3 更新了「蕭貪」顯示名稱；以上為選項用途，實際需求與蕭貪的優先順序、骰點演算法仍需以伺服器驗證，不直接套用其他 RO 版本。</p></details>
-      <details className="combat-details"><summary>名額用完後的掉落</summary><p>V0.17.3 達普通裝備拾取名額後，地面普通裝備自動清除；小王、首領、卡片及寵物蛋維持原有規則。</p></details>
+      <details className="combat-details"><summary>擲骰規則與限制</summary>
+        <ul>
+          <li>「需要」優先取得，「蕭貪」（舊稱貪婪）一般競骰，「放棄」不參與；骰點由伺服器擲，選擇時間 20 秒。</li>
+          <li>V0.17.1 曾要求傷害 5% 與攻擊 5 分鐘都達標；V0.17.2 起改為其中一項即可。現行「攻擊時間足夠」是幾分鐘，官方未寫。</li>
+          <li>遊戲提示：副本中活動不到 60 秒，連擲骰資格都沒有。補師條件只在 V0.17.1 寫過（在場 5 分鐘並有造成傷害），之後未再公告。</li>
+          <li>普通裝備名額由隊伍共用，用完後地面普通裝備自動清除；小王、首領、卡片與寵物蛋不受限。</li>
+          <li>需要與蕭貪的優先順序、實際骰點演算法，伺服器端未公開，不套用其他 RO 版本。</li>
+        </ul>
+        <p className="combat-note">核對：官方公告 V0.17.1–0.17.3 與 11/30 客戶端靜態比對，未做實戰測試。</p>
+      </details>
     </section>
 
     <section id="defense" hidden={active !== 'defense'} aria-labelledby="combat-defense-title">
@@ -209,14 +215,13 @@ export function CombatGuide() {
       </div>)}</dl></details>
       <details className="combat-details">
         <summary>承傷公式與算例</summary>
-        <p>正 DEF 的減傷比例為 DEF ÷ (DEF + 80)。傷害最後四捨五入，這一步最低為 1。輸入傷害已包含攻擊者與玩法的前置修正。</p>
+        <p>DEF 減傷比例 = DEF ÷ (DEF + 80)。傷害最後四捨五入，最低 1。</p>
         <p className="combat-formula">傷害 = max(1, round((輸入傷害 − 護甲) × (1 − 有效減傷) × (1 − DEF 減傷比例)))</p>
         <p>自身減傷 = 85% × R ÷ (R + 40)。有效減傷 = 1 − (1 − 自身減傷) × (1 − 暫時減傷)，再套用玩法上限。</p><p>輸入傷害 100、護甲 10、原始減傷 60%、暫時減傷 30%、DEF 80：自身減傷為 51%，合計 65.7%，<strong>90 × 0.343 × 0.5 ≈ 15.44，最後為 15 傷害</strong>。</p>
       </details>
       <details className="combat-details">
-        <summary>防禦特例與玩法差異</summary>
-        <p>特殊格擋可提高 PvE 的合計減傷上限，但 PvP／公會戰維持 70%。免疫、閃避、護盾與負重防護另有規則。</p>
-        <p>團隊副本與世界王部分招式直接按最大 HP 比例扣血，適用該招式的獨立規則。</p>
+        <summary>特例</summary>
+        <p>特殊格擋可提高 PvE 減傷上限，PvP／公會戰維持 70%。免疫、閃避、護盾另有規則；副本與世界王部分招式按最大 HP 比例扣血。</p>
       </details>
     </section>
 
@@ -249,6 +254,6 @@ export function CombatGuide() {
     </section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
     <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與爆擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>爆擊率超過 100% 時，每超過 1 個百分點，爆擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 爆擊率額外增加 100% 爆擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
-    <details className="combat-details"><summary>試算來源與限制</summary><p>依已核對的 HANS 客戶端公式。召喚、持續傷害、追加效果與特殊玩法可能有獨立計時。</p><a href="?page=skills&sk=ruwach">查看光獵的兩種計時器</a></details>
+    <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
   </div>;
 }
