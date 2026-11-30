@@ -87,3 +87,16 @@ test('http: /e needs an allowed origin; /stats needs the secret and answers 404 
  assert.equal((await api.json()).features.find(f=>f.key==='page:items').n,1);
  assert.equal((await worker.fetch(new Request('https://w.test/stats'),{DB:env.DB})).status,404,'no STATS_KEY configured → closed');
 });
+
+test('collector never rescans the seen table per event (D1 free-tier read quota)',async()=>{
+ const db=fakeDb();const sqls=[];
+ const prepare=db.prepare;db.prepare=sql=>{sqls.push(sql);return prepare(sql);};
+ const env={DB:db,HASH_SALT:'s'};
+ for(let i=1;i<=5;i++)await record(env,{s:sid(i),e:['page:items','detail:item','page:items']},T);
+ await record(env,{s:sid(1),e:['page:items','page:cards']},T);
+ assert.ok(!sqls.some(q=>/COUNT\(\*\)\s+FROM\s+seen/i.test(q)));
+ const rows=Object.fromEntries(db.raw.prepare('SELECT k,n,u FROM counts').all().map(r=>[r.k,{n:Number(r.n),u:Number(r.u)}]));
+ assert.deepEqual(rows['page:items'],{n:11,u:5});
+ assert.deepEqual(rows['detail:item'],{n:5,u:5});
+ assert.deepEqual(rows['page:cards'],{n:1,u:1});
+});

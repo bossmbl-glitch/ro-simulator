@@ -29,14 +29,18 @@ export async function record(env,body,now=Date.now()){
  const room=DAY_BUDGET-(used?.n||0);
  if(room<=0)return {status:204,counted:0};
  const take=keys.slice(0,room);
+ const tally=new Map();
+ for(const k of take)tally.set(k,(tally.get(k)||0)+1);
+ const distinct=[...tally.keys()];
+ // One indexed lookup (≤ distinct keys rows) tells which keys this session already used today.
+ // The old per-key `SELECT COUNT(*) FROM seen` re-scanned every session row on each event and exhausted D1's free read quota.
+ const had=new Set(((await env.DB.prepare(`SELECT k FROM seen WHERE day=? AND h=? AND k IN (${distinct.map(()=>'?').join(',')})`).bind(day,h,...distinct).all()).results||[]).map(r=>r.k));
  const stmts=[env.DB.prepare('INSERT INTO budget(day,h,n) VALUES(?,?,?) ON CONFLICT(day,h) DO UPDATE SET n=n+excluded.n').bind(day,h,take.length)];
- for(const k of take){
-  stmts.push(env.DB.prepare('INSERT INTO counts(day,k,n,u) VALUES(?,?,1,0) ON CONFLICT(day,k) DO UPDATE SET n=n+1').bind(day,k));
-  stmts.push(env.DB.prepare('INSERT OR IGNORE INTO seen(day,k,h) VALUES(?,?,?)').bind(day,k,h));
+ for(const [k,n] of tally){
+  stmts.push(env.DB.prepare('INSERT INTO counts(day,k,n,u) VALUES(?,?,?,?) ON CONFLICT(day,k) DO UPDATE SET n=n+excluded.n,u=u+excluded.u').bind(day,k,n,had.has(k)?0:1));
+  if(!had.has(k))stmts.push(env.DB.prepare('INSERT OR IGNORE INTO seen(day,k,h) VALUES(?,?,?)').bind(day,k,h));
  }
  await env.DB.batch(stmts);
- // u = distinct sessions per key and day, derived from `seen` (idempotent).
- await env.DB.batch([...new Set(take)].map(k=>env.DB.prepare('UPDATE counts SET u=(SELECT COUNT(*) FROM seen WHERE day=? AND k=?) WHERE day=? AND k=?').bind(day,k,day,k)));
  return {status:204,counted:take.length};
 }
 
