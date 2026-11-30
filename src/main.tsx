@@ -742,7 +742,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,stages,monsters,openDetail}:
    {baseGs&&<div className="card-gs-section equipment-gs">
     <div className="card-gs-title"><h3>基礎 GS（試算）</h3></div>
     <dl className="equipment-gs-list">{GS_CLASSES.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{baseGs.values[key]}</dd></div>)}</dl>
-    <p className="card-gs-note">依客戶端公式換算：基礎 ATK／MATK／DEF、固定效果與 Tier、品質加分。遊戲 GS 依職業計算，不含隨機詞綴、精煉、升星、卡片與刻印，尚未與遊戲內顯示逐件比對。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
+    <p className="card-gs-note">依客戶端公式換算：基礎 ATK／MATK／DEF、固定效果與 Tier、品質加分。遊戲 GS 依職業計算，不含隨機詞綴、精煉、升星、卡片與刻印，已用兩件 T8 傳說裝備（護甲、長戟）核對，近戰類換算與遊戲顯示一致，其餘類型與裝備尚未逐件比對。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
    </div>}
    {affixes&&<><h3 className="sheet-section">隨機／可洗鍊詞綴</h3>
     <AffixSlotOrder quality={quality}/>
