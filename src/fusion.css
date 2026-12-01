@@ -76,3 +76,8 @@
   .fx table{font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){.fx *{transition:none!important}}
+
+.fx-slots{overflow-x:auto;scrollbar-width:none}
+.fx-slots::-webkit-scrollbar{display:none}
+.fx-slots button{flex:1 0 auto;white-space:nowrap}
+.fx-slots button:disabled{opacity:.35;cursor:default}

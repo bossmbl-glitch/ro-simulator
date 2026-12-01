@@ -8,6 +8,8 @@ type TierFilter='all'|FusionTier;
 type SortBy='base'|'max';
 const VISIBLE_STATS=10;
 const PRICE_KEY='ro-fusion-prices';
+const SLOT_KEY='ro-fusion-slot';
+const SLOTS:[string,string][]=[['weapon','武器'],['armor','盔甲'],['headgear','頭飾'],['garment','披肩'],['shoes','鞋子'],['accessory','飾品'],['shield','盾牌']];
 const TIER_FILTERS:[TierFilter,string][]=[['all','全部'],['mvp','王卡'],['mini','小王'],['normal','一般']];
 const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 
@@ -24,15 +26,20 @@ function money(value:number):string{
 export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapRules;attr:string;onAttr:(stat:string)=>void}){
   const stats=useMemo(()=>fusionStats(cards),[cards]);
   const stat=stats.some(item=>item.stat===attr)?attr:(stats.find(item=>item.stat==='bossEliteMult')||stats[0])?.stat||'';
+  const [slotPick,setSlotPick]=useState(()=>{try{return localStorage.getItem(SLOT_KEY)||'weapon';}catch{return 'weapon';}});
   const [tier,setTier]=useState<TierFilter>('all');
   const [sort,setSort]=useState<SortBy>('base');
   const [showAllStats,setShowAllStats]=useState(false);
   const [baselineId,setBaselineId]=useState<number|null>(null);
   const [openId,setOpenId]=useState<number|null>(null);
   const [prices,setPrices]=useState(loadPrices);
-  useEffect(()=>{setBaselineId(null);setOpenId(null);},[stat]);
 
-  const rows=useMemo(()=>fusionRows(cards,stat),[cards,stat]);
+  const allRows=useMemo(()=>fusionRows(cards,stat),[cards,stat]);
+  const slotCounts=useMemo(()=>{const m:Record<string,number>={};for(const row of allRows){const k=row.card.equipSlot||'';m[k]=(m[k]||0)+1;};return m;},[allRows]);
+  const slot=slotCounts[slotPick]?slotPick:(SLOTS.find(([id])=>slotCounts[id])?.[0]||slotPick);
+  const rows=useMemo(()=>allRows.filter(row=>(row.card.equipSlot||'')===slot),[allRows,slot]);
+  useEffect(()=>{setBaselineId(null);setOpenId(null);},[stat,slot]);
+  const pickSlot=(id:string)=>{setSlotPick(id);try{localStorage.setItem(SLOT_KEY,id);}catch{/* optional */}};
   const baseline=rows.find(row=>row.card.id===baselineId)||bestRow(rows,'mvp')||bestRow(rows);
   const target=baseline?.levels[0]??0;
   const shown=useMemo(()=>{
@@ -50,6 +57,9 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   };
 
   return <div className="fx">
+    <div className="fx-segment fx-slots" role="group" aria-label="插卡部位">
+      {SLOTS.map(([id,label])=><button type="button" key={id} className={slot===id?'active':''} aria-pressed={slot===id} disabled={!slotCounts[id]} onClick={()=>pickSlot(id)}>{label}</button>)}
+    </div>
     <div className={'fx-chips'+(showAllStats?' open':'')} role="group" aria-label="選擇屬性">
       {chips.map(item=><button type="button" key={item.stat} className={'fx-chip'+(item.stat===stat?' active':'')} aria-pressed={item.stat===stat} onClick={()=>onAttr(item.stat)}>{item.label}</button>)}
       {stats.length>VISIBLE_STATS&&<button type="button" className="fx-chip fx-more" onClick={()=>setShowAllStats(value=>!value)}>{showAllStats?'收合':'更多'}</button>}
