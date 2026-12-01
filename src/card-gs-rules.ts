@@ -1,3 +1,4 @@
+import fusion from './data/hans-card-fusion.json' with {type:'json'};
 // HANS V0.15.1 2026-11-25, audited RO_CARDFLOOR and soul lap generation.
 export const RAID_GS_RULES:Readonly<Record<number,{rank:'mvp'|'mini';coefficient:number}>>={
  4143:{rank:'mvp',coefficient:7},4145:{rank:'mvp',coefficient:4.9},
@@ -15,5 +16,9 @@ export const RAID_GS_EXTRA_MULTIPLIER=1.2;
 export const CARD_PER_LAP_IDS:ReadonlySet<number>=new Set([4144]);
 export const PER_LAP_GS_INCREMENT=.3;
 
-/** ・改⁵＋1～＋5 效果倍率（11/30 夜間版客戶端 plus.mult＝3.5＋0.14×N）。GS 換算屬試算，未與遊戲內分數逐張比對。 */
-export const PLUS_LAP_MULTIPLIERS:readonly number[]=[3.64,3.78,3.92,4.06,4.2];
+/** ・改⁵＋1～＋5 效果倍率（相對卡片原值）。V0.18.3 起依卡片分級不同：一般／小王／王卡；伺服器合成設定 V0.18.4（2026-12-01）。GS 換算屬試算，未與遊戲內分數逐張比對。 */
+export const PLUS_LEVELS=5;
+export function plusMultiplier(cardId:number,plus:number):number{
+ const tier=fusion.tiers.mvp.includes(cardId)?'mvp':fusion.tiers.mini.includes(cardId)?'mini':'normal';
+ return fusion.multipliers[tier][plus-1];
+}

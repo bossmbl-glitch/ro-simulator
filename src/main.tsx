@@ -30,7 +30,7 @@ import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOpti
 import {cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
 import type {LapRules} from './types';
 import {plusCardScore} from './laps.ts';
-import {PLUS_LAP_MULTIPLIERS} from './card-gs-rules.ts';
+import {plusMultiplier} from './card-gs-rules.ts';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
@@ -437,7 +437,7 @@ function App(){
         <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>setMinGs(e.target.value)}/></label>
         <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>setAllLaps(e.target.checked)}/> 同時列出所有週目（一般～改5）</label>
         {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>setIncludePlus(e.target.checked)}/> 加列 ・改⁵＋1～＋5（試算）</label>}
-        {allLaps&&includePlus&&<p className="card-gs-note">・改⁵＋N 的 GS 是用客戶端倍率（×3.64～×4.2）套進同一套算法的試算，未與遊戲內「分數」逐張比對，且假設用 ・改⁵ 的參考數值。以下卡客戶端沒說明怎麼延伸到 ・改⁵＋N，所以不列出：有特殊能力或逐周目對照表的卡（歐西里斯、吸血、低血量加傷類等）、帶閃避的卡（維基用生存模型估算，閃避上限 50%，本來就未和遊戲核對）、副本卡。</p>}
+        {allLaps&&includePlus&&<p className="card-gs-note">・改⁵＋N 的 GS 是用合成倍率（一般卡、小王卡、王卡各有一組，V0.18.4 伺服器設定）套進同一套算法的試算，未與遊戲內「分數」逐張比對，且假設用 ・改⁵ 的參考數值。以下卡客戶端沒說明怎麼延伸到 ・改⁵＋N，所以不列出：有特殊能力或逐周目對照表的卡（歐西里斯、吸血、低血量加傷類等）、帶閃避的卡（維基用生存模型估算，閃避上限 50%，本來就未和遊戲核對）、副本卡。</p>}
        </div>}
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}
@@ -510,7 +510,7 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
   <Artwork kind={item?'item':'card'} entity={entry}/>
   <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
-    <span>{effect||(card?cardEffects(card,rules,lap,plus?PLUS_LAP_MULTIPLIERS[plus-1]:undefined).join(' · '):shortStats(entry,3))}</span></span>
+    <span>{effect||(card?cardEffects(card,rules,lap,plus&&card?plusMultiplier(card.id,plus):undefined).join(' · '):shortStats(entry,3))}</span></span>
    {source&&<small className="result-place">{source}</small>}
   </span>
   {card?<CardGsBadge score={score??null}/>:<ChevronRight className="list-arrow" size={18}/>}

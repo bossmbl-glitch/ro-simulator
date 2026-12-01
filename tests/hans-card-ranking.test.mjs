@@ -211,8 +211,10 @@ test('raid card variants are searchable and rank by the same score shown in deta
 
 test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio, skips special-ability and per-lap cards',async()=>{
  const {plusCardScore,cardScore,gsRepresentativeJob}=await import('../src/laps.ts');
- const {PLUS_LAP_MULTIPLIERS}=await import('../src/card-gs-rules.ts');
- assert.deepEqual([...PLUS_LAP_MULTIPLIERS],[3.64,3.78,3.92,4.06,4.2]);
+ const {plusMultiplier}=await import('../src/card-gs-rules.ts');
+ assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4001,n)),[7,9.1,11.2,13.3,15.4]);
+ assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4047,n)),[7,10.5,14,17.5,21]);
+ assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4123,n)),[7,11.9,17.85,23.205,27.86]);
  const job=gsRepresentativeJob(catalog.lapRules,'melee');
  let counted=0,skipped=0;
  for(const card of catalog.cards){
