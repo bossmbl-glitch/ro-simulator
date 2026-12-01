@@ -85,3 +85,6 @@
 .fx-search{display:block}
 .fx-search input{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px}
 .fx-search input:focus{outline:2px solid rgba(120,220,180,.6);outline-offset:1px}
+
+.fx-boss{align-items:center}
+.fx-group{font-size:13px;letter-spacing:.08em;color:rgba(255,255,255,.55);padding:0 4px 0 2px;align-self:center}
