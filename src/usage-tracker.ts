@@ -1,17 +1,11 @@
-// Anonymous, aggregate-only feature counting for the site owner.
+// Anonymous daily visit counting for the site owner.
 // - Off unless VITE_USAGE_ENDPOINT is set at build time, and always off on localhost or when Do-Not-Track is on.
-// - Sends only feature keys (src/data/usage-features.json) plus a random per-tab session id kept in sessionStorage.
-// - No cookies, no localStorage, no query text, no IP handling here (the collector does not store IPs).
-import features from './data/usage-features.json';
-
+// - Sends exactly one beacon per tab session per Taipei day, carrying only a random per-tab session id kept in sessionStorage.
+//   (No feature names, no clicks, no query text: per-event counting exceeded D1's free write quota.)
+// - No cookies, no localStorage, no IP handling here (the collector does not store IPs).
 const ENDPOINT=(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined)?.trim()||'';
-const KNOWN=new Set(features.map(f=>f.key));
-let queue:string[]=[];
-let timer:number|undefined;
 let sid='';
-let queued=0;
-// Batch for 30 s (was 4 s) and stop after 200 events per tab: far fewer requests to the free-tier collector.
-const FLUSH_MS=30000,FLUSH_AT=20,TAB_CAP=200;
+let sentDay='';
 
 function enabled(){
  if(!ENDPOINT||typeof window==='undefined')return false;
@@ -28,23 +22,19 @@ function sessionId(){
  }
  return sid;
 }
-export function flushUsage(){
- if(timer){clearTimeout(timer);timer=undefined;}
- if(!queue.length||!enabled())return void(queue=[]);
- const body=JSON.stringify({s:sessionId(),e:queue.slice(0,20)});
- queue=queue.slice(20);
+const taipeiDay=()=>new Date(Date.now()+8*3600e3).toISOString().slice(0,10);
+
+export function trackVisit(){
+ if(!enabled())return;
+ const day=taipeiDay();
+ let last='';
+ try{last=sessionStorage.getItem('u.d')||'';}catch{/* storage blocked */}
+ if(sentDay===day||last===day)return;
+ sentDay=day;
+ try{sessionStorage.setItem('u.d',day);}catch{/* storage blocked */}
+ const body=JSON.stringify({s:sessionId()});
  try{
   if(!(navigator.sendBeacon&&navigator.sendBeacon(ENDPOINT+'/e',new Blob([body],{type:'text/plain'}))))
    fetch(ENDPOINT+'/e',{method:'POST',body,keepalive:true,mode:'cors',headers:{'content-type':'text/plain'}}).catch(()=>{});
  }catch{/* analytics must never break the site */}
-}
-export function trackUsage(keys:string[]){
- if(!enabled()||queued>=TAB_CAP)return;
- for(const k of keys)if(KNOWN.has(k)&&queued<TAB_CAP){queue.push(k);queued++;}
- if(queue.length>=FLUSH_AT)flushUsage();
- else if(queue.length&&!timer)timer=window.setTimeout(flushUsage,FLUSH_MS);
-}
-if(typeof document!=='undefined'){
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushUsage();});
- window.addEventListener('pagehide',flushUsage);
 }

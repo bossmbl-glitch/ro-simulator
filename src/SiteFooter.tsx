@@ -40,7 +40,7 @@ export function SiteFooter({publicMode,feedbackHref}:{publicMode:boolean;feedbac
     <div className="site-footer-disclosure-body">
      <p>本站依據 HANS 伺服器公開提供的遊戲資料建立搜尋索引，並將可確認的掉落路徑與僅有怪物關聯的卡片資料分開處理。遊戲可能更新，實際資訊以 HANS 遊戲內為準。</p>
      <p>本站為非商業的粉絲參考專案。遊戲相關名稱、內容、角色、圖片及商標權利仍歸各權利人所有。開放本站程式碼不代表遊戲素材獲得開放授權，非營利聲明亦不構成使用授權。</p>
-     {USAGE_ON&&<p>本站只統計匿名的功能使用次數（例如哪個頁面被開啟），用來決定要改進哪裡。不使用 cookie，不記錄 IP、搜尋文字或可辨識身分的資料；瀏覽器開啟「請勿追蹤」時不會統計。</p>}
+     {USAGE_ON&&<p>本站只統計匿名的每日進站人數，不記錄你看了哪些頁面或使用哪些功能。不使用 cookie，不記錄 IP、搜尋文字或可辨識身分的資料；瀏覽器開啟「請勿追蹤」時不會統計。</p>}
      <p>若權利人對本站內容有疑慮，請使用下方 GitHub Issue 聯絡；請勿於公開 Issue 張貼個人資料或未公開權利證明。</p>
     </div>
    </details>
