@@ -30,7 +30,8 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   const [tier,setTier]=useState<TierFilter>('all');
   const [sort,setSort]=useState<SortBy>('base');
   const [showAllStats,setShowAllStats]=useState(false);
-  const [baselineId,setBaselineId]=useState<number|null>(null);
+  const [pinned,setPinned]=useState<number[]>([]);
+  const [query,setQuery]=useState('');
   const [openId,setOpenId]=useState<number|null>(null);
   const [prices,setPrices]=useState(loadPrices);
 
@@ -38,15 +39,23 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   const slotCounts=useMemo(()=>{const m:Record<string,number>={};for(const row of allRows){const k=row.card.equipSlot||'';m[k]=(m[k]||0)+1;};return m;},[allRows]);
   const slot=slotCounts[slotPick]?slotPick:(SLOTS.find(([id])=>slotCounts[id])?.[0]||slotPick);
   const rows=useMemo(()=>allRows.filter(row=>(row.card.equipSlot||'')===slot),[allRows,slot]);
-  useEffect(()=>{setBaselineId(null);setOpenId(null);},[stat,slot]);
+  useEffect(()=>{setPinned([]);setOpenId(null);},[stat,slot]);
   const pickSlot=(id:string)=>{setSlotPick(id);try{localStorage.setItem(SLOT_KEY,id);}catch{/* optional */}};
-  const baseline=rows.find(row=>row.card.id===baselineId)||bestRow(rows,'mvp')||bestRow(rows);
-  const target=baseline?.levels[0]??0;
+  const pinnedRows=pinned.map(id=>rows.find(row=>row.card.id===id)).filter((row):row is FusionRow=>!!row);
+  const auto=pinnedRows.length?null:(bestRow(rows,'mvp')||bestRow(rows));
+  const baseRows=pinnedRows.length?pinnedRows:auto?[auto]:[];
+  const baseIds=new Set(baseRows.map(row=>row.card.id));
+  const target=Math.max(0,...baseRows.map(row=>row.levels[0]));
+  const terms=query.toLowerCase().split(/[\s,，、]+/).filter(Boolean);
+  const matches=(row:FusionRow)=>!terms.length||terms.some(term=>(fusionCardName(row.card)+' '+(row.card.originalName||'')).toLowerCase().includes(term));
+  const otherSlotHits=terms.length?allRows.filter(row=>(row.card.equipSlot||'')!==slot&&matches(row)).length:0;
+  const togglePin=(id:number)=>setPinned(list=>list.includes(id)?list.filter(item=>item!==id):[...list,id]);
   const shown=useMemo(()=>{
     const index=sort==='max'?5:0;
-    return rows.filter(row=>tier==='all'||row.tier===tier)
+    const rest=rows.filter(row=>!baseIds.has(row.card.id)&&(tier==='all'||row.tier===tier)&&matches(row))
       .sort((a,b)=>b.levels[index]-a.levels[index]||b.levels[0]-a.levels[0]||a.card.id-b.card.id);
-  },[rows,tier,sort]);
+    return [...baseRows,...rest];
+  },[rows,tier,sort,query,pinned]);
   const chips=showAllStats?stats:stats.filter((item,index)=>index<VISIBLE_STATS||item.stat===stat);
   const setPrice=(id:number,raw:string)=>{
     const value=Number(raw.replace(/[^\d]/g,''));
@@ -65,10 +74,12 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       {stats.length>VISIBLE_STATS&&<button type="button" className="fx-chip fx-more" onClick={()=>setShowAllStats(value=>!value)}>{showAllStats?'收合':'更多'}</button>}
     </div>
 
-    {baseline&&<div className="fx-baseline">
-      <div><small>對照</small><strong>{fusionCardName(baseline.card)}</strong><span className="fx-baseline-value">改⁵ {formatValue(target,baseline.percent)}</span></div>
-      {baselineId!==null&&<button type="button" onClick={()=>setBaselineId(null)}>重設</button>}
+    {baseRows.length>0&&<div className="fx-baseline">
+      <div><small>對照</small><strong>{baseRows.map(row=>fusionCardName(row.card)).join('、')}</strong><span className="fx-baseline-value">改⁵ {formatValue(target,baseRows[0].percent)}</span></div>
+      {pinnedRows.length>0&&<button type="button" onClick={()=>setPinned([])}>重設</button>}
     </div>}
+
+    <label className="fx-search"><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="搜尋卡片，可輸入多個（空格分隔）" aria-label="搜尋卡片"/></label>
 
     <div className="fx-toolbar">
       <div className="fx-segment" role="group" aria-label="卡片等級">
@@ -80,10 +91,10 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       </div>
     </div>
 
-    {shown.length===0?<p className="fx-empty">沒有符合的卡片</p>:<ul className="fx-list">
-      {shown.map(row=><FusionCard key={row.card.id} row={row} stat={stat} rules={rules} target={target} isBaseline={row.card.id===baseline?.card.id}
+    {shown.length===0?<p className="fx-empty">沒有符合的卡片{otherSlotHits>0?`（其他部位有 ${otherSlotHits} 張）`:''}</p>:<ul className="fx-list">
+      {shown.map(row=><FusionCard key={row.card.id} row={row} stat={stat} rules={rules} target={target} isBaseline={baseIds.has(row.card.id)} pinned={pinned.includes(row.card.id)}
         open={openId===row.card.id} price={prices[row.card.id]} onToggle={()=>setOpenId(openId===row.card.id?null:row.card.id)}
-        onBaseline={()=>setBaselineId(row.card.id)} onPrice={value=>setPrice(row.card.id,value)}/>)}
+        onBaseline={()=>togglePin(row.card.id)} onPrice={value=>setPrice(row.card.id,value)}/>)}
     </ul>}
 
     <details className="fx-rules">
@@ -101,7 +112,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   </div>;
 }
 
-function FusionCard({row,stat,rules,target,isBaseline,open,price,onToggle,onBaseline,onPrice}:{row:FusionRow;stat:string;rules:LapRules;target:number;isBaseline:boolean;open:boolean;price?:number;onToggle:()=>void;onBaseline:()=>void;onPrice:(value:string)=>void}){
+function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle,onBaseline,onPrice}:{row:FusionRow;stat:string;rules:LapRules;target:number;isBaseline:boolean;pinned:boolean;open:boolean;price?:number;onToggle:()=>void;onBaseline:()=>void;onPrice:(value:string)=>void}){
   const reach=isBaseline?-1:catchUpLevel(row.levels,target);
   const others=open?otherEffects(row.card,stat,rules,row.tier,0):[];
   return <li className={'fx-card'+(open?' open':'')+(isBaseline?' is-baseline':'')}>
@@ -137,7 +148,7 @@ function FusionCard({row,stat,rules,target,isBaseline,open,price,onToggle,onBase
         <label className="fx-price"><span>單張價格</span>
           <input inputMode="numeric" placeholder="選填" value={price?String(price):''} onChange={event=>onPrice(event.target.value)}/>
         </label>
-        {!isBaseline&&<button type="button" className="fx-set-base" onClick={onBaseline}>設為對照</button>}
+        <button type="button" className="fx-set-base" onClick={onBaseline}>{pinned?'取消對照':'設為對照'}</button>
       </div>
     </div>}
   </li>;
