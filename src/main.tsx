@@ -437,7 +437,7 @@ function App(){
         <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>setMinGs(e.target.value)}/></label>
         <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>setAllLaps(e.target.checked)}/> 同時列出所有週目（一般～改5）</label>
         {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>setIncludePlus(e.target.checked)}/> 加列 ・改⁵＋1～＋5（試算）</label>}
-        {allLaps&&includePlus&&<p className="card-gs-note">・改⁵＋N 的 GS 是用合成倍率（一般卡、小王卡、王卡各有一組，V0.18.4 伺服器設定）套進同一套算法的試算，未與遊戲內「分數」逐張比對，且假設用 ・改⁵ 的參考數值。以下卡客戶端沒說明怎麼延伸到 ・改⁵＋N，所以不列出：有特殊能力或逐周目對照表的卡（歐西里斯、吸血、低血量加傷類等）、帶閃避的卡（維基用生存模型估算，閃避上限 50%，本來就未和遊戲核對）、副本卡。</p>}
+        {allLaps&&includePlus&&<p className="card-gs-note">・改⁵＋N 的 GS 是用合成倍率（一般卡、小王卡、王卡各有一組，V0.18.8 伺服器設定；一般卡與小王卡最高只到 ＋3）套進同一套算法的試算，未與遊戲內「分數」逐張比對，且假設用 ・改⁵ 的參考數值。以下卡客戶端沒說明怎麼延伸到 ・改⁵＋N，所以不列出：有特殊能力或逐周目對照表的卡（歐西里斯、吸血、低血量加傷類等）、帶閃避的卡（維基用生存模型估算，閃避上限 50%，本來就未和遊戲核對）、副本卡。</p>}
        </div>}
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}

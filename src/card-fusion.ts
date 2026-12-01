@@ -3,17 +3,19 @@ import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {cardEffects,isRaidOnlyCard} from './laps.ts';
 import type {Card,LapRules} from './types';
 
-export type FusionTier='normal'|'mini'|'mvp';
-export interface FusionRow{card:Card;tier:FusionTier;percent:boolean;levels:number[];note?:string}
+export type FusionTier='normal'|'mini'|'mvp'|'hidden';
+/** `levels` always has 改⁵ and +1～+5; only indexes up to `max` can actually be fused. */
+export interface FusionRow{card:Card;tier:FusionTier;percent:boolean;levels:number[];max:number;note?:string}
 export interface FusionStat{stat:string;label:string;count:number}
 
 export const FUSION_SOURCE={source:fusion.source,version:fusion.version,fetchedAt:fusion.fetchedAt};
 export const FUSION_LEVELS=['改⁵','+1','+2','+3','+4','+5'] as const;
-export const TIER_LABELS:Record<FusionTier,string>={mvp:'王卡',mini:'小王',normal:'一般'};
+export const TIER_LABELS:Record<FusionTier,string>={mvp:'王卡',hidden:'隱藏王',mini:'小王',normal:'一般'};
 export const FUSION_RULES=fusion;
 
 const miniIds=new Set<number>(fusion.tiers.mini);
 const mvpIds=new Set<number>(fusion.tiers.mvp);
+const hiddenIds=new Set<number>(fusion.tiers.hidden);
 const blockedIds=new Set<number>(fusion.notFusable);
 const roundedStats=new Set(['str','agi','vit','int','dex','luk','extraProjectiles','revives']);
 const labels=statLabels as Record<string,{label:string}>;
@@ -23,7 +25,12 @@ const GROUPS:Record<string,{label:string;members:Record<string,string>}>={[BOSS_
 const STAT_PRIORITY=[BOSS_GROUP,'critMult','critChance','damageMult','haste','castHaste','areaMult','pickupRadius','damageReduction','maxHpPct','doubleChance'];
 
 export function fusionTier(card:Card):FusionTier{
-  return mvpIds.has(card.id)?'mvp':miniIds.has(card.id)?'mini':'normal';
+  return hiddenIds.has(card.id)?'hidden':mvpIds.has(card.id)?'mvp':miniIds.has(card.id)?'mini':'normal';
+}
+
+/** Highest +N the server allows for this tier (一般／小王 +3，王卡／隱藏王 +5). */
+export function plusMax(tier:FusionTier):number{
+  return fusion.plus.maxBy[tier];
 }
 
 export function canFuse(card:Card):boolean{
@@ -40,12 +47,12 @@ export function levelMultiplier(tier:FusionTier,level:number):number{
   return level<=0?fusion.multipliers.base:fusion.multipliers[tier][Math.min(level,fusion.plus.max)-1];
 }
 
-/** Cards of 改⁵ and fee points needed to reach one card at the given level. */
-export function levelCost(level:number):{cards:number;fee:number}{
+/** Cards of 改⁵ and fee points needed to reach one card at the given level; every step takes `need[tier]` cards. */
+export function levelCost(level:number,tier:FusionTier):{cards:number;fee:number}{
+  const need=fusion.need[tier];
   let cards=1;
   let fee=0;
-  for(let step=1;step<=Math.min(level,fusion.plus.max);step++){
-    const need=step===1?fusion.plus.first:fusion.plus.next;
+  for(let step=1;step<=Math.min(level,plusMax(tier));step++){
     cards*=need;
     fee=fee*need+fusion.plus.fees[step-1];
   }
@@ -72,7 +79,7 @@ export function fusionRow(card:Card,stat:string):FusionRow|null{
     return round(roundedStats.has(stat)?Math.round(scaled):scaled);
   });
   const group=GROUPS[stat];
-  return {card,tier,percent,levels,note:group?group.members[card.effects[index].stat]:undefined};
+  return {card,tier,percent,levels,max:plusMax(tier),note:group?group.members[card.effects[index].stat]:undefined};
 }
 
 export function fusionRows(cards:Card[],stat:string):FusionRow[]{
@@ -97,8 +104,14 @@ export function catchUpLevel(levels:number[],target:number):number{
   return levels.findIndex(value=>value>=target-0.005);
 }
 
-export function bestRow(rows:FusionRow[],tier?:FusionTier):FusionRow|undefined{
-  return rows.filter(row=>!tier||row.tier===tier).reduce<FusionRow|undefined>((best,row)=>!best||row.levels[0]>best.levels[0]?row:best,undefined);
+export function bestRow(rows:FusionRow[],tier?:FusionTier|FusionTier[]):FusionRow|undefined{
+  const tiers=tier===undefined?null:Array.isArray(tier)?tier:[tier];
+  return rows.filter(row=>!tiers||tiers.includes(row.tier)).reduce<FusionRow|undefined>((best,row)=>!best||row.levels[0]>best.levels[0]?row:best,undefined);
+}
+
+/** Value of the highest level this card can reach. */
+export function topValue(row:FusionRow):number{
+  return row.levels[row.max];
 }
 
 export function formatValue(value:number,percent:boolean,digits=2):string{

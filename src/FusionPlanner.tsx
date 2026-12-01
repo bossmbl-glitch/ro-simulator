@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {FUSION_LEVELS,FUSION_RULES,FUSION_SOURCE,TIER_LABELS,bestRow,catchUpLevel,formatFee,formatValue,fusionCardName,fusionRows,fusionStats,levelCost,otherEffects,statLabel} from './card-fusion';
+import {FUSION_LEVELS,FUSION_RULES,FUSION_SOURCE,TIER_LABELS,bestRow,catchUpLevel,formatFee,formatValue,fusionCardName,fusionRows,fusionStats,levelCost,otherEffects,statLabel,topValue} from './card-fusion';
 import type {FusionRow,FusionTier} from './card-fusion';
 import type {Card,LapRules} from './types';
 import './fusion.css';
@@ -10,8 +10,12 @@ const VISIBLE_STATS=10;
 const PRICE_KEY='ro-fusion-prices';
 const SLOT_KEY='ro-fusion-slot';
 const SLOTS:[string,string][]=[['weapon','武器'],['armor','盔甲'],['headgear','頭飾'],['garment','披肩'],['shoes','鞋子'],['accessory','飾品'],['shield','盾牌']];
-const TIER_FILTERS:[TierFilter,string][]=[['all','全部'],['mvp','王卡'],['mini','小王'],['normal','一般']];
+const TIER_FILTERS:[TierFilter,string][]=[['all','全部'],['mvp','王卡'],['hidden','隱藏王'],['mini','小王'],['normal','一般']];
 const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+const updatedAt=import.meta.env.VITE_WIKI_UPDATED_AT as string;
+const updatedLabel=new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
+}).format(new Date(updatedAt)).replace(/-/g,'/');
 
 function loadPrices():Record<string,number>{
   try{return JSON.parse(localStorage.getItem(PRICE_KEY)||'{}')||{};}catch{return {};}
@@ -42,7 +46,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   useEffect(()=>{setPinned([]);setOpenId(null);},[stat,slot]);
   const pickSlot=(id:string)=>{setSlotPick(id);try{localStorage.setItem(SLOT_KEY,id);}catch{/* optional */}};
   const pinnedRows=pinned.map(id=>rows.find(row=>row.card.id===id)).filter((row):row is FusionRow=>!!row);
-  const auto=pinnedRows.length?null:(bestRow(rows,'mvp')||bestRow(rows));
+  const auto=pinnedRows.length?null:(bestRow(rows,['mvp','hidden'])||bestRow(rows));
   const baseRows=pinnedRows.length?pinnedRows:auto?[auto]:[];
   const baseIds=new Set(baseRows.map(row=>row.card.id));
   const target=Math.max(0,...baseRows.map(row=>row.levels[0]));
@@ -51,9 +55,9 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   const otherSlotHits=terms.length?allRows.filter(row=>(row.card.equipSlot||'')!==slot&&matches(row)).length:0;
   const togglePin=(id:number)=>setPinned(list=>list.includes(id)?list.filter(item=>item!==id):[...list,id]);
   const shown=useMemo(()=>{
-    const index=sort==='max'?5:0;
+    const value=(row:FusionRow)=>sort==='max'?topValue(row):row.levels[0];
     const rest=rows.filter(row=>!baseIds.has(row.card.id)&&(tier==='all'||row.tier===tier)&&matches(row))
-      .sort((a,b)=>b.levels[index]-a.levels[index]||b.levels[0]-a.levels[0]||a.card.id-b.card.id);
+      .sort((a,b)=>value(b)-value(a)||b.levels[0]-a.levels[0]||a.card.id-b.card.id);
     return [...baseRows,...rest];
   },[rows,tier,sort,query,pinned]);
   const chips=showAllStats?stats:stats.filter((item,index)=>index<VISIBLE_STATS||item.stat===stat);
@@ -66,6 +70,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   };
 
   return <div className="fx">
+    <p className="fx-updated"><em>新規則</em>依 {FUSION_SOURCE.version} 合成設定計算　最後更新 <time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</p>
     <div className="fx-segment fx-slots" role="group" aria-label="插卡部位">
       {SLOTS.map(([id,label])=><button type="button" key={id} className={slot===id?'active':''} aria-pressed={slot===id} disabled={!slotCounts[id]} onClick={()=>pickSlot(id)}>{label}</button>)}
     </div>
@@ -87,7 +92,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       </div>
       <div className="fx-segment" role="group" aria-label="排序">
         <button type="button" className={sort==='base'?'active':''} aria-pressed={sort==='base'} onClick={()=>setSort('base')}>依改⁵</button>
-        <button type="button" className={sort==='max'?'active':''} aria-pressed={sort==='max'} onClick={()=>setSort('max')}>依+5</button>
+        <button type="button" className={sort==='max'?'active':''} aria-pressed={sort==='max'} onClick={()=>setSort('max')}>依最高等級</button>
       </div>
     </div>
 
@@ -100,20 +105,26 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
     <details className="fx-rules">
       <summary>合成規則</summary>
       <table>
-        <thead><tr><th>階段</th><th>所需張數</th><th>手續費</th></tr></thead>
+        <thead><tr><th>階段</th><th>手續費（每合成 1 張）</th></tr></thead>
         <tbody>
-          {FUSION_RULES.fees.map((fee,index)=><tr key={index}><td>{['原卡→改','改→改²','改²→改³','改³→改⁴','改⁴→改⁵'][index]}</td><td>{FUSION_RULES.need.mvp}／{FUSION_RULES.need.mini}／{FUSION_RULES.need.normal}</td><td>{formatFee(fee)}</td></tr>)}
-          {FUSION_RULES.plus.fees.map((fee,index)=><tr key={'p'+index}><td>{index===0?'改⁵→+1':`+${index}→+${index+1}`}</td><td>{index===0?FUSION_RULES.plus.first:FUSION_RULES.plus.next}</td><td>{formatFee(fee)}</td></tr>)}
+          {FUSION_RULES.fees.map((fee,index)=><tr key={index}><td>{['原卡→改','改→改²','改²→改³','改³→改⁴','改⁴→改⁵'][index]}</td><td>{formatFee(fee)}</td></tr>)}
+          {FUSION_RULES.plus.fees.map((fee,index)=><tr key={'p'+index}><td>{index===0?'改⁵→+1':`+${index}→+${index+1}`}</td><td>{formatFee(fee)}</td></tr>)}
         </tbody>
       </table>
-      <p>張數欄為 王卡／小王／一般；+1 之後三種皆相同。</p>
+      <table>
+        <thead><tr><th>卡片</th><th>每級所需張數</th><th>最高等級</th></tr></thead>
+        <tbody>
+          {(['normal','mini','mvp','hidden'] as FusionTier[]).map(id=><tr key={id}><td>{TIER_LABELS[id]}</td><td>{FUSION_RULES.need[id]}</td><td>+{FUSION_RULES.plus.maxBy[id]}</td></tr>)}
+        </tbody>
+      </table>
+      <p>每一級都用同一等級的卡合成，張數不分改¹～改⁵ 與 +N。</p>
     </details>
-    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。</p>
+    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。隱藏王卡的 +N 倍率伺服器沒有單獨列出，暫用王卡倍率。</p>
   </div>;
 }
 
 function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle,onBaseline,onPrice}:{row:FusionRow;stat:string;rules:LapRules;target:number;isBaseline:boolean;pinned:boolean;open:boolean;price?:number;onToggle:()=>void;onBaseline:()=>void;onPrice:(value:string)=>void}){
-  const reach=isBaseline?-1:catchUpLevel(row.levels,target);
+  const reach=isBaseline?-1:catchUpLevel(row.levels.slice(0,row.max+1),target);
   const others=open?otherEffects(row.card,stat,rules,row.tier,0):[];
   return <li className={'fx-card'+(open?' open':'')+(isBaseline?' is-baseline':'')}>
     <button type="button" className="fx-head" aria-expanded={open} onClick={onToggle}>
@@ -125,17 +136,19 @@ function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle
         {reach>=1&&<em className="fx-reach">{FUSION_LEVELS[reach]} 追上</em>}
       </span>
       <span className="fx-cells">
-        {row.levels.map((value,level)=><span key={level} className={'fx-cell'+(!isBaseline&&value>=target-0.005?' hit':'')}>
-          <small>{FUSION_LEVELS[level]}</small><b>{formatValue(value,row.percent,1)}</b>
-        </span>)}
+        {row.levels.map((value,level)=>level>row.max
+          ?<span key={level} className="fx-cell off" aria-label={FUSION_LEVELS[level]+' 不開放'}><small>{FUSION_LEVELS[level]}</small><b>—</b></span>
+          :<span key={level} className={'fx-cell'+(!isBaseline&&value>=target-0.005?' hit':'')}>
+            <small>{FUSION_LEVELS[level]}</small><b>{formatValue(value,row.percent,1)}</b>
+          </span>)}
       </span>
     </button>
     {open&&<div className="fx-detail">
       <table>
         <thead><tr><th>等級</th><th>{statLabel(stat)}</th><th>改⁵ 張數</th><th>手續費</th>{price?<><th>總成本</th><th>每{row.percent?'1%':'1點'}</th></>:null}</tr></thead>
         <tbody>
-          {row.levels.map((value,level)=>{
-            const cost=levelCost(level);
+          {row.levels.slice(0,row.max+1).map((value,level)=>{
+            const cost=levelCost(level,row.tier);
             const total=price?cost.cards*price+cost.fee:0;
             return <tr key={level} className={!isBaseline&&value>=target-0.005?'hit':''}>
               <td>{FUSION_LEVELS[level]}</td><td>{formatValue(value,row.percent)}</td><td>{cost.cards}</td><td>{formatFee(cost.fee)}</td>
@@ -145,6 +158,8 @@ function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle
         </tbody>
       </table>
       {others.length>0&&<p className="fx-others"><small>其他效果（改⁵）</small>{others.join('　')}</p>}
+      {row.tier==='hidden'&&<p className="fx-others"><small>倍率</small>隱藏王卡的 +N 倍率伺服器沒有單獨列出，這裡暫用王卡倍率。</p>}
+      {row.max<5&&<p className="fx-others"><small>上限</small>{TIER_LABELS[row.tier]}卡最高合成到 +{row.max}。</p>}
       <div className="fx-actions">
         <label className="fx-price"><span>單張價格</span>
           <input inputMode="numeric" placeholder="選填" value={price?String(price):''} onChange={event=>onPrice(event.target.value)}/>

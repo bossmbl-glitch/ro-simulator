@@ -1,16 +1,44 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {bestRow,canFuse,catchUpLevel,formatFee,formatValue,fusionRow,fusionRows,fusionStats,fusionTier,levelCost,levelMultiplier} from '../src/card-fusion.ts';
+import {bestRow,canFuse,catchUpLevel,formatFee,formatValue,fusionRow,fusionRows,fusionStats,fusionTier,levelCost,levelMultiplier,plusMax,topValue} from '../src/card-fusion.ts';
 
+const fusion=JSON.parse(readFileSync(new URL('../src/data/hans-card-fusion.json',import.meta.url),'utf8'));
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const card=id=>catalog.cards.find(item=>item.id===id&&!item.raidVariant);
 
-test('cumulative cost from 改⁵ matches the server fusion rules',()=>{
-  assert.deepEqual([1,2,3,4,5].map(level=>levelCost(level)),[
-    {cards:5,fee:2500000},{cards:15,fee:11000000},{cards:45,fee:37500000},{cards:135,fee:118000000},{cards:405,fee:360500000}
+test('cumulative cost from 改⁵ follows the V0.18.8 per-tier card counts and fees',()=>{
+  assert.deepEqual([1,2,3,4,5].map(level=>levelCost(level,'mvp')),[
+    {cards:3,fee:800000},{cards:9,fee:3400000},{cards:27,fee:11400000},{cards:81,fee:35600000},{cards:243,fee:108300000}
   ]);
-  assert.deepEqual(levelCost(0),{cards:1,fee:0});
+  assert.deepEqual([1,2,3].map(level=>levelCost(level,'mini')),[
+    {cards:5,fee:800000},{cards:25,fee:5000000},{cards:125,fee:26200000}
+  ]);
+  assert.deepEqual([1,2,3].map(level=>levelCost(level,'normal')),[
+    {cards:6,fee:800000},{cards:36,fee:5800000},{cards:216,fee:36000000}
+  ]);
+  assert.deepEqual(levelCost(5,'hidden'),levelCost(5,'mvp'));
+  assert.deepEqual(levelCost(0,'normal'),{cards:1,fee:0});
+});
+
+test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
+  assert.deepEqual(['normal','mini','mvp','hidden'].map(plusMax),[3,3,5,5]);
+  assert.deepEqual(levelCost(5,'normal'),levelCost(3,'normal'));
+  assert.deepEqual(levelCost(5,'mini'),levelCost(3,'mini'));
+  const poring=card(4001);
+  assert.equal(fusionRow(poring,'critChance').max,3);
+  assert.equal(topValue(fusionRow(poring,'critChance')),22.4);
+});
+
+test('server tier lists keep their V0.18.8 sizes',()=>{
+  assert.equal(fusion.tiers.mini.length,66);
+  assert.equal(fusion.tiers.mvp.length,31);
+  assert.deepEqual(fusion.tiers.hidden,[4485,4487,4488,4490]);
+  const all=[...fusion.tiers.mini,...fusion.tiers.mvp,...fusion.tiers.hidden];
+  assert.equal(new Set(all).size,all.length);
+  assert.deepEqual(fusion.need,{normal:6,mini:5,mvp:3,hidden:3});
+  assert.deepEqual(fusion.fees,[50000,100000,200000,400000,600000]);
+  assert.deepEqual(fusion.plus.fees,[800000,1000000,1200000,1400000,1500000]);
 });
 
 test('plus level multipliers follow the card tier',()=>{
@@ -19,14 +47,19 @@ test('plus level multipliers follow the card tier',()=>{
   assert.equal(levelMultiplier('mini',5),21);
   assert.equal(levelMultiplier('mvp',3),17.85);
   assert.equal(levelMultiplier('mvp',5),27.86);
+  assert.equal(levelMultiplier('hidden',5),levelMultiplier('mvp',5));
 });
 
 test('tiers come from the server lists and non-fusable cards are excluded',()=>{
   assert.equal(fusionTier({id:4123}),'mvp');
   assert.equal(fusionTier({id:4047}),'mini');
   assert.equal(fusionTier({id:4001}),'normal');
+  assert.equal(fusionTier({id:4485}),'hidden');
+  assert.equal(fusionTier({id:4145}),'mvp');
+  assert.equal(fusionTier({id:4533}),'mini');
   assert.equal(canFuse(card(4144)||{id:4144,effects:[],bonuses:[]}),false);
-  assert.equal(canFuse({id:4485,effects:[],bonuses:[]}),false);
+  assert.equal(canFuse({id:94441,effects:[],bonuses:[]}),false);
+  assert.equal(canFuse({id:4485,effects:[],bonuses:[]}),true);
   assert.equal(canFuse({id:4001,effects:[],bonuses:[]}),true);
   assert.equal(canFuse({id:4001,raidVariant:true,effects:[],bonuses:[]}),false);
 });
