@@ -4,7 +4,7 @@ import {cardEffects,isRaidOnlyCard} from './laps.ts';
 import type {Card,LapRules} from './types';
 
 export type FusionTier='normal'|'mini'|'mvp';
-export interface FusionRow{card:Card;tier:FusionTier;percent:boolean;levels:number[]}
+export interface FusionRow{card:Card;tier:FusionTier;percent:boolean;levels:number[];note?:string}
 export interface FusionStat{stat:string;label:string;count:number}
 
 export const FUSION_SOURCE={source:fusion.source,version:fusion.version,fetchedAt:fusion.fetchedAt};
@@ -17,7 +17,10 @@ const mvpIds=new Set<number>(fusion.tiers.mvp);
 const blockedIds=new Set<number>(fusion.notFusable);
 const roundedStats=new Set(['str','agi','vit','int','dex','luk','extraProjectiles','revives']);
 const labels=statLabels as Record<string,{label:string}>;
-const STAT_PRIORITY=['bossEliteMult','bossUndeadMult','critMult','critChance','damageMult','haste','castHaste','areaMult','pickupRadius','damageReduction','maxHpPct','doubleChance'];
+/** 遊戲把「對頭目」增傷分別綁在菁英怪、不死系上，兩個都對頭目生效；這裡合併成一個「頭目增傷」方便比較。 */
+export const BOSS_GROUP='boss';
+const GROUPS:Record<string,{label:string;members:Record<string,string>}>={[BOSS_GROUP]:{label:'頭目增傷',members:{bossEliteMult:'含菁英怪',bossUndeadMult:'含不死系'}}};
+const STAT_PRIORITY=[BOSS_GROUP,'critMult','critChance','damageMult','haste','castHaste','areaMult','pickupRadius','damageReduction','maxHpPct','doubleChance'];
 
 export function fusionTier(card:Card):FusionTier{
   return mvpIds.has(card.id)?'mvp':miniIds.has(card.id)?'mini':'normal';
@@ -28,6 +31,7 @@ export function canFuse(card:Card):boolean{
 }
 
 export function statLabel(stat:string):string{
+  if(GROUPS[stat])return GROUPS[stat].label;
   return labels[stat]?.label??stat;
 }
 
@@ -53,7 +57,8 @@ function round(value:number):number{
 }
 
 function statIndex(card:Card,stat:string):number{
-  return card.effects.findIndex(effect=>effect.stat===stat);
+  const group=GROUPS[stat];
+  return card.effects.findIndex(effect=>group?effect.stat in group.members:effect.stat===stat);
 }
 
 export function fusionRow(card:Card,stat:string):FusionRow|null{
@@ -66,7 +71,8 @@ export function fusionRow(card:Card,stat:string):FusionRow|null{
     const scaled=base*levelMultiplier(tier,level);
     return round(roundedStats.has(stat)?Math.round(scaled):scaled);
   });
-  return {card,tier,percent,levels};
+  const group=GROUPS[stat];
+  return {card,tier,percent,levels,note:group?group.members[card.effects[index].stat]:undefined};
 }
 
 export function fusionRows(cards:Card[],stat:string):FusionRow[]{
@@ -78,7 +84,8 @@ export function fusionStats(cards:Card[]):FusionStat[]{
   const counts=new Map<string,number>();
   for(const card of cards){
     if(!canFuse(card))continue;
-    for(const stat of new Set(card.effects.map(effect=>effect.stat)))counts.set(stat,(counts.get(stat)||0)+1);
+    const memberOf=(stat:string)=>Object.keys(GROUPS).find(id=>stat in GROUPS[id].members)||stat;
+    for(const stat of new Set(card.effects.map(effect=>memberOf(effect.stat))))counts.set(stat,(counts.get(stat)||0)+1);
   }
   const rank=(stat:string)=>{const index=STAT_PRIORITY.indexOf(stat);return index===-1?STAT_PRIORITY.length:index;};
   return [...counts].map(([stat,count])=>({stat,label:statLabel(stat),count}))
@@ -114,7 +121,8 @@ export function formatFee(value:number):string{
 /** Effect lines of a fused card other than the chosen attribute. */
 export function otherEffects(card:Card,stat:string,rules:LapRules,tier:FusionTier,level:number):string[]{
   const lines=cardEffects(card,rules,1,levelMultiplier(tier,level));
-  return lines.filter((_,index)=>card.effects[index]?.stat!==stat);
+  const group=GROUPS[stat];
+  return lines.filter((_,index)=>{const own=card.effects[index]?.stat;return group?!(own in group.members):own!==stat;});
 }
 
 export function fusionCardName(card:Card):string{

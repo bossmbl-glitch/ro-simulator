@@ -8,7 +8,6 @@ type TierFilter='all'|FusionTier;
 type SortBy='base'|'max';
 const VISIBLE_STATS=10;
 const PRICE_KEY='ro-fusion-prices';
-const BOSS_STATS=['bossEliteMult','bossUndeadMult'];
 const SLOT_KEY='ro-fusion-slot';
 const SLOTS:[string,string][]=[['weapon','武器'],['armor','盔甲'],['headgear','頭飾'],['garment','披肩'],['shoes','鞋子'],['accessory','飾品'],['shield','盾牌']];
 const TIER_FILTERS:[TierFilter,string][]=[['all','全部'],['mvp','王卡'],['mini','小王'],['normal','一般']];
@@ -26,7 +25,7 @@ function money(value:number):string{
 
 export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapRules;attr:string;onAttr:(stat:string)=>void}){
   const stats=useMemo(()=>fusionStats(cards),[cards]);
-  const stat=stats.some(item=>item.stat===attr)?attr:(stats.find(item=>item.stat==='bossEliteMult')||stats[0])?.stat||'';
+  const stat=stats.some(item=>item.stat===attr)?attr:(stats.find(item=>item.stat==='boss')||stats[0])?.stat||'';
   const [slotPick,setSlotPick]=useState(()=>{try{return localStorage.getItem(SLOT_KEY)||'weapon';}catch{return 'weapon';}});
   const [tier,setTier]=useState<TierFilter>('all');
   const [sort,setSort]=useState<SortBy>('base');
@@ -57,9 +56,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       .sort((a,b)=>b.levels[index]-a.levels[index]||b.levels[0]-a.levels[0]||a.card.id-b.card.id);
     return [...baseRows,...rest];
   },[rows,tier,sort,query,pinned]);
-  const bossChips=stats.filter(item=>BOSS_STATS.includes(item.stat));
-  const otherStats=stats.filter(item=>!BOSS_STATS.includes(item.stat));
-  const chips=showAllStats?otherStats:otherStats.filter((item,index)=>index<VISIBLE_STATS-2||item.stat===stat);
+  const chips=showAllStats?stats:stats.filter((item,index)=>index<VISIBLE_STATS||item.stat===stat);
   const setPrice=(id:number,raw:string)=>{
     const value=Number(raw.replace(/[^\d]/g,''));
     const next={...prices};
@@ -72,13 +69,9 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
     <div className="fx-segment fx-slots" role="group" aria-label="插卡部位">
       {SLOTS.map(([id,label])=><button type="button" key={id} className={slot===id?'active':''} aria-pressed={slot===id} disabled={!slotCounts[id]} onClick={()=>pickSlot(id)}>{label}</button>)}
     </div>
-    {bossChips.length>0&&<div className="fx-chips fx-boss" role="group" aria-label="頭目屬性">
-      <span className="fx-group">頭目</span>
-      {bossChips.map(item=><button type="button" key={item.stat} className={'fx-chip'+(item.stat===stat?' active':'')} aria-pressed={item.stat===stat} onClick={()=>onAttr(item.stat)}>{item.label}</button>)}
-    </div>}
     <div className={'fx-chips'+(showAllStats?' open':'')} role="group" aria-label="選擇屬性">
       {chips.map(item=><button type="button" key={item.stat} className={'fx-chip'+(item.stat===stat?' active':'')} aria-pressed={item.stat===stat} onClick={()=>onAttr(item.stat)}>{item.label}</button>)}
-      {otherStats.length>VISIBLE_STATS-2&&<button type="button" className="fx-chip fx-more" onClick={()=>setShowAllStats(value=>!value)}>{showAllStats?'收合':'更多'}</button>}
+      {stats.length>VISIBLE_STATS&&<button type="button" className="fx-chip fx-more" onClick={()=>setShowAllStats(value=>!value)}>{showAllStats?'收合':'更多'}</button>}
     </div>
 
     {baseRows.length>0&&<div className="fx-baseline">
@@ -127,6 +120,7 @@ function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle
       <span className="fx-name">
         <span className="fx-title">{fusionCardName(row.card)}</span>
         <em className={'fx-tier fx-tier-'+row.tier}>{TIER_LABELS[row.tier]}</em>
+        {row.note&&<em className="fx-note">{row.note}</em>}
         {isBaseline&&<em className="fx-flag">對照</em>}
         {reach>=1&&<em className="fx-reach">{FUSION_LEVELS[reach]} 追上</em>}
       </span>

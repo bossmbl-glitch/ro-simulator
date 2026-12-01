@@ -44,9 +44,13 @@ test('scaled values multiply the base effect and respect percent units',()=>{
 test('attribute list and ranking helpers work on the real catalog',()=>{
   const stats=fusionStats(catalog.cards);
   assert.ok(stats.length>=20);
-  assert.equal(stats[0].stat,'bossEliteMult');
-  const rows=fusionRows(catalog.cards,'bossEliteMult');
+  assert.equal(stats[0].stat,'boss');
+  assert.ok(!stats.some(item=>item.stat==='bossEliteMult'||item.stat==='bossUndeadMult'));
+  const rows=fusionRows(catalog.cards,'boss');
   assert.ok(rows.length>=5);
+  assert.ok(rows.some(row=>row.note==='含菁英怪')&&rows.some(row=>row.note==='含不死系'));
+  const split=fusionRows(catalog.cards,'bossEliteMult').length+fusionRows(catalog.cards,'bossUndeadMult').length;
+  assert.equal(rows.length,split);
   assert.ok(rows.every(row=>row.levels.every((value,index,all)=>index===0||value>=all[index-1])));
   const best=bestRow(rows);
   assert.ok(best);
