@@ -46,7 +46,7 @@ export async function record(env,body,now=Date.now()){
 }
 
 const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n;};
-export function summarize(rows,legacy=[]){
+export function summarize(rows){
  const s={v:rows.length,hr:Array(24).fill(0),hu:0,dv:{},rf:{},en:{},fu:{}};
  for(const r of rows){
   const hr=Number(r.hr);
@@ -55,15 +55,12 @@ export function summarize(rows,legacy=[]){
   const f=Number(r.f)||0;
   if(f)for(let i=0;i<KEYS.length;i++)if(f&(1<<i))bump(s.fu,KEYS[i]);
  }
- // Legacy per-feature table (until 2026-12-02): u = sessions that used the feature that day.
- for(const r of legacy)if(KEYS.includes(r.k)&&Number(r.u)>0)bump(s.fu,r.k,Number(r.u));
  return s;
 }
 async function daySummary(env,day){
  const rows=(await env.DB.prepare('SELECT hr,dv,rf,en,f FROM budget WHERE day=?').bind(day).all()).results||[];
  if(!rows.length)return summarize([]);
- const legacy=(await env.DB.prepare('SELECT k,u FROM counts WHERE day=?').bind(day).all()).results||[];
- return summarize(rows,legacy);
+ return summarize(rows);
 }
 
 export async function stats(env,days,now=Date.now()){
@@ -109,7 +106,7 @@ export default {
  },
  async scheduled(_e,env){
   const cut=taipeiDay(Date.now()-Number(env.RETENTION_DAYS||120)*864e5);
-  // `daily` summaries are kept; raw per-visit rows and the legacy counts/seen tables are trimmed after RETENTION_DAYS.
-  await env.DB.batch(['counts','seen','budget'].map(t=>env.DB.prepare(`DELETE FROM ${t} WHERE day<?`).bind(cut)));
+  // `daily` summaries are kept; raw per-visit rows are trimmed after RETENTION_DAYS.
+  await env.DB.prepare('DELETE FROM budget WHERE day<?').bind(cut).run();
  }
 };

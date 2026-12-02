@@ -92,7 +92,6 @@ test('collector rejects malformed ids and sanitizes every other field',async()=>
  await record(env,{s:sid(3),d:'x',r:7,e:['page:items'],f:2**40},T);
  await record(env,{s:sid(4),f:1.5},T);
  for(const row of rowsOf(env))assert.deepEqual({dv:row.dv,rf:row.rf,en:row.en,f:row.f},{dv:'',rf:'',en:'',f:0});
- for(const t of ['counts','seen'])assert.equal(Number(env.DB.raw.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c),0,'no per-feature rows are written any more');
 });
 
 test('collector stores no raw session id and the hash differs per day',async()=>{
@@ -108,12 +107,12 @@ test('summarize buckets hours, devices, referrers, entry pages and features; unk
   {hr:9,dv:'m',rf:'discord',en:'items',f:bit('page:items')|bit('search:items')},
   {hr:9,dv:'d',rf:'direct',en:'cards',f:bit('page:cards')},
   {hr:-1,dv:'',rf:'',en:'',f:0},
- ],[{k:'page:items',u:5},{k:'nope:x',u:9},{k:'page:cards',u:0}]);
+ ]);
  assert.equal(s.v,3);assert.equal(s.hr[9],2);assert.equal(s.hu,1);
  assert.deepEqual(s.dv,{m:1,d:1,'?':1});
  assert.deepEqual(s.rf,{discord:1,direct:1,'?':1});
  assert.deepEqual(s.en,{items:1,cards:1,'?':1});
- assert.deepEqual(s.fu,{'page:items':6,'search:items':1,'page:cards':1});
+ assert.deepEqual(s.fu,{'page:items':1,'search:items':1,'page:cards':1});
 });
 
 test('stats: finished days are summarised once and stored, today is always live, empty days are skipped',async()=>{
@@ -121,10 +120,8 @@ test('stats: finished days are summarised once and stored, today is always live,
  const D1=T-86400e3,D2=T;
  for(let i=1;i<=3;i++)await record(env,{s:sid(i),d:'m',r:'google',e:'items',f:bit('page:items')},D1);
  await record(env,{s:sid(9),d:'d',r:'direct',e:'fusion',f:bit('page:fusion')},D2);
- env.DB.raw.prepare("INSERT INTO counts(day,k,n,u) VALUES('2026-12-01','page:combat',7,2)").run();
  const first=await stats(env,7,D2);
  assert.deepEqual(first.daily.map(x=>[x.day,x.v]),[['2026-12-01',3],['2026-12-02',1]]);
- assert.equal(first.daily[0].fu['page:combat'],2,'legacy per-feature sessions are merged');
  assert.equal(first.daily[0].fu['page:items'],3);
  assert.equal(first.today,'2026-12-02');
  assert.equal(Number(env.DB.raw.prepare('SELECT COUNT(*) c FROM daily').get().c),1,'only the finished day is stored');
