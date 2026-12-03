@@ -12,6 +12,7 @@ import {PendingBadge} from './PendingBadge';
 import {cardAbilityDetails,cardSets} from './card-abilities';
 import {groupLayers} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
+import {DamageGuide} from './DamageGuide';
 
 const VERSION = `HANS V${compatibility.version}`;
 
@@ -139,6 +140,7 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
 }
 
 const combatSections = [
+  ['formula', '傷害公式'],
   ['timing', '急速與冷卻'],
   ['cast', '施法急速'],
   ['geometry', '範圍與距離'],
@@ -178,7 +180,7 @@ export function CombatGuide() {
   }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
+      {([['戰鬥', ['formula','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
         <span className="combat-nav-label">{group}</span>
         <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
       </div>)}
@@ -236,6 +238,7 @@ export function CombatGuide() {
       </details>
     </section>
 
+    <section id="formula" hidden={active !== 'formula'} aria-label="傷害公式"><DamageGuide/></section>
     <section id="terms" hidden={active !== 'terms'} aria-label="詞條說明"><TermsGuide/></section>
     <section id="geometry" hidden={active !== 'geometry'} aria-labelledby="combat-geometry-title">
       <h2 id="combat-geometry-title">範圍與近戰距離</h2>
