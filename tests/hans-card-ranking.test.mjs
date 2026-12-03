@@ -101,7 +101,7 @@ test('V0.16.0 GS across 259 display variants, six weeks and three scaling profil
  const matrix=cards.map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job)))]);
  assert.equal(matrix.length,259);
  assert.ok(matrix.every(([, ...scores])=>scores.every(score=>Number.isInteger(score)&&score>=0)));
- assert.equal(createHash('sha256').update(JSON.stringify(matrix)).digest('hex'),'80e4e45d002a9abbb4be641707ba36256ace7ef8a11f1213b3774cdb440f0e8d');
+ assert.equal(createHash('sha256').update(JSON.stringify(matrix)).digest('hex'),'f8ec7c4c4ef60ace7ec2126b1b8527565f4af1b1066749fbe3176d1917cbcafc');
 });
 
 test('reference model, special ability and raid floor can each govern the score',async()=>{
@@ -110,8 +110,9 @@ test('reference model, special ability and raid floor can each govern the score'
  const rules=catalog.lapRules;
  const cards=catalogCardVariants(catalog.cards,rules);
  const score=(id,lap=1,job='swordsman')=>cardScore(cards.find(card=>card.id===id),rules,lap,job);
- // Poring at lap 1: maximum of linear 10 and combat 12 using ch1 evasion and crit references.
- assert.equal(score(4001),12);
+ // Poring at lap 1: maximum of linear 10 and combat 12 using ch1 evasion and crit references,
+ // then the low-score lift: 12 + (20 - 12) * .25.
+ assert.equal(score(4001),14);
  // Samurai uses the raw branch plus 12 special GS. Pierce gets a higher weight for ranged.
  assert.equal(score(4263),50);
  assert.equal(score(4263,1,'archer'),73);
@@ -232,4 +233,12 @@ test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio, skips special
  assert.ok(counted>100&&skipped>0);
  assert.equal(plusCardScore(catalog.cards[0],catalog.lapRules,6,job),null);
  assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,1,job),null);
+});
+
+test('low-score lift: a player saw 109 on 改⁵＋1 豹皮怪; Osiris is exempt',async()=>{
+ const {cardScore,plusCardScore}=await import('../src/laps.ts');
+ const rules=catalog.lapRules,card=id=>catalog.cards.find(c=>c.id===id);
+ assert.equal(plusCardScore(card(4265),rules,1,'swordsman'),109);
+ assert.equal(cardScore(card(4265),rules,6,'swordsman'),54);
+ assert.equal(cardScore(card(4144),rules,6,'swordsman'),150);
 });

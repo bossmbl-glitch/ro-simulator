@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-12-04",
+    "title": "卡片 GS 修正",
+    "items": [
+      {
+        "text": "低分卡 GS 跟上遊戲的加分規則",
+        "href": "?page=cards&mode=gs"
+      }
+    ]
+  },
+  {
     "date": "2026-12-03",
     "title": "V0.19.1 更新",
     "items": [

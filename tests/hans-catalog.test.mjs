@@ -185,8 +185,8 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
  assert.deepEqual(cardEffects(poring,rules,2),['閃避 +4.5%','暴擊率 +3%']);
  assert.equal(cardId(poring,rules,2),1004001);
  assert.match(cardName(poring,rules,3),/改²卡片$/);
- assert.equal(cardScore(poring,rules,1,'swordsman'),12);
- assert.equal(cardScore(poring,rules,2,'swordsman'),18);
+ assert.equal(cardScore(poring,rules,1,'swordsman'),14);
+ assert.equal(cardScore(poring,rules,2,'swordsman'),21);
  const osiris=catalog.cards.find(c=>c.id===4144);
  assert.equal(cardMultiplier(osiris,rules,6),6);
  assert.deepEqual(cardEffects(osiris,rules,6),['每局復活次數 +6']);

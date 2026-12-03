@@ -66,7 +66,18 @@ export function plusCardScore(card:Card,rules:LapRules,plus:number,jobId:string)
  if(card.raidVariant||CARD_PER_LAP_IDS.has(card.id)||rules.noScaleCardIds.includes(card.id)||hasLevelTables(card.id)||card.effects.some(e=>e.stat==='flee'))return null; // 閃避卡：維基用生存模型（上限 50%）估算，遊戲顯示的值未驗證，倍率越高越不可靠
  return cardScore(card,rules,rules.max,jobId,plusMultiplier(card.id,plus));
 }
+/** HANS low-score lift (RO_CARDFLOOR, in the client since 2026-11-30): a card under 20 × its tier
+ * multiplier gets a quarter of the gap back. Applied after boss floors; Osiris is exempt. */
+function liftLowScore(score:number,k:number):number{
+ return score>0&&score<20*k?score+Math.round((20*k-score)*.25):score;
+}
 export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number):number|null{
+ const score=unliftedCardScore(card,rules,lap,jobId,multiplierOverride);
+ if(score==null||CARD_PER_LAP_IDS.has(card.id))return score;
+ // 4.2 is the client's raid threshold multiplier; multiplierOverride is only the ・改⁵＋N one.
+ return liftLowScore(score,card.raidVariant?4.2:multiplierOverride??(rules.multipliers[clampLap(lap,rules.max)-1]||1));
+}
+function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number):number|null{
  const job=rules.jobs.find(j=>j.id===jobId);
  if(!job)return null;
  const base=rules.scoring.base,extra=rules.scoring.classes[job.scaling];
