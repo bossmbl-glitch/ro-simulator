@@ -14,3 +14,16 @@
 - 常用驗證：`node scripts/import-hans-source.cjs`（僅有本機快照才能重建）、`npm test`、`npm run typecheck`、`VITE_PUBLIC_MODE=1 npm run build`、`node scripts/verify-public-dist.mjs`、`npm run check:source`。網站檢查 HTTP 503 代表上游暫不可用，不是 HANS 更新。
 
 - 組織移轉已於 2026-11-19 完成，實際移轉及驗收見 `docs/ORG_FANWIKI_MOVE.md`。GitHub Pages 採用 Organization 首頁倉庫；任何網站連結更新均需通過 Dev CI、`main` Pages 部署及實際 HTTP 驗證。新組織若尚未授權 GitHub App，使用已授權的本機 GitHub CLI 或請使用者授權，不得假定外部工具已擁有新組織權限。
+
+## Git 流程（2026-12-03 起，每次改維基都照做）
+
+原因：曾兩次拿落後的本機分支當基礎，重做正式站早就有的內容。
+
+1. 開工先 `git fetch origin`，再看 `git rev-list --left-right --count origin/main...HEAD`（左邊是落後數）。
+2. 一律從最新 `origin/main` 開新的工作目錄與分支，不沿用舊分支：
+   `git worktree add -b dev/<主題>-<日期> ../wiki-<主題> origin/main`
+   工作目錄放在 repo 外面。新目錄要自己複製 gitignored 的 `evidence/`，快照可能分散在其他工作目錄。
+3. 「網站缺什麼」只跟 `origin/main` 或正式站 https://hans-ro-fanwiki.github.io/ 比，不跟本機舊檔比。舊目錄的檔案不可整檔覆蓋過來。
+4. 做完跑 `npm test`、`VITE_PUBLIC_MODE=1 npm run build`、`node scripts/verify-public-dist.mjs`。
+5. 併入前再 fetch 一次並 rebase 到最新 `origin/main`。推 `main` 就會自動部署正式站。
+6. 併入後確認 Actions 與正式站內容，再清掉用完的工作目錄（刪除前先確認沒有未提交修改）。
