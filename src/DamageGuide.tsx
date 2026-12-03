@@ -5,13 +5,13 @@ const stats:[string,string][]=[
  ['STR','近戰 ATK +3、遠程 ATK +1'],
  ['DEX','遠程 ATK +3、雙重施放 +0.1%；另影響施法時間'],
  ['INT','MATK +3'],
- ['AGI','急速 +0.67、閃避 +0.2%'],
+ ['AGI','急速 +0.67（99 點約讓冷卻縮短 40%）、閃避 +0.2%'],
  ['VIT','最大 HP +2%、每秒回復 +0.1、藥水效果 +2%'],
  ['LUK','暴擊率 +0.3%、閃避 +0.1%、雙重施放 +0.05%'],
 ];
 
 const layers:[string,string][]=[
- ['技能加成','技能基礎傷害 ×（1 + 天賦與技能強化的傷害加成）。'],
+ ['技能加成','技能基礎傷害 ×（1 + 天賦與技能強化的傷害加成）。部分技能另有遊戲內建的固定修正倍率。'],
  ['威力','由 ATK（遠程用遠程 ATK）或 MATK 換算，見下表。'],
  ['職業倍率','每個職業和部分技能不同，團本另有數值。'],
  ['全域傷害','卡片、裝備等「傷害 +%」，多數先相加。'],
@@ -46,6 +46,6 @@ export function DamageGuide(){
    <thead><tr><th>ATK</th><th>一轉技能</th><th>二、三轉技能</th><th>一轉普攻</th><th>二、三轉普攻</th></tr></thead>
    <tbody>{samples.map(atk=><tr key={atk}><th>{atk}</th><td>{times(attackPower(atk,1))}</td><td>{times(attackPower(atk,2))}</td><td>{times(basicAttackPower(atk,1))}</td><td>{times(basicAttackPower(atk,2))}</td></tr>)}</tbody>
   </table>
-  <p className="combat-note">普攻吃的威力比技能少（指數 0.5，二轉起 0.65，部分天賦可再提高）；弓和槍的普攻例外，吃完整的技能威力。遊戲內角色素質說明也可查到你目前的威力。</p>
+  <p className="combat-note">普攻吃的威力比技能少（指數 0.5，二轉起 0.65，部分天賦可再提高）；弓和槍的普攻例外，吃完整的技能威力。表中只算 ATK／MATK 換算，天賦等可能再提高。</p>
  </div>;
 }
