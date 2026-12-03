@@ -8,12 +8,13 @@ const terms:[string,string][]=[
  ['對頭目與不死系傷害','打頭目或不死系怪物時提高傷害。和上一項是分開的兩種加成，打頭目時兩種都算。'],
  ['低 HP 時傷害','自己的 HP 低於最大值 40%時提高傷害。劍士的「狂暴」天賦會讓你永遠算低 HP。'],
  ['持續傷害','提高燃燒、流血、中毒這類每秒扣血的傷害。'],
+ ['暗之障壁（技能）','附近有敵人時才會施放，周圍沒有敵人時角色不會放。護盾擋下 3 次攻擊（天賦可增加次數），基本冷卻 18 秒。'],
 ];
 
 export function TermsGuide(){
  return <div className="combat-guide">
   <h2>詞條說明</h2>
-  <p className="combat-lead">常見詞條在戰鬥裡實際做什麼。依 V0.19.1 遊戲程式整理，未逐項實測。</p>
+  <p className="combat-lead">常見詞條與技能在戰鬥裡實際做什麼。依 V0.19.1 遊戲程式整理，未逐項實測。</p>
   <dl className="combat-defenses">{terms.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
   <p className="combat-note">急速、施法急速、範圍的換算請看<a href="?page=combat#timing">急速與冷卻</a>、<a href="?page=combat#cast">施法急速</a>、<a href="?page=combat#geometry">範圍與距離</a>。</p>
  </div>;

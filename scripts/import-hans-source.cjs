@@ -275,6 +275,18 @@ const catalog = {schemaVersion:2,server:'hans',generatedAt:audit.reviewedAt,
   items:[...equipment.values()].sort((a,b)=>a.id-b.id),
   cards:[...cards.values()].sort((a,b)=>a.id-b.id),monsters,stages};
 fs.mkdirSync(path.join(root,'public/data'),{recursive:true});
+// This snapshot predates audit.dropFix: keep those items' corrected monster drops from the
+// published catalog instead of overwriting them. Remove once the snapshot is V0.19.1 or newer.
+if(audit.dropFix){
+  const published=JSON.parse(fs.readFileSync(path.join(root,'public/data/catalog.json'),'utf8'));
+  for(const id of audit.dropFix.itemIds){
+    const drops=item=>item.sources.filter(s=>s.sourceType==='monsterDrop');
+    const fixed=drops(published.items.find(i=>i.id===id));
+    if(!fixed.length||fixed.some(s=>s.evidence.hash!==audit.dropFix.soul.sha256))throw Error('Drop fix missing from published catalog: '+id);
+    const item=catalog.items.find(i=>i.id===id);
+    item.sources=[...item.sources.filter(s=>s.sourceType!=='monsterDrop'),...fixed];
+  }
+}
 fs.writeFileSync(path.join(root,'public/data/catalog.json'),JSON.stringify(catalog,null,2)+'\n');
 console.log(JSON.stringify({server:catalog.server,stages:stages.length,items:catalog.items.length,cards:catalog.cards.length,
   monsters:monsters.length,equipmentVerified:catalog.items.filter(x=>x.sources.some(s=>s.verificationState==='official')).length,
