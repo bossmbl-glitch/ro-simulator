@@ -2645,7 +2645,7 @@
       "descriptionSource": "hans-registered",
       "translationState": "official-zh",
       "cooldown": 2.4,
-      "baseDamage": null,
+      "baseDamage": 20,
       "type": null,
       "tags": [],
       "cast": [],

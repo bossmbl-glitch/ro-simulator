@@ -159,5 +159,14 @@
       "version": "0.16.0",
       "directory": "hans-20261127"
     }
-  ]
+  ],
+  "gearSetsLatest": {
+    "version": "0.19.1",
+    "date": "2026-12-03",
+    "directory": "hans-20261203",
+    "main": {
+      "file": "main-BNOcv2PN.hz4a1ff687.js",
+      "sha256": "270051531d07436f769e008e61ed7b01ee8c6985d60a908086e4e1d6a020c238"
+    }
+  }
 }

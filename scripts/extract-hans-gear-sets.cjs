@@ -5,7 +5,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
-const source=require('../docs/HANS_SOURCE_AUDIT.json').mechanicsLatest;
+const source=require('../docs/HANS_SOURCE_AUDIT.json').gearSetsLatest;
 const bytes=fs.readFileSync(path.join(root,'evidence',source.directory,source.main.file));
 assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),source.main.sha256,'SHA mismatch: official main');
 const text=bytes.toString('utf8');
@@ -38,7 +38,7 @@ const label=(key,value)=>{
 const output={
   version:source.version,reviewedAt:source.date,
   source:{directory:source.directory,file:source.main.file,sha256:source.main.sha256,symbol:'RO_GSET'},
-  policy:'依客戶端靜態解析的裝備套裝表；V0.18.1 公告提到 T8～T10 共 11 套與 T8 自選套裝箱（90 個遠征刻印），套裝實際生效以遊戲內為準（待驗證）。同一格列多個道具代表任一件即可。',
+  policy:'依客戶端靜態解析的裝備套裝表；V0.18.1 公告提到 T8～T10 共 11 套與 T8 自選套裝箱（90 個遠征刻印），V0.18.4 起部分 T8～T10 掉落有機率變成套裝部件；套裝實際生效以遊戲內為準（待驗證）。同一格列多個道具代表任一件即可。',
   sets:sets.map(set=>({
     id:set.id,name:set.name,tier:set.tier,source:set.src,get:set.get||[],
     pieces:set.pieces.map(ids=>ids.map(id=>{

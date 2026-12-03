@@ -96,6 +96,13 @@ function readSkillSnapshot(source,index,file,inspectMissing=false) {
           }
         }
       }
+      if (id === 'frost_diver' && ts.isPropertyAssignment(node) && node.name.getText(ast).replace(/"/g, '') === 'dmg'
+        && ts.isCallExpression(node.initializer) && node.initializer.expression.getText(ast) === 'di') {
+        // di(e => ae(base, step)(e) * multiplier)
+        const body = node.initializer.arguments[0]?.body;
+        const call = body && ts.isBinaryExpression(body) && ts.isCallExpression(body.left) && body.left.expression;
+        if (call && ts.isCallExpression(call) && call.expression.getText(ast) === 'ae') damage.add(number(call.arguments[0]));
+      }
       if (id === "dragon_tail" && ts.isCallExpression(node) && node.expression.getText(ast) === "K.ko" && node.arguments.length === 3)
         damage.add(number(node.arguments[2]));
       ts.forEachChild(node,walk);

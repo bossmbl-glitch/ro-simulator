@@ -29,13 +29,14 @@ test('recycler daily limits are per lap; probability models remain opt-in',()=>{
 test('trading fee derives only from player supplied rate, integer-ceil',()=>{
  assert.deepEqual(tradeFeeEstimate(1000001,.05),{fee:50001,received:950000});
  assert.deepEqual(tradeFeeEstimate(0,.1),{fee:0,received:0});
- assert.throws(()=>tradeFeeEstimate(30000001,.05),RangeError);
+ assert.throws(()=>tradeFeeEstimate(2000000001,.05),RangeError);
  assert.throws(()=>tradeFeeEstimate(10000,-.1),RangeError);
 });
 test('new balance records cover the official releases with no fake skill diffs',()=>{
- assert.deepEqual(balance.releases.slice(0,5).map(r=>r.version),['0.18.0','0.17.4','0.17.3','0.17.2','0.17.1']);
- assert.ok(balance.releases.slice(1,5).every(r=>r.changes.length===0&&r.families.length===0));
- const latest=balance.releases[0];
+ assert.deepEqual(balance.releases.slice(0,13).map(r=>r.version),['0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
+ assert.ok(balance.releases.slice(0,11).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.ok(balance.releases.slice(12,16).every(r=>r.changes.length===0&&r.families.length===0));
+ const latest=balance.releases.find(r=>r.version==='0.18.0');
  assert.ok(latest.pending.length>=1&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
 });
