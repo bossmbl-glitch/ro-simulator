@@ -31,7 +31,7 @@ try{
    const older=history.locator('.wiki-updates-older > summary');
    if(width<500)await older.tap();else await older.click();
    assert.ok(await history.locator('.wiki-update-entry:visible').count()>=9);
-   assert.match(await history.innerText(),/保留已填數值[\s\S]*一般卡與副本版分開搜尋/);
+   assert.match(await history.innerText(),/新增戰鬥機制與計算機[\s\S]*新增經驗計算機/);
    assert.equal(await history.locator('.wiki-update-entry').last().locator('time').innerText(),'2026/11/19');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.reload({waitUntil:'domcontentloaded'});

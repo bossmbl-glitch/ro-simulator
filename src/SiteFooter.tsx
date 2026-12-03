@@ -13,7 +13,7 @@ function UpdateEntries({entries}:{entries:typeof updates}){
  return <div className="wiki-update-entries">{entries.map(entry=><article className="wiki-update-entry" key={entry.date}>
   <time dateTime={entry.date}>{entry.date.replace(/-/g,'/')}</time>
   <h3>{entry.title}</h3>
-  <ul>{entry.items.map(item=><li key={item}>{item}</li>)}</ul>
+  <ul>{(entry.items as (string|{text:string;href:string})[]).map(item=>typeof item==='string'?<li key={item}>{item}</li>:<li key={item.text}><a href={item.href}>{item.text}</a></li>)}</ul>
  </article>)}</div>;
 }
 

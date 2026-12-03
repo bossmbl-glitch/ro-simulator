@@ -10,7 +10,7 @@ test('public wiki history is HANS-only, unique by date, and newest first',()=>{
  for(const [i,entry] of entries.entries()){
   assert.match(entry.date,/^\d{4}-\d{2}-\d{2}$/);
   assert.ok(entry.title.trim());
-  assert.ok(entry.items.length>0&&entry.items.every(item=>typeof item==='string'&&item.trim()));
+  assert.ok(entry.items.length>0&&entry.items.every(item=>typeof item==='string'?item.trim():item.text.trim()&&item.href.startsWith('?page=')));
   if(i)assert.ok(entries[i-1].date>entry.date);
  }
 });
