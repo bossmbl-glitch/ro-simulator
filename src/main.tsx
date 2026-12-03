@@ -15,6 +15,7 @@ import {equipmentChapterSuffix} from './equipment-name';
 import {parseStageChapter,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
+import {HandoverNotice} from './HandoverNotice';
 import {TalentSimulator} from './TalentSimulator';
 import {SkillsEncyclopedia} from './SkillsEncyclopedia';
 import {CombatGuide} from './CombatGuide';
@@ -364,6 +365,7 @@ function App(){
  return <>
   <a className="wiki-skip" href="#wiki-main">跳到主要內容</a>
   <SiteTopLinks feedbackHref={reportHref}/>
+  <HandoverNotice/>
   <header className="topbar">
    <div className="top-inner">
     <span className="brand-mark" aria-hidden="true">H</span>

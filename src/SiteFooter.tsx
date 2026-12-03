@@ -1,6 +1,7 @@
 import {useEffect,useRef} from 'react';
 import {ChevronDown,ExternalLink} from 'lucide-react';
 import './site-footer.css';
+import {HandoverFooter} from './HandoverNotice';
 import updates from './data/wiki-updates.json';
 
 const updatedAt=import.meta.env.VITE_WIKI_UPDATED_AT as string;
@@ -72,6 +73,7 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
      <p>若權利人對本站內容有疑慮，請使用下方 GitHub Issue 聯絡；請勿於公開 Issue 張貼個人資料或未公開權利證明。</p>
     </div>
    </details>
+   <HandoverFooter/>
    <nav className="site-footer-links" aria-label="相關資訊">
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
