@@ -42,7 +42,7 @@ export function DamageGuide(){
    <li>一轉：1 + 0.045 ×（ATK ÷ 15.46）²</li>
    <li>二轉與三轉：1 + 0.0075 ×（ATK ÷ 15.46）³，且不低於一轉算式的 1.5 倍</li>
   </ul>
-  <table className="combat-table">
+  <table className="combat-table damage-table">
    <thead><tr><th>ATK</th><th>一轉技能</th><th>二、三轉技能</th><th>一轉普攻</th><th>二、三轉普攻</th></tr></thead>
    <tbody>{samples.map(atk=><tr key={atk}><th>{atk}</th><td>{times(attackPower(atk,1))}</td><td>{times(attackPower(atk,2))}</td><td>{times(basicAttackPower(atk,1))}</td><td>{times(basicAttackPower(atk,2))}</td></tr>)}</tbody>
   </table>
