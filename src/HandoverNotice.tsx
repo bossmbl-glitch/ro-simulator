@@ -5,7 +5,10 @@ const DISCORD_NAME='gipo0210';
 const DISCORD_URL='https://discord.com/users/560515132698918912';
 const DISMISS_KEY='hans-wiki-handover-dismissed';
 
-const readDismissed=()=>{try{return localStorage.getItem(DISMISS_KEY)==='1'}catch{return false}};
+// Closing only snoozes the line, so a reader who skipped it gets another chance.
+const SNOOZE_MS=3*24*60*60*1000;
+// Stores the time it was closed; the earlier value '1' reads as long expired.
+const readDismissed=()=>{try{const age=Date.now()-Number(localStorage.getItem(DISMISS_KEY));return age>=0&&age<SNOOZE_MS}catch{return false}};
 
 function HandoverBody(){
  const [copied,setCopied]=useState<boolean|null>(null);
@@ -22,18 +25,18 @@ function HandoverBody(){
  </div>;
 }
 
-/** One line above the header; closing it is remembered on this device. */
+/** One line above the header; closing it hides it on this device for three days. */
 export function HandoverNotice(){
  const [dismissed,setDismissed]=useState(readDismissed);
  if(dismissed)return null;
- const dismiss=()=>{setDismissed(true);try{localStorage.setItem(DISMISS_KEY,'1')}catch{/* private mode: hidden until reload */}};
+ const dismiss=()=>{setDismissed(true);try{localStorage.setItem(DISMISS_KEY,String(Date.now()))}catch{/* private mode: hidden until reload */}};
  return <aside className="handover-notice" aria-label="站長公告">
   <div className="handover-inner">
    <details>
     <summary><span>維基徵求接手維護者</span><span className="handover-more">看說明 <ChevronDown size={14} aria-hidden="true"/></span></summary>
     <HandoverBody/>
    </details>
-   <button type="button" className="handover-close" aria-label="關閉公告" onClick={dismiss}><X size={18} aria-hidden="true"/></button>
+   <button type="button" className="handover-close" aria-label="關閉公告（3 天後再顯示）" onClick={dismiss}><X size={18} aria-hidden="true"/></button>
   </div>
  </aside>;
 }
