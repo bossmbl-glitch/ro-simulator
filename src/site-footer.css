@@ -54,7 +54,7 @@
 .handover-body{max-width:640px;padding:0 0 12px}
 .handover-body p{margin:0 0 6px}
 .handover-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.handover-actions :is(a,button){display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border:1px solid var(--wiki-accent,#256c56);border-radius:10px;background:transparent;color:var(--wiki-accent,#256c56);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.handover-actions a{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border:1px solid var(--wiki-accent,#256c56);border-radius:10px;background:transparent;color:var(--wiki-accent,#256c56);font-weight:700;text-decoration:none}
 .handover-footer{margin:0 0 4px}
 .handover-footer>summary{font-weight:400;color:var(--wiki-accent,#256c56)}
 @media(max-width:480px){.handover-inner{padding:0 12px}}
