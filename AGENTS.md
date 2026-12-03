@@ -27,3 +27,11 @@
 4. 做完跑 `npm test`、`VITE_PUBLIC_MODE=1 npm run build`、`node scripts/verify-public-dist.mjs`。
 5. 併入前再 fetch 一次並 rebase 到最新 `origin/main`。推 `main` 就會自動部署正式站。
 6. 併入後確認 Actions 與正式站內容，再清掉用完的工作目錄（刪除前先確認沒有未提交修改）。
+
+## 問題回報處理（2026-12-03 起）
+
+1. 玩家回報經 Tally 表單進維護者的 Google 試算表（不是 GitHub Issue）。表尾三欄「處理狀態、處理日期、處理說明」是唯一的處理紀錄；空白＝新回報。
+2. 狀態只用：已修正、已新增功能、已補說明、與遊戲一致（維持）、待查、未處理、非維基範圍（遊戲本身）、測試。
+3. 先整理分類給使用者，使用者說「開始修」才改程式。修完當下就回填三欄，說明附 commit。「已修正」要有 commit，「與遊戲一致」要有客戶端或來源核對，其餘寫待查。
+4. 每一批在 `src/data/wiki-updates.json` 記一則【問題回報處理結果】。
+5. 截圖連結、Respondent ID、試算表網址不得寫進 repo、commit 或公開頁面。
