@@ -55,5 +55,9 @@ const output={
     }))
   }))
 };
-fs.writeFileSync(path.join(root,'src/data/hans-gear-sets.json'),JSON.stringify(output,null,2)+'\n');
+// The set prose is hand-written and names some bosses differently from the monster dictionary
+// that combat screens use; publish the dictionary names so both wiki pages agree.
+const BOSS_NAMES={'夢魔公爵':'惡魔侍者公爵','女武神蘭德里斯':'巴基力 蘭特克力斯','武士亡靈':'元靈武士','熔岩魔像王':'熔岩巨石王','貓妖王':'狐仙首領'};
+const json=Object.entries(BOSS_NAMES).reduce((out,[prose,name])=>out.replaceAll(prose,name),JSON.stringify(output,null,2));
+fs.writeFileSync(path.join(root,'src/data/hans-gear-sets.json'),json+'\n');
 console.log('Gear sets',output.sets.map(set=>set.name+' '+set.pieces.length).join(', '));
