@@ -16,7 +16,6 @@
 .raid-details summary{min-height:44px;padding-block:10px;cursor:pointer}
 .raid-route,.feedback-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;color:#a7e3cf;font-size:.88rem;text-decoration:none}
 .raid-route:hover,.feedback-link:hover{text-decoration:underline}
-.section-heading>.feedback-link{margin-inline-start:auto}
 .sheet-head>.feedback-link{margin-inline-start:auto;margin-inline-end:8px}
 @media(max-width:440px){
  .raid-chooser{grid-template-columns:1fr}
