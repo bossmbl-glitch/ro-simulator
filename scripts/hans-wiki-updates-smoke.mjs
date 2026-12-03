@@ -1,6 +1,9 @@
 import {preview} from 'vite';
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const updates=JSON.parse(readFileSync(new URL('../src/data/wiki-updates.json',import.meta.url),'utf8'));
 
 const live=process.env.WIKI_SMOKE_URL;
 const server=live?null:await preview({preview:{host:'127.0.0.1',port:5199,strictPort:false}});
@@ -17,14 +20,14 @@ try{
    const history=page.locator('.wiki-updates');
    await history.waitFor();
    const summary=history.locator(':scope > summary');
-   const timestamp=summary.locator('time');
+   const timestamp=history.locator('.wiki-updates-time time');
    assert.equal(await history.getAttribute('open'),null);
    const iso=await timestamp.getAttribute('datetime');
-   assert.equal(await timestamp.innerText(),new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)).replace(/-/g,'/'));
+   assert.equal(await timestamp.textContent(),new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)).replace(/-/g,'/'));
    assert.equal(await history.locator('.wiki-update-entry').first().isVisible(),false);
    if(width<500)await summary.tap();else await summary.click();
    assert.equal(await history.locator('.wiki-update-entry:visible').count(),3);
-   assert.match(await history.innerText(),/第三章遠征、王卡與寵物改造[\s\S]*全 243 張卡的 GS[\s\S]*39 種寵物/);
+   assert.deepEqual(await history.locator('.wiki-update-entry:visible h3').allTextContents(),updates.slice(0,3).map(e=>e.title));
    const older=history.locator('.wiki-updates-older > summary');
    if(width<500)await older.tap();else await older.click();
    assert.ok(await history.locator('.wiki-update-entry:visible').count()>=9);
@@ -32,11 +35,11 @@ try{
    assert.equal(await history.locator('.wiki-update-entry').last().locator('time').innerText(),'2026/11/19');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    await page.reload({waitUntil:'domcontentloaded'});
-   await timestamp.waitFor();
+   await timestamp.waitFor({state:'attached'});
    assert.equal(await timestamp.getAttribute('datetime'),iso);
    assert.equal(await history.getAttribute('open'),null);
    assert.deepEqual(errors,[]);
-   console.log('PASS '+width+'px, Taipei time '+await timestamp.innerText());
+   console.log('PASS '+width+'px, Taipei time '+await timestamp.textContent());
   }finally{await context.close();}
  }
 }finally{

@@ -1,4 +1,5 @@
-import {ChevronDown,ExternalLink,MessageSquarePlus,Shield} from 'lucide-react';
+import {useEffect,useRef} from 'react';
+import {ChevronDown,ExternalLink} from 'lucide-react';
 import './site-footer.css';
 import updates from './data/wiki-updates.json';
 
@@ -16,9 +17,26 @@ function UpdateEntries({entries}:{entries:typeof updates}){
 }
 
 function WikiUpdates(){
- return <details className="wiki-updates">
-  <summary><span className="wiki-updates-link">更新紀錄 <ChevronDown size={14} aria-hidden="true"/></span><span className="wiki-updates-time">最後更新：<time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</span></summary>
+ const ref=useRef<HTMLDetailsElement>(null);
+ // The panel floats over the page, so Escape or a press outside closes it.
+ useEffect(()=>{
+  const close=(event:Event)=>{
+   const el=ref.current;
+   if(!el?.open)return;
+   if(event instanceof KeyboardEvent){
+    if(event.key!=='Escape')return;
+    el.querySelector('summary')?.focus();
+   }else if(el.contains(event.target as Node))return;
+   el.open=false;
+  };
+  document.addEventListener('pointerdown',close);
+  document.addEventListener('keydown',close);
+  return ()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',close)};
+ },[]);
+ return <details className="wiki-updates" ref={ref}>
+  <summary>更新紀錄 <ChevronDown size={14} aria-hidden="true"/></summary>
   <div className="wiki-updates-body">
+   <p className="wiki-updates-time">最後更新：<time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</p>
    <p className="wiki-updates-description">本站功能、資料補充與修正紀錄，非遊戲官方更新公告。</p>
    <UpdateEntries entries={updates.slice(0,3)}/>
    {updates.length>3&&<details className="wiki-updates-older"><summary>查看更多更新紀錄 <ChevronDown size={14} aria-hidden="true"/></summary><UpdateEntries entries={updates.slice(3)}/></details>}
@@ -30,7 +48,17 @@ const REPORT_URL='https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/i
 const USAGE_ON=!!(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined);
 const HANS_URL='https://ro.hans-webgametw.com/';
 
-export function SiteFooter({publicMode,feedbackHref}:{publicMode:boolean;feedbackHref:string}){
+export function SiteTopLinks({feedbackHref}:{feedbackHref:string}){
+ return <nav className="site-top-links" aria-label="網站工具">
+  <div className="site-top-links-inner">
+   <WikiUpdates/>
+   <a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>
+   <a href={HANS_URL} target="_blank" rel="noopener noreferrer">HANS 漢斯服 <ExternalLink size={13} aria-hidden="true"/></a>
+  </div>
+ </nav>;
+}
+
+export function SiteFooter({publicMode}:{publicMode:boolean}){
  return <footer className="site-footer" aria-label="網站聲明">
   <div className="site-footer-inner">
    <p className="site-footer-lead">HANS 粉絲維基 · 免費 · 非官方</p>
@@ -45,13 +73,9 @@ export function SiteFooter({publicMode,feedbackHref}:{publicMode:boolean;feedbac
     </div>
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
-    <a href="?page=combat"><Shield size={15} aria-hidden="true"/>遊戲機制</a>
-    <a href={feedbackHref} target="_blank" rel="noopener noreferrer"><MessageSquarePlus size={15} aria-hidden="true"/>問題回報／功能許願</a>
-    <a href={HANS_URL} target="_blank" rel="noopener noreferrer">HANS 漢斯服 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>
-   <WikiUpdates/>
    {publicMode&&<p className="site-footer-note">遊戲圖片由訪客瀏覽器直接從 HANS 原站載入；本站與 GitHub 不另行保存或發布圖片檔。素材仍屬各權利人，這不代表本站擁有圖像授權。來源圖片失效時會自動使用替代圖示。</p>}
   </div>
  </footer>;
