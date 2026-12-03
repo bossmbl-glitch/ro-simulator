@@ -11,7 +11,7 @@ function HandoverBody(){
  const [copied,setCopied]=useState<boolean|null>(null);
  const copy=()=>Promise.resolve().then(()=>navigator.clipboard.writeText(DISCORD_NAME)).then(()=>setCopied(true),()=>setCopied(false));
  return <div className="handover-body">
-  <p>最近改成佛系遊玩了。</p>
+  <p>這陣子太累、沒時間玩，現在比較偏佛系遊玩了。</p>
   <p>遊戲改版時，我這陣子還是會協助更新，同時也在尋找有意接手維基的人。</p>
   <p>有興趣請私訊我的 Discord：<strong>{DISCORD_NAME}</strong></p>
   <div className="handover-actions">
