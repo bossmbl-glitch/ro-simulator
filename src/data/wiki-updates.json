@@ -41,7 +41,11 @@
         "href": "?page=stages&ch=3"
       },
       {
-        "text": "新增掉落率計算機與裝備 GS 試算",
+        "text": "新增掉落率計算機",
+        "href": "?page=combat#discovery"
+      },
+      {
+        "text": "新增裝備 GS 試算",
         "href": "?page=combat#gs"
       },
       {
@@ -60,8 +64,16 @@
     "title": "合體怪與資料校正",
     "items": [
       {
-        "text": "新增怪物合體、回收員與交易試算",
+        "text": "新增怪物合體說明",
         "href": "?page=combat#merge"
+      },
+      {
+        "text": "新增卡片回收員試算",
+        "href": "?page=combat#recycler"
+      },
+      {
+        "text": "新增交易手續費試算",
+        "href": "?page=combat#trading"
       },
       {
         "text": "天賦與技能說明修正",
