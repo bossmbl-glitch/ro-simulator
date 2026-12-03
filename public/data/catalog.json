@@ -29070,22 +29070,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "banshee",
+          "monsterId": "valkyrie_randgris",
           "stageRefs": [
             {
               "stageId": "c3_gefenia",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 4,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:banshee:2536"
+            "key": "UA:valkyrie_randgris:2536"
           },
           "chapterThree": true
         }
@@ -31158,22 +31158,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "evil_nymph",
+          "monsterId": "samurai_specter",
           "stageRefs": [
             {
               "stageId": "c3_amatsu",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 4,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:evil_nymph:2645"
+            "key": "UA:samurai_specter:2645"
           },
           "chapterThree": true
         }
@@ -31212,22 +31212,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "mini_demon",
+          "monsterId": "incubus_duke",
           "stageRefs": [
             {
               "stageId": "c3_gefenia",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 6,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:mini_demon:2647"
+            "key": "UA:incubus_duke:2647"
           },
           "chapterThree": true
         }
@@ -31700,22 +31700,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "knocker",
+          "monsterId": "lava_golem_king",
           "stageRefs": [
             {
               "stageId": "c3_thor",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 4,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:knocker:2683"
+            "key": "UA:lava_golem_king:2683"
           },
           "chapterThree": true
         }
@@ -35511,22 +35511,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "bloody_butterfly",
+          "monsterId": "mao_guai_lord",
           "stageRefs": [
             {
               "stageId": "c3_amatsu",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 5,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:bloody_butterfly:5142"
+            "key": "UA:mao_guai_lord:5142"
           },
           "chapterThree": true
         }
@@ -37031,22 +37031,22 @@
       "sources": [
         {
           "sourceType": "monsterDrop",
-          "monsterId": "golem",
+          "monsterId": "ifrit",
           "stageRefs": [
             {
               "stageId": "c3_thor",
-              "boss": false,
+              "boss": true,
               "verified": true,
               "verificationState": "official"
             }
           ],
-          "rawRate": 5,
+          "rawRate": 100,
           "verificationState": "official",
           "evidence": {
-            "file": "soul_linker-DllBVIRO.hz9dfdf186.js",
-            "hash": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
+            "file": "soul_linker-DllBVIRO.hz84c9b7bd.js",
+            "hash": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4",
             "kind": "hans-static-registration",
-            "key": "UA:golem:5420"
+            "key": "UA:ifrit:5420"
           },
           "chapterThree": true
         }

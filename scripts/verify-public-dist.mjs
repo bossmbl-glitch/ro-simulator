@@ -47,7 +47,9 @@ for(const entry of [...deployed.items,...deployed.cards]){
   assert.equal(entry[key].renderAllowed,false,'Unreviewed HANS art marked public');
  }
  for(const source of entry.sources||[]){
-  const registered=[latest.main,latest.soul,audited.hans.main,audited.hans.soul].find(file=>file.file===source.evidence?.file);
+  // The 2026-12-03 drop correction may cite its own snapshot, for those items only.
+  const fixed=deployed.items.includes(entry)&&audited.dropFix.itemIds.includes(entry.id)&&source.sourceType==='monsterDrop'?[audited.dropFix.soul]:[];
+  const registered=[latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }

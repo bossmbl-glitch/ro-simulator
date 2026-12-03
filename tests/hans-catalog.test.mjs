@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const audit=JSON.parse(readFileSync(new URL('../docs/HANS_CHAPTER3_SOURCE.json',import.meta.url),'utf8'));
+const sourceAudit=JSON.parse(readFileSync(new URL('../docs/HANS_SOURCE_AUDIT.json',import.meta.url),'utf8'));
 
 test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
  assert.equal(catalog.server,'hans');
@@ -67,7 +68,8 @@ test('equipment drop refs derive only from HANS monster pools',()=>{
  // The HANS equipment re() registration clears older custom Z() modifiers.
  assert.deepEqual(itemsById.get(2254).bonuses,[]);
  for(const item of catalog.items)for(const src of item.sources){
-  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,audit.soul.sha256);
+  const moved=sourceAudit.dropFix.itemIds.includes(item.id);
+  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,moved?sourceAudit.dropFix.soul.sha256:audit.soul.sha256);
   for(const ref of src.stageRefs){
    const stage=stages.get(ref.stageId);
    assert.ok(stage,'orphan stage '+ref.stageId);

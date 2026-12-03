@@ -1,4 +1,5 @@
 {
+  "dropFix": {"version": "0.19.1", "date": "2026-12-03", "directory": "hans-20261203", "soul": {"file": "soul_linker-DllBVIRO.hz84c9b7bd.js", "sha256": "d06d58b92b886a796e88b370885498fd49e942d1e8d3b0549d6dad3f82f5c8d4"}, "itemIds": [2536, 2645, 2647, 2683, 5142, 5420]},
   "reviewedAt": "2026-11-22",
   "server": "hans",
   "hans": {
