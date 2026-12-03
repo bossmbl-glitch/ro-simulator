@@ -11,6 +11,7 @@ import {NewSystemsGuide} from './NewSystemsGuide';
 import {PendingBadge} from './PendingBadge';
 import {cardAbilityDetails,cardSets} from './card-abilities';
 import {groupLayers} from './monster-merge';
+import {TermsGuide} from './TermsGuide';
 
 const VERSION = `HANS V${compatibility.version}`;
 
@@ -142,6 +143,7 @@ const combatSections = [
   ['cast', '施法急速'],
   ['geometry', '範圍與距離'],
   ['defense', '承傷與減傷'],
+  ['terms', '詞條說明'],
   ['discovery', '尋寶率與掉落'],
   ['merge', '怪物合體'],
   ['party', '組隊與掉落'],
@@ -176,7 +178,7 @@ export function CombatGuide() {
   }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['timing','cast','geometry','defense']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
+      {([['戰鬥', ['timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
         <span className="combat-nav-label">{group}</span>
         <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
       </div>)}
@@ -234,6 +236,7 @@ export function CombatGuide() {
       </details>
     </section>
 
+    <section id="terms" hidden={active !== 'terms'} aria-label="詞條說明"><TermsGuide/></section>
     <section id="geometry" hidden={active !== 'geometry'} aria-labelledby="combat-geometry-title">
       <h2 id="combat-geometry-title">範圍與近戰距離</h2>
       <p className="combat-lead"><strong>廣域藥水</strong>擴大技能範圍，<strong>範圍藥水</strong>增加近戰距離。全域範圍有遞減：例如 4 張巴風特卡片（範圍 +20%×4 = +80%），實際約 +57%；風之刃等環繞自身的技能吃的是全域範圍，不是近戰距離。</p>
