@@ -51,7 +51,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   const auto=pinnedRows.length||slot==='all'?null:(bestRow(rows,['mvp','hidden'])||bestRow(rows));
   const baseRows=pinnedRows.length?pinnedRows:auto?[auto]:[];
   const baseIds=new Set(baseRows.map(row=>row.card.id));
-  const target=baseRows.length?Math.max(...baseRows.map(row=>row.levels[0])):Infinity;
+  const target=baseRows.length?Math.max(0,...baseRows.map(row=>row.levels[0])):Infinity;
   const terms=query.toLowerCase().split(/[\s,，、]+/).filter(Boolean);
   const matches=(row:FusionRow)=>!terms.length||terms.some(term=>(fusionCardName(row.card)+' '+(row.card.originalName||'')).toLowerCase().includes(term));
   const otherSlotHits=terms.length?allRows.filter(row=>!inSlot(row)&&matches(row)).length:0;
