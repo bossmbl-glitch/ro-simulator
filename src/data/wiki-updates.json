@@ -1,11 +1,15 @@
 [
   {
     "date": "2026-12-04",
-    "title": "卡片 GS 修正",
+    "title": "卡片 GS 修正與介面調整",
     "items": [
       {
         "text": "低分卡 GS 跟上遊戲的加分規則",
         "href": "?page=cards&mode=gs"
+      },
+      {
+        "text": "合成計算介面調整",
+        "href": "?page=fusion"
       }
     ]
   },

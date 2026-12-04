@@ -41,18 +41,20 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
 
   const allRows=useMemo(()=>fusionRows(cards,stat),[cards,stat]);
   const slotCounts=useMemo(()=>{const m:Record<string,number>={};for(const row of allRows){const k=row.card.equipSlot||'';m[k]=(m[k]||0)+1;};return m;},[allRows]);
-  const slot=slotCounts[slotPick]?slotPick:(SLOTS.find(([id])=>slotCounts[id])?.[0]||slotPick);
-  const rows=useMemo(()=>allRows.filter(row=>(row.card.equipSlot||'')===slot),[allRows,slot]);
+  const slot=slotPick==='all'||slotCounts[slotPick]?slotPick:(SLOTS.find(([id])=>slotCounts[id])?.[0]||slotPick);
+  const inSlot=(row:FusionRow)=>slot==='all'||(row.card.equipSlot||'')===slot;
+  const rows=useMemo(()=>allRows.filter(inSlot),[allRows,slot]);
   useEffect(()=>{setPinned([]);setOpenId(null);},[stat,slot]);
   const pickSlot=(id:string)=>{setSlotPick(id);try{localStorage.setItem(SLOT_KEY,id);}catch{/* optional */}};
   const pinnedRows=pinned.map(id=>rows.find(row=>row.card.id===id)).filter((row):row is FusionRow=>!!row);
-  const auto=pinnedRows.length?null:(bestRow(rows,['mvp','hidden'])||bestRow(rows));
+  // Cards from different slots cannot replace each other, so 全部 has no automatic baseline.
+  const auto=pinnedRows.length||slot==='all'?null:(bestRow(rows,['mvp','hidden'])||bestRow(rows));
   const baseRows=pinnedRows.length?pinnedRows:auto?[auto]:[];
   const baseIds=new Set(baseRows.map(row=>row.card.id));
-  const target=Math.max(0,...baseRows.map(row=>row.levels[0]));
+  const target=baseRows.length?Math.max(...baseRows.map(row=>row.levels[0])):Infinity;
   const terms=query.toLowerCase().split(/[\s,，、]+/).filter(Boolean);
   const matches=(row:FusionRow)=>!terms.length||terms.some(term=>(fusionCardName(row.card)+' '+(row.card.originalName||'')).toLowerCase().includes(term));
-  const otherSlotHits=terms.length?allRows.filter(row=>(row.card.equipSlot||'')!==slot&&matches(row)).length:0;
+  const otherSlotHits=terms.length?allRows.filter(row=>!inSlot(row)&&matches(row)).length:0;
   const togglePin=(id:number)=>setPinned(list=>list.includes(id)?list.filter(item=>item!==id):[...list,id]);
   const shown=useMemo(()=>{
     const value=(row:FusionRow)=>sort==='max'?topValue(row):row.levels[0];
@@ -72,7 +74,8 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   return <div className="fx">
     <p className="fx-updated"><em>新規則</em>依 {FUSION_SOURCE.version} 合成設定計算　最後更新 <time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</p>
     <div className="fx-segment fx-slots" role="group" aria-label="插卡部位">
-      {SLOTS.map(([id,label])=><button type="button" key={id} className={slot===id?'active':''} aria-pressed={slot===id} disabled={!slotCounts[id]} onClick={()=>pickSlot(id)}>{label}</button>)}
+      {([['all','全部'],...SLOTS] as [string,string][]).map(([id,label])=>{const count=id==='all'?allRows.length:slotCounts[id]||0;
+        return <button type="button" key={id} className={slot===id?'active':''} aria-pressed={slot===id} disabled={!count} onClick={()=>pickSlot(id)}>{label} <small>{count}</small></button>;})}
     </div>
     <div className={'fx-chips'+(showAllStats?' open':'')} role="group" aria-label="選擇屬性">
       {chips.map(item=><button type="button" key={item.stat} className={'fx-chip'+(item.stat===stat?' active':'')} aria-pressed={item.stat===stat} onClick={()=>onAttr(item.stat)}>{item.label}</button>)}
@@ -97,7 +100,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
     </div>
 
     {shown.length===0?<p className="fx-empty">沒有符合的卡片{otherSlotHits>0?`（其他部位有 ${otherSlotHits} 張）`:''}</p>:<ul className="fx-list">
-      {shown.map(row=><FusionCard key={row.card.id} row={row} stat={stat} rules={rules} target={target} isBaseline={baseIds.has(row.card.id)} pinned={pinned.includes(row.card.id)}
+      {shown.map(row=><FusionCard key={row.card.id} slotLabel={slot==='all'?SLOTS.find(([id])=>id===row.card.equipSlot)?.[1]:undefined} row={row} stat={stat} rules={rules} target={target} isBaseline={baseIds.has(row.card.id)} pinned={pinned.includes(row.card.id)}
         open={openId===row.card.id} price={prices[row.card.id]} onToggle={()=>setOpenId(openId===row.card.id?null:row.card.id)}
         onBaseline={()=>togglePin(row.card.id)} onPrice={value=>setPrice(row.card.id,value)}/>)}
     </ul>}
@@ -123,7 +126,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
   </div>;
 }
 
-function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle,onBaseline,onPrice}:{row:FusionRow;stat:string;rules:LapRules;target:number;isBaseline:boolean;pinned:boolean;open:boolean;price?:number;onToggle:()=>void;onBaseline:()=>void;onPrice:(value:string)=>void}){
+function FusionCard({slotLabel,row,stat,rules,target,isBaseline,pinned,open,price,onToggle,onBaseline,onPrice}:{slotLabel?:string;row:FusionRow;stat:string;rules:LapRules;target:number;isBaseline:boolean;pinned:boolean;open:boolean;price?:number;onToggle:()=>void;onBaseline:()=>void;onPrice:(value:string)=>void}){
   const reach=isBaseline?-1:catchUpLevel(row.levels.slice(0,row.max+1),target);
   const others=open?otherEffects(row.card,stat,rules,row.tier,0):[];
   return <li className={'fx-card'+(open?' open':'')+(isBaseline?' is-baseline':'')}>
@@ -131,6 +134,7 @@ function FusionCard({row,stat,rules,target,isBaseline,pinned,open,price,onToggle
       <span className="fx-name">
         <span className="fx-title">{fusionCardName(row.card)}</span>
         <em className={'fx-tier fx-tier-'+row.tier}>{TIER_LABELS[row.tier]}</em>
+        {slotLabel&&<em className="fx-note">{slotLabel}</em>}
         {row.note&&<em className="fx-note">{row.note}</em>}
         {isBaseline&&<em className="fx-flag">對照</em>}
         {reach>=1&&<em className="fx-reach">{FUSION_LEVELS[reach]} 追上</em>}
