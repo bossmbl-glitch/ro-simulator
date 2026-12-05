@@ -1,0 +1,200 @@
+{
+  "version": "0.20.0",
+  "date": "2026-12-05",
+  "source": {
+    "main": {
+      "directory": "hans-20261205",
+      "file": "main-BNOcv2PN.hz3ccf004f.js",
+      "sha256": "0e69771ceb9e764dc9bda61e62ce8f67b2e2ba9f6b30644a0420870574370d94"
+    },
+    "soul": {
+      "directory": "hans-20261205",
+      "file": "soul_linker-DllBVIRO.hz1425c2d5.js",
+      "sha256": "ecb9f54664575e28940a0b7d8a9da7c8fb245eba7ff275a46d092d9ef058be24"
+    },
+    "manifest": {
+      "directory": "hans-20261205",
+      "file": "manifest.json",
+      "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+    }
+  },
+  "difficulty": [
+    {
+      "id": 1,
+      "name": "惡夢",
+      "suffix": "・惡夢",
+      "multiplier": 1.05,
+      "affixMultiplier": 0.7
+    },
+    {
+      "id": 2,
+      "name": "地獄",
+      "suffix": "・地獄",
+      "multiplier": 1.07,
+      "affixMultiplier": 1.1
+    },
+    {
+      "id": 3,
+      "name": "地獄Ⅱ",
+      "suffix": "・地獄Ⅱ",
+      "multiplier": 1.09,
+      "affixMultiplier": 1.5
+    },
+    {
+      "id": 4,
+      "name": "地獄Ⅲ",
+      "suffix": "・地獄Ⅲ",
+      "multiplier": 1.11,
+      "affixMultiplier": 1.9
+    },
+    {
+      "id": 5,
+      "name": "地獄Ⅳ",
+      "suffix": "・地獄Ⅳ",
+      "multiplier": 1.13,
+      "affixMultiplier": 2.3
+    }
+  ],
+  "chapter4": {
+    "stages": [
+      "c4_juperos",
+      "c4_kiel",
+      "c4_biolab",
+      "c4_biolab3"
+    ],
+    "baseTier": 9,
+    "t10": {
+      "lap": 6,
+      "p": 0.03,
+      "perRun": 1,
+      "perDay": 1
+    },
+    "quality": {
+      "rolls": 2,
+      "upgrade": 0.55,
+      "legendary": 0.2
+    },
+    "advancedMaterialMultiplier": 8,
+    "fixedStageEquipmentReward": false
+  },
+  "coverage": {
+    "raidPools": 8,
+    "raidGearLinks": 487,
+    "chapter4GearLinks": 224,
+    "chapter4GearIds": 210,
+    "gearRecords": 784,
+    "sets": 16
+  },
+  "gs": {
+    "base": {
+      "damageMult": 250,
+      "speedMult": 120,
+      "areaMult": 100,
+      "extraProjectiles": 30,
+      "armor": 4,
+      "damageReduction": 250,
+      "maxHp": 0.25,
+      "maxHpPct": 180,
+      "regen": 12,
+      "regenStill": 6,
+      "regenMoving": 6,
+      "regen5": 2,
+      "lifesteal": 300,
+      "discovery": 80,
+      "dotDmg": 80,
+      "critChance": 150,
+      "pierceChance": 60,
+      "critMult": 50,
+      "doubleChance": 150,
+      "flee": 220,
+      "expMult": 60,
+      "zenyMult": 30,
+      "potionMult": 20,
+      "bossUndeadMult": 70,
+      "bossEliteMult": 70,
+      "lowHpDamage": 40,
+      "lowHpBleed": 50,
+      "endureReduction": 60,
+      "endureReflect": 40,
+      "berserk": 20,
+      "bleedLifesteal": 50,
+      "petrifyChance": 80,
+      "stunChance": 120,
+      "revives": 60,
+      "castHaste": 60,
+      "haste": 250,
+      "atk": 0.3,
+      "matk": 0.3,
+      "str": 1,
+      "agi": 1.5,
+      "vit": 1.5,
+      "int": 1,
+      "dex": 1.5,
+      "luk": 1.5
+    },
+    "classes": {
+      "melee": {
+        "atk": 1.2,
+        "str": 3,
+        "dex": 1.5,
+        "reachMult": 80,
+        "critChance": 180,
+        "castHaste": 40
+      },
+      "ranged": {
+        "atk": 1.2,
+        "dex": 3,
+        "str": 1,
+        "projSpeedMult": 40,
+        "extraProjectiles": 50,
+        "critChance": 180,
+        "pierceChance": 150,
+        "castHaste": 40
+      },
+      "magic": {
+        "matk": 1.2,
+        "int": 3,
+        "dex": 2.5,
+        "atk": 0.2,
+        "str": 0.3,
+        "castHaste": 180,
+        "critChance": 180,
+        "doubleChance": 40
+      }
+    },
+    "relative": {
+      "pickupRadius": 40
+    }
+  },
+  "ordinaryAffix": {
+    "main": 1,
+    "attack": [
+      "crit",
+      "cd",
+      "area"
+    ],
+    "defense": [
+      "hp",
+      "armor",
+      "spd",
+      "flee"
+    ],
+    "pierceWeaponTypes": [
+      "활",
+      "권총",
+      "라이플",
+      "샷건",
+      "수리검",
+      "롯드",
+      "악기"
+    ]
+  },
+  "difficultyAffix": {
+    "groups": [
+      0.5,
+      0.25,
+      0.25
+    ],
+    "note": "Library lists crit/crit damage/area and conditional pierce, while ordinary pool kx uses crit/cd/area. The server-only exact crit damage base and rounding are not verified."
+  }
+}

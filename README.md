@@ -1,8 +1,13 @@
 # RO 倖存者｜HANS 粉絲維基（非官方）
 
+## 2026-12-05 高難度裝備與 T10
+
+- [地獄Ⅳ裝備篩選](https://hans-ro-fanwiki.github.io/?page=items&rd=5&source=raid)、[第四章 T10](https://hans-ro-fanwiki.github.io/?page=items&ch=4&tier=10)、[套裝相容性](https://hans-ro-fanwiki.github.io/?page=sets)。
+- 裝備版本、整件倍率、額外難度詞綴、GS 與 T10 六週目升階來源已接入圖鑑；官方資料差異及實際結算待驗證項目見 [V0.20.0 裝備稽核](docs/HANS_EQUIPMENT_DIFFICULTY_20261205.md)。
+
 ## 2026-12-05 第四章圖鑑（V0.20.0）
 
-新增四張地圖、41 種怪物、17 張卡片、210 件既有裝備的 224 筆掉落關聯與六週目 T9 門檻。實際開放與 T10 掉落機率尚待確認。第四章經驗提供自選理論試算。
+新增四張地圖、41 種怪物、17 張卡片、210 件既有裝備的 224 筆掉落關聯與六週目 T9 門檻。實際開放與伺服器結算尚待確認；客戶端六週目 T10 升階規則已補上。第四章經驗提供自選理論試算。
 
 - [第四章圖鑑](https://hans-ro-fanwiki.github.io/?page=stages&ch=4)
 - [官方圖書館與快取查核交接](docs/HANS_LIBRARY_AUDIT_20261205.md)

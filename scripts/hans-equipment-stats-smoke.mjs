@@ -22,17 +22,42 @@ try{
   await row.click();
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.innerText(),/DEF \+16/);
-  assert.match(await dialog.innerText(),/減傷 \+8%/);
-  await dialog.getByLabel('裝備等級',{exact:true}).selectOption('normal:6');
+  assert.match(await dialog.innerText(),/傷害減免 \+8%/);
+  await dialog.getByLabel('裝備版本',{exact:true}).selectOption('normal:6');
   assert.match(await dialog.innerText(),/DEF \+12/);
-  assert.match(await dialog.innerText(),/減傷 \+6%/);
+  assert.match(await dialog.innerText(),/傷害減免 \+6%/);
   await dialog.getByLabel('裝備品質',{exact:true}).selectOption('4');
   assert.match(await dialog.innerText(),/INT \+6/);
   assert.match(await dialog.innerText(),/急速 \+6%/);
   assert.match(await dialog.innerText(),/傳說可洗鍊指定詞綴/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+  await page.goto(base+'?page=items&source=raid&rd=5&tier=8&q='+encodeURIComponent('陰暗步行長靴'),{waitUntil:'domcontentloaded'});
+  await row.waitFor();
+  assert.match(await row.innerText(),/地獄Ⅳ/);
+  await row.click();await dialog.waitFor();
+  const version=dialog.getByLabel('裝備版本',{exact:true});
+  assert.equal(await version.inputValue(),'raid:8:5');
+  assert.match(await dialog.innerText(),/DEF \+20.3/);
+  assert.match(await dialog.innerText(),/傷害減免 \+10.17%/);
+  const gs=dialog.locator('.equipment-gs-list dd').first();
+  const initial=Number(await gs.innerText());
+  await dialog.getByLabel('難度詞綴試算').selectOption('str');
+  assert.ok(Number(await gs.innerText())>initial);
+  for(let d=1;d<=5;d++){
+   await version.selectOption('raid:8:'+d);
+   assert.equal(new URL(page.url()).searchParams.get('gv'),'raid:8:'+d);
+  }
+  await page.reload({waitUntil:'domcontentloaded'});await dialog.waitFor();
+  assert.equal(await version.inputValue(),'raid:8:5');
+  await page.goto(base+'?page=items&ch=4&tier=10&q='+encodeURIComponent('擊刺長劍'),{waitUntil:'domcontentloaded'});
+  const c4=page.locator('.result-card').filter({hasText:'擊刺長劍'}).first();
+  await c4.waitFor();assert.match(await c4.innerText(),/四章T10/);
+  await c4.click();await dialog.waitFor();
+  assert.equal(await version.inputValue(),'normal:10');
+  assert.match(await dialog.innerText(),/3% 機會成為 T10/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'px: T5 exclusion, T8 selection/deep link, DEF/fixed effects, random affixes');
+  console.log('PASS',width,'px: ordinary and high-difficulty previews, filters, deep links, extra-affix GS, C4 T10');
   await context.close();
  }
 }finally{await browser?.close();await server?.close();}

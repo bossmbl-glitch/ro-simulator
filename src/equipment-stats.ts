@@ -2,13 +2,14 @@ import type {Equipment} from './types.ts';
 import data from './data/hans-equipment-rules.json' with {type:'json'};
 import type {GearTierOption} from './tier.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
+import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,raidGearDifficulty} from './equipment-difficulty.ts';
 
 type GearRecord={slot:string;weaponType?:string;starter?:boolean;secret?:boolean;magicBase?:boolean;fixed:string[]};
 const records:Record<string,GearRecord>=data.records;
 const fixedValues:Record<string,number>=data.fixedValues;
 const defense:Record<string,number>=data.defBySlot;
 const weaponWeights:Record<string,number>=data.weaponWeights;
-export const EQUIPMENT_RULES_VERSION=data.version;
+export const EQUIPMENT_RULES_VERSION=GEAR_DIFFICULTY_SOURCE.version;
 export const EQUIPMENT_QUALITIES=['普通','優良','稀有','史詩','傳說'] as const;
 const labels:Record<string,[string,string?]>={
  str:['STR'],agi:['AGI'],vit:['VIT'],int:['INT'],dex:['DEX'],luk:['LUK'],
@@ -19,9 +20,20 @@ const labels:Record<string,[string,string?]>={
 };
 export const gearRecord=(item:Equipment)=>records[String(item.id)];
 function number(n:number){return String(Number(n.toFixed(2)));}
+export const equipmentStatId=(key:string)=>({crit:'critChance',cd:'haste',spd:'speedMult',area:'areaMult',cast:'castHaste',hp:'maxHp',dr:'damageReduction',critDmg:'critMult',stun:'stunChance',boss:'bossUndeadMult',dot:'dotDmg',reach:'reachMult',proj:'projSpeedMult',zeny:'zenyMult',pickup:'pickupRadius',potion:'potionMult',lowHp:'lowHpDamage',pierce:'pierceChance'} as Record<string,string>)[key]??key;
+const primaryKeys=['str','agi','vit','int','dex','luk'];
+const isPrimary=(key:string)=>primaryKeys.includes(key);
+const scaledValue=(key:string,value:number,mult:number)=>isPrimary(key)?Math.round(value*mult):value*mult;
+function scaleBonus(text:string,mult:number):string{
+ if(mult===1)return text;
+ const m=/^(.+?) ([+-])([\d.]+)(%| HP\/s)?$/.exec(text);
+ if(!m)return text;
+ const value=Number(m[3])*mult;
+ return m[1]+' '+m[2]+number(isPrimary(m[1].toLowerCase())?Math.round(value):value)+(m[4]??'');
+}
 function effect(key:string,value?:number):string{
  const [fallback,unit]=labels[key]??[key];
- const statId=({crit:'critChance',flee:'flee',cd:'haste',spd:'speedMult',area:'areaMult',cast:'castHaste',hp:'maxHp',armor:'armor',dr:'damageReduction',regen:'regen',critDmg:'critMult',stun:'stunChance',boss:'bossUndeadMult',dot:'dotDmg',reach:'reachMult',proj:'projSpeedMult',zeny:'zenyMult',pickup:'pickupRadius',potion:'potionMult',lowHp:'lowHpDamage',pierce:'pierceChance'} as Record<string,string>)[key]??key;
+ const statId=equipmentStatId(key);
  const label=(statLabels as Record<string,{label:string}>)[statId]?.label??fallback;
  if(value===undefined)return label;
  return label+' +'+number(unit==='%'?value*100:value)+(unit??'');
@@ -30,7 +42,8 @@ export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):str
  const record=gearRecord(item);
  if(!record)return item.bonuses;
  const factor=option?option.tier+(option.raid?1:0):undefined;
- return [...item.bonuses,...record.fixed.map(key=>effect(key,factor===undefined?undefined:fixedValues[key]*factor))];
+ const mult=gearDifficultyMultiplier(option);
+ return [...item.bonuses.map(text=>scaleBonus(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
 }
 export interface EquipmentBaseValues{atk:number;matk:number;def:number}
 export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0):EquipmentBaseValues|null{
@@ -38,12 +51,13 @@ export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
  const tier=option.raid?Math.min(11,t+1):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
- if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*10)/10};
+ const mult=gearDifficultyMultiplier(option);
+ if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*10)/10};
  const weight=weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
  const [low,high]=data.weaponRange;
  const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1);
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
- return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)),matk:magic||r.magicBase?Math.round(raw):0,def:0};
+ return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)*mult),matk:magic||r.magicBase?Math.round(raw*mult):0,def:0};
 }
 export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0):string[]{
  const r=gearRecord(item);if(!r||r.starter)return [];
@@ -56,12 +70,27 @@ export function equipmentSearchEffects(item:Equipment):string[]{
  if(!r)return item.bonuses;
  return [...fixedEquipmentEffects(item),...(r.starter?[]:r.slot==='weapon'?['ATK',...(r.weaponType==='롯드'||r.weaponType==='책'||r.magicBase?['MATK']:[])]:defense[r.slot]?['DEF']:[])];
 }
-const PIERCE_WEAPONS=new Set(['활','권총','라이플','샷건','수리검','악기']);
+const PIERCE_WEAPONS=new Set(GEAR_DIFFICULTY_SOURCE.ordinaryAffix.pierceWeaponTypes);
+const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'');
+const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
 export function equipmentAffixPools(item:Equipment,option?:GearTierOption){
  const r=gearRecord(item);if(!r||r.starter)return null;
- const t=option&&!option.raid?option.tier:undefined;
- const value=(k:string,v:number)=>effect(k,t===undefined?undefined:v*t);
- const offensive=['crit','cd','area',...(r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'')?['pierce']:[])];
- return {attributes:['str','agi','vit','int','dex','luk'].map(k=>value(k,1)),
-  offensive:offensive.map(k=>value(k,.01)),defensive:[value('hp',5),value('armor',.4),value('spd',.01),value('flee',.01)]};
+ const t=option?option.tier+(option.raid?1:0):undefined,mult=gearDifficultyMultiplier(option);
+ const value=(k:string,v:number)=>effect(k,t===undefined?undefined:scaledValue(k,v*t,mult));
+ const offensive=[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])];
+ return {attributes:primaryKeys.map(k=>value(k,1)),
+  offensive:offensive.map(k=>value(k,ordinaryBase[k])),defensive:GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense.map(k=>value(k,ordinaryBase[k]))};
+}
+export interface DifficultyAffix {key:string;stat:string;rawValue:number|null;label:string;group:'主屬性'|'攻擊'|'防禦'}
+/** Server chooses the random affix. Known values follow the library examples; crit damage base is not published. */
+export function difficultyAffixOptions(item:Equipment,option?:GearTierOption):DifficultyAffix[]{
+ const r=gearRecord(item),d=option?.raid?raidGearDifficulty(option.difficulty):undefined;
+ if(!r||r.starter||!option||!d)return [];
+ const t=option.tier+1, multiplier=d.multiplier, x=d.affixMultiplier;
+ const make=(key:string,group:DifficultyAffix['group'],base:number|null):DifficultyAffix=>{
+  const raw=base===null?null:isPrimary(key)?Math.max(1,Math.round(t*x*base)):key==='hp'?Math.round(t*x*base):Number((t*x*base).toFixed(4));
+  return {key,stat:equipmentStatId(key),rawValue:raw,group,label:raw===null?effect(key)+'（基礎數值待核實）':effect(key,scaledValue(key,raw,multiplier))};
+ };
+ return [...primaryKeys.map(k=>make(k,'主屬性',1)),make('crit','攻擊',.01),make('critDmg','攻擊',null),make('area','攻擊',.01),...(canPierce(r)?[make('pierce','攻擊',.01)]:[]),
+  ...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense.map(k=>make(k,'防禦',ordinaryBase[k]))];
 }

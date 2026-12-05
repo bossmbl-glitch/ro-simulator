@@ -1,8 +1,9 @@
 import type {Equipment,Source,Stage} from './types.ts';
+import {expandGearVersions,stageEquipmentTiers} from './equipment-difficulty.ts';
 
 export type TierStatus='verified'|'candidate'|'unknown';
 export interface EquipmentTier {text:string;status:TierStatus;levels:number[]}
-export interface GearTierOption {tier:number;raid:boolean}
+export interface GearTierOption {tier:number;raid:boolean;difficulty?:number}
 export const TIER_FILTER_OPTIONS:ReadonlyArray<readonly [string,string]>=[
  ['all','全部等級'],...Array.from({length:10},(_,i)=>[String(i+1),'T'+(i+1)] as const),['unknown','等級未確認']
 ];
@@ -17,7 +18,7 @@ export function sourceTierOptions(source:Source,stages:Map<string,Stage>,lap?:nu
   if(verifiedOnly&&!ref.verified)continue;
   const stage=stages.get(ref.stageId);
   if(!stage)continue;
-  const tiers=lap===undefined?stage.lapTiers:[stage.lapTiers[lap-1]];
+  const tiers=stageEquipmentTiers(stage,lap);
   for(const tier of tiers)if(typeof tier==='number'&&Number.isInteger(tier)&&tier>=1)result.push({tier,raid:false});
  }
  return uniqueOptions(result);
@@ -33,9 +34,18 @@ export function equipmentMatchesTier(item:Equipment,stages:Map<string,Stage>,fil
  const options=equipmentTierOptions(item,stages,lap,sourceFilter);
  return filter==='unknown'?options.length===0:options.some(x=>x.tier===Number(filter));
 }
-function format(options:GearTierOption[]):string{
+/** Difficulty describes an equipment instance, not a new base ID. */
+export function equipmentVersionOptions(item:Equipment,stages:Map<string,Stage>,lap?:number,sourceFilter:(s:Source)=>boolean=()=>true,difficulty='all'):GearTierOption[]{
+ return expandGearVersions(equipmentTierOptions(item,stages,lap,sourceFilter),difficulty);
+}
+export function equipmentMatchesVersion(item:Equipment,stages:Map<string,Stage>,tier:string,difficulty:string,sourceFilter:(s:Source)=>boolean=()=>true,lap?:number):boolean{
+ if(difficulty==='all')return equipmentMatchesTier(item,stages,tier,sourceFilter,lap);
+ const versions=equipmentVersionOptions(item,stages,lap,sourceFilter,difficulty);
+ return versions.some(v=>tier==='all'||String(v.tier)===tier);
+}
+export function formatEquipmentTiers(options:GearTierOption[]):string{
  return [false,true].flatMap(raid=>{
-  const levels=options.filter(x=>x.raid===raid).map(x=>x.tier);
+  const levels=[...new Set(options.filter(x=>x.raid===raid).map(x=>x.tier))].sort((a,b)=>a-b);
   if(!levels.length)return [];
   const prefix=raid?'副本 ':'';
   const groups:string[]=[];
@@ -46,8 +56,8 @@ function format(options:GearTierOption[]):string{
 /** Tiers are source/loot-instance properties. Never infer a tier from a base item ID. */
 export function equipmentTier(item:Equipment,stages:Map<string,Stage>):EquipmentTier{
  const confirmed=equipmentTierOptions(item,stages);
- if(confirmed.length)return {text:format(confirmed),levels:[...new Set(confirmed.map(x=>x.tier))].sort((a,b)=>a-b),status:'verified'};
+ if(confirmed.length)return {text:formatEquipmentTiers(confirmed),levels:[...new Set(confirmed.map(x=>x.tier))].sort((a,b)=>a-b),status:'verified'};
  const possible=uniqueOptions(item.sources.flatMap(s=>sourceTierOptions(s,stages,undefined,false)));
- if(possible.length)return {text:'可能 '+format(possible),levels:[...new Set(possible.map(x=>x.tier))].sort((a,b)=>a-b),status:'candidate'};
+ if(possible.length)return {text:'可能 '+formatEquipmentTiers(possible),levels:[...new Set(possible.map(x=>x.tier))].sort((a,b)=>a-b),status:'candidate'};
  return {text:'Tier 未確認',levels:[],status:'unknown'};
 }

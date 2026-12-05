@@ -11,21 +11,23 @@ export function EquipmentGsTool(){
  const id=useId();
  const [cls,setCls]=useState<GsClass>('melee');
  const [atk,setAtk]=useState(0),[matk,setMatk]=useState(0),[def,setDef]=useState(0),[tier,setTier]=useState(1),[quality,setQuality]=useState(0);
+ const [raid,setRaid]=useState(false);
  const [rows,setRows]=useState<Row[]>([]);
  const [next,setNext]=useState(1);
- const result=estimateGs({cls,atk,matk,def,tier,quality,effects:rows});
+ const result=estimateGs({cls,atk,matk,def,tier,quality,raid,effects:rows});
  const update=(key:number,patch:Partial<Row>)=>setRows(list=>list.map(r=>r.key===key?{...r,...patch}:r));
  function applyExample(){
-  setCls('melee');setAtk(EXAMPLE.atk);setMatk(EXAMPLE.matk);setDef(EXAMPLE.def);setTier(EXAMPLE.tier);setQuality(EXAMPLE.quality);
+  setCls('melee');setAtk(EXAMPLE.atk);setMatk(EXAMPLE.matk);setDef(EXAMPLE.def);setTier(EXAMPLE.tier);setQuality(EXAMPLE.quality);setRaid(false);
   setRows(EXAMPLE.rows.map(([stat,value],i)=>({key:next+i,stat,value})));setNext(next+EXAMPLE.rows.length);
  }
  return <div className="combat-tool equipment-gs-tool">
   <GsCheatSheet/>
-  <div className="combat-tool-heading"><h2>裝備 GS 試算</h2><p>照遊戲裝備卡片上的數字填，算出該件裝備在你職業類型的 GS（含詞綴）。</p></div>
+  <div className="combat-tool-heading"><h2>裝備 GS 試算</h2><p>照遊戲裝備卡片的最終顯示值填入（含難度加成及額外詞綴），不要再次乘倍率。副本品級會依 Tier+1 計固定分。</p></div>
   <div className="combat-tool-fields">
    <label className="combat-field" htmlFor={id+'cls'}><span>職業類型</span><select id={id+'cls'} value={cls} onChange={e=>setCls(e.target.value as GsClass)}>{GS_CLASSES.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
    <label className="combat-field" htmlFor={id+'q'}><span>裝備品質</span><select id={id+'q'} value={quality} onChange={e=>setQuality(Number(e.target.value))}>{EQUIPMENT_QUALITIES.map((label,i)=><option key={label} value={i}>{label}</option>)}</select></label>
    <label className="combat-field" htmlFor={id+'t'}><span>Tier（卡片顯示的數字）</span><select id={id+'t'} value={tier} onChange={e=>setTier(Number(e.target.value))}>{Array.from({length:11},(_,i)=>i+1).map(n=><option key={n} value={n}>T{n}</option>)}</select></label>
+   <label className="combat-field" htmlFor={id+'raid'}><span>裝備品級</span><select id={id+'raid'} value={raid?'raid':'normal'} onChange={e=>setRaid(e.target.value==='raid')}><option value="normal">一般</option><option value="raid">副本（含高難度）</option></select></label>
    <Field label="ATK" value={atk} onChange={setAtk}/>
    <Field label="MATK" value={matk} onChange={setMatk}/>
    <Field label="DEF" value={def} onChange={setDef} step={0.1}/>

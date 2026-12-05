@@ -4,6 +4,18 @@
     "title": "第四章圖鑑、主戰場與高難度團本",
     "items": [
       {
+        "text": "新增惡夢至地獄Ⅳ裝備版本、難度篩選及詞綴與 GS 預覽",
+        "href": "?page=items&source=raid&rd=5"
+      },
+      {
+        "text": "補上第四章六週目 T10 裝備來源與條件升階規則",
+        "href": "?page=items&ch=4&tier=10"
+      },
+      {
+        "text": "核對 T8～T10 套裝最低 Tier 與難度相容性",
+        "href": "?page=sets"
+      },
+      {
         "text": "卡片新增頭目增傷整合篩選與關鍵字搜尋",
         "href": "?page=cards&attr=boss"
       },
