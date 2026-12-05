@@ -2,6 +2,7 @@ import {abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText} from './
 import type {Card,Equipment} from './types';
 import {equipmentSearchEffects} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
+import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
 
 export type SearchEntry=Card|Equipment;
 const stats=statLabels as Record<string,{label:string;aliases:string[]}>;
@@ -9,7 +10,7 @@ const norm=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(
 const options=(ids:string[]):[string,string][]=>ids.map(id=>[id,stats[id].label]);
 export const ATTRIBUTE_GROUPS=[
  {label:'角色屬性',options:options(['str','agi','vit','int','dex','luk'])},
- {label:'攻擊與戰鬥',options:[['attack','攻擊力'],['damage','傷害'],['crit','暴擊'],['hit','命中'],['cooldown',stats.haste.label],['casthaste',stats.castHaste.label],['range',stats.areaMult.label],...options(['doubleChance','critChance','critMult','reachMult','projSpeedMult','extraProjectiles','pierceChance','stunChance','bossUndeadMult','bossEliteMult','dotDmg','lowHpDamage'])]},
+ {label:'攻擊與戰鬥',options:[['attack','攻擊力'],['damage','傷害'],['crit','暴擊'],['hit','命中'],['cooldown',stats.haste.label],['casthaste',stats.castHaste.label],['range',stats.areaMult.label],...options(['doubleChance','critChance','critMult','reachMult','projSpeedMult','extraProjectiles','pierceChance','stunChance']),[BOSS_GROUP,BOSS_GROUP_DEFINITION.label],...options(['bossUndeadMult','bossEliteMult','dotDmg','lowHpDamage'])]},
  {label:'防禦與生存',options:[['hp','HP'],['armor',stats.armor.label],['flee',stats.flee.label],['reduction',stats.damageReduction.label],...options(['maxHpPct','regen','regenMoving','regenStill','speedMult','potionMult','pickupRadius','revives','expMult','zenyMult'])]}
 ] as const;
 
@@ -19,6 +20,8 @@ for(const [id,{label,aliases:words}] of Object.entries(stats)){
  for(const word of [id,label,...words])aliases.set(norm(word),id);
  for(const word of [label,...words])linePrefixes.push({prefix:norm(word),id});
 }
+// A search category, not a new numeric stat: either existing boss modifier qualifies.
+for(const word of [BOSS_GROUP,BOSS_GROUP_DEFINITION.label,'首領增傷','頭目傷害','首領傷害','對頭目傷害','對首領傷害','首領頭目增傷','Boss 增傷','Boss 傷害','Boss damage','王傷'])aliases.set(norm(word),BOSS_GROUP);
 linePrefixes.sort((a,b)=>b.prefix.length-a.prefix.length);
 function lineStat(line:string):string|undefined{
  const value=norm(line);
@@ -39,6 +42,7 @@ export function effectLines(entry:SearchEntry):string[]{
  return 'slot' in entry?equipmentSearchEffects(entry):entry.bonuses;
 }
 function statLine(entry:SearchEntry,id:string):string|undefined{
+ if(id===BOSS_GROUP)return Object.keys(BOSS_GROUP_DEFINITION.members).map(stat=>statLine(entry,stat)).find(line=>line!==undefined);
  const lines=effectLines(entry);
  if(!('slot' in entry)){
   const index=entry.effects.findIndex(effect=>effect.stat===id);

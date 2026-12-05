@@ -4,6 +4,10 @@
     "title": "第四章圖鑑、主戰場與高難度團本",
     "items": [
       {
+        "text": "卡片新增頭目增傷整合篩選與關鍵字搜尋",
+        "href": "?page=cards&attr=boss"
+      },
+      {
         "text": "新增第四章四張地圖、17 張卡片與 T9 裝備掉落",
         "href": "?page=stages&ch=4"
       },

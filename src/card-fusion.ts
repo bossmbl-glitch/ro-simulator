@@ -2,6 +2,8 @@ import fusion from './data/hans-card-fusion.json' with {type:'json'};
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {cardEffects,isRaidOnlyCard} from './laps.ts';
 import type {Card,LapRules} from './types';
+import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
+export {BOSS_GROUP} from './boss-damage.ts';
 
 export type FusionTier='normal'|'mini'|'mvp'|'hidden';
 /** `levels` always has 改⁵ and +1～+5; only indexes up to `max` can actually be fused. */
@@ -20,8 +22,7 @@ const blockedIds=new Set<number>(fusion.notFusable);
 const roundedStats=new Set(['str','agi','vit','int','dex','luk','extraProjectiles','revives']);
 const labels=statLabels as Record<string,{label:string}>;
 /** 遊戲把「對頭目」增傷分別綁在菁英怪、不死系上，兩個都對頭目生效；這裡合併成一個「頭目增傷」方便比較。 */
-export const BOSS_GROUP='boss';
-const GROUPS:Record<string,{label:string;members:Record<string,string>}>={[BOSS_GROUP]:{label:'頭目增傷',members:{bossEliteMult:'含菁英怪',bossUndeadMult:'含不死系'}}};
+const GROUPS:Record<string,{label:string;members:Record<string,string>}>={[BOSS_GROUP]:BOSS_GROUP_DEFINITION};
 const STAT_PRIORITY=[BOSS_GROUP,'critMult','critChance','damageMult','haste','castHaste','areaMult','pickupRadius','damageReduction','maxHpPct','doubleChance'];
 
 export function fusionTier(card:Card):FusionTier{
