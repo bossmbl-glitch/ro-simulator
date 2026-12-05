@@ -4,6 +4,10 @@
     "title": "第四章公告、主戰場與高難度團本",
     "items": [
       {
+        "text": "卡片取得方式移到搜尋下方，可多選",
+        "href": "?page=cards"
+      },
+      {
         "text": "補上惡夢到地獄Ⅳ的卡片、GS 與掉落反查",
         "href": "?page=cards&mode=gs&rd=5"
       },

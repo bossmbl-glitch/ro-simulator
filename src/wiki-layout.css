@@ -32,6 +32,13 @@
 .search-field input,.sk-search input {font-size:1rem;min-height:44px;padding-block:6px;color:var(--wiki-text)}
 .search-field input:focus-visible,.sk-search input:focus-visible {outline:0}
 .search-clear,.sk-search button {min-width:36px;min-height:40px}
+.card-source-filters {display:grid;gap:.25rem}
+.card-source-heading {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.card-source-heading .filter-label {margin:0}
+.card-source-heading .search-more {padding-inline:.6rem}
+.card-source-filters .chips {display:flex;flex-wrap:wrap;gap:.4rem}
+.card-source-filters .chip {display:inline-flex;align-items:center;gap:.35rem}
+.card-source-check {display:inline-flex;width:15px;justify-content:center}
 .catalog-filters {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.65rem}
 .catalog-select {position:relative;display:grid;gap:.25rem;min-width:0;color:var(--wiki-muted);font-size:.875rem;font-weight:650}
 .catalog-select select {width:100%;min-width:0;min-height:44px;appearance:none;padding:.5rem 2.25rem .5rem .7rem;text-overflow:ellipsis}
