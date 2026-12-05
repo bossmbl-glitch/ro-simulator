@@ -13,6 +13,7 @@ import {cardAbilityDetails,cardSets} from './card-abilities';
 import {groupLayers} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
 import {DamageGuide} from './DamageGuide';
+import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT,openingSkillPicks,V0220} from './v0220';
 
 const VERSION = `HANS V${compatibility.version}`;
 
@@ -153,7 +154,7 @@ const combatSections = [
   ['trading', '交易與拍賣'],
   ['newsys', '背包、上鎖與合成'],
   ['sets', '裝備套裝'],
-  ['abilities', '王卡特殊能力'],
+  ['abilities', '卡片特殊能力'],
   ['gs', '裝備 GS 試算'],
   ['pets', '寵物圖鑑'],
 ] as const;
@@ -200,6 +201,7 @@ export function CombatGuide() {
     </section>
     <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
       <h2>組隊與掉落</h2>
+      <details className="combat-details"><summary>跨大廳組隊（V0.22.0）</summary><p>點聊天中的玩家名稱可邀請組隊。收到其他大廳邀請可選擇{V0220.chat.crossLobbyPartyOptions.join('或')}。密語設定可以控制誰能邀請組隊：{V0220.chat.permissions.join('／')}。</p><a href="?page=combat#trading">查看聊天交易與邀請權限</a></details>
       <dl className="combat-defenses combat-facts combat-party-facts">
         <div><dt>普通怪裝備名額<strong>100 × 隊伍人數</strong></dt><dd>共用名額；單人預設 100 件</dd></div>
         <div><dt>副本「需要」資格<strong>傷害 5% 或攻擊時間足夠</strong></dt><dd>其中一項達標即可；沒資格只能選蕭貪</dd></div>
@@ -256,7 +258,11 @@ export function CombatGuide() {
     <section id="recycler" hidden={active !== 'recycler'} aria-label="卡片回收員"><RecyclerGuide/></section>
     <section id="trading" hidden={active !== 'trading'} aria-label="交易與拍賣"><TradingGuide/></section>
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">
-      <h2 id="abilities-title">王卡特殊能力</h2>
+      <h2 id="abilities-title">卡片特殊能力</h2>
+      <h3>開場技能選擇（V0.22.0）</h3>
+      <p>{PORING_ABILITY_TEXT}</p>
+      <dl className="combat-defenses combat-facts">{[[0,0,'未達 10 轉且未裝卡'],[0,1,'裝備波利卡'],[10,0,'10 轉以上'],[10,1,'10 轉以上＋波利卡']].map(([reb,card,label])=><div key={label}><dt>{label}<strong>+{openingSkillPicks(Number(reb),Number(card))} 次</strong></dt></div>)}</dl>
+      <p>{OPENING_SKILL_LIMIT_TEXT} <a href={`?page=cards&detail=card:${OPENING_SKILL.cardId}`}>查看波利卡片</a></p>
       <ul className="combat-key-points">
         <li><strong>{Object.keys(cardAbilityDetails).length} 張特殊能力卡</strong> · 可依命中、暴擊、閃避等條件篩選。</li>
         <li><strong>{cardSets.length} 組套裝</strong> · 同時裝上指定的兩張卡才啟動。</li>

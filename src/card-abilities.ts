@@ -1,11 +1,12 @@
 import {cardAbilities} from './card-combat-score.ts';
+import {OPENING_SKILL,PORING_ABILITY_TEXT} from './v0220.ts';
 
 export const abilityTriggers = {
  move:'移動', hit:'命中', basic:'普攻命中', critical:'暴擊', cast:'施放技能',
- hurt:'受擊', dodge:'閃避', kill:'擊殺', health:'HP 門檻', interval:'定時', revive:'復活',
+ hurt:'受擊', dodge:'閃避', kill:'擊殺', health:'HP 門檻', interval:'定時', revive:'復活', start:'進場',
 } as const;
 export type AbilityTrigger = keyof typeof abilityTriggers;
-export const abilityTags = {lifesteal:'吸血',burn:'燃燒',shield:'護盾',conditional:'條件增傷'} as const;
+export const abilityTags = {lifesteal:'吸血',burn:'燃燒',shield:'護盾',conditional:'條件增傷',openingSkill:'開場技能選擇'} as const;
 type AbilityTag = keyof typeof abilityTags;
 type Params = Record<string,number>;
 type Description = (p:Params)=>string;
@@ -13,6 +14,7 @@ interface Details {trigger:AbilityTrigger;tags?:AbilityTag[];describe:Descriptio
 const pct = (value:number)=>Number((value*100).toFixed(3))+'%';
 
 export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
+ [OPENING_SKILL.cardId]:{trigger:'start',tags:['openingSkill'],describe:()=>PORING_ABILITY_TEXT},
  4123:{trigger:'move',tags:['conditional'],describe:p=>`持續移動 ${p.move} 秒可強化下一擊至 ${p.mult} 倍，周圍 ${p.r} 公尺的其他敵人另受該擊 ${pct(p.splash)} 傷害。間隔 ${p.cd} 秒。`},
  4128:{trigger:'hurt',describe:p=>`每 ${p.cd} 秒可免除一次受擊，並向該攻擊者反彈原傷害的 ${p.refl} 倍。`},
  4131:{trigger:'cast',describe:p=>`每累計施法 ${p.n} 次，最後一次保證觸發雙重施法。`},
@@ -64,6 +66,7 @@ export const cardSets = [
  {sealed:4488,partner:4399,name:'冥府之主',effect:(p:Params)=>`亡魂最多 ${p.setMax} 個，亡魂的攻擊會留下亡魂印記，帶印記的敵人死亡時再召喚 1 個亡魂。`},
 ] as const;
 export function cardAbilityText(id:number,level:number){
+ if(id===OPENING_SKILL.cardId)return cardAbilityDetails[id]?.describe({});
  const ability=cardAbilities[id];
  const details=cardAbilityDetails[id];
  const params=ability?.levels[level-1];

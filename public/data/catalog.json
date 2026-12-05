@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "server": "hans",
   "generatedAt": "2026-12-05",
-  "sourceVersion": "HANS V0.18.0 基礎圖鑑 · 第四章 V0.21.0",
+  "sourceVersion": "HANS V0.18.0 基礎圖鑑 · 第四章 V0.21.0 · V0.22.0 核對",
   "official": {
     "main": {
       "directory": "hans-20261130",
@@ -45,6 +45,20 @@
       "soul": {
         "file": "soul_linker-DllBVIRO.hz9ca10b70.js",
         "sha256": "2d10f09c84b1f15f49a938d56e4d49163b7e428cef66b803ef01ed4e236929b7"
+      },
+      "manifest": {
+        "file": "manifest.json",
+        "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+      }
+    },
+    "v0220": {
+      "main": {
+        "file": "main-BNOcv2PN.hz5dc37bda.js",
+        "sha256": "459da89b9665bf56b0f14de49f2930f34c0beede5e7d6e88840335c82a6659b1"
+      },
+      "soul": {
+        "file": "soul_linker-DllBVIRO.hzfc447ac5.js",
+        "sha256": "1ec27cdd3f3944fdd555a988b30f15577d7461415579bd3a1f82fdefc140fbcc"
       },
       "manifest": {
         "file": "manifest.json",
@@ -47639,7 +47653,8 @@
         }
       ],
       "tags": [
-        "crit"
+        "crit",
+        "openingSkill"
       ],
       "sources": [
         {

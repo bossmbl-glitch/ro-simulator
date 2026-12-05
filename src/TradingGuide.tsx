@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {NumberInput} from './NumberInput';
 import {MAX_TRADE_AMOUNT,tradeFeeEstimate} from './trade-calculators';
+import {V0220} from './v0220';
 const fmt=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:0});
 export function TradingGuide(){
  const [amount,setAmount]=useState(1000000);
@@ -10,6 +11,10 @@ export function TradingGuide(){
  const result=valid?tradeFeeEstimate(amount,pct/100):null;
  return <div className="combat-guide">
   <h2>交易與拍賣所</h2>
+  <details className="combat-details" open><summary>聊天交易、組隊與邀請權限（V0.22.0）</summary>
+   <ul className="combat-key-points"><li>點擊聊天中的玩家名稱即可發起交易或邀請組隊；對方在其他大廳時，會先詢問是否移動過去。</li><li>收到跨大廳組隊邀請可選「{V0220.chat.crossLobbyPartyOptions[0]}」或「{V0220.chat.crossLobbyPartyOptions[1]}」。</li><li>密語的設定可分別控制誰能發起交易與組隊邀請：{V0220.chat.permissions.join('／')}。</li></ul>
+   <p className="combat-note">來源：12/6 V0.22.0 官方公告；實際操作未逐項實測。</p>
+  </details>
   <dl className="combat-defenses combat-facts"><div><dt>上架費<strong>2%</strong></dt><dd>最少 5 點，不退還</dd></div><div><dt>拍賣上架<strong>同時 100 件</strong></dt><dd>每天 200 次</dd></div><div><dt>擺攤<strong>每攤 20 件</strong></dt><dd>放 12 小時</dd></div></dl>
   <div className="combat-tool"><div className="combat-tool-heading"><h3>交易手續費計算機</h3><p>級距見下表，請填遊戲結算視窗顯示的費率。</p></div>
    <div className="combat-tool-fields"><label className="combat-field">交易金額（卡普拉點數）<NumberInput min={0} max={MAX_TRADE_AMOUNT} value={amount} onNumber={n=>setAmount(Math.floor(n))}/></label><label className="combat-field">遊戲顯示費率（%）<input type="number" inputMode="decimal" min="0" max="100" step="any" placeholder="請以遊戲結算值填入" value={rate} onChange={e=>setRate(e.target.value)}/></label></div>

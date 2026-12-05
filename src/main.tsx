@@ -37,6 +37,7 @@ import {RAID_DIFFICULTIES} from './raid-difficulties';
 import {plusLimit,plusMultiplier} from './card-gs-rules.ts';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
+import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT} from './v0220';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
 import {feedbackUrl} from './feedback';
@@ -468,7 +469,7 @@ function App(){
        </div>}
        {state.page==='items'&&state.mode==='list'&&<div className="filter-block"><div className="filter-label">裝備章節</div><div className="chips"><Chip active={state.stageChapter==='all'} onClick={()=>navigate({stageChapter:'all',stage:null})}>全部章節</Chip>{Object.entries(stageChapterLabels).map(([value,label])=><Chip key={value} active={state.stageChapter===value} onClick={()=>navigate({stageChapter:parseStageChapter(value),stage:null,raidDifficulty:'all',source:state.source==='raid'?'all':state.source})}>{label}</Chip>)}</div></div>}
        {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([key,label])=><Chip key={key} active={state.attr===key} onClick={()=>navigate({attr:state.attr===key?'all':key})}>{label}</Chip>)}</div></div>)}
-       {state.page==='cards'&&<div className="filter-block"><div className="filter-label">王卡特殊效果</div><div className="chips">{Object.values(abilityTags).map(label=><Chip key={label} active={state.attr===label} onClick={()=>navigate({attr:state.attr===label?'all':label})}>{label}</Chip>)}</div></div>}
+       {state.page==='cards'&&<div className="filter-block"><div className="filter-label">卡片特殊效果</div><div className="chips">{Object.values(abilityTags).map(label=><Chip key={label} active={state.attr===label} onClick={()=>navigate({attr:state.attr===label?'all':label})}>{label}</Chip>)}</div></div>}
        {!showCardSources&&<div className="filter-block"><div className="filter-label">取得方式</div><div className="chips"><Chip active={state.source==='all'} onClick={()=>navigate({source:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>全部</Chip>{Object.entries(SOURCES).filter(([v])=>state.page==='items'||['monsterDrop','bossDrop','event','raid'].includes(v)).map(([v,name])=><Chip key={v} active={state.source===v} onClick={()=>navigate({source:v,...(state.page==='items'&&v!=='raid'?{raidDifficulty:'all'}:{})})}>{name}</Chip>)}</div></div>}
        {state.page==='items'&&<div className="source-visibility"><label className="toggle"><input type="checkbox" checked={state.showUnknown} onChange={event=>navigate({showUnknown:event.target.checked})}/>顯示取得方式未確認的裝備</label>{!state.showUnknown&&hiddenEquipCount>0&&<small>已隱藏 {hiddenEquipCount} 件未核實裝備</small>}</div>}
        <button className="search-more" type="button" onClick={()=>{clearSearchFilters();setShowFilters(false)}}>清除所有篩選</button>
@@ -760,8 +761,8 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   <LapPicker rules={data.lapRules} lap={lap} setLap={setLap}/></div>
   <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>setExpanded(new Set())}>全部收合</button></div>}</div>
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
-   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===4?'Lv 96–99 · 六週目基礎 T9':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
-   {group.chapter===4&&<p className="stage-lap-note">第四章已開放：需第三章六週目通關且 GS 8,000 以上，各關門檻依所選週目顯示。V0.21.0：{CHAPTER4_T10_TEXT} {CHAPTER4_ENHANCED_TEXT}</p>}
+   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===4?'Lv 96–99 · 四至六週目 T10':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
+   {group.chapter===4&&<p className="stage-lap-note">第四章已開放：需第三章六週目通關且 GS 8,000 以上，各關門檻依所選週目顯示。{CHAPTER4_T10_TEXT} {CHAPTER4_ENHANCED_TEXT} {CHAPTER4_V0220_TEXT} {FESTIVAL_V0220_TEXT}</p>}
    {group.chapter===3&&<p className="stage-lap-note">通過第二章五週目「尼芙菲姆原野」後解鎖第三章。四張地圖的入場 GS 依週目為 4500／4950／5400／5900／6450／7000。第三章 n 週目須先打倒 n−1 週目的第 4 關「達納托斯之塔」才會開啟（V0.18.0 公告；已在打高週目的玩家需回頭先打倒前一週目的第 4 關）。</p>}
    {group.chapter===2&&<p className="stage-lap-note">帳號任一角色擊敗第一章三週目「迷宮森林・改²」的 MVP 後解鎖。第二章有獨立週目，組隊時所有隊員的帳號都須解鎖欲挑戰的週目。</p>}
    {group.stages.map(stage=>{

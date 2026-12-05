@@ -1,4 +1,5 @@
 import {CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT} from './equipment-difficulty';
+import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT} from './v0220';
 
 export const gameSite='https://ro.hans-webgametw.com/';
 
@@ -28,7 +29,9 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   <section aria-labelledby="chapter-4">
    <h3 id="chapter-4">第四章・禁忌的實驗</h3>
    <p><strong>12/5 第四章已開放。</strong> V0.21.0 更新第四章卡片、裝備與戰力門檻。{CHAPTER4_T10_TEXT} {CHAPTER4_ENHANCED_TEXT}</p>
-   <p><a href="?page=stages&ch=4">查看第四章關卡及掉落圖鑑</a>：已依 V0.21.0 客戶端更新四圖、六週目門檻、怪物、雙頭目、卡片與裝備掉落。</p>
+   <p>{CHAPTER4_V0220_TEXT}</p>
+   <p>{FESTIVAL_V0220_TEXT}</p>
+   <p><a href="?page=stages&ch=4">查看第四章關卡及掉落圖鑑</a>：已依 V0.22.0 客戶端重新核對四圖、六週目門檻、怪物、雙頭目、卡片與裝備掉落。</p>
   </section>
   <section aria-labelledby="battlefield">
    <h3 id="battlefield">主戰場</h3>
@@ -43,7 +46,7 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   <h3>闖入 Boss 的出現時間</h3>
   <p>依客戶端關卡腳本，闖入 Boss 排定在局內約 8:00 出現（聖誕關為 7:10）；是否出現由伺服器決定。客戶端第一次檢查時若已超過排定時間約 5 秒（例如中途重新連線），該局不再觸發。劇情關與無限之塔沒有闖入 Boss。以上為客戶端靜態解析，未經伺服器實測。</p>
   <h3>節慶司儀與卡片回收</h3>
-  <p>公告列出元宵燈會裝備池 32 件，聖誕裝備池含燈會裝備共 119 件。卡片回收員已加入第二章卡片，各池的個別品項請以遊戲內為準。</p>
+  <p>公告列出元宵燈會裝備池 32 件，聖誕裝備池含燈會裝備共 119 件。卡片回收員已加入第二章卡片，各池的個別品項請以遊戲內為準。{FESTIVAL_V0220_TEXT}</p>
   <a href={gameSite}>漢斯服最新消息</a>
  </Wrap>;
 }

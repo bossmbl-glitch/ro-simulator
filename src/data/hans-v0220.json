@@ -1,0 +1,53 @@
+{
+  "version": "0.22.0",
+  "source": {
+    "main": {
+      "file": "main-BNOcv2PN.hz5dc37bda.js",
+      "sha256": "459da89b9665bf56b0f14de49f2930f34c0beede5e7d6e88840335c82a6659b1"
+    },
+    "soul": {
+      "file": "soul_linker-DllBVIRO.hzfc447ac5.js",
+      "sha256": "1ec27cdd3f3944fdd555a988b30f15577d7461415579bd3a1f82fdefc140fbcc"
+    },
+    "manifest": {
+      "file": "manifest.json",
+      "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+    }
+  },
+  "openingSkill": {
+    "cardId": 4001,
+    "title": "波利的好奇心",
+    "minRebirth": 10,
+    "maxPicks": 2,
+    "cardPicks": 1,
+    "rebirthPicks": 1,
+    "cardStacks": false,
+    "scalesWithLap": false,
+    "excludedModes": [
+      "無限之塔",
+      "對戰類模式（PvP、公會戰、主戰場）",
+      "遠征副本",
+      "世界王"
+    ],
+    "reconnectGrantsAgain": false
+  },
+  "chapter4": {
+    "recommendedDifficulty": 1,
+    "festivalCardChance": "lowered",
+    "festivalCardChanceExact": null,
+    "reconnectLootFix": true,
+    "enhancedClientEnabled": false
+  },
+  "chat": {
+    "permissions": [
+      "所有人",
+      "好友",
+      "不接受"
+    ],
+    "crossLobbyTradePrompt": true,
+    "crossLobbyPartyOptions": [
+      "接受並移動",
+      "接受但留在這裡"
+    ]
+  }
+}

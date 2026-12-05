@@ -33,10 +33,11 @@ test('trading fee derives only from player supplied rate, integer-ceil',()=>{
  assert.throws(()=>tradeFeeEstimate(10000,-.1),RangeError);
 });
 test('new balance records cover the official releases with no fake skill diffs',()=>{
- assert.equal(balance.releases[0].version,'0.21.0');
- assert.deepEqual(balance.releases.slice(1,16).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
- assert.ok(balance.releases.slice(0,14).every(r=>r.changes.length===0&&r.families.length===0));
- assert.ok(balance.releases.slice(15,19).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.equal(balance.releases[0].version,'0.22.0');
+ assert.equal(balance.releases[1].version,'0.21.0');
+ assert.deepEqual(balance.releases.slice(2,17).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
+ assert.ok(balance.releases.slice(0,15).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.ok(balance.releases.slice(16,20).every(r=>r.changes.length===0&&r.families.length===0));
  const latest=balance.releases.find(r=>r.version==='0.18.0');
  assert.ok(latest.pending.length>=1&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
@@ -53,8 +54,8 @@ test('V0.21.0 official 42 MVP cards retain all 714 audited Chinese descriptions'
   }
  }
 });
-test('42 card ability variants remain complete',()=>{
- assert.equal(Object.keys(cardAbilityDetails).length,42);
+test('43 card ability variants remain complete',()=>{
+ assert.equal(Object.keys(cardAbilityDetails).length,43);
  for(const id of Object.keys(cardAbilityDetails))for(let level=1;level<=17;level++)
   assert.doesNotMatch(cardAbilityText(Number(id),level),/undefined|NaN/);
 });

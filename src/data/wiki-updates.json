@@ -1,5 +1,31 @@
 [
   {
+    "date": "2026-12-06",
+    "title": "V0.22.0 波利卡片與第四章機制更新",
+    "items": [
+      {
+        "text": "補充波利的好奇心、開場技能選擇與特殊效果篩選",
+        "href": "?page=cards&detail=card:4001"
+      },
+      {
+        "text": "補充 10 轉與波利卡片的開場技能選擇疊加規則",
+        "href": "?page=combat#abilities"
+      },
+      {
+        "text": "更新第四章節慶抽獎、難度建議及結算修正",
+        "href": "?page=stages&ch=4"
+      },
+      {
+        "text": "更新聊天交易、跨大廳組隊與邀請權限",
+        "href": "?page=combat#trading"
+      },
+      {
+        "text": "補齊 V0.22.0 遊戲公告",
+        "href": "?page=notes"
+      }
+    ]
+  },
+  {
     "date": "2026-12-05",
     "title": "第四章正式開放與 V0.21.0 全面稽核",
     "items": [

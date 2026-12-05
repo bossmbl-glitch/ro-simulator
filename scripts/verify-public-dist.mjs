@@ -23,6 +23,9 @@ for(const source of ['main','soul','manifest'])assert.equal(deployed.official.ch
 const live=JSON.parse(readFileSync('docs/HANS_V0210_SOURCE.json','utf8'));
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4Live[source].sha256,live[source].sha256,'Chapter 4 live source hash drift');
 assert.ok(deployed.stages.filter(s=>s.chapter===4).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='9,9,9,10,10,10'));
+const v0220=JSON.parse(readFileSync('docs/HANS_V0220_SOURCE.json','utf8'));
+for(const source of ['main','soul','manifest'])assert.equal(deployed.official.v0220[source].sha256,v0220[source].sha256,'V0.22.0 source hash drift');
+assert.ok(deployed.cards.find(c=>c.id===4001).tags.includes('openingSkill'));
 assert.equal(deployed.schemaVersion,2,'HANS lap-aware catalog missing');
 assert.equal(deployed.lapRules.max,6);
 assert.equal(deployed.lapRules.jobs.length,39);
