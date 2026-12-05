@@ -1,13 +1,12 @@
 {
-  "version": "0.20.0",
+  "version": "0.21.0",
   "reviewedAt": "2026-12-05",
   "source": {
-    "directory": "hans-20261205",
-    "file": "main-BNOcv2PN.hz3ccf004f.js",
-    "sha256": "0e69771ceb9e764dc9bda61e62ce8f67b2e2ba9f6b30644a0420870574370d94",
+    "file": "main-BNOcv2PN.hz22a67387.js",
+    "sha256": "16a0b820086bbea2ba19eade87da8b0c3c8223d023fdbc70311d65c97bd8263c",
     "symbol": "RO_GSET"
   },
-  "policy": "V0.20.0 客戶端套裝表：同一格任一物品即可；終局套裝只要求物品 ID 與最低 Tier，副本品級、難度、品質不影響計件。實際伺服器結算仍待遊戲驗證。",
+  "policy": "V0.21.0 客戶端套裝表：同一格任一物品即可；終局套裝只要求物品 ID 與最低 Tier，副本品級、難度、品質不影響計件。實際伺服器結算仍待遊戲驗證。",
   "sets": [
     {
       "id": "angel",

@@ -1,11 +1,11 @@
 import type {Equipment} from './types.ts';
 import data from './data/hans-equipment-rules.json' with {type:'json'};
 import {equipmentBaseValues,gearRecord,equipmentStatId} from './equipment-stats.ts';
-import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier} from './equipment-difficulty.ts';
+import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,gearEffectiveTier} from './equipment-difficulty.ts';
 import type {GearTierOption} from './tier.ts';
 
 /**
- * 裝備基礎 GS（試算）。依 HANS V0.20.0 客戶端 OC／PC／RC 公式：
+ * 裝備基礎 GS（試算）。依 HANS V0.21.0 客戶端 OC／PC／RC 公式：
  * GS = round(難度調整後基礎能力換算 + 原始詞綴 GS×整件倍率 + 3×有效Tier×(1+0.25×品質))。
  * 副本有效 Tier 為顯示 Tier+1；額外詞綴選填。不含其他隨機詞綴、精煉、升星、卡片與刻印。
  */
@@ -30,7 +30,7 @@ export interface EquipmentBaseGs{values:Record<GsClass,number>;partial:boolean}
 export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number}):EquipmentBaseGs|null{
  const record=gearRecord(item),base=equipmentBaseValues(item,option,quality);
  if(!record||!base)return null;
- const factor=option.tier+(option.raid?1:0);
+ const factor=gearEffectiveTier(option);
  let partial=false;
  const deltas:Array<[string,number]>=[];
  for(const text of item.bonuses){

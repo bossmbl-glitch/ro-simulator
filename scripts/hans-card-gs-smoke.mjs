@@ -32,6 +32,12 @@ try{
   await dialog.getByRole('button',{name:'六周目',exact:true}).click();
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/150 GS/);
   assert.match(await dialog.innerText(),/每局復活次數 \+6/);
+  await page.goto(base+'?page=cards&detail=card:4374&lap=1',{waitUntil:'domcontentloaded'});
+  await dialog.locator('.card-gs-title strong').waitFor();
+  assert.match(await dialog.locator('.card-gs-title strong').innerText(),/160 GS/);
+  assert.match(await dialog.innerText(),/對頭目與菁英怪傷害 \+58\.5%/);
+  await dialog.getByRole('button',{name:'六周目',exact:true}).click();
+  assert.match(await dialog.locator('.card-gs-title strong').innerText(),/299 GS/);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'px: raid ranking, detail, class switching, Osiris lap effects and GS');
   await context.close();

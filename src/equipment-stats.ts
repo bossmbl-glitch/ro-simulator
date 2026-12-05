@@ -2,7 +2,7 @@ import type {Equipment} from './types.ts';
 import data from './data/hans-equipment-rules.json' with {type:'json'};
 import type {GearTierOption} from './tier.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
-import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,raidGearDifficulty} from './equipment-difficulty.ts';
+import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,gearEffectiveTier,raidGearDifficulty} from './equipment-difficulty.ts';
 
 type GearRecord={slot:string;weaponType?:string;starter?:boolean;secret?:boolean;magicBase?:boolean;fixed:string[]};
 const records:Record<string,GearRecord>=data.records;
@@ -41,7 +41,7 @@ function effect(key:string,value?:number):string{
 export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):string[]{
  const record=gearRecord(item);
  if(!record)return item.bonuses;
- const factor=option?option.tier+(option.raid?1:0):undefined;
+ const factor=option?gearEffectiveTier(option):undefined;
  const mult=gearDifficultyMultiplier(option);
  return [...item.bonuses.map(text=>scaleBonus(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
 }
@@ -50,7 +50,7 @@ export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality
  const r=gearRecord(item);if(!r)return null;
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
- const tier=option.raid?Math.min(11,t+1):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
+ const tier=(option.raid||option.enhanced)?Math.min(11,gearEffectiveTier(option)):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
  const mult=gearDifficultyMultiplier(option);
  if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*10)/10};
  const weight=weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
@@ -75,7 +75,7 @@ const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAP
 const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
 export function equipmentAffixPools(item:Equipment,option?:GearTierOption){
  const r=gearRecord(item);if(!r||r.starter)return null;
- const t=option?option.tier+(option.raid?1:0):undefined,mult=gearDifficultyMultiplier(option);
+ const t=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
  const value=(k:string,v:number)=>effect(k,t===undefined?undefined:scaledValue(k,v*t,mult));
  const offensive=[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])];
  return {attributes:primaryKeys.map(k=>value(k,1)),

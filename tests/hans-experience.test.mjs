@@ -76,5 +76,6 @@ test('default settings and all-stage ranking use full-run XP, not elapsed time',
   assert.ok(rows.every((r,i)=>i===0||rows[i-1][target]>=r[target]));
   assert.ok(new Set(rows.map(r=>r.stage.bosses.at(-1).time)).size>1);
  }
- assert.equal(rankExperience(defaultExperienceOptions,'base')[0].stage.id,experienceData.stages.find(s=>s.name==='元宵燈會').id);
+ assert.equal(rankExperience(defaultExperienceOptions,'base')[0].stage.id,'c4_biolab3');
+ assert.equal(rankExperience({...defaultExperienceOptions,gs:7999},'base')[0].stage.id,experienceData.stages.find(s=>s.name==='元宵燈會').id);
 });

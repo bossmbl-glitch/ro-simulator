@@ -10,7 +10,7 @@ export function GearSetGuide({standalone=false}:{standalone?:boolean}) {
  return <div className="combat-guide">
   {!standalone&&<h2>裝備套裝</h2>}
   <p className="combat-lead">穿齊同套的指定裝備可得額外加成。V0.18.1 公告提到 T8～T10 共 11 套，加上原有 5 套，客戶端 V{sets.version} 套裝表共 {sets.sets.length} 套。同一套穿越多件效果越好。<PendingBadge/></p>
-  <p className="combat-note">V0.20.0 客戶端以物品 ID 與最低 Tier 判定套裝：一般與副本高難度皆可計件，T9 可計入 T8 套裝、T10 可計入 T9 套裝，T9 地獄裝仍不能計入要求 T10 的套裝。同一部位的替代物品只計一件；難度不乘套裝加成。實物結算仍待核對。</p>
+  <p className="combat-note">V0.21.0 客戶端以物品 ID 與最低 Tier 判定套裝：一般與副本高難度皆可計件，T9 可計入 T8 套裝、T10 可計入 T9 套裝，T9 地獄裝仍不能計入要求 T10 的套裝。同一部位的替代物品只計一件；難度不乘套裝加成。實物結算仍待核對。</p>
   <p className="combat-note">兌換：遠征副本管理員的自選套裝箱——T8 公告寫 90 個遠征刻印；T10 自選裝備客戶端資料為 180 顆（未見公告，待驗證）。</p>
   {standalone&&<div className="gear-set-tools">
    <input type="search" aria-label="搜尋套裝或裝備名稱" placeholder="搜尋套裝或裝備名稱，例如 冥府、骷髏鎧甲" value={query} onChange={event=>setQuery(event.target.value)}/>

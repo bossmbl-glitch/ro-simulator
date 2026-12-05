@@ -11,23 +11,25 @@ const catalog=read('public/data/catalog.json'),raids=read('src/data/hans-raids.j
 const stages=new Map(catalog.stages.map(s=>[s.id,s])),byId=new Map(catalog.items.map(i=>[i.id,i]));
 const c4=s=>s.sourceType==='monsterDrop'&&s.stageRefs.some(r=>CHAPTER4_LOOT.stages.includes(r.stageId));
 const normal=tier=>({tier,raid:false}),raid=(tier,difficulty)=>({tier,raid:true,...(difficulty?{difficulty}:{})});
-test('C4 T10 is a conditional lap-six upgrade, not a new pool or early-lap tier',()=>{
- assert.deepEqual(CHAPTER4_LOOT.t10,{lap:6,p:.03,perRun:1,perDay:1});
- assert.deepEqual(CHAPTER4_LOOT.quality,{rolls:2,upgrade:.55,legendary:.2});
- assert.equal(CHAPTER4_LOOT.advancedMaterialMultiplier,8);
+test('C4 V0.21.0 T10 is conditional in laps 2-3 and guaranteed tier in laps 4-6',()=>{
+ assert.deepEqual(CHAPTER4_LOOT.loot.map(x=>x.tier),[9,9,9,10,10,10]);
+ assert.deepEqual(CHAPTER4_LOOT.loot.map(x=>x.t10?.p??0),[0,.01,.03,0,0,0]);
+ assert.deepEqual(CHAPTER4_LOOT.advancedMaterialMultiplier,[8,8.4,8.8,9.2,9.6,10]);
  assert.equal(CHAPTER4_LOOT.fixedStageEquipmentReward,false);
  for(const id of CHAPTER4_LOOT.stages){
-  for(let lap=1;lap<=5;lap++)assert.deepEqual(stageEquipmentTiers(stages.get(id),lap),[9]);
-  assert.deepEqual(stageEquipmentTiers(stages.get(id),6),[9,10]);
+  assert.deepEqual(stageEquipmentTiers(stages.get(id),1),[9]);
+  for(let lap=2;lap<=3;lap++)assert.deepEqual(stageEquipmentTiers(stages.get(id),lap),[9,10]);
+  for(let lap=4;lap<=6;lap++)assert.deepEqual(stageEquipmentTiers(stages.get(id),lap),[10]);
  }
  const items=catalog.items.filter(i=>i.sources.some(c4));
  assert.equal(items.length,210);
  assert.equal(items.flatMap(i=>i.sources.filter(c4).flatMap(s=>s.stageRefs.filter(r=>CHAPTER4_LOOT.stages.includes(r.stageId)))).length,224);
  for(const item of items){
-  assert.deepEqual(equipmentVersionOptions(item,stages,5,c4),[normal(9)]);
-  assert.deepEqual(equipmentVersionOptions(item,stages,6,c4),[normal(9),normal(10)]);
+  assert.deepEqual(equipmentVersionOptions(item,stages,1,c4),[normal(9)]);
+  assert.deepEqual(equipmentVersionOptions(item,stages,2,c4),[normal(9),normal(10)]);
+  assert.deepEqual(equipmentVersionOptions(item,stages,6,c4),[normal(10)]);
   assert.ok(equipmentMatchesVersion(item,stages,'10','all',c4,6));
-  assert.ok(!equipmentMatchesVersion(item,stages,'10','all',c4,5));
+  assert.ok(!equipmentMatchesVersion(item,stages,'10','all',c4,1));
   assert.ok(!equipmentMatchesVersion(item,stages,'10','5',c4,6));
  }
 });

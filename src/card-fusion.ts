@@ -3,6 +3,7 @@ import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {cardEffects,isRaidOnlyCard} from './laps.ts';
 import type {Card,LapRules} from './types';
 import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
+import {chapter4CardMultiplier} from './chapter4-live.ts';
 export {BOSS_GROUP} from './boss-damage.ts';
 
 export type FusionTier='normal'|'mini'|'mvp'|'hidden';
@@ -44,8 +45,9 @@ export function statLabel(stat:string):string{
 }
 
 /** Multiplier relative to the card's base values; level 0 is 改⁵. */
-export function levelMultiplier(tier:FusionTier,level:number):number{
-  return level<=0?fusion.multipliers.base:fusion.multipliers[tier][Math.min(level,fusion.plus.max)-1];
+export function levelMultiplier(tier:FusionTier,level:number,cardId?:number):number{
+  const c4=cardId===undefined?undefined:chapter4CardMultiplier(cardId,level<=0?6:7+Math.min(level,fusion.plus.max));
+  return c4??(level<=0?fusion.multipliers.base:fusion.multipliers[tier][Math.min(level,fusion.plus.max)-1]);
 }
 
 /** Cards of 改⁵ and fee points needed to reach one card at the given level; every step takes `need[tier]` cards. */
@@ -76,7 +78,7 @@ export function fusionRow(card:Card,stat:string):FusionRow|null{
   const percent=card.bonuses[index]?.trim().endsWith('%')??true;
   const base=card.effects[index].value*(percent?100:1);
   const levels=FUSION_LEVELS.map((_,level)=>{
-    const scaled=base*levelMultiplier(tier,level);
+    const scaled=base*levelMultiplier(tier,level,card.id);
     return round(roundedStats.has(stat)?Math.round(scaled):scaled);
   });
   const group=GROUPS[stat];
@@ -134,7 +136,7 @@ export function formatFee(value:number):string{
 
 /** Effect lines of a fused card other than the chosen attribute. */
 export function otherEffects(card:Card,stat:string,rules:LapRules,tier:FusionTier,level:number):string[]{
-  const lines=cardEffects(card,rules,1,levelMultiplier(tier,level));
+  const lines=cardEffects(card,rules,1,levelMultiplier(tier,level,card.id));
   const group=GROUPS[stat];
   return lines.filter((_,index)=>{const own=card.effects[index]?.stat;return group?!(own in group.members):own!==stat;});
 }

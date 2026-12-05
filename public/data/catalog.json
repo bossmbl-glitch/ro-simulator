@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "server": "hans",
   "generatedAt": "2026-12-05",
-  "sourceVersion": "HANS V0.18.0 基礎圖鑑 · 第四章 V0.20.0",
+  "sourceVersion": "HANS V0.18.0 基礎圖鑑 · 第四章 V0.21.0",
   "official": {
     "main": {
       "directory": "hans-20261130",
@@ -33,6 +33,20 @@
       },
       "manifest": {
         "directory": "hans-20261205",
+        "file": "manifest.json",
+        "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+      }
+    },
+    "chapter4Live": {
+      "main": {
+        "file": "main-BNOcv2PN.hz22a67387.js",
+        "sha256": "16a0b820086bbea2ba19eade87da8b0c3c8223d023fdbc70311d65c97bd8263c"
+      },
+      "soul": {
+        "file": "soul_linker-DllBVIRO.hz9ca10b70.js",
+        "sha256": "2d10f09c84b1f15f49a938d56e4d49163b7e428cef66b803ef01ed4e236929b7"
+      },
+      "manifest": {
         "file": "manifest.json",
         "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
       }
@@ -70099,9 +70113,9 @@
         9,
         9,
         9,
-        9,
-        9,
-        9
+        10,
+        10,
+        10
       ],
       "lapGS": [
         8000,
@@ -70127,10 +70141,10 @@
         1.668,
         1.8608
       ],
-      "open": false,
+      "open": true,
       "season": false,
       "story": false,
-      "planned": true,
+      "planned": false,
       "normalMonsterIds": [
         "venatu",
         "plasma",
@@ -70158,7 +70172,7 @@
       "id": "c4_kiel",
       "name": "齊爾的機械工廠",
       "tier": 9,
-      "gsMin": 8000,
+      "gsMin": 8150,
       "levels": "96–99",
       "chapter": 4,
       "image": {
@@ -70171,17 +70185,17 @@
         9,
         9,
         9,
-        9,
-        9,
-        9
+        10,
+        10,
+        10
       ],
       "lapGS": [
-        8000,
-        8600,
-        9200,
-        9800,
-        10400,
-        11000
+        8150,
+        8750,
+        9400,
+        10000,
+        10600,
+        11200
       ],
       "lapHp": [
         1,
@@ -70199,10 +70213,10 @@
         1.668,
         1.8608
       ],
-      "open": false,
+      "open": true,
       "season": false,
       "story": false,
-      "planned": true,
+      "planned": false,
       "normalMonsterIds": [
         "constant",
         "aliza",
@@ -70230,7 +70244,7 @@
       "id": "c4_biolab",
       "name": "生體工學研究所",
       "tier": 9,
-      "gsMin": 8000,
+      "gsMin": 8300,
       "levels": "96–99",
       "chapter": 4,
       "image": {
@@ -70243,17 +70257,17 @@
         9,
         9,
         9,
-        9,
-        9,
-        9
+        10,
+        10,
+        10
       ],
       "lapGS": [
-        8000,
-        8600,
-        9200,
-        9800,
-        10400,
-        11000
+        8300,
+        8950,
+        9550,
+        10200,
+        10800,
+        11450
       ],
       "lapHp": [
         1,
@@ -70271,10 +70285,10 @@
         1.668,
         1.8608
       ],
-      "open": false,
+      "open": true,
       "season": false,
       "story": false,
-      "planned": true,
+      "planned": false,
       "normalMonsterIds": [
         "egnigem_cenia",
         "wickebine_tres",
@@ -70308,7 +70322,7 @@
       "id": "c4_biolab3",
       "name": "生體工學研究所・最深處",
       "tier": 9,
-      "gsMin": 8000,
+      "gsMin": 8500,
       "levels": "96–99",
       "chapter": 4,
       "image": {
@@ -70321,17 +70335,17 @@
         9,
         9,
         9,
-        9,
-        9,
-        9
+        10,
+        10,
+        10
       ],
       "lapGS": [
-        8000,
-        8600,
-        9200,
-        9800,
+        8500,
+        9100,
+        9750,
         10400,
-        11000
+        11000,
+        11650
       ],
       "lapHp": [
         1,
@@ -70349,10 +70363,10 @@
         1.668,
         1.8608
       ],
-      "open": false,
+      "open": true,
       "season": false,
       "story": false,
-      "planned": true,
+      "planned": false,
       "normalMonsterIds": [
         "howard_alt_eisen",
         "margaretha_sorin",

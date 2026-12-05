@@ -105,7 +105,7 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
         </select></label>
       </div>
       <label className="xp-checkbox"><input type="checkbox" checked={options.season} onChange={event=>update('season',event.target.checked)}/>納入活動關卡（依遊戲開放狀態）</label>
-      <label className="xp-checkbox"><input type="checkbox" checked={!!options.includePending} onChange={event=>update('includePending',event.target.checked)}/>納入第四章理論試算（實際開放待確認）</label>
+      <p className="xp-hint">第四章已開放；按各關 GS 門檻及周目怪量倍率試算。</p>
     </details>
     <p className="xp-hint">目前試算：全服經驗 {options.serverExp}×；{options.season?'包含活動關卡':'不含活動關卡'}。可在進階試算調整。</p>
 
@@ -145,6 +145,6 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
     </div>:<p className="xp-hint">{baseLevel===undefined?'輸入目前 Base Lv，查看可刷關卡的經驗排名。':'目前 GS 和周目設定下沒有符合的關卡。'}</p>}
     <ExperienceCalibration options={model}/>
     <ExperienceFormula baseLevel={baseLevel}/>
-    <p className="xp-hint">HANS V{experienceData.source.version} 基礎資料；第四章 V{experienceData.chapter4Source.version}。單刷理論試算。依各關卡自身波次及最後首領出場時間累計經驗，不以刷關耗時排名，預設升級進度為 0，可在進階試算調整。實際擊殺、死亡與隨機亂入會影響收益；不含電腦效能或連刷時間假設。</p>
+    <p className="xp-hint">HANS V{experienceData.source.version} 基礎資料；第四章 V{experienceData.chapter4Source.version}（含周目怪量倍率）。單刷理論試算。依各關卡自身波次及最後首領出場時間累計經驗，不以刷關耗時排名，預設升級進度為 0，可在進階試算調整。實際擊殺、死亡與隨機亂入會影響收益；不含電腦效能或連刷時間假設。</p>
   </section>;
 }

@@ -1,0 +1,20 @@
+{
+  "version": "0.21.0",
+  "date": "2026-12-05",
+  "capturedAt": "2026-12-05T18:11:36+08:00",
+  "directory": "hans-live",
+  "homepage": "https://ro.hans-webgametw.com/",
+  "main": {
+    "file": "main-BNOcv2PN.hz22a67387.js",
+    "sha256": "16a0b820086bbea2ba19eade87da8b0c3c8223d023fdbc70311d65c97bd8263c"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hz9ca10b70.js",
+    "sha256": "2d10f09c84b1f15f49a938d56e4d49163b7e428cef66b803ef01ed4e236929b7"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+  },
+  "availability": "official homepage confirms chapter 4 open; enhanced activation unconfirmed"
+}

@@ -9,16 +9,16 @@ const stages=catalog.stages.filter(stage=>stage.chapter===4);
 const stageIds=new Set(stages.map(stage=>stage.id));
 const fromChapter4=entry=>entry.sources.some(source=>source.stageRefs.some(ref=>stageIds.has(ref.stageId)));
 
-test('Chapter 4 stages, gates, base tiers and bosses are complete but not confirmed open',()=>{
+test('Chapter 4 stages, gates, base tiers and bosses are complete and open',()=>{
  assert.deepEqual(stages.map(s=>s.id),['c4_juperos','c4_kiel','c4_biolab','c4_biolab3']);
  assert.deepEqual(stages.map(s=>s.runLengthSeconds),[900,930,960,990]);
  assert.deepEqual(stages.map(s=>s.normalMonsterIds.length),[5,5,6,4]);
  assert.deepEqual(stages.map(s=>s.bossMonsterIds.length),[5,5,5,6]);
  for(const stage of stages){
-  assert.deepEqual(stage.lapGS,[8000,8600,9200,9800,10400,11000]);
-  assert.deepEqual(stage.lapTiers,[9,9,9,9,9,9]);
-  assert.equal(stage.open,false);
-  assert.equal(stage.planned,true);
+  assert.deepEqual(stage.lapGS,[[8000,8600,9200,9800,10400,11000],[8150,8750,9400,10000,10600,11200],[8300,8950,9550,10200,10800,11450],[8500,9100,9750,10400,11000,11650]][stages.indexOf(stage)]);
+  assert.deepEqual(stage.lapTiers,[9,9,9,10,10,10]);
+  assert.equal(stage.open,true);
+  assert.equal(stage.planned,false);
   assert.equal(stage.provenance.stage,'official');
  }
  assert.deepEqual(stages[2].duoBossIds,['lord_knight_seyren','assassin_cross_eremes']);
@@ -56,11 +56,10 @@ test('Chapter 4 special cards have all 17 levels and the magic bow pair',()=>{
  assert.ok(cardSets.some(set=>set.sealed===4367&&set.partner===4365));
 });
 
-test('Chapter 4 experience is an opt-in theoretical comparison',()=>{
- assert.equal(experienceData.stages.filter(s=>s.id.startsWith('c4_')&&s.pending).length,4);
- const options={...defaultExperienceOptions,maxLap:6,gs:11000};
- assert.ok(rankExperience(options,'base').every(row=>!stageIds.has(row.stage.id)));
- const rows=rankExperience({...options,includePending:true},'base').filter(row=>stageIds.has(row.stage.id));
+test('Chapter 4 experience includes open stages with updated thresholds',()=>{
+ assert.equal(experienceData.stages.filter(s=>s.id.startsWith('c4_')&&s.pending).length,0);
+ const options={...defaultExperienceOptions,maxLap:6,gs:11650};
+ const rows=rankExperience(options,'base').filter(row=>stageIds.has(row.stage.id));
  assert.equal(rows.length,24);
  assert.ok(rows.every(row=>Number.isFinite(row.base)));
 });

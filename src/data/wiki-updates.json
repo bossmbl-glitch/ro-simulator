@@ -1,8 +1,16 @@
 [
   {
     "date": "2026-12-05",
-    "title": "第四章圖鑑、主戰場與高難度團本",
+    "title": "第四章正式開放與 V0.21.0 全面稽核",
     "items": [
+      {
+        "text": "V0.21.0：修正第四章 17 張卡片原卡、改造及合成倍率、七張特殊能力與 GS",
+        "href": "?page=cards&detail=card:4374"
+      },
+      {
+        "text": "更新四關入場門檻、T9／T10 掉落、品質與材料倍率，第四章強化裝備理論預覽",
+        "href": "?page=stages&ch=4"
+      },
       {
         "text": "新增卡片版本快速篩選，GS 排行預設排除惡夢以上並可合併同卡版本",
         "href": "?page=cards&mode=gs&cv=normal,raid&cr=all&cu=0"
@@ -10,10 +18,6 @@
       {
         "text": "新增惡夢至地獄Ⅳ裝備版本、難度篩選及詞綴與 GS 預覽",
         "href": "?page=items&source=raid&rd=5"
-      },
-      {
-        "text": "補上第四章六週目 T10 裝備來源與條件升階規則",
-        "href": "?page=items&ch=4&tier=10"
       },
       {
         "text": "核對 T8～T10 套裝最低 Tier 與難度相容性",

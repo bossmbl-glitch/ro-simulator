@@ -54,7 +54,8 @@ try{
   await c4.waitFor();assert.match(await c4.innerText(),/四章T10/);
   await c4.click();await dialog.waitFor();
   assert.equal(await version.inputValue(),'normal:10');
-  assert.match(await dialog.innerText(),/3% 機會成為 T10/);
+  assert.match(await dialog.innerText(),/二、三週目 T9 裝備分別有 1%、3% 升為 T10/);
+   await version.selectOption('c4:10:6');assert.match(await dialog.innerText(),/當前客戶端開關關閉/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'px: ordinary and high-difficulty previews, filters, deep links, extra-affix GS, C4 T10');

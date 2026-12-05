@@ -3,7 +3,7 @@ import {expandGearVersions,stageEquipmentTiers} from './equipment-difficulty.ts'
 
 export type TierStatus='verified'|'candidate'|'unknown';
 export interface EquipmentTier {text:string;status:TierStatus;levels:number[]}
-export interface GearTierOption {tier:number;raid:boolean;difficulty?:number}
+export interface GearTierOption {tier:number;raid:boolean;difficulty?:number;enhanced?:boolean}
 export const TIER_FILTER_OPTIONS:ReadonlyArray<readonly [string,string]>=[
  ['all','全部等級'],...Array.from({length:10},(_,i)=>[String(i+1),'T'+(i+1)] as const),['unknown','等級未確認']
 ];

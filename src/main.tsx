@@ -22,7 +22,7 @@ import {CombatGuide} from './CombatGuide';
 import {BalanceHistory} from './BalanceHistory';
 import {equipmentTier,equipmentVersionOptions,equipmentMatchesVersion,formatEquipmentTiers,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
 import type {GearTierOption} from './tier';
-import {CHAPTER4_LOOT,CHAPTER4_T10_TEXT,gearVersionKey,gearVersionLabel,gearVersionSuffix,raidGearDifficulty,stageEquipmentTiers,gearSetPieceEligible} from './equipment-difficulty';
+import {CHAPTER4_LOOT,CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER4_ENHANCED_PREVIEW,chapter4LapLootText,chapter4GearTierText,gearVersionKey,gearVersionLabel,gearVersionSuffix,raidGearDifficulty,stageEquipmentTiers,gearSetPieceEligible} from './equipment-difficulty';
 import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
 import {GS_CLASSES,equipmentBaseGs} from './equipment-gs';
@@ -761,7 +761,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>setExpanded(new Set())}>全部收合</button></div>}</div>
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
    <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===4?'Lv 96–99 · 六週目基礎 T9':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
-   {group.chapter===4&&<p className="stage-lap-note">依 V0.20.0 官方圖書館與原始關卡設定，四關六週目基礎裝備為 T9；GS 8000／8600／9200／9800／10400／11000。{CHAPTER4_T10_TEXT}，可交易；為客戶端公布規則，伺服器實際開放待確認。</p>}
+   {group.chapter===4&&<p className="stage-lap-note">第四章已開放：需第三章六週目通關且 GS 8,000 以上，各關門檻依所選週目顯示。V0.21.0：{CHAPTER4_T10_TEXT} {CHAPTER4_ENHANCED_TEXT}</p>}
    {group.chapter===3&&<p className="stage-lap-note">通過第二章五週目「尼芙菲姆原野」後解鎖第三章。四張地圖的入場 GS 依週目為 4500／4950／5400／5900／6450／7000。第三章 n 週目須先打倒 n−1 週目的第 4 關「達納托斯之塔」才會開啟（V0.18.0 公告；已在打高週目的玩家需回頭先打倒前一週目的第 4 關）。</p>}
    {group.chapter===2&&<p className="stage-lap-note">帳號任一角色擊敗第一章三週目「迷宮森林・改²」的 MVP 後解鎖。第二章有獨立週目，組隊時所有隊員的帳號都須解鎖欲挑戰的週目。</p>}
    {group.stages.map(stage=>{
@@ -770,13 +770,13 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
    return <section className="stage-entry" key={stage.id}>
     <button type="button" className="stage-heading" id={'stage-heading-'+stage.id} aria-expanded={opened} aria-controls={'stage-'+stage.id} onClick={()=>setExpanded(previous=>{const next=new Set(previous);if(next.has(stage.id))next.delete(stage.id);else next.add(stage.id);return next})}>
      <StageArtwork name={stage.name} path={stage.image?.officialPath}/>
-     <span className="result-main"><strong>{stage.name}</strong><small>{stageLapInfo(stage,lap)?stageTierLabel(stage,lap)+' · GS '+stageLapInfo(stage,lap)!.gs+' · ':stageTierLabel(stage,lap)+' · '}Lv {stage.levels}{stage.season?' · 活動':stage.story?' · 劇情':''}{stage.chapter===4&&stage.planned?' · 開放待確認':''} · {rows.filter(r=>r.source.verificationState==='official').length} 筆掉落{rows.some(r=>r.source.verificationState!=='official')?' · '+rows.filter(r=>r.source.verificationState!=='official').length+' 筆待核關聯':''}</small></span>
+     <span className="result-main"><strong>{stage.name}</strong><small>{stageLapInfo(stage,lap)?(stage.chapter===4?chapter4GearTierText(stage,lap,'all'):stageTierLabel(stage,lap))+' · GS '+stageLapInfo(stage,lap)!.gs+' · ':stageTierLabel(stage,lap)+' · '}Lv {stage.levels}{stage.season?' · 活動':stage.story?' · 劇情':''}{stage.chapter===4&&stage.planned?' · 開放待確認':''} · {rows.filter(r=>r.source.verificationState==='official').length} 筆掉落{rows.some(r=>r.source.verificationState!=='official')?' · '+rows.filter(r=>r.source.verificationState!=='official').length+' 筆待核關聯':''}</small></span>
      <ChevronDown size={20} style={{transform:opened?'rotate(180deg)':undefined}}/>
     </button>
     {opened&&<div id={'stage-'+stage.id} className="stage-body">
      <p className="stage-lap-note">{stageLapInfo(stage,lap)?'第'+lap+'週目：'+stageTierLabel(stage,lap)+(stage.chapter===1?data.lapRules.suffix[lap-1]:'')+' 裝備、'+data.lapRules.suffix[lap-1]+'卡片。GS '+stageLapInfo(stage,lap)!.gs+' 為入場門檻；實際裝備品質、詞綴與精煉仍為隨機。':'此關卡沒有該週目的遠征設定，不能將下列掉落當作該週目可取得。'}</p>
      {stage.lapHp&&stage.lapDamage&&<p className="stage-lap-note">怪物 HP ×{stage.lapHp[lap-1]} · 傷害 ×{stage.lapDamage[lap-1]}</p>}
-     {stage.chapter===4&&<p className="stage-lap-note">{lap===6?CHAPTER4_T10_TEXT+'。':''}品質沿用第六週目：每件擲 {CHAPTER4_LOOT.quality.rolls} 次，每次 {CHAPTER4_LOOT.quality.upgrade*100}% 升一級、史詩 {CHAPTER4_LOOT.quality.legendary*100}% 升傳說；進階精煉材料 ×{CHAPTER4_LOOT.advancedMaterialMultiplier}。客戶端未登錄額外固定裝備通關獎勵。</p>}
+     {stage.chapter===4&&<p className="stage-lap-note">{chapter4LapLootText(lap)}{lap>=5?' '+CHAPTER4_ENHANCED_TEXT:''} 客戶端未登錄固定通關裝備。</p>}
      {stage.runLengthSeconds!==undefined&&<p className="stage-lap-note">局內設定時間：{Math.floor(stage.runLengthSeconds/60)} 分 {stage.runLengthSeconds%60} 秒。{stage.unlockAfterStageId&&<>圖書館前置條件：擊敗 {stageMap.get(stage.unlockAfterStageId)?.name??stage.unlockAfterStageId} 的 MVP。</>}</p>}
      {stage.duoBossIds&&<p className="stage-lap-note"><strong>雙頭目・{stage.duoName}</strong>：{stage.duoBossIds.map(id=>monsterMap.get(id)?.name??id).join(' ＋ ')} 同時登場。</p>}
      <FestivalNotes id={stage.id}/>
@@ -799,9 +799,9 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
      </div>
      {rows.length?<div className="compact-results">{rows.map((row,i)=><LootResult key={row.kind+'-'+row.item.id+'-'+i}
       entry={row.item} rules={data.lapRules} lap={lap} onOpen={openDetail}
-      tier={row.kind==='item'?(stage.chapter===4&&lap===6?(tierFilter==='10'?'四章 T10（3%）':tierFilter==='9'?'四章 T9':'四章 T9／T10（3%）'):stageTierLabel(stage,lap)):undefined}
+      tier={row.kind==='item'?(stage.chapter===4?chapter4GearTierText(stage,lap,tierFilter):stageTierLabel(stage,lap)):undefined}
       gearPreview={row.kind==='item'&&stageEquipmentTiers(stage,lap).length?gearVersionKey({tier:tierFilter!=='all'&&stageEquipmentTiers(stage,lap).includes(Number(tierFilter))?Number(tierFilter):stageEquipmentTiers(stage,lap)[0],raid:false}):undefined}
-      nameSuffix={'slot'in row.item?(stage.chapter===4?(lap===6&&tierFilter==='all'?'':'・四章T'+(tierFilter==='10'?'10':'9')):stage.chapter===3?equipmentChapterSuffix({itemId:row.item.id,tier:8,ilvl:71},!!row.item.chapterThree,!!row.source.chapterThree):undefined):undefined}
+      nameSuffix={'slot'in row.item?(stage.chapter===4?(stageEquipmentTiers(stage,lap).length>1&&tierFilter==='all'?'':'・四章T'+(tierFilter==='all'?stage.lapTiers[lap-1]:tierFilter)):stage.chapter===3?equipmentChapterSuffix({itemId:row.item.id,tier:8,ilvl:71},!!row.item.chapterThree,!!row.source.chapterThree):undefined):undefined}
       effect={row.kind==='item'?matchedEffect(row.item,query,localAttr!=='all'?localAttr:attr)||undefined:undefined}
       score={'slot'in row.item?undefined:cardGsContribution(row.item,data.lapRules,lap,gsJob)}
       source={[row.source.verificationState==='official'?'':'取得待確認',row.boss?(stage.intruderBossId===row.source.monsterId?intruderLabel(stage.id):'Boss'):'',
@@ -820,7 +820,7 @@ function DropRoutes({sources,stages,monsters,openDetail,raidDifficulty,equipment
    <div className="route-top"><strong>{s.sourceType==='monsterDrop'?(s.verificationState!=='official'?'取得方式待確認':s.stageRefs.every(ref=>ref.boss)?'Boss 掉落':'怪物掉落'):SOURCES[s.sourceType]||s.sourceType}</strong></div>
   {s.detail&&<p className="source-detail">{s.detail}{Number.isInteger(s.sourceTier)?' · Tier '+s.sourceTier:''}</p>}
   {s.raidId&&<a className="raid-route" href={raidUrl(s.raidId)+(raidDifficulty===undefined?'':'&rd='+raidDifficulty)}>{raids.find(raid=>raid.id===s.raidId)?.name}<ChevronRight size={14}/></a>}
-  {equipment&&s.sourceType==='monsterDrop'&&s.stageRefs.some(r=>r.verified&&stages.get(r.stageId)?.chapter===4)&&<p className="source-detail">四章 T9；{CHAPTER4_T10_TEXT}。開放與每日限額由伺服器判定。</p>}
+  {equipment&&s.sourceType==='monsterDrop'&&s.stageRefs.some(r=>r.verified&&stages.get(r.stageId)?.chapter===4)&&<p className="source-detail">{CHAPTER4_T10_TEXT} {CHAPTER4_ENHANCED_TEXT}</p>}
   {equipment&&s.sourceType==='raid'&&<p className="source-detail">普通至地獄Ⅳ擲骰版本；首通及兌換不帶難度。</p>}
   {s.monsterId&&<button onClick={()=>openDetail('monster',s.monsterId!)}><Target size={16}/><span>{sourceMonsterName(s,monsters)}</span><ChevronRight size={16}/></button>}
    {s.stageRefs.map(r=>{
@@ -846,12 +846,14 @@ function AffixSlotOrder({quality}:{quality:number}){
 function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
+ const hasChapter4=item.sources.some(s=>s.sourceType==='monsterDrop'&&s.verificationState==='official'&&s.stageRefs.some(r=>r.verified&&CHAPTER4_LOOT.stages.includes(r.stageId)));
+ const previews=hasChapter4?[...options,CHAPTER4_ENHANCED_PREVIEW]:options;
  const matching=options.filter(x=>(tierFilter==='all'||String(x.tier)===tierFilter)&&(raidDifficulty==='all'||x.raid&&String(x.difficulty??0)===raidDifficulty));
  const first=(tierFilter!=='all'||raidDifficulty!=='all'?matching[0]:undefined)??equipmentVersionOptions(item,stages,lap)[0]??options[0];
  const [quality,setQuality]=useState(0);
  const [extraKey,setExtraKey]=useState('');
  const [manualExtra,setManualExtra]=useState('');
- const option=options.find(x=>gearVersionKey(x)===gearPreview)??first;
+ const option=previews.find(x=>gearVersionKey(x)===gearPreview)??first;
  const difficulty=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  const extraChoices=difficultyAffixOptions(item,option);
  const extraChoice=extraChoices.find(x=>x.key===extraKey);
@@ -861,12 +863,12 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
  const base=option?equipmentBaseStats(item,option,quality):[];
  const affixes=equipmentAffixPools(item,option);
  const baseGs=option&&record&&!record.starter?equipmentBaseGs(item,option,quality,extra):null;
- return <><DetailHero kind="item" entry={item} title={item.name+(option?.raid?gearVersionSuffix(option):'')} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
+ return <><DetailHero kind="item" entry={item} title={item.name+(option?.raid||option?.enhanced?gearVersionSuffix(option):'')} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
   {item.slot==='weapon'&&weaponLabel(item)==='短劍'&&/拳刃/.test(item.name)&&<p className="card-gs-note">此武器名稱為拳刃，但遊戲內歸類為短劍，所以篩選請選「短劍」，拳刃分類裡找不到。</p>}
   <section className="equipment-preview">
    <h3 className="sheet-section">裝備能力預覽</h3>
    {options.length>0&&!record?.starter&&<div className="stage-controls equipment-preview-controls">
-    <CatalogSelect label="裝備版本" value={option?gearVersionKey(option):''} options={options.map(x=>[gearVersionKey(x),gearVersionLabel(x)])} onChange={key=>{onGearPreview(key);setExtraKey('');setManualExtra('')}}/>
+    <CatalogSelect label="裝備版本" value={option?gearVersionKey(option):''} options={previews.map(x=>[gearVersionKey(x),gearVersionLabel(x)])} onChange={key=>{onGearPreview(key);setExtraKey('');setManualExtra('')}}/>
     <CatalogSelect label="裝備品質" value={String(quality)} options={EQUIPMENT_QUALITIES.map((label,index)=>[String(index),label])} onChange={v=>setQuality(Number(v))}/>
    </div>}
    <p className="tier-note">HANS 裝備等級：按已核實的掉落來源及週目提供預覽。數值未計精煉、升星、卡片與刻印；固定效果與隨機詞綴分開。</p>
@@ -875,6 +877,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
    <h3 className="sheet-section">固定專屬效果</h3>
    {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
+   {option?.enhanced&&<p className="stage-lap-note">{CHAPTER4_ENHANCED_TEXT} 此預覽依官方命名分支以副本品級（有效 Tier 11）及整件倍率估算；伺服器實際品級、額外詞綴種類和數值尚未核實，不列為已確認掉落。</p>}
    {difficulty&&<div className="stage-lap-note">
     <strong>{difficulty.name} · 整件 ×{difficulty.multiplier} · 額外詞綴 ×{difficulty.affixMultiplier}</strong>
     <p>額外難度詞綴只有一條，取得後固定、不可洗鍊。主屬性 50%、攻擊 25%、防禦 25%；以下選項為可能結果，已套用整件倍率。</p>
@@ -885,7 +888,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
    {baseGs&&<div className="card-gs-section equipment-gs">
     <div className="card-gs-title"><h3>{extra?'基礎＋難度詞綴 GS':'基礎 GS'}（試算）</h3></div>
     <dl className="equipment-gs-list">{GS_CLASSES.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{baseGs.values[key]}</dd></div>)}</dl>
-    <p className="card-gs-note">依 V0.20.0 客戶端公式換算：基礎 ATK／MATK／DEF、固定效果、所選難度詞綴與 Tier、品質加分。副本品級按 Tier+1 計固定分；整件難度倍率不重複乘固定分。不含其他隨機詞綴、精煉、升星、卡片與刻印。T8 近戰樣本曾與實物核對，高難度實物仍待驗證。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
+    <p className="card-gs-note">依 V0.21.0 客戶端公式換算：基礎 ATK／MATK／DEF、固定效果、所選難度詞綴與 Tier、品質加分。副本品級按 Tier+1 計固定分；整件難度倍率不重複乘固定分。不含其他隨機詞綴、精煉、升星、卡片與刻印。T8 近戰樣本曾與實物核對，高難度實物仍待驗證。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
     <p className="card-gs-note"><a href="?page=combat#gs">裝備有詞綴？用「裝備 GS 試算」輸入詞條，算出實際分數</a></p>
    </div>}
    {affixes&&<><h3 className="sheet-section">隨機／可洗鍊詞綴</h3>
@@ -941,7 +944,7 @@ function MonsterDetail({monster,data,lap,gsJob,stages,openDetail}:{monster:Monst
  const results=[...data.items,...data.cards].flatMap(entry=>
   entry.sources.filter(source=>source.monsterId===monster.id).map(source=>({entry,source})));
  return <><DetailHero kind="monster" entry={monster} title={monster.name} sub={monster.bossRank==='mvp'?'MVP':monster.bossRank==='mini'?'小王':monster.boss?'Boss':'怪物'}/>
-  {monster.stats&&<div className="combat-details"><strong>V0.20.0 怪物基礎資料</strong><p>Lv {monster.stats.level} · HP {monster.stats.hp.toLocaleString('zh-TW')} · 傷害 {monster.stats.damage.toLocaleString('zh-TW')} · 原始 EXP {monster.stats.exp.toLocaleString('zh-TW')}</p><small className="combat-note">客戶端登錄值，未套用周目、難度或局內倍率。</small></div>}
+  {monster.stats&&<div className="combat-details"><strong>V0.21.0 怪物基礎資料</strong><p>Lv {monster.stats.level} · HP {monster.stats.hp.toLocaleString('zh-TW')} · 傷害 {monster.stats.damage.toLocaleString('zh-TW')} · 原始 EXP {monster.stats.exp.toLocaleString('zh-TW')}</p><small className="combat-note">客戶端登錄值，未套用周目、難度或局內倍率。</small></div>}
   <h3 className="sheet-section">出現關卡</h3><div className="sub-list">{monster.stages.length===0&&<p className="source-detail">一般遠征的出現關卡尚未登錄。</p>}{monster.stages.map(s=><button key={s.id} onClick={()=>openDetail('stage',s.id)}><MapIcon size={18}/><span>{stages.get(s.id)?.name||s.id}{s.boss?' · Boss':''}{stages.get(s.id)?.chapter===4&&stages.get(s.id)?.planned?' · 開放待確認':''}</span><ChevronRight size={16}/></button>)}</div>
   <h3 className="sheet-section">裝備掉落與卡片關聯</h3>
   <div className="stage-loot-list">{results.map(({entry,source},i)=><LootResult key={entry.id+'-'+i} entry={entry}

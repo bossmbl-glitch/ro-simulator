@@ -3,6 +3,7 @@ import type {Card,LapRules,Stage} from './types';
 import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
 
 import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties.ts';
+import {chapter4CardMultiplier} from './chapter4-live.ts';
 
 export function clampLap(value:number,max=6):number{
  return Number.isInteger(value)&&value>=1&&value<=max?value:1;
@@ -26,7 +27,7 @@ export function cardMultiplier(card:Card,rules:LapRules,lap:number):number{
  if(card.raidVariant)return card.raid!.mult;
  if(CARD_PER_LAP_IDS.has(card.id))return clampLap(lap,rules.max);
  if(rules.noScaleCardIds.includes(card.id))return 1;
- return rules.multipliers[clampLap(lap,rules.max)-1]||1;
+ return chapter4CardMultiplier(card.id,clampLap(lap,rules.max))??(rules.multipliers[clampLap(lap,rules.max)-1]||1);
 }
 const roundedStats=new Set(['str','agi','vit','int','dex','luk','extraProjectiles','revives']);
 function appliedValue(stat:string,value:number,multiplier:number):number{
@@ -79,9 +80,13 @@ function liftLowScore(score:number,k:number):number{
 export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number,plus=0):number|null{
  const score=unliftedCardScore(card,rules,lap,jobId,multiplierOverride,plus);
  if(score==null||CARD_PER_LAP_IDS.has(card.id))return score;
- const lifted=liftLowScore(score,card.raidVariant?cardMultiplier(card,rules,lap):multiplierOverride??(rules.multipliers[clampLap(lap,rules.max)-1]||1));
+ const lifted=liftLowScore(score,multiplierOverride??cardMultiplier(card,rules,lap));
  const difficulty=card.raidDifficulty??0;
- if(!difficulty)return lifted;
+ if(!difficulty){
+  // Ti applies a monotonic lower bound to successive card modifications.
+  if(!card.raidVariant&&!plus&&lap>1&&chapter4CardMultiplier(card.id,1)!==undefined)return Math.max(lifted,cardScore(card,rules,lap-1,jobId)??0);
+  return lifted;
+ }
  const previous=RAID_DIFFICULTIES[difficulty-1];
  const priorCard={...card,id:card.id%rules.cardStep+previous.idOffset*rules.cardStep,raidDifficulty:previous.id,
   raid:{mult:previous.cardMultiplier,suffix:previous.suffix}};

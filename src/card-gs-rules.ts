@@ -1,4 +1,5 @@
 import fusion from './data/hans-card-fusion.json' with {type:'json'};
+import {chapter4CardMultiplier} from './chapter4-live.ts';
 // HANS V0.15.1 2026-11-25, audited RO_CARDFLOOR and soul lap generation.
 export const RAID_GS_RULES:Readonly<Record<number,{rank:'mvp'|'mini';coefficient:number}>>={
  4143:{rank:'mvp',coefficient:7},4145:{rank:'mvp',coefficient:4.9},
@@ -27,5 +28,5 @@ export function plusLimit(cardId:number):number{
  return fusion.notFusable.includes(cardId)?0:fusion.plus.maxBy[plusTier(cardId)];
 }
 export function plusMultiplier(cardId:number,plus:number):number{
- return fusion.multipliers[plusTier(cardId)][plus-1];
+ return chapter4CardMultiplier(cardId,7+plus)??fusion.multipliers[plusTier(cardId)][plus-1];
 }

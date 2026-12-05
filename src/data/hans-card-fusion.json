@@ -157,7 +157,6 @@
       4359,
       4363,
       4365,
-      4367,
       4372,
       4374,
       4386,
@@ -176,6 +175,7 @@
       4985
     ],
     "hidden": [
+      4367,
       4485,
       4487,
       4488,
@@ -187,8 +187,8 @@
     4144
   ],
   "chapter4TierSource": {
-    "version": "0.20.0",
-    "sha256": "0e69771ceb9e764dc9bda61e62ce8f67b2e2ba9f6b30644a0420870574370d94",
-    "kind": "client CL; server availability not verified"
+    "version": "0.21.0",
+    "sha256": "16a0b820086bbea2ba19eade87da8b0c3c8223d023fdbc70311d65c97bd8263c",
+    "kind": "client C4C / C4K; server fees and eligibility not reverified"
   }
 }

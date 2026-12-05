@@ -75,6 +75,7 @@ function nextJob(level:number){
 export function estimateExperience(stage:ExperienceStage,lap:number,options:ExperienceOptions){
   const {baseLevel,jobLevel,advancement,count,events,serverExp}=options;
   const rule=lapExperience(stage,lap);
+  const spawnCount=count*(stage.lapCount?.[lap-1]??1);
   const jobRank=advancement==='third'?3:advancement==='second'?2:1;
   const jobMax=advancement==='expanded'?70:data.job.levels[jobRank];
   const softCap=rule.cap*jobMax/50;
@@ -115,10 +116,10 @@ export function estimateExperience(stage:ExperienceStage,lap:number,options:Expe
     const wave=waves[waveIndex];
     const eased=time<easeUntil;
     const warmup=Math.min(1,data.spawn.initialRate+(1-data.spawn.initialRate)*(time+.5)/data.spawn.warmupSeconds);
-    const supply=wave.rate*count*warmup*(eased?(stage.bossEase?.rate??1):1);
+    const supply=wave.rate*spawnCount*warmup*(eased?(stage.bossEase?.rate??1):1);
     let hordeAdded=0;
     while(nextHorde<time+1){
-      if(nextHorde>=easeUntil)hordeAdded+=Math.round(Math.min(120,36+nextHorde/8)*count);
+      if(nextHorde>=easeUntil)hordeAdded+=Math.round(Math.min(120,36+nextHorde/8)*spawnCount);
       nextHorde+=intervals.horde;
     }
     if(hordeAdded>0)hordeStocks.push({wave:waveIndex,remaining:hordeAdded,seconds:Math.max(1,Math.min(Math.ceil(intervals.horde),lastBoss-time))});

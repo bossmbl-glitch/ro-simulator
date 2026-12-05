@@ -5,7 +5,7 @@ import {tradeFeeEstimate} from '../src/trade-calculators.ts';
 import {groupLayers,mergeLevel} from '../src/monster-merge.ts';
 import balance from '../public/data/balance.json' with {type:'json'};
 import officialMvp from '../src/data/hans-mvp-descriptions.json' with {type:'json'};
-import sourceAudit from '../docs/HANS_SOURCE_AUDIT.json' with {type:'json'};
+import sourceAudit from '../docs/HANS_V0210_SOURCE.json' with {type:'json'};
 import {cardAbilityDetails,cardAbilityText} from '../src/card-abilities.ts';
 
 test('HANS 0.17.3 merge thresholds cap at fifth layer',()=>{
@@ -33,19 +33,20 @@ test('trading fee derives only from player supplied rate, integer-ceil',()=>{
  assert.throws(()=>tradeFeeEstimate(10000,-.1),RangeError);
 });
 test('new balance records cover the official releases with no fake skill diffs',()=>{
- assert.deepEqual(balance.releases.slice(0,15).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
- assert.ok(balance.releases.slice(0,13).every(r=>r.changes.length===0&&r.families.length===0));
- assert.ok(balance.releases.slice(14,18).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.equal(balance.releases[0].version,'0.21.0');
+ assert.deepEqual(balance.releases.slice(1,16).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
+ assert.ok(balance.releases.slice(0,14).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.ok(balance.releases.slice(15,19).every(r=>r.changes.length===0&&r.families.length===0));
  const latest=balance.releases.find(r=>r.version==='0.18.0');
  assert.ok(latest.pending.length>=1&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
 });
-test('V0.18.0 official 35 MVP cards retain all 245 audited Chinese descriptions',()=>{
- assert.equal(officialMvp.version,'0.18.0');
- assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.preMaintenance.soul);
- assert.equal(Object.keys(officialMvp.descriptions).length,35);
+test('V0.21.0 official 42 MVP cards retain all 714 audited Chinese descriptions',()=>{
+ assert.equal(officialMvp.version,'0.21.0');
+ assert.equal(officialMvp.soulSha256,sourceAudit.soul.sha256);
+ assert.equal(Object.keys(officialMvp.descriptions).length,42);
  for(const [id,levels] of Object.entries(officialMvp.descriptions)){
-  assert.equal(levels.length,7,id);
+  assert.equal(levels.length,17,id);
   for(const content of levels){
    assert.match(content,/尋寶率/);
    assert.doesNotMatch(content,/發現率/);
