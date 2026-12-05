@@ -27,7 +27,7 @@ export function ExperienceCalibration({options}:{options:ExperienceOptions}){
   <summary>實戰校準（選填）</summary>
   <p className="xp-hint">填入一場完整通關的結算數據。先將上方等級、職業、怪物／事件倍率設為該場開局設定；不必輸入 DPS。校準只適用同關卡、週目、流派及相近難度，其他地圖仍以理論試算。</p>
   <div className="xp-fields">
-   <label>實測關卡<select value={stageId} onChange={e=>{setStageId(e.target.value);setLap(1)}}>{experienceData.stages.map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
+   <label>實測關卡<select value={stageId} onChange={e=>{setStageId(e.target.value);setLap(1)}}>{experienceData.stages.filter(s=>!s.pending).map(s=><option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
    <label>實測週目<select value={lap} onChange={e=>setLap(Number(e.target.value))}>{stage.gs.map((g,i)=>g==null?null:<option value={i+1} key={i}>{i+1} 週目</option>)}</select></label>
    <label>怪物擊殺數<input type="number" min="1" step="1" inputMode="numeric" placeholder="例如 186055" value={kills} onChange={e=>setKills(e.target.value)}/></label>
    <label>結算 Base EXP<input type="number" min="0" step="1" inputMode="numeric" placeholder="例如 4939408" value={base} onChange={e=>setBase(e.target.value)}/></label>

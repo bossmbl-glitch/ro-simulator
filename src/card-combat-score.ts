@@ -19,7 +19,7 @@ const attributes:Record<string,Partial<Record<string,number>>> = model.MC.STATW;
 
 /** Combat value with the reference stats for the card's origin and modification. */
 export function modeledCardGs(effects:CardEffect[],scaling:string,chapter:number,level:number,raid:boolean):number {
- const reference = raid||chapter===3||chapter===2&&level>=4 ? model.RF.ch3
+ const reference = raid||chapter>=3||chapter===2&&level>=4 ? model.RF.ch3
   : chapter===2||level>=4 ? model.RF.ch2 : model.RF.ch1;
  const values = new Map<string,number>();
  for(const {stat,value} of effects)values.set(stat,(values.get(stat)||0)+value);

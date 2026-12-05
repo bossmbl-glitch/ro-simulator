@@ -52,7 +52,7 @@ export function CardSetPreview({cards,lap,openDetail}:{cards:Map<number,Card>;la
     <option key={set.sealed} value={i}>{set.name}</option>
    )}</select></label>
   </div>
-  <p><strong>封印卡 {levelLabel(lap)}</strong> · {cardSetEffect(combo.sealed,lap)}</p>
+  <p><strong>主卡 {levelLabel(lap)}</strong> · {cardSetEffect(combo.sealed,lap)}</p>
   <p className="combat-note">同時裝備下方兩張卡即生效。搭檔卡不限改造等級。</p>
   <div className="chips">{[combo.sealed,combo.partner].map(id=><button key={id} className="search-more" type="button" onClick={()=>openDetail('card',id)}>
    {cards.get(id)?.name||'卡片 #'+id}

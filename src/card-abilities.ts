@@ -45,6 +45,13 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4525:{trigger:'hurt',describe:p=>`受到命中時有 ${pct(p.chance)} 機率暈眩周圍 ${p.r} 公尺內的非頭目 ${p.secs} 秒。冷卻 ${p.cd} 秒。`},
  4534:{trigger:'hurt',describe:p=>`受擊時有 ${pct(p.chance)} 機率反擊周圍 ${p.r} 公尺，傷害為平均單次傷害的 ${p.mult} 倍，非頭目另暈眩 ${p.stun} 秒。`},
  4601:{trigger:'hit',tags:['conditional'],describe:p=>`命中頭目或不死系會標記目標 ${p.secs} 秒，對該目標的傷害每層提高 ${pct(p.per)}，最多 ${p.max} 層。`},
+ 4357:{trigger:'hit',tags:['conditional'],describe:p=>`斬殺：命中生命低於或等於 ${pct(p.hp)} 的非頭目即可擊倒。每次斬殺獲得嗜血，菁英給 ${p.elite} 層；每層傷害 +${pct(p.per)}，上限 ${p.stacks} 層，${p.secs} 秒未斬殺則消失。`},
+ 4359:{trigger:'interval',describe:p=>`幻影分身：每 ${p.every} 秒召喚分身，持續 ${p.secs} 秒；每次命中額外對同一敵人造成該次傷害的 ${pct(p.pct)}。`},
+ 4363:{trigger:'hurt',describe:p=>`聖母之祈：受傷後 ${p.secs} 秒減傷 ${pct(p.red)}，每秒回復最大 HP 的 ${pct(p.heal)}。冷卻 ${p.cd} 秒。`},
+ 4365:{trigger:'cast',tags:['conditional'],describe:p=>`魔力過載：每施放技能累積一層魔力，${p.secs} 秒未施法則消失，每層傷害 +${pct(p.per)}。達 ${p.stacks} 層時清空，對 ${p.r} 公尺內敵人造成平均單次傷害 ${p.mult} 倍。`},
+ 4367:{trigger:'hit',tags:['conditional'],describe:p=>`鷹眼：距離超過 1 公尺後，每公尺增傷 ${pct(p.per)}，上限 ${pct(p.max)}。每命中 ${p.n} 次，獵鷹攻擊 ${p.range} 公尺內 HP 最高的敵人，造成平均單次傷害 ${p.mult} 倍，間隔至少 ${p.cd} 秒。`},
+ 4374:{trigger:'interval',describe:p=>`能量線：每 ${p.every} 秒連結 ${p.range} 公尺內最多 ${p.n} 隻敵人，頭目及菁英優先，持續 ${p.secs} 秒；命中一隻時其他連結敵人受到該擊 ${pct(p.pct)} 傷害，間隔 ${p.cd} 秒。`},
+ 4403:{trigger:'kill',describe:p=>`超頻：擊殺敵人減少所有技能的剩餘冷卻 ${p.per} 秒（每秒最多 ${p.max} 秒）；擊殺菁英或頭目則減少 ${p.big} 秒。`},
  4980:{trigger:'basic',describe:p=>`普攻命中有 ${pct(p.chance)} 機率額外施放一個隨機已學技能，傷害為原本的 ${pct(p.mult)}。間隔 ${p.cd} 秒。`},
  4983:{trigger:'dodge',describe:p=>`成功閃避時回復最大 HP 的 ${pct(p.heal)}。間隔 ${p.cd} 秒。`},
  4985:{trigger:'health',tags:['conditional'],describe:p=>`目標 HP 低於 ${pct(p.hp)} 時，對頭目傷害為 ${p.boss} 倍，對其他目標為 ${p.mult} 倍。`},
@@ -53,6 +60,7 @@ export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},
  {sealed:4485,partner:4407,name:'夢魘',effect:(p:Params)=>`夢魘標記延長到 ${p.setSecs} 秒，對標記目標傷害加成提高至 ${pct(p.setDmg)}。`},
  {sealed:4487,partner:4430,name:'焰王',effect:(p:Params)=>`火柱傷害提高至 ${pct(p.setPct)}，伊夫利特卡的燃燒改為該次暴擊傷害的 ${pct(p.setSoul)}。`},
+ {sealed:4367,partner:4365,name:'魔弓',effect:(p:Params)=>`距離增傷上限 ${pct(p.setMax)}；每命中 ${p.setN} 次放出獵鷹，獵鷹命中累積 1 層魔力過載。`},
  {sealed:4488,partner:4399,name:'冥府之主',effect:(p:Params)=>`亡魂最多 ${p.setMax} 個，亡魂的攻擊會留下亡魂印記，帶印記的敵人死亡時再召喚 1 個亡魂。`},
 ] as const;
 export function cardAbilityText(id:number,level:number){

@@ -30,8 +30,8 @@ test('Chapter 3 has three complete stage pools, six T8 gates and equipment rever
  assert.ok(catalog.cards.filter(card=>card.sources.some(source=>source.stageRefs.some(ref=>ref.stageId.startsWith('c3_')))).every(card=>card.image));
 });
 
-test('35 special ability tables, trigger and effect searches, and all four pair previews',()=>{
- assert.equal(Object.keys(cardAbilities).length,35);
+test('42 special ability tables, trigger and effect searches, and all five pair previews',()=>{
+ assert.equal(Object.keys(cardAbilities).length,42);
  for(const [id,ability] of Object.entries(cardAbilities)){
   assert.equal(ability.levels.length,17);
   for(let level=1;level<=7;level++)
@@ -42,7 +42,7 @@ test('35 special ability tables, trigger and effect searches, and all four pair 
  }
  assert.ok(entryMatches(catalog.cards.find(card=>card.id===4490),'','trigger:dodge'));
  assert.ok(!entryMatches(catalog.cards.find(card=>card.id===4490),'','trigger:cast'));
- assert.deepEqual(cardSets.map(set=>[set.sealed,set.partner]),[[4490,4263],[4485,4407],[4487,4430],[4488,4399]]);
+ assert.deepEqual(cardSets.map(set=>[set.sealed,set.partner]),[[4490,4263],[4485,4407],[4487,4430],[4367,4365],[4488,4399]]);
  assert.match(cardSetEffect(4490,1),/5 個目標.+15%/);
  assert.match(cardSetEffect(4485,6),/7 秒.+52.5%/);
  assert.match(cardSetEffect(4487,1),/80%.+25%/);

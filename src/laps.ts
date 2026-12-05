@@ -120,8 +120,9 @@ function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,mult
   const floor=rules.bossFloors[raid.rank]*Math.max(raid.coefficient,RAID_GS_MIN_COEFFICIENT)*RAID_GS_EXTRA_MULTIPLIER*multiplier/RAID_DIFFICULTIES[0].cardMultiplier;
   return Math.max(scored,Math.round(floor));
  }
- if(card.bossRank==='mvp'||card.bossRank==='mini'){
-  return Math.max(scored,Math.round(rules.bossFloors[card.bossRank]*multiplier));
+ const floorRank=card.gsFloorRank??card.bossRank;
+ if(floorRank==='mvp'||floorRank==='mini'){
+  return Math.max(scored,Math.round(rules.bossFloors[floorRank]*multiplier));
  }
  return scored;
 }
@@ -132,5 +133,5 @@ export function stageLapInfo(stage:Stage,lap:number):{tier:number;gs:number}|nul
 }
 export function stageTierLabel(stage:Stage,lap:number):string{
  const info=stageLapInfo(stage,lap);
- return info?stage.chapter===1?'T'+info.tier:(stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
+ return info?stage.chapter===1?'T'+info.tier:(stage.chapter===4?'四章 T':stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
 }

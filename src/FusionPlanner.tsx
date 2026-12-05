@@ -124,7 +124,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       </table>
       <p>每一級都用同一等級的卡合成，張數不分改¹～改⁵ 與 +N。</p>
     </details>
-    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。隱藏王倍率與特殊能力已對照 V0.19.2 客戶端。</p>
+    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。隱藏王倍率與特殊能力已對照 V0.19.2 客戶端。第四章分級與倍率依 V0.20.0 客戶端；費用、合成資格及實際開放仍待伺服器核對。</p>
   </div>;
 }
 

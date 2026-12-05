@@ -1,0 +1,22 @@
+{
+  "version": "0.20.0",
+  "date": "2026-12-05",
+  "scope": "chapter4",
+  "main": {
+    "directory": "hans-20261205",
+    "file": "main-BNOcv2PN.hz3ccf004f.js",
+    "sha256": "0e69771ceb9e764dc9bda61e62ce8f67b2e2ba9f6b30644a0420870574370d94"
+  },
+  "soul": {
+    "directory": "hans-20261205",
+    "file": "soul_linker-DllBVIRO.hz1425c2d5.js",
+    "sha256": "ecb9f54664575e28940a0b7d8a9da7c8fb245eba7ff275a46d092d9ef058be24"
+  },
+  "manifest": {
+    "directory": "hans-20261205",
+    "file": "manifest.json",
+    "sha256": "3b584ed110799fbd2946fb3a99546d8aeb16ed208391d41e6e8433956f0af04f"
+  },
+  "availability": "client-registered; live opening not verified",
+  "monitor": "https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/issues/10#issuecomment-7430317296"
+}

@@ -52,8 +52,8 @@ test('V0.18.0 official 35 MVP cards retain all 245 audited Chinese descriptions'
   }
  }
 });
-test('35 card ability variants remain complete',()=>{
- assert.equal(Object.keys(cardAbilityDetails).length,35);
+test('42 card ability variants remain complete',()=>{
+ assert.equal(Object.keys(cardAbilityDetails).length,42);
  for(const id of Object.keys(cardAbilityDetails))for(let level=1;level<=17;level++)
   assert.doesNotMatch(cardAbilityText(Number(id),level),/undefined|NaN/);
 });

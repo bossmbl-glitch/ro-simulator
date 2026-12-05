@@ -710,10 +710,10 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   if(singleSearchResult)setExpanded(previous=>new Set([...previous,singleSearchResult]));
  },[singleSearchResult]);
  return <div className="stage-accordion" aria-label="可收合關卡掉落">
-  {stageChapter==='all'&&<p className="stage-lap-note"><a href="?page=events#chapter-4">第四章・禁忌的實驗</a> · 測試結束，待重新開放</p>}
+  {stageChapter==='all'&&<p className="stage-lap-note"><a href="?page=events#chapter-4">第四章・禁忌的實驗</a> · 圖鑑已收錄，實際開放以遊戲公告為準</p>}
   <div className="stage-filters"><div className="stage-chapter-picker" role="group" aria-label="選擇章節">
    <span className="filter-label">章節</span>
-   <div className="chips">{([['all','全部章節'],['3','第三章'],['2','第二章'],['1','第一章']] as [StageChapter,string][]).map(([value,label])=>
+   <div className="chips">{([['all','全部章節'],['4','第四章'],['3','第三章'],['2','第二章'],['1','第一章']] as [StageChapter,string][]).map(([value,label])=>
     <Chip key={value} active={stageChapter===value} onClick={()=>onChapterChange(value)}>{label}（{value==='all'?data.stages.length:data.stages.filter(stage=>String(stage.chapter)===value).length}）</Chip>)}</div>
   </div>
   <div className="stage-type-picker" role="group" aria-label="關卡類別">
@@ -723,7 +723,8 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   <LapPicker rules={data.lapRules} lap={lap} setLap={setLap}/></div>
   <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>setExpanded(new Set())}>全部收合</button></div>}</div>
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
-   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
+   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===4?'Lv 96–99 · 六週目基礎 T9':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
+   {group.chapter===4&&<p className="stage-lap-note">依 V0.20.0 官方圖書館與原始關卡設定，四關六週目基礎裝備為 T9；GS 8000／8600／9200／9800／10400／11000。公告另列六週目有機會取得可交易 T10，實際開放及 T10 掉落細節尚待核實。</p>}
    {group.chapter===3&&<p className="stage-lap-note">通過第二章五週目「尼芙菲姆原野」後解鎖第三章。四張地圖的入場 GS 依週目為 4500／4950／5400／5900／6450／7000。第三章 n 週目須先打倒 n−1 週目的第 4 關「達納托斯之塔」才會開啟（V0.18.0 公告；已在打高週目的玩家需回頭先打倒前一週目的第 4 關）。</p>}
    {group.chapter===2&&<p className="stage-lap-note">帳號任一角色擊敗第一章三週目「迷宮森林・改²」的 MVP 後解鎖。第二章有獨立週目，組隊時所有隊員的帳號都須解鎖欲挑戰的週目。</p>}
    {group.stages.map(stage=>{
@@ -732,12 +733,14 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
    return <section className="stage-entry" key={stage.id}>
     <button type="button" className="stage-heading" id={'stage-heading-'+stage.id} aria-expanded={opened} aria-controls={'stage-'+stage.id} onClick={()=>setExpanded(previous=>{const next=new Set(previous);if(next.has(stage.id))next.delete(stage.id);else next.add(stage.id);return next})}>
      <StageArtwork name={stage.name} path={stage.image?.officialPath}/>
-     <span className="result-main"><strong>{stage.name}</strong><small>{stageLapInfo(stage,lap)?stageTierLabel(stage,lap)+' · GS '+stageLapInfo(stage,lap)!.gs+' · ':stageTierLabel(stage,lap)+' · '}Lv {stage.levels}{stage.season?' · 活動':stage.story?' · 劇情':''} · {rows.filter(r=>r.source.verificationState==='official').length} 筆掉落{rows.some(r=>r.source.verificationState!=='official')?' · '+rows.filter(r=>r.source.verificationState!=='official').length+' 筆待核關聯':''}</small></span>
+     <span className="result-main"><strong>{stage.name}</strong><small>{stageLapInfo(stage,lap)?stageTierLabel(stage,lap)+' · GS '+stageLapInfo(stage,lap)!.gs+' · ':stageTierLabel(stage,lap)+' · '}Lv {stage.levels}{stage.season?' · 活動':stage.story?' · 劇情':''}{stage.chapter===4&&stage.planned?' · 開放待確認':''} · {rows.filter(r=>r.source.verificationState==='official').length} 筆掉落{rows.some(r=>r.source.verificationState!=='official')?' · '+rows.filter(r=>r.source.verificationState!=='official').length+' 筆待核關聯':''}</small></span>
      <ChevronDown size={20} style={{transform:opened?'rotate(180deg)':undefined}}/>
     </button>
     {opened&&<div id={'stage-'+stage.id} className="stage-body">
      <p className="stage-lap-note">{stageLapInfo(stage,lap)?'第'+lap+'週目：'+stageTierLabel(stage,lap)+(stage.chapter===1?data.lapRules.suffix[lap-1]:'')+' 裝備、'+data.lapRules.suffix[lap-1]+'卡片。GS '+stageLapInfo(stage,lap)!.gs+' 為入場門檻；實際裝備品質、詞綴與精煉仍為隨機。':'此關卡沒有該週目的遠征設定，不能將下列掉落當作該週目可取得。'}</p>
      {stage.lapHp&&stage.lapDamage&&<p className="stage-lap-note">怪物 HP ×{stage.lapHp[lap-1]} · 傷害 ×{stage.lapDamage[lap-1]}</p>}
+     {stage.runLengthSeconds!==undefined&&<p className="stage-lap-note">局內設定時間：{Math.floor(stage.runLengthSeconds/60)} 分 {stage.runLengthSeconds%60} 秒。{stage.unlockAfterStageId&&<>圖書館前置條件：擊敗 {stageMap.get(stage.unlockAfterStageId)?.name??stage.unlockAfterStageId} 的 MVP。</>}</p>}
+     {stage.duoBossIds&&<p className="stage-lap-note"><strong>雙頭目・{stage.duoName}</strong>：{stage.duoBossIds.map(id=>monsterMap.get(id)?.name??id).join(' ＋ ')} 同時登場。</p>}
      <FestivalNotes id={stage.id}/>
      <div className="stage-encounters">
       {([['一般怪物',stage.normalMonsterIds],['Boss',stage.bossMonsterIds]] as const).map(([label,ids])=><div className="stage-encounter-group" key={label}>
@@ -782,7 +785,7 @@ function DropRoutes({sources,stages,monsters,openDetail,raidDifficulty}:{raidDif
    {s.stageRefs.map(r=>{
     const stage=stages.get(r.stageId);
     const boss=r.boss?(stage?.intruderBossId===s.monsterId&&stage?' · '+intruderLabel(stage.id):' · Boss'):'';
-    return <button key={r.stageId} onClick={()=>openDetail('stage',r.stageId)}><MapIcon size={16}/><span>{stage?.name||r.stageId}{stage?.season?'（活動）':''}{boss}</span><ChevronRight size={16}/></button>;
+    return <button key={r.stageId} onClick={()=>openDetail('stage',r.stageId)}><MapIcon size={16}/><span>{stage?.name||r.stageId}{stage?.season?'（活動）':''}{stage?.chapter===4&&stage.planned?'（開放待確認）':''}{boss}</span><ChevronRight size={16}/></button>;
    })}
   {s.sourceType==='monsterDrop'&&!s.stageRefs.length&&<small>出現關卡尚未確認</small>}
  </div>)}</div>;
@@ -883,8 +886,9 @@ function CardDetail({card,counterpart,rules,lap,plus:selectedPlus,setPlus,setLap
 function MonsterDetail({monster,data,lap,gsJob,stages,openDetail}:{monster:Monster;data:Catalog;lap:number;gsJob:string;stages:Map<string,Stage>;openDetail:(kind:Kind,id:string|number)=>void}){
  const results=[...data.items,...data.cards].flatMap(entry=>
   entry.sources.filter(source=>source.monsterId===monster.id).map(source=>({entry,source})));
- return <><DetailHero kind="monster" entry={monster} title={monster.name} sub={monster.boss?'Boss':'怪物'}/>
-  <h3 className="sheet-section">出現關卡</h3><div className="sub-list">{monster.stages.length===0&&<p className="source-detail">一般遠征的出現關卡尚未登錄。</p>}{monster.stages.map(s=><button key={s.id} onClick={()=>openDetail('stage',s.id)}><MapIcon size={18}/><span>{stages.get(s.id)?.name||s.id}{s.boss?' · Boss':''}</span><ChevronRight size={16}/></button>)}</div>
+ return <><DetailHero kind="monster" entry={monster} title={monster.name} sub={monster.bossRank==='mvp'?'MVP':monster.bossRank==='mini'?'小王':monster.boss?'Boss':'怪物'}/>
+  {monster.stats&&<div className="combat-details"><strong>V0.20.0 怪物基礎資料</strong><p>Lv {monster.stats.level} · HP {monster.stats.hp.toLocaleString('zh-TW')} · 傷害 {monster.stats.damage.toLocaleString('zh-TW')} · 原始 EXP {monster.stats.exp.toLocaleString('zh-TW')}</p><small className="combat-note">客戶端登錄值，未套用周目、難度或局內倍率。</small></div>}
+  <h3 className="sheet-section">出現關卡</h3><div className="sub-list">{monster.stages.length===0&&<p className="source-detail">一般遠征的出現關卡尚未登錄。</p>}{monster.stages.map(s=><button key={s.id} onClick={()=>openDetail('stage',s.id)}><MapIcon size={18}/><span>{stages.get(s.id)?.name||s.id}{s.boss?' · Boss':''}{stages.get(s.id)?.chapter===4&&stages.get(s.id)?.planned?' · 開放待確認':''}</span><ChevronRight size={16}/></button>)}</div>
   <h3 className="sheet-section">裝備掉落與卡片關聯</h3>
   <div className="stage-loot-list">{results.map(({entry,source},i)=><LootResult key={entry.id+'-'+i} entry={entry}
    rules={data.lapRules} lap={lap} onOpen={openDetail} source={source.verificationState==='official'?undefined:'取得待確認'}

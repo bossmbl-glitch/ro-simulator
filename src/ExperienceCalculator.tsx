@@ -105,18 +105,19 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
         </select></label>
       </div>
       <label className="xp-checkbox"><input type="checkbox" checked={options.season} onChange={event=>update('season',event.target.checked)}/>納入活動關卡（依遊戲開放狀態）</label>
+      <label className="xp-checkbox"><input type="checkbox" checked={!!options.includePending} onChange={event=>update('includePending',event.target.checked)}/>納入第四章理論試算（實際開放待確認）</label>
     </details>
     <p className="xp-hint">目前試算：全服經驗 {options.serverExp}×；{options.season?'包含活動關卡':'不含活動關卡'}。可在進階試算調整。</p>
 
     {best?<div className="xp-results">
       <div className="xp-results-heading"><h2>單場 {label} 經驗排行</h2><span>理論出怪試算 · 非實際保證值</span></div>
       {!practical&&<p className="xp-hint">目前等級已滿。下列數字為試算結算經驗，升級效益為零。</p>}
-      {target==='base'&&baseLevel!==undefined&&baseLevel<experienceData.lap.minLv&&<p className="xp-note"><strong>Lv {experienceData.lap.minLv} 前：</strong>第二、三章同地圖的週目 Base 獎勵倍率相同；高週目不會自動獲得更多擊殺經驗。升到 Lv {experienceData.lap.minLv} 後會依新等級重新計算。</p>}
+      {target==='base'&&baseLevel!==undefined&&baseLevel<experienceData.lap.minLv&&<p className="xp-note"><strong>Lv {experienceData.lap.minLv} 前：</strong>第二至四章同地圖的低等級週目 Base 獎勵倍率相同；高週目不會自動獲得更多擊殺經驗。升到 Lv {experienceData.lap.minLv} 後會依新等級重新計算。</p>}
       <p className="xp-hint">符合條件共 {rankings.length} 組{collapsed>0?`，已合併 ${collapsed} 組同收益週目`:''}。相同經驗優先顯示較低週目，其他週目可展開；此排序不推測各週目的清怪速度。</p>
       <ol className="xp-list">
         {grouped.slice(0,all?undefined:5).map(({preferred:row,variants})=><li key={row.stage.id+'-'+row.lap}>
           <div className="xp-rank-line">
-            <div className="xp-rank-info"><strong>{row.stage.name} · {laps[row.lap-1]}週目</strong>
+            <div className="xp-rank-info"><strong>{row.stage.name} · {laps[row.lap-1]}週目{row.stage.pending?' · 開放待確認':''}</strong>
               <small>門檻 {number.format(row.stage.gs[row.lap-1]??0)} GS · 怪物平均 Lv {decimal.format(row.rule.averageLevel)}</small>
               {variants.length>1&&<span className="xp-equivalent">同收益週目 · 優先顯示較低難度</span>}
             </div>
@@ -144,6 +145,6 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
     </div>:<p className="xp-hint">{baseLevel===undefined?'輸入目前 Base Lv，查看可刷關卡的經驗排名。':'目前 GS 和周目設定下沒有符合的關卡。'}</p>}
     <ExperienceCalibration options={model}/>
     <ExperienceFormula baseLevel={baseLevel}/>
-    <p className="xp-hint">HANS V{experienceData.source.version} 單刷試算。依各關卡自身波次及最後首領出場時間累計經驗，不以刷關耗時排名，預設升級進度為 0，可在進階試算調整。實際擊殺、死亡與隨機亂入會影響收益；不含電腦效能或連刷時間假設。</p>
+    <p className="xp-hint">HANS V{experienceData.source.version} 基礎資料；第四章 V{experienceData.chapter4Source.version}。單刷理論試算。依各關卡自身波次及最後首領出場時間累計經驗，不以刷關耗時排名，預設升級進度為 0，可在進階試算調整。實際擊殺、死亡與隨機亂入會影響收益；不含電腦效能或連刷時間假設。</p>
   </section>;
 }

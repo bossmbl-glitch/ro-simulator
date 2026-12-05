@@ -30,9 +30,11 @@ test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
   assert.equal(topValue(fusionRow(poring,'critChance')),22.4);
 });
 
-test('server tier lists keep their V0.18.8 sizes',()=>{
-  assert.equal(fusion.tiers.mini.length,66);
-  assert.equal(fusion.tiers.mvp.length,31);
+test('audited fusion tiers retain the prior entries and include Chapter 4 client classifications',()=>{
+  assert.equal(fusion.tiers.mini.length,69);
+  assert.equal(fusion.tiers.mvp.length,38);
+  assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361].includes(id)),[4358,4360,4361]);
+  assert.deepEqual(fusion.tiers.mvp.filter(id=>[4357,4359,4363,4365,4367,4374,4403].includes(id)),[4357,4359,4363,4365,4367,4374,4403]);
   assert.deepEqual(fusion.tiers.hidden,[4485,4487,4488,4490]);
   const all=[...fusion.tiers.mini,...fusion.tiers.mvp,...fusion.tiers.hidden];
   assert.equal(new Set(all).size,all.length);

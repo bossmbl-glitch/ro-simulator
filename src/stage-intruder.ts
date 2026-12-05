@@ -1,6 +1,6 @@
 /** Scheduled spawn time (seconds of run time) of each stage's intruder boss, from the V0.18.0 client stage scripts. */
 export const INTRUDER_AT:Readonly<Record<string,number>>={
- xmas:430,louyang:480,c2_abyss:480,c2_nif:480,c3_amatsu:480,c3_gefenia:480,c3_thor:480,c3_thanatos:480
+ xmas:430,louyang:480,c2_abyss:480,c2_nif:480,c3_amatsu:480,c3_gefenia:480,c3_thor:480,c3_thanatos:480,c4_biolab3:480
 };
 export function intruderTime(stageId:string):string|null{
  const sec=INTRUDER_AT[stageId];

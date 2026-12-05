@@ -4,6 +4,7 @@
 - Source of truth：`README.md`、`PROJECT_CONTEXT.md`、`docs/HANS_SOURCE_AUDIT.json`、實際 repo branch 和 `public/data/catalog.json` 的 `server:'hans'`。唯一遊戲原站 https://ro.hans-webgametw.com/。
 - 禁止用咖啡版／twRO 的卡片、屬性、裝備、地圖或素材補洞；HANS 來源不明的資料保持 candidate/unknown。
 - 僅使用本機 Gitignored、雜湊驗證的 HANS JS/manifest 進行 AST 靜態分析；不在公開 repo 包含原始遊戲 bundle、未授權圖片、完整角色圖集、秘密或帳號資料。
+- 資料更新時交叉核對官方圖書館、同版公開靜態資料與現有維基。若直接下載不可用，只可唯讀已合法載入的同源公開快取（cache-only），重新驗證 SHA-256；流程及限制見 `docs/HANS_LIBRARY_AUDIT_20261205.md`。第四章來源見 `docs/HANS_CHAPTER4_SOURCE.json`，執行舊版完整匯入器後須重新套用 `scripts/import-hans-chapter4.cjs` 並驗證，不可無聲覆蓋第四章。
 - `scripts/import-hans-source.cjs` 僅對審核過、SHA 相符的 HANS 快照重建 `public/data/catalog.json`；上游腳本格式或雜湊異常時停止而非猜測。
 - HANS 卡片與怪物對應的註冊不等於確定可掉卡；活動、卡包、扭蛋及故事關卡不可宣稱普通怪物掉落。所有 rawRate 僅為遊戲權重，不是百分比。
 - HANS 特殊能力、冷卻、INT、爆擊等以 HANS 實際運作效果／官方資料為準，切勿照抄 manifest 上沿用傳統 RO 的圖片敘述。

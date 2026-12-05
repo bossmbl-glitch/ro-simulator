@@ -6,7 +6,7 @@ type Monster = {level:number;exp:number};
 type Advancement = 'first'|'expanded'|'second'|'third';
 export type ExperienceOptions = {
   baseLevel:number;jobLevel:number;advancement:Advancement;maxLap:number;gs?:number;season:boolean;
-  count:number;events:number;serverExp:number;
+  count:number;events:number;serverExp:number;includePending?:boolean;
   baseProgress?:number;jobProgress?:number;
 };
 export const defaultExperienceOptions:ExperienceOptions = {
@@ -168,7 +168,7 @@ export function groupEquivalentLaps(rows:ExperienceEstimate[],target:'base'|'job
 }
 
 export function rankExperience(options:ExperienceOptions,target:'base'|'job'){
-  return data.stages.filter(stage=>!stage.season||options.season).flatMap(stage=>
+  return data.stages.filter(stage=>(!stage.season||options.season)&&(!stage.pending||options.includePending)).flatMap(stage=>
     stage.gs.slice(0,options.maxLap).flatMap((gs,index)=>gs===null||(options.gs!==undefined&&gs>options.gs)
       ?[]:[estimateExperience(stage,index+1,options)]))
     .sort((a,b)=>b[target]-a[target]);

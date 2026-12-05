@@ -25,8 +25,8 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   {!standalone&&<summary>世界王與其他活動</summary>}
   <section aria-labelledby="chapter-4">
    <h3 id="chapter-4">第四章・禁忌的實驗</h3>
-   <p><strong>測試已結束，待連線修復後重新開放。</strong> 依 12/5 V0.20.0 公告，第四章有 4 張新地圖與雙王機制。一般掉落為 T9，六週目有機會取得可交易的 T10。</p>
-   <p>地圖與首領名稱、入場 GS、卡片與裝備掉落明細待確認。</p>
+   <p><strong>12/5 公告：測試已結束；實際開放尚未核實。</strong> 依 12/5 V0.20.0 公告，第四章有 4 張新地圖與雙王機制。一般掉落為 T9，六週目有機會取得可交易的 T10。</p>
+   <p><a href="?page=stages&ch=4">查看第四章關卡及掉落圖鑑</a>：已依 V0.20.0 圖書館和客戶端資料核對四圖、六週目門檻、怪物、雙頭目、卡片與裝備掉落。資料已登錄不代表目前可入場；以遊戲開放公告為準。</p>
   </section>
   <section aria-labelledby="battlefield">
    <h3 id="battlefield">主戰場</h3>
