@@ -1,7 +1,7 @@
 [
   {
     "date": "2026-12-05",
-    "title": "高難度團本與卡片合成",
+    "title": "第四章公告、主戰場與高難度團本",
     "items": [
       {
         "text": "補上惡夢到地獄Ⅳ的卡片、GS 與掉落反查",
@@ -20,7 +20,15 @@
         "href": "?page=combat#formula"
       },
       {
-        "text": "補上 V0.19.2 遊戲公告",
+        "text": "新增第四章開放狀態與掉落概要",
+        "href": "?page=events#chapter-4"
+      },
+      {
+        "text": "新增主戰場時段與參戰獎勵",
+        "href": "?page=events#battlefield"
+      },
+      {
+        "text": "補上 V0.19.2 與 V0.20.0 遊戲公告",
         "href": "?page=notes"
       }
     ]

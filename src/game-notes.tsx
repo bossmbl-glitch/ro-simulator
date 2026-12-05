@@ -23,6 +23,16 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
  const Wrap=standalone?'div':'details';
  return <Wrap className="stage-lap-note">
   {!standalone&&<summary>世界王與其他活動</summary>}
+  <section aria-labelledby="chapter-4">
+   <h3 id="chapter-4">第四章・禁忌的實驗</h3>
+   <p><strong>測試已結束，待連線修復後重新開放。</strong> 依 12/5 V0.20.0 公告，第四章有 4 張新地圖與雙王機制。一般掉落為 T9，六週目有機會取得可交易的 T10。</p>
+   <p>地圖與首領名稱、入場 GS、卡片與裝備掉落明細待確認。</p>
+  </section>
+  <section aria-labelledby="battlefield">
+   <h3 id="battlefield">主戰場</h3>
+   <p>公告開放時間為每日 21:00～22:00（台灣時間），從第三主城進入。蒼鷹軍與赤獅軍爭奪三個據點，參戰滿 5 分鐘可獲禮包。</p>
+   <p>依 12/5 公告，活動首場入場送 1 張獸人英雄卡片。卡片等級依已通關的週目發放，最高改⁵。</p>
+  </section>
   <h3>世界王</h3>
   <p>11/22 公告為暫停維修，當前狀態以遊戲內為準。11/21 規則為每場 10 個戰場、每個戰場 400 人，全服共 4,000 席，設參加獎與傷害排名獎。</p>
   <h3>無限之塔</h3>

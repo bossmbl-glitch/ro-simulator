@@ -690,6 +690,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   if(singleSearchResult)setExpanded(previous=>new Set([...previous,singleSearchResult]));
  },[singleSearchResult]);
  return <div className="stage-accordion" aria-label="可收合關卡掉落">
+  {stageChapter==='all'&&<p className="stage-lap-note"><a href="?page=events#chapter-4">第四章・禁忌的實驗</a> · 測試結束，待重新開放</p>}
   <div className="stage-filters"><div className="stage-chapter-picker" role="group" aria-label="選擇章節">
    <span className="filter-label">章節</span>
    <div className="chips">{([['all','全部章節'],['3','第三章'],['2','第二章'],['1','第一章']] as [StageChapter,string][]).map(([value,label])=>
