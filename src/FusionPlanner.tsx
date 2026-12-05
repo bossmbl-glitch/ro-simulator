@@ -1,6 +1,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import {FUSION_LEVELS,FUSION_RULES,FUSION_SOURCE,TIER_LABELS,bestRow,catchUpLevel,formatFee,formatValue,fusionCardName,fusionRows,fusionStats,levelCost,otherEffects,statLabel,topValue} from './card-fusion';
 import type {FusionRow,FusionTier} from './card-fusion';
+import {cardAbilityText} from './card-abilities';
+import {cardAbilityLevel} from './raid-difficulties';
 import type {Card,LapRules} from './types';
 import './fusion.css';
 
@@ -122,7 +124,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       </table>
       <p>每一級都用同一等級的卡合成，張數不分改¹～改⁵ 與 +N。</p>
     </details>
-    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。隱藏王卡的 +N 倍率伺服器沒有單獨列出，暫用王卡倍率。</p>
+    <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。隱藏王倍率與特殊能力已對照 V0.19.2 客戶端。</p>
   </div>;
 }
 
@@ -162,7 +164,9 @@ function FusionCard({slotLabel,row,stat,rules,target,isBaseline,pinned,open,pric
         </tbody>
       </table>
       {others.length>0&&<p className="fx-others"><small>其他效果（改⁵）</small>{others.join('　')}</p>}
-      {row.tier==='hidden'&&<p className="fx-others"><small>倍率</small>隱藏王卡的 +N 倍率伺服器沒有單獨列出，這裡暫用王卡倍率。</p>}
+      {cardAbilityText(row.card.id,6)&&<details className="combat-details"><summary>各級特殊能力</summary><ul>
+       {row.levels.slice(0,row.max+1).map((_,level)=><li key={level}><strong>{FUSION_LEVELS[level]}</strong>　{cardAbilityText(row.card.id,cardAbilityLevel(6,0,level))}</li>)}
+      </ul></details>}
       {row.max<5&&<p className="fx-others"><small>上限</small>{TIER_LABELS[row.tier]}卡最高合成到 +{row.max}。</p>}
       <div className="fx-actions">
         <label className="fx-price"><span>單張價格</span>

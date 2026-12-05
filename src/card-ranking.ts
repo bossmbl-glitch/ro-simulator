@@ -1,5 +1,6 @@
 import type {Card,LapRules} from './types';
 import {cardName,cardScore,isRaidOnlyCard} from './laps.ts';
+import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 
 export interface RankedCard {card:Card;score:number}
 
@@ -23,19 +24,25 @@ export function rankCardsByGs(cards:readonly Card[],rules:LapRules,lap:number,jo
   a.card.id-b.card.id);
 }
 
-export function raidCardId(baseId:number,rules:LapRules):number{
- return baseId+rules.max*rules.cardStep;
+export function raidCardId(baseId:number,rules:LapRules,difficulty=0):number{
+ return baseId+(RAID_DIFFICULTIES[difficulty]?.idOffset??rules.max)*rules.cardStep;
 }
 
 /** Build distinct searchable cards while preserving base IDs for existing links. */
 export function catalogCardVariants(cards:readonly Card[],rules:LapRules):Card[]{
  return cards.flatMap(card=>{
   if(!card.raid)return [card];
-  const name=card.name+card.raid.suffix;
-  const variant:Card={...card,id:raidCardId(card.id,rules),raidVariant:true,nameAliases:[name,name.replace('・',' '),name.replace('・',''),card.name.replace(/卡片$/,'')+card.raid.suffix.replace('・','')],
-   sources:card.sources.filter(source=>source.sourceType==='raid')};
-  if(isRaidOnlyCard(card))return [variant];
-  return [{...card,raid:undefined,nameAliases:card.nameAliases?.filter(alias=>alias!==name),
-   sources:card.sources.filter(source=>source.sourceType!=='raid')},variant];
+  const sources=card.sources.filter(source=>source.sourceType==='raid');
+  const variants=RAID_DIFFICULTIES.map(({id,suffix,cardMultiplier}):Card=>{
+   const label=suffix.slice(1);
+   const name=card.name+suffix;
+   const alias=card.name.replace(/卡片$/,'');
+   return {...card,id:raidCardId(card.id,rules,id),raidVariant:true,raidDifficulty:id,raid:{suffix,mult:cardMultiplier},
+    nameAliases:[name,card.name+' '+label,alias+label,label+alias],
+    sources:id?sources.map(source=>({...source,detail:label+'難度掉落。通關對應副本及難度後，可用遠征勳章兌換。'})):sources};
+  });
+  if(isRaidOnlyCard(card))return variants;
+  return [{...card,raid:undefined,nameAliases:card.nameAliases?.filter(alias=>alias!==card.name+card.raid?.suffix),
+   sources:card.sources.filter(source=>source.sourceType!=='raid')},...variants];
  });
 }

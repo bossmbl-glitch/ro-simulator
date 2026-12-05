@@ -1,4 +1,4 @@
-// Every line follows the V0.19.1 client code (static reading, not in-game testing).
+// Formulas checked against the V0.19.2 client snapshot.
 import {attackPower,basicAttackPower} from './damage-formula';
 
 const stats:[string,string][]=[
@@ -28,9 +28,21 @@ const times=(value:number)=>'×'+value.toFixed(value<10?2:1);
 export function DamageGuide(){
  return <div className="combat-guide">
   <h2>傷害公式</h2>
-  <p className="combat-lead">直接攻擊的傷害是下面各段<strong>相乘</strong>。依 V0.19.1 遊戲程式整理，未逐項實測。</p>
+  <p className="combat-lead">直接攻擊的傷害是下面各段<strong>相乘</strong>。依 HANS V0.19.2 客戶端核對。</p>
   <dl className="combat-defenses">{layers.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
   <p className="combat-note">另有怪物狀態（防禦姿態、標記、冰凍石化等）以及天賦、卡片、裝備的特殊條件倍率，這裡沒有全列。持續傷害分開計算。職業倍率看<a href="?page=balance">職業平衡</a>，受到的傷害看<a href="?page=combat#defense">承傷與減傷</a>。</p>
+
+  <details className="combat-details"><summary>目標修正怎麼疊加？</summary>
+   <p>同一個詞條對單一目標只判定一次。頭目同時符合「對頭目與不死系」和「對頭目與菁英怪」，這兩個乘區各生效一次。若目標有標記，另乘標記的傷害倍率。</p>
+   <p>例如對頭目與不死系 +20%、對頭目與菁英怪 +30%、標記 +10%，三段合計 ×1.20 ×1.30 ×1.10＝×1.716。</p>
+  </details>
+  <details className="combat-details"><summary>中毒、流血與燃燒怎麼算？</summary>
+   <ul>
+    <li><strong>中毒</strong>使用技能自己的毒傷基值。每秒傷害＝毒傷基值 × 技能毒傷倍率 × 通用傷害倍率 × 該技能的職業倍率 × 威力 ×（1＋毒傷害加成＋持續傷害加成）。毒傷加速等比例縮短持續時間並提高每秒傷害，縮時上限 50%。每 0.5 秒結算，另套用當下的毒易傷和石化修正。部分毒系神祇另有堆疊。</li>
+    <li><strong>流血</strong>以觸發該次命中的實際傷害 × 流血比例 ×（1＋持續傷害加成），各筆攤在 3 秒內，每 0.5 秒結算。</li>
+    <li><strong>燃燒</strong>由來源提供本次燃燒量，再乘（1＋持續傷害加成）。重複點燃會把未結算部分加進新一輪燃燒；具有燃燒暴擊能力時，每次結算可獨立暴擊。</li>
+   </ul>
+  </details>
 
   <h3>每 1 點素質</h3>
   <dl className="combat-defenses">{stats.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>

@@ -44,12 +44,12 @@ export function NewSystemsGuide() {
     <thead><tr><th scope="col">合成後等級</th><th scope="col">手續費（每張）</th></tr></thead>
     <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level}</th><td>{fee}</td></tr>)}</tbody>
    </table>
-   <p><strong>・改⁵＋N</strong>　・改⁵ 之後可繼續合成：一般卡與小王卡（含副本菁英卡）最高到 ・改⁵＋3，MVP 卡（含副本首領卡）與隱藏王卡最高到 ・改⁵＋5，每級張數同上。效果倍率（相對卡片原值）依卡片分級不同，V0.18.3 起生效，V0.18.8 沒有改；隱藏王卡伺服器沒有單獨列出倍率，維基暫用 MVP 欄。特殊能力卡（王卡與副本首領卡）用 MVP 欄，能力數值與觸發率一併放大（觸發率上限 100%，部分控制、治療、護盾另有上限），已合成的 ＋N 卡自動套用。</p>
+   <p><strong>・改⁵＋N</strong>　・改⁵ 之後可繼續合成：一般卡與小王卡（含副本菁英卡）最高到 ・改⁵＋3，MVP 卡（含副本首領卡）與隱藏王卡最高到 ・改⁵＋5，每級張數同上。效果倍率（相對卡片原值）依卡片分級不同，V0.18.3 起生效，V0.18.8 沒有改；V0.19.2 客戶端將隱藏王卡列入 MVP 倍率。特殊能力卡（王卡與副本首領卡）用 MVP 欄，能力數值與觸發率一併放大（觸發率上限 100%，部分控制、治療、護盾另有上限），已合成的 ＋N 卡自動套用。</p>
    <table className="combat-table" aria-label="・改⁵＋N 倍率與張數">
     <thead><tr><th scope="col">等級</th><th scope="col">一般（6 張）</th><th scope="col">小王（5 張）</th><th scope="col">王卡（3 張）</th></tr></thead>
     <tbody>{plusMult.map(([lv,a,b,c])=><tr key={lv}><th scope="row">{lv}</th><td>{showMult(a)}</td><td>{showMult(b)}</td><td>{showMult(c)}</td></tr>)}</tbody>
    </table>
-   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；歐西里斯卡（4144）不能合成到 ・改⁵＋。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片 GS 頁的「同時列出所有週目」可加列 ・改⁵＋1～＋5（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；有逐周目對照表的卡、帶閃避的卡、副本卡不列出。試算尚未與遊戲內「分數」逐張比對。</p>
+   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；歐西里斯卡（4144）不能合成到 ・改⁵＋。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片 GS 頁的「同時列出所有週目」可加列 ・改⁵＋1～＋5（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不能參與合成。試算尚未與遊戲內「分數」逐張比對。</p>
   </details>
   <details className="combat-details"><summary>打孔（多一個卡孔）</summary>
    <p>在背包點裝備的詳細資料按「打孔」，用遠征勳章付費，一定成功。第 1～6 孔依序花 {holePrice.join('／')} 枚；一般裝備最多 4 孔、武器最多 6 孔。打出來的孔是空的，用卡片鑲嵌。</p>

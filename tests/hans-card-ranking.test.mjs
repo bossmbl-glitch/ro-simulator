@@ -98,7 +98,7 @@ test('V0.16.0 GS across 259 display variants, six weeks and three scaling profil
  const {cardScore}=await import('../src/laps.ts');
  const cards=catalogCardVariants(catalog.cards,catalog.lapRules);
  const jobs=['swordsman','archer','mage'];
- const matrix=cards.map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job)))]);
+ const matrix=cards.filter(card=>!card.raidDifficulty).map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job)))]);
  assert.equal(matrix.length,259);
  assert.ok(matrix.every(([, ...scores])=>scores.every(score=>Number.isInteger(score)&&score>=0)));
  assert.equal(createHash('sha256').update(JSON.stringify(matrix)).digest('hex'),'f8ec7c4c4ef60ace7ec2126b1b8527565f4af1b1066749fbe3176d1917cbcafc');
@@ -163,8 +163,8 @@ test('all 15 raid variants match 11/27 source scores and rank consistently for a
  const rules=catalog.lapRules,cards=catalogCardVariants(catalog.cards,rules);
  const expected={4143:252,4145:176,4456:158,4533:84,4534:189,4601:127,4603:84,
   4980:147,4981:84,4982:84,4983:126,4984:84,4985:202,4986:84,4987:84};
- const variants=cards.filter(c=>c.raidVariant);
- assert.equal(cards.length,259);
+ const variants=cards.filter(c=>c.raidVariant&&!c.raidDifficulty);
+ assert.equal(cards.length,334);
  assert.equal(variants.length,Object.keys(expected).length);
  for(const card of variants){
   const base=card.id-rules.max*rules.cardStep;
@@ -179,7 +179,7 @@ test('all 15 raid variants match 11/27 source scores and rank consistently for a
  }
  for(const job of rules.jobs)for(let lap=1;lap<=6;lap++){
   const ranking=rankCardsByGs(cards,rules,lap,job.id);
-  assert.equal(ranking.length,259);
+  assert.equal(ranking.length,334);
   for(const row of ranking)assert.equal(row.score,cardGsContribution(row.card,rules,lap,job.id));
   for(let i=1;i<ranking.length;i++)assert.ok(ranking[i-1].score>=ranking[i].score);
  }
@@ -197,20 +197,24 @@ test('raid card variants are searchable and rank by the same score shown in deta
  const rules=catalog.lapRules;
  const cards=catalogCardVariants(catalog.cards,rules);
  const matches=cards.filter(card=>entryMatches(card,'獸人英雄','all'));
- assert.deepEqual(matches.map(card=>card.id),[4143,6004143]);
+ assert.deepEqual(matches.map(card=>card.id),[4143,6004143,30004143,31004143,32004143,33004143,34004143]);
  assert.deepEqual(cards.filter(card=>entryMatches(card,'獸人英雄副本','all')).map(card=>card.id),[6004143]);
- assert.equal(cards.filter(card=>card.raidVariant).length,15);
+ assert.equal(cards.filter(card=>card.raidVariant).length,90);
  const [ordinary,raid]=matches;
  assert.equal(cardName(raid,rules,6),'獸人英雄卡片・副本');
  assert.deepEqual(cardEffects(raid,rules,6),['護甲 +12.6','HP +168','最大 HP +21%']);
  assert.equal(cardGsContribution(ordinary,rules,1,'swordsman'),37);
  for(let lap=1;lap<=rules.max;lap++)assert.equal(cardGsContribution(raid,rules,lap,'swordsman'),252);
- assert.deepEqual(rankCardsByGs(matches,rules,1,'swordsman').map(({score})=>score),[252,37]);
+ assert.deepEqual(rankCardsByGs(matches,rules,1,'swordsman').map(({score})=>score),[840,756,630,504,378,252,37]);
+ const hellFour=matches.at(-1);
+ assert.deepEqual(cardEffects(hellFour,rules,1),['護甲 +42','HP +560','最大 HP +70%']);
+ assert.deepEqual(cards.filter(card=>entryMatches(card,'獸人英雄 地獄IV','all')).map(card=>card.id),[34004143]);
+ assert.equal(new Set(cards.map(card=>card.id)).size,cards.length);
  assert(raid.sources.every(source=>source.sourceType==='raid'));
  assert(ordinary.sources.every(source=>source.sourceType!=='raid'));
 });
 
-test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio, skips special-ability and per-lap cards',async()=>{
+test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio and respects ineligible cards',async()=>{
  const {plusCardScore,cardScore,gsRepresentativeJob}=await import('../src/laps.ts');
  const {plusMultiplier,plusLimit}=await import('../src/card-gs-rules.ts');
  assert.deepEqual([4001,4047,4123,4485].map(plusLimit),[3,3,5,5]);
@@ -231,6 +235,10 @@ test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio, skips special
   assert.ok(rows[0]>=base,`${card.id} plus1 below 改5`);
  }
  assert.ok(counted>100&&skipped>0);
+ const find=id=>catalog.cards.find(card=>card.id===id);
+ assert.ok(plusCardScore(find(4134),catalog.lapRules,3,job)>0);
+ assert.ok(plusCardScore(find(4047),catalog.lapRules,3,job)>0);
+ assert.equal(plusCardScore(find(4985),catalog.lapRules,1,job),null);
  assert.equal(plusCardScore(catalog.cards[0],catalog.lapRules,6,job),null);
  assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,1,job),null);
 });

@@ -2,15 +2,18 @@ import {useState} from 'react';
 import type {Card,Kind} from './types';
 import {abilityTriggers,cardAbilityDetails,cardAbilityText,cardSets,cardSetEffect} from './card-abilities';
 import {cardAbilities} from './card-combat-score';
+import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties';
+import {plusLimit} from './card-gs-rules';
 import officialMvpDescriptions from './data/hans-mvp-descriptions.json';
 
-const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':'改 '+(level-1);
+const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':level>=13?RAID_DIFFICULTIES[level-12].name:level>=8?'改⁵＋'+(level-7):'改 '+(level-1);
 
-export function CardAbilityPanel({card,lap,baseId}:{card:Card;lap:number;baseId:number}){
+export function CardAbilityPanel({card,lap,baseId,plus=0}:{card:Card;lap:number;baseId:number;plus?:number}){
  const ability=cardAbilities[baseId];
  const details=cardAbilityDetails[baseId];
  if(!ability||!details)return null;
- const level=card.raidVariant?7:lap;
+ const level=cardAbilityLevel(card.raidVariant?7:lap,card.raidDifficulty,plus);
+ const comparisonLevels=card.raidVariant?[7,13,14,15,16,17]:Array.from({length:6+plusLimit(baseId)},(_,i)=>i<6?i+1:i+2);
  const officialDescriptions=officialMvpDescriptions.descriptions as Record<string,string[]>;
  const officialEffect=officialDescriptions[baseId]?.[level-1];
  const effects=cardAbilityText(baseId,level)?.match(/[^。]+。?/g)??[];
@@ -31,8 +34,8 @@ export function CardAbilityPanel({card,lap,baseId}:{card:Card;lap:number;baseId:
   {officialEffect&&<details className="combat-details"><summary>查看 HANS V{officialMvpDescriptions.version} 遊戲原文</summary><p>{officialEffect}</p></details>}
   <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · <a href="?page=combat#discovery">王卡取最高值</a></p>
   <details className="combat-details"><summary>比較各改造等級</summary>
-   <div className="card-level-comparison">{ability.levels.slice(0,card.raid||card.raidVariant?7:6).map((_,index)=><details key={index} className="combat-effect-group">
-    <summary>{levelLabel(index+1)}{index+1===level?'（目前）':''}</summary><p>{officialDescriptions[baseId]?.[index]??cardAbilityText(baseId,index+1)}</p>
+   <div className="card-level-comparison">{comparisonLevels.map(value=><details key={value} className="combat-effect-group">
+    <summary>{levelLabel(value)}{value===level?'（目前）':''}</summary><p>{officialDescriptions[baseId]?.[value-1]??cardAbilityText(baseId,value)}</p>
    </details>)}</div>
   </details>
  </div>;

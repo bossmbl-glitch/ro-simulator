@@ -16,7 +16,7 @@ export const RAID_GS_EXTRA_MULTIPLIER=1.2;
 export const CARD_PER_LAP_IDS:ReadonlySet<number>=new Set([4144]);
 export const PER_LAP_GS_INCREMENT=.3;
 
-/** ・改⁵＋1～＋5 效果倍率（相對卡片原值）。依卡片分級不同：一般／小王／王卡／隱藏王；伺服器合成設定 V0.18.8（2026-12-01）。隱藏王的倍率伺服器沒有單獨列出，暫用王卡倍率。GS 換算屬試算，未與遊戲內分數逐張比對。 */
+/** ・改⁵＋1～＋5 效果倍率（相對卡片原值）。依卡片分級不同：一般／小王／王卡／隱藏王；伺服器合成設定 V0.18.8（2026-12-01）。V0.19.2 客戶端將四張隱藏王卡歸入 MVP 倍率組。GS 換算屬試算，未與遊戲內分數逐張比對。 */
 export const PLUS_LEVELS=5;
 type PlusTier='normal'|'mini'|'mvp'|'hidden';
 function plusTier(cardId:number):PlusTier{
@@ -24,7 +24,7 @@ function plusTier(cardId:number):PlusTier{
 }
 /** 該卡最高能合成到的 ＋N（一般／小王 ＋3，王卡／隱藏王 ＋5）。 */
 export function plusLimit(cardId:number):number{
- return fusion.plus.maxBy[plusTier(cardId)];
+ return fusion.notFusable.includes(cardId)?0:fusion.plus.maxBy[plusTier(cardId)];
 }
 export function plusMultiplier(cardId:number,plus:number):number{
  return fusion.multipliers[plusTier(cardId)][plus-1];

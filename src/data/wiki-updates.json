@@ -1,5 +1,31 @@
 [
   {
+    "date": "2026-12-05",
+    "title": "高難度團本與卡片合成",
+    "items": [
+      {
+        "text": "補上惡夢到地獄Ⅳ的卡片、GS 與掉落反查",
+        "href": "?page=cards&mode=gs&rd=5"
+      },
+      {
+        "text": "補上高難度裝備、擲骰及勳章兌換規則",
+        "href": "?page=stages&raid=all"
+      },
+      {
+        "text": "補上改⁵＋N 的特殊效果與 GS 試算",
+        "href": "?page=fusion"
+      },
+      {
+        "text": "補上目標修正和持續傷害公式",
+        "href": "?page=combat#formula"
+      },
+      {
+        "text": "補上 V0.19.2 遊戲公告",
+        "href": "?page=notes"
+      }
+    ]
+  },
+  {
     "date": "2026-12-04",
     "title": "卡片 GS 修正與介面調整",
     "items": [

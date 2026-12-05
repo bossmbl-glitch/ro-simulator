@@ -1,6 +1,8 @@
-import {abilityGsEffects,cardCombatScore,hasLevelTables} from './card-combat-score.ts';
+import {abilityGsEffects,cardCombatScore} from './card-combat-score.ts';
 import type {Card,LapRules,Stage} from './types';
 import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
+
+import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties.ts';
 
 export function clampLap(value:number,max=6):number{
  return Number.isInteger(value)&&value>=1&&value<=max?value:1;
@@ -60,24 +62,32 @@ export function gsRepresentativeJob(rules:LapRules,scaling:string):string|null{
  const candidates=rules.jobs.filter(job=>job.scaling===scaling);
  return (candidates.find(job=>job.rank===1)||candidates[0])?.id||null;
 }
-/** ・改⁵＋N（plus 1～5）的 GS 試算：只支援一般效果卡；超過該分級合成上限（一般／小王 ＋3）、特殊能力卡、逐周目表、閃避卡、歐西里斯、副本卡回傳 null。 */
+/** 依合成級別、對照參數和角色類型計算卡片貢獻。 */
 export function plusCardScore(card:Card,rules:LapRules,plus:number,jobId:string):number|null{
  if(!Number.isInteger(plus)||plus<1||plus>PLUS_LEVELS||plus>plusLimit(card.id))return null;
- if(card.raidVariant||CARD_PER_LAP_IDS.has(card.id)||rules.noScaleCardIds.includes(card.id)||hasLevelTables(card.id)||card.effects.some(e=>e.stat==='flee'))return null; // 閃避卡：維基用生存模型（上限 50%）估算，遊戲顯示的值未驗證，倍率越高越不可靠
- return cardScore(card,rules,rules.max,jobId,plusMultiplier(card.id,plus));
+ if(isRaidOnlyCard(card)||rules.noScaleCardIds.includes(card.id))return null;
+ const score=cardScore(card,rules,rules.max,jobId,plusMultiplier(card.id,plus),plus);
+ if(score===null)return null;
+ const previous=plus===1?cardScore(card,rules,rules.max,jobId):plusCardScore(card,rules,plus-1,jobId);
+ return Math.max(score,previous??0);
 }
 /** HANS low-score lift (RO_CARDFLOOR, in the client since 2026-11-30): a card under 20 × its tier
  * multiplier gets a quarter of the gap back. Applied after boss floors; Osiris is exempt. */
 function liftLowScore(score:number,k:number):number{
  return score>0&&score<20*k?score+Math.round((20*k-score)*.25):score;
 }
-export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number):number|null{
- const score=unliftedCardScore(card,rules,lap,jobId,multiplierOverride);
+export function cardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number,plus=0):number|null{
+ const score=unliftedCardScore(card,rules,lap,jobId,multiplierOverride,plus);
  if(score==null||CARD_PER_LAP_IDS.has(card.id))return score;
- // 4.2 is the client's raid threshold multiplier; multiplierOverride is only the ・改⁵＋N one.
- return liftLowScore(score,card.raidVariant?4.2:multiplierOverride??(rules.multipliers[clampLap(lap,rules.max)-1]||1));
+ const lifted=liftLowScore(score,card.raidVariant?cardMultiplier(card,rules,lap):multiplierOverride??(rules.multipliers[clampLap(lap,rules.max)-1]||1));
+ const difficulty=card.raidDifficulty??0;
+ if(!difficulty)return lifted;
+ const previous=RAID_DIFFICULTIES[difficulty-1];
+ const priorCard={...card,id:card.id%rules.cardStep+previous.idOffset*rules.cardStep,raidDifficulty:previous.id,
+  raid:{mult:previous.cardMultiplier,suffix:previous.suffix}};
+ return Math.max(lifted,cardScore(priorCard,rules,lap,jobId)??0);
 }
-function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number):number|null{
+function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,multiplierOverride?:number,plus=0):number|null{
  const job=rules.jobs.find(j=>j.id===jobId);
  if(!job)return null;
  const base=rules.scoring.base,extra=rules.scoring.classes[job.scaling];
@@ -86,8 +96,8 @@ function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,mult
  const perLap=!card.raidVariant&&CARD_PER_LAP_IDS.has(card.id)&&level>1;
  // The special GS path uses base raw score, not the scaled revival effect.
  const multiplier=perLap?1:multiplierOverride??cardMultiplier(card,rules,lap);
- const baseId=card.raidVariant?card.id-rules.max*rules.cardStep:card.id;
- const upgrade=card.raidVariant?7:level;
+ const baseId=card.raidVariant?card.id%rules.cardStep:card.id;
+ const upgrade=cardAbilityLevel(card.raidVariant?7:level,card.raidDifficulty,plus);
  const scaled=card.effects.map(effect=>{
   const value=appliedValue(effect.stat,effect.value,multiplier);
   // HANS measures damageMult against its initial value of 1 after applying the
@@ -107,7 +117,7 @@ function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,mult
  if(card.raidVariant){
   const raid=RAID_GS_RULES[baseId];
   if(!raid)return null; // Unknown future raid card: require a source audit.
-  const floor=rules.bossFloors[raid.rank]*Math.max(raid.coefficient,RAID_GS_MIN_COEFFICIENT)*RAID_GS_EXTRA_MULTIPLIER;
+  const floor=rules.bossFloors[raid.rank]*Math.max(raid.coefficient,RAID_GS_MIN_COEFFICIENT)*RAID_GS_EXTRA_MULTIPLIER*multiplier/RAID_DIFFICULTIES[0].cardMultiplier;
   return Math.max(scored,Math.round(floor));
  }
  if(card.bossRank==='mvp'||card.bossRank==='mini'){
