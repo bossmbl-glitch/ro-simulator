@@ -48,11 +48,13 @@ import './experience.css';
 import './wiki-layout.css';
 import {CARD_SOURCES,readCardSources,writeCardSources} from './card-sources';
 import type {CardSource} from './card-sources';
+import {CARD_VERSIONS,defaultCardQuick,loadCardQuick,saveCardQuick,readCardQuick,writeCardQuick,matchesCardQuick,highestCardVersions,baseCardId} from './card-quick-filters';
+import type {CardQuickFilters,CardVersion,CardRank,CardQuickMode} from './card-quick-filters';
 
 const ExperienceCalculator=lazy(()=>import('./ExperienceCalculator').then(module=>({default:module.ExperienceCalculator})));
 const FusionPlanner=lazy(()=>import('./FusionPlanner').then(module=>({default:module.FusionPlanner})));
 
-type View={page:Page;slot:string;job:string;tier:string;source:string;cardSources:readonly CardSource[];query:string;attr:string;mode:'list'|'stages'|'gs';stageType:StageType;stageChapter:StageChapter;lap:number;gsJob:string;showUnknown:boolean;detail:string|null;stage:string|null;raid:string|null;raidDifficulty:string;gearPreview:string;plus:number;tj:string;tb:string;t:string;skillJob:string;skillRank:number;skillId:string|null};
+type View=CardQuickFilters&{minGs:string;allLaps:boolean;includePlus:boolean;page:Page;slot:string;job:string;tier:string;source:string;cardSources:readonly CardSource[];query:string;attr:string;mode:'list'|'stages'|'gs';stageType:StageType;stageChapter:StageChapter;lap:number;gsJob:string;showUnknown:boolean;detail:string|null;stage:string|null;raid:string|null;raidDifficulty:string;gearPreview:string;plus:number;tj:string;tb:string;t:string;skillJob:string;skillRank:number;skillId:string|null};
 type GameEntry=Equipment|Card;
 const SLOTS:Record<string,string>={weapon:'武器',head_top:'頭飾（上）',head_mid:'頭飾（中）',head_low:'頭飾（下）',armor:'衣服',shield:'盾牌',garment:'披肩',shoes:'鞋子',acc:'飾品'};
 const CARD_SLOTS:Record<string,string>={weapon:'武器',armor:'盔甲',shield:'盾牌',garment:'披肩',shoes:'鞋子',accessory:'飾品',headgear:'頭飾'};
@@ -77,15 +79,17 @@ const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',
 const PUBLIC_MODE=import.meta.env.VITE_PUBLIC_MODE==='1';
 const ASSET_ROOT='https://ro.hans-webgametw.com/assets/';
 const raidDifficultyOptions:ReadonlyArray<readonly [string,string]>=[['all','不限難度'],...RAID_DIFFICULTIES.map(({id,name})=>[String(id),name] as const)];
-const EMPTY:View={page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
+const EMPTY:View={...defaultCardQuick('list'),minGs:'',allLaps:false,includePlus:false,page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
 function readLocation():View{
  const q=new URLSearchParams(location.search);
  const page=q.get('page')||(q.has('t')?'talents':'items');
  const source=q.get('source')||'all';
  const raidDifficulty=RAID_DIFFICULTIES.some(d=>String(d.id)===q.get('rd'))?q.get('rd')!:'all';
+ const quickMode:CardQuickMode=q.get('mode')==='gs'?'gs':'list';
+ const quick=page==='cards'&&q.get('mode')!=='stages'?readCardQuick(q,quickMode,loadCardQuick(quickMode)):defaultCardQuick('list');
  const legacyEffect:Record<string,string>={cooldown:'cooldown',crit:'crit',damage:'damage',defense:'armor',hp:'hp'};
- return {page:(Object.prototype.hasOwnProperty.call(LABELS,page)?page:'items') as Page,slot:q.get('slot')||'all',job:q.get('job')||'all',
- tier:parseTierFilter(q.get('tier')),source:page==='cards'&&q.get('mode')!=='stages'?'all':source,cardSources:page==='cards'?readCardSources(q.get('sources'),source,raidDifficulty):CARD_SOURCES,query:q.get('q')||'',attr:q.get('attr')||legacyEffect[q.get('effect')||'']||'all',mode:q.get('mode')==='stages'?'stages':page==='cards'&&q.get('mode')==='gs'?'gs':'list',stageType:parseStageType(q.get('sg'),q.get('open')),stageChapter:parseStageChapter(q.get('ch')),lap:clampLap(Number(q.get('lap')||1)),gsJob:q.get('gsjob')||'swordsman',showUnknown:q.get('unknown')==='1',detail:q.get('detail')||null,stage:q.get('stage')||null,raid:parseRaid(q.get('raid')),raidDifficulty,gearPreview:q.get('gv')||'',plus:[1,2,3,4,5].includes(Number(q.get('plus')))?Number(q.get('plus')):0,tj:q.get('tj')||'swordsman',tb:q.get('tb')||'',t:q.get('t')||'',skillJob:q.get('sj')||'all',skillRank:[0,1,2,3].includes(Number(q.get('sr')))?Number(q.get('sr')):0,skillId:q.get('sk')||null};
+ return {...quick,minGs:q.get('minGs')&&Number(q.get('minGs'))>0?String(Number(q.get('minGs'))):'',allLaps:q.get('allLaps')==='1',includePlus:q.get('allLaps')==='1'&&q.get('includePlus')==='1',page:(Object.prototype.hasOwnProperty.call(LABELS,page)?page:'items') as Page,slot:q.get('slot')||'all',job:q.get('job')||'all',
+ tier:parseTierFilter(q.get('tier')),source:page==='cards'&&q.get('mode')!=='stages'?'all':source,cardSources:page==='cards'?readCardSources(q.get('sources'),source,q.has('cv')?'all':raidDifficulty):CARD_SOURCES,query:q.get('q')||'',attr:q.get('attr')||legacyEffect[q.get('effect')||'']||'all',mode:q.get('mode')==='stages'?'stages':page==='cards'&&q.get('mode')==='gs'?'gs':'list',stageType:parseStageType(q.get('sg'),q.get('open')),stageChapter:parseStageChapter(q.get('ch')),lap:clampLap(Number(q.get('lap')||1)),gsJob:q.get('gsjob')||'swordsman',showUnknown:q.get('unknown')==='1',detail:q.get('detail')||null,stage:q.get('stage')||null,raid:parseRaid(q.get('raid')),raidDifficulty:page==='cards'&&q.get('mode')!=='stages'?quick.raidDifficulty:raidDifficulty,gearPreview:q.get('gv')||'',plus:[1,2,3,4,5].includes(Number(q.get('plus')))?Number(q.get('plus')):0,tj:q.get('tj')||'swordsman',tb:q.get('tb')||'',t:q.get('t')||'',skillJob:q.get('sj')||'all',skillRank:[0,1,2,3].includes(Number(q.get('sr')))?Number(q.get('sr')):0,skillId:q.get('sk')||null};
 }
 function pathFor(v:View){
  const q=new URLSearchParams();
@@ -95,7 +99,9 @@ function pathFor(v:View){
  if(v.tier!=='all'&&(v.page==='items'||v.page==='stages'))q.set('tier',v.tier);
  if(v.source!=='all')q.set('source',v.source);
  if(v.page==='cards'){
-  const sources=writeCardSources(v.cardSources,v.raidDifficulty);
+  const sources=writeCardSources(v.cardSources,v.mode==='stages'?v.raidDifficulty:'all');
+  if(v.mode!=='stages')writeCardQuick(q,v);
+  if(v.mode==='gs'){if(Number(v.minGs)>0)q.set('minGs',v.minGs);if(v.allLaps)q.set('allLaps','1');if(v.allLaps&&v.includePlus)q.set('includePlus','1');}
   if(sources)q.set('sources',sources);
  }
  if(v.query.trim())q.set('q',v.query.trim());
@@ -110,7 +116,7 @@ function pathFor(v:View){
  if(v.detail){q.set('detail',v.detail);if(v.plus)q.set('plus',String(v.plus));if(v.detail.startsWith('item:')&&v.gearPreview)q.set('gv',v.gearPreview);}
  if(v.stage)q.set('stage',v.stage);
  if(v.raid&&(v.page==='stages'||v.mode==='stages'))q.set('raid',v.raid);
- if(v.raidDifficulty!=='all'&&(v.page==='cards'||v.page==='items'||v.raid))q.set('rd',v.raidDifficulty);
+ if(v.raidDifficulty!=='all'&&(v.page==='items'||v.raid||v.page==='cards'&&v.mode==='stages'))q.set('rd',v.raidDifficulty);
  if(v.page==='talents'){if(v.t)q.set('t',v.t);else{if(v.tj!=='swordsman')q.set('tj',v.tj);if(v.tb)q.set('tb',v.tb);}}
  if(v.page==='skills'){if(v.skillJob!=='all')q.set('sj',v.skillJob);if(v.skillRank!==0)q.set('sr',String(v.skillRank));if(v.skillId)q.set('sk',v.skillId);}
  return location.pathname+(q.size?'?'+q.toString():'');
@@ -228,13 +234,14 @@ function App(){
  const usagePrev=useRef<View|null>(null);
  useEffect(()=>{trackUsage(usageEvents(usagePrev.current,state));usagePrev.current=state;},[state]);
  useEffect(()=>setShowFilters(false),[state.page]);
- const [minGs,setMinGs]=useState('');
- const [allLaps,setAllLaps]=useState(false);
- const [includePlus,setIncludePlus]=useState(false);
+ const {minGs,allLaps,includePlus}=state;
  const minGsValue=Math.max(0,Number(minGs)||0);
- useEffect(()=>setVisibleCount(40),[minGs,allLaps,includePlus,state.page,state.slot,state.job,state.tier,state.source,state.cardSources,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob,state.raidDifficulty]);
+ useEffect(()=>setVisibleCount(40),[minGs,allLaps,includePlus,state.page,state.slot,state.job,state.tier,state.source,state.cardSources,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob,state.raidDifficulty,state.cardVersions,state.cardRank,state.cardUnique]);
  const navigate=useCallback((patch:Partial<View>,top=false,replace=false)=>{
   const next={...state,...patch};
+  if(next.page==='cards'&&next.mode!=='stages'&&(state.page!==next.page||state.mode!==next.mode))Object.assign(next,loadCardQuick(next.mode));
+  if(next.page==='cards'&&next.mode==='stages'&&state.mode!=='stages')next.raidDifficulty='all';
+  if(next.page==='cards'&&next.mode!=='stages'&&state.page===next.page&&state.mode===next.mode&&('cardVersions' in patch||'cardRank' in patch||'cardUnique' in patch||'raidDifficulty' in patch))saveCardQuick(next.mode,next);
   history.replaceState({...history.state,scroll:scrollY},'',location.href);
   const url=pathFor(next);
   if(replace)history.replaceState({scroll:scrollY,detailParent:next.detail?history.state?.detailParent:false},'',url);
@@ -242,6 +249,7 @@ function App(){
   setState(next);
   if(top)scrollTo({top:0,behavior:'instant'});
  },[state]);
+ useEffect(()=>{if(state.page==='cards'&&state.mode!=='stages'&&!new URLSearchParams(location.search).has('cv'))history.replaceState(history.state,'',pathFor(state));},[state]);
  const stages=useMemo(()=>new Map((catalog?.stages||[]).map(x=>[x.id,x])),[catalog]);
  const monsters=useMemo(()=>new Map((catalog?.monsters||[]).map(x=>[x.id,x])),[catalog]);
  const items=useMemo(()=>new Map((catalog?.items||[]).map(x=>[x.id,x])),[catalog]);
@@ -303,8 +311,8 @@ function App(){
  const hiddenEquipCount=matchingEquip.length-equip.length;
  const cardList=useMemo(()=>cardVariants.filter(c=>(state.slot==='all'||c.equipSlot===state.slot)&&
   (state.cardSources.length===CARD_SOURCES.length||state.cardSources.some(source=>c.sources.some(s=>matchesSource(s,source,stages))))&&
-  (!c.raidVariant||state.raidDifficulty==='all'||String(c.raidDifficulty)===state.raidDifficulty)&&
-  entryMatches(c,state.query,state.attr)),[cardVariants,state.slot,state.cardSources,state.query,state.attr,state.raidDifficulty,stages]);
+  matchesCardQuick(c,state)&&
+  entryMatches(c,state.query,state.attr)),[cardVariants,state.slot,state.cardSources,state.query,state.attr,state.raidDifficulty,state.cardVersions,state.cardRank,stages]);
  // Score and fully sort the filtered cards before slicing into 40-card pages.
  const rankedCards=useMemo(()=>catalog&&state.page==='cards'&&state.mode==='gs'
   ?rankCardsByGs(cardList,catalog.lapRules,state.lap,state.gsJob):[],
@@ -321,9 +329,10 @@ function App(){
    const score=plusCardScore(card,catalog.lapRules,plus,state.gsJob);
    if(score!==null&&score>=minGsValue)rows.push({card,lap:catalog.lapRules.max,plus,score});
   }
-  return rows.sort((a,b)=>b.score-a.score||a.card.id-b.card.id||a.lap-b.lap||a.plus-b.plus);
- },[catalog,cardList,state.page,state.mode,state.gsJob,allLaps,includePlus,minGsValue]);
- const gsRows=useMemo(()=>allLaps?[]:rankedCards.filter(({score})=>score>=minGsValue),[allLaps,rankedCards,minGsValue]);
+  rows.sort((a,b)=>b.score-a.score||a.card.id-b.card.id||a.lap-b.lap||a.plus-b.plus);
+  return state.cardUnique?highestCardVersions(rows,catalog.lapRules):rows;
+ },[catalog,cardList,state.page,state.mode,state.gsJob,allLaps,includePlus,minGsValue,state.cardUnique]);
+ const gsRows=useMemo(()=>{const rows=allLaps?[]:rankedCards.filter(({score})=>score>=minGsValue);return catalog&&state.cardUnique?highestCardVersions(rows,catalog.lapRules):rows},[catalog,allLaps,rankedCards,minGsValue,state.cardUnique]);
  const previewGsScores=useMemo(()=>{
   if(!catalog||state.page!=='cards')return new Map<number,number|null>();
   if(state.mode==='gs')return new Map<number,number|null>(rankedCards.map(({card,score})=>[card.id,score]));
@@ -336,7 +345,7 @@ function App(){
  const list:GameEntry[]=state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.map(({card})=>card):gsRows.map(({card})=>card)):cardList):equip;
  const searchActive=Boolean(state.query.trim()||state.attr!=='all');
  const chapterOn=state.page==='items'&&state.mode==='list'&&state.stageChapter!=='all';
- const advancedCount=Number(state.attr!=='all')+Number(state.source!=='all')+Number(state.page==='items'&&state.showUnknown)+Number(chapterOn);
+ const advancedCount=Number(state.attr!=='all')+Number(state.source!=='all')+Number(state.page==='items'&&state.showUnknown)+Number(chapterOn)+Number(showCardSources&&state.cardSources.length!==CARD_SOURCES.length);
  const attributeName=ATTRIBUTE_GROUPS.reduce<string|undefined>((found,group)=>{
   if(found)return found;
   for(const [key,label] of group.options)if(key===state.attr)return label;
@@ -345,10 +354,11 @@ function App(){
  const appliedChips:{label:string;clear:()=>void}[]=[
   ...(state.attr!=='all'?[{label:attributeName||state.attr,clear:()=>navigate({attr:'all'})}]:[]),
   ...(state.source!=='all'?[{label:SOURCES[state.source]||state.source,clear:()=>navigate({source:'all'})}]:[]),
+  ...(showCardSources&&state.cardSources.length!==CARD_SOURCES.length?[{label:'取得方式：'+(state.cardSources.map(s=>SOURCES[s]).join('、')||'未選取'),clear:()=>navigate({cardSources:CARD_SOURCES})}]:[]),
   ...(chapterOn?[{label:(state.stageChapter==='all'?'':stageChapterLabels[state.stageChapter]),clear:()=>navigate({stageChapter:'all',stage:null})}]:[]),
   ...(state.page==='items'&&state.showUnknown?[{label:'含取得方式未確認的裝備',clear:()=>navigate({showUnknown:false})}]:[])
  ];
- const clearSearchFilters=()=>navigate({query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,raidDifficulty:'all'});
+ const clearSearchFilters=()=>navigate({query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,...defaultCardQuick(state.mode==='gs'?'gs':'list'),minGs:'',allLaps:false,includePlus:false});
 
  const [detailKind,...detailParts]=state.detail?.split(':')||[];
  const detailId=detailParts.join(':');
@@ -418,17 +428,6 @@ function App(){
        <input aria-label={state.page==='stages'?'搜尋關卡或掉落':'搜尋裝備、卡片或屬性'} placeholder={state.page==='stages'?'搜尋關卡、怪物或掉落物':'搜尋裝備、卡片、INT、急速…'} value={state.query} onChange={event=>navigate({query:event.target.value,stage:null},false,true)}/>
        {state.query&&<button type="button" className="search-clear" aria-label="清除搜尋" onClick={()=>navigate({query:'',stage:null},false,true)}><X size={18}/></button>}
       </div>
-      {showCardSources&&<div className="card-source-filters" role="group" aria-labelledby="card-source-label">
-       <div className="card-source-heading"><span id="card-source-label" className="filter-label">取得方式</span>
-        <button className="search-more" type="button" onClick={()=>navigate({cardSources:state.cardSources.length===CARD_SOURCES.length?[]:CARD_SOURCES})}>{state.cardSources.length===CARD_SOURCES.length?'取消全選':'全選'}</button>
-       </div>
-       <div className="chips">{CARD_SOURCES.map(source=>{
-        const selected=state.cardSources.includes(source);
-        return <Chip key={source} active={selected} onClick={()=>navigate({cardSources:selected?state.cardSources.filter(value=>value!==source):[...state.cardSources,source]})}>
-         <span className="card-source-check" aria-hidden="true">{selected&&<Check size={15}/>}</span>{SOURCES[source]}
-        </Chip>;
-       })}</div>
-      </div>}
       {state.page!=='stages'&&<div className="primary-filters catalog-filters">
        {state.page==='items'?<>
         <EquipmentSlotSelect label="裝備部位" items={catalog.items} job={state.job} value={state.slot} onChange={slot=>navigate({slot})}/>
@@ -436,7 +435,7 @@ function App(){
         <CatalogSelect label="裝備等級" value={state.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>navigate({tier})}/>
         {state.mode==='list'&&<CatalogSelect label="副本裝備難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty,...(raidDifficulty==='all'?{source:state.source==='raid'?'all':state.source}:{source:'raid',stageChapter:'all',raid:null})})}/>}
        </>:<>
-        {(!showCardSources||state.cardSources.includes('raid'))&&<CatalogSelect label="團本卡難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty})}/>}
+        {!showCardSources&&<CatalogSelect label="團本卡難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty})}/>}
         <CatalogSelect label="鑲嵌部位" value={state.slot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={slot=>navigate({slot})}/>
         {state.mode!=='stages'&&<CatalogSelect label="特殊能力" value={state.attr==='special'||state.attr.startsWith('trigger:')?state.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>navigate({attr})}/>}
         {state.mode!=='stages'&&<CatalogSelect label="週目" value={String(state.lap)} options={catalog.lapRules.labels.map((label,index)=>[String(index+1),label])} onChange={lap=>navigate({lap:Number(lap)})}/>}
@@ -453,8 +452,20 @@ function App(){
         {state.page!=='stages'&&state.mode!=='stages'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'stages',raid:'all',stage:null},true)}>查團隊副本</button>}
        </div>
       </div>
-      {advancedCount>0&&<div className="search-filter-row applied-row"><span className="applied-filters" id="applied-label">已套用：</span><ul className="applied-chips" aria-labelledby="applied-label">{appliedChips.map(chip=><li key={chip.label}><button type="button" className="chip selected applied-chip" onClick={chip.clear} aria-label={'移除篩選：'+chip.label}>{chip.label}<X size={14} aria-hidden="true"/></button></li>)}</ul><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:'all',showUnknown:false,stageChapter:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>清除進階條件</button></div>}
+      {showCardSources&&<CardQuickPanel filters={state} gs={state.mode==='gs'} count={list.length} onChange={patch=>navigate(patch)} />}
+      {advancedCount>0&&<div className="search-filter-row applied-row"><span className="applied-filters" id="applied-label">已套用：</span><ul className="applied-chips" aria-labelledby="applied-label">{appliedChips.map(chip=><li key={chip.label}><button type="button" className="chip selected applied-chip" onClick={chip.clear} aria-label={'移除篩選：'+chip.label}>{chip.label}<X size={14} aria-hidden="true"/></button></li>)}</ul><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:'all',cardSources:CARD_SOURCES,showUnknown:false,stageChapter:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>清除進階條件</button></div>}
       <div className="filter-panel" id="advanced-filters" hidden={!showFilters}>
+       {showCardSources&&<div className="card-source-filters filter-block" role="group" aria-labelledby="card-source-label">
+        <div className="card-source-heading"><span id="card-source-label" className="filter-label">取得方式</span>
+         <button className="search-more" type="button" onClick={()=>navigate({cardSources:state.cardSources.length===CARD_SOURCES.length?[]:CARD_SOURCES})}>{state.cardSources.length===CARD_SOURCES.length?'取消全選':'全選'}</button>
+        </div>
+        <div className="chips">{CARD_SOURCES.map(source=>{
+         const selected=state.cardSources.includes(source);
+         return <Chip key={source} active={selected} onClick={()=>navigate({cardSources:selected?state.cardSources.filter(value=>value!==source):[...state.cardSources,source]})}>
+          <span className="card-source-check" aria-hidden="true">{selected&&<Check size={15}/>}</span>{SOURCES[source]}
+         </Chip>;
+        })}</div>
+       </div>}
        {state.page==='items'&&state.mode==='list'&&<div className="filter-block"><div className="filter-label">裝備章節</div><div className="chips"><Chip active={state.stageChapter==='all'} onClick={()=>navigate({stageChapter:'all',stage:null})}>全部章節</Chip>{Object.entries(stageChapterLabels).map(([value,label])=><Chip key={value} active={state.stageChapter===value} onClick={()=>navigate({stageChapter:parseStageChapter(value),stage:null,raidDifficulty:'all',source:state.source==='raid'?'all':state.source})}>{label}</Chip>)}</div></div>}
        {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([key,label])=><Chip key={key} active={state.attr===key} onClick={()=>navigate({attr:state.attr===key?'all':key})}>{label}</Chip>)}</div></div>)}
        {state.page==='cards'&&<div className="filter-block"><div className="filter-label">王卡特殊效果</div><div className="chips">{Object.values(abilityTags).map(label=><Chip key={label} active={state.attr===label} onClick={()=>navigate({attr:state.attr===label?'all':label})}>{label}</Chip>)}</div></div>}
@@ -467,9 +478,9 @@ function App(){
       {state.page==='cards'&&state.mode!=='stages'&&<div className="gs-ranking-panel">
        <GsClassPicker rules={catalog.lapRules} gsJob={state.gsJob} onChange={gsJob=>navigate({gsJob})}/>
        {state.mode==='gs'&&<div className="gs-filter-row">
-        <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>setMinGs(e.target.value)}/></label>
-        <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>setAllLaps(e.target.checked)}/> 同時列出所有週目（一般～改5）</label>
-        {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>setIncludePlus(e.target.checked)}/> 加列 ・改⁵＋1～＋5（試算）</label>}
+        <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>navigate({minGs:e.target.value},false,true)}/></label>
+        <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>navigate({allLaps:e.target.checked,includePlus:e.target.checked&&includePlus})}/> 同時列出所有週目（一般～改5）</label>
+        {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>navigate({includePlus:e.target.checked})}/> 加列 ・改⁵＋1～＋5（試算）</label>}
         {allLaps&&includePlus&&<p className="card-gs-note">依 V0.19.2 客戶端試算。一般卡、小王卡最高 ＋3，MVP、隱藏王最高 ＋5。點卡片可看該級效果，遊戲面板分數仍待逐張驗證。</p>}
        </div>}
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
@@ -516,13 +527,29 @@ function App(){
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button><FeedbackLink href={feedbackUrl(location.href,selectedCard?.id)}>回報資料</FeedbackLink><button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
      {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
-     {selectedCard&&<CardDetail card={selectedCard} counterpart={cards.get(selectedCard.raidVariant?selectedCard.id%catalog.lapRules.cardStep:raidCardId(selectedCard.id,catalog.lapRules))} rules={catalog.lapRules} lap={state.lap} plus={state.plus} setPlus={plus=>navigate({plus,lap:catalog.lapRules.max},false,true)} setLap={lap=>navigate({lap,plus:0},false,true)} gsJob={state.gsJob} setGsJob={gsJob=>navigate({gsJob},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedCard&&<CardDetail card={selectedCard} versions={cardVariants.filter(c=>baseCardId(c,catalog.lapRules)===baseCardId(selectedCard,catalog.lapRules))} rules={catalog.lapRules} lap={state.lap} plus={state.plus} setPlus={plus=>navigate({plus,lap:catalog.lapRules.max},false,true)} setLap={lap=>navigate({lap,plus:0},false,true)} gsJob={state.gsJob} setGsJob={gsJob=>navigate({gsJob},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
      {selectedMonster&&<MonsterDetail monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
     </div>
    </section>
   </div>}
  </>;
+}
+function CardQuickPanel({filters,gs,count,onChange}:{filters:CardQuickFilters;gs:boolean;count:number;onChange:(patch:Partial<CardQuickFilters>)=>void}){
+ const labels:Record<CardVersion,string>={normal:'一般卡片',raid:'普通團本',hard:'惡夢以上'};
+ const ranks:ReadonlyArray<readonly [CardRank,string]>=[['all','全部'],['normal','小怪'],['mini','小王'],['mvp','MVP']];
+ const all=CARD_VERSIONS.every(v=>filters.cardVersions.includes(v));
+ return <section className="card-quick-panel" aria-label="卡片快速篩選">
+  <div className="card-source-heading"><span className="filter-label">卡片版本</span><button className="search-more" type="button" onClick={()=>onChange({cardVersions:all?[]:CARD_VERSIONS,raidDifficulty:'all'})}>{all?'取消版本全選':'版本全選'}</button></div>
+  <div className="card-quick-versions" role="group" aria-label="卡片版本篩選">{CARD_VERSIONS.map(v=><label key={v} className={'card-quick-choice'+(filters.cardVersions.includes(v)?' selected':'')}>
+   <input type="checkbox" checked={filters.cardVersions.includes(v)} onChange={e=>onChange({cardVersions:CARD_VERSIONS.filter(k=>k===v?e.target.checked:filters.cardVersions.includes(k)),...(v==='hard'?{raidDifficulty:'all'}:{})})}/><span>{labels[v]}</span>
+  </label>)}</div>
+  {filters.cardVersions.includes('hard')&&<CatalogSelect label="團本卡難度" value={filters.raidDifficulty} options={[['all','所有高難度'],...RAID_DIFFICULTIES.filter(d=>d.id>0).map(d=>[String(d.id),d.name] as const)]} onChange={raidDifficulty=>onChange({raidDifficulty})}/>}
+  <div className="filter-label">卡片類型</div>
+  <div className="segment card-quick-ranks" role="group" aria-label="卡片類型">{ranks.map(([id,label])=><button key={id} type="button" className={filters.cardRank===id?'on':''} aria-pressed={filters.cardRank===id} onClick={()=>onChange({cardRank:id})}>{label}</button>)}</div>
+  {gs&&<label className="gs-all-laps card-quick-unique"><input type="checkbox" checked={filters.cardUnique} onChange={e=>onChange({cardUnique:e.target.checked})}/>同卡片僅顯示最高 GS 版本</label>}
+  <div className="card-quick-status" role="status"><span>{filters.cardVersions.includes('hard')?'已包含所選高難度':'已排除惡夢以上卡片'}</span><strong>{count.toLocaleString('zh-TW')} 筆結果</strong></div>
+ </section>;
 }
 function GsClassPicker({rules,gsJob,onChange}:{rules:LapRules;gsJob:string;onChange:(job:string)=>void}){
  const selected=gsScalingForJob(rules,gsJob);
@@ -878,8 +905,8 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
   <h3 className="sheet-section">取得方式</h3><DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail} equipment raidDifficulty={option?.raid?option.difficulty??0:undefined}/>
  </>;
 }
-function CardDetail({card,counterpart,rules,lap,plus:selectedPlus,setPlus,setLap,gsJob,setGsJob,stages,monsters,openDetail}:{
- card:Card;counterpart?:Card;rules:LapRules;lap:number;plus:number;setPlus:(plus:number)=>void;setLap:(lap:number)=>void;gsJob:string;setGsJob:(job:string)=>void;
+function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gsJob,setGsJob,stages,monsters,openDetail}:{
+ card:Card;versions:Card[];rules:LapRules;lap:number;plus:number;setPlus:(plus:number)=>void;setLap:(lap:number)=>void;gsJob:string;setGsJob:(job:string)=>void;
  stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void;
 }){
  const raidOnly=!!card.raidVariant;
@@ -889,6 +916,7 @@ function CardDetail({card,counterpart,rules,lap,plus:selectedPlus,setPlus,setLap
  const baseId=card.id%rules.cardStep;
  const mult=plus?plusMultiplier(card.id,plus):cardMultiplier(card,rules,lap);
  return <><DetailHero kind="card" entry={card} title={(raidOnly&&card.raid?card.name+card.raid.suffix:cardName(card,rules,lap)+(plus?'+'+plus:''))} sub={'鑲嵌部位：'+cardSlot(card)}/>
+  {versions.length>1&&<div className="lap-detail"><CatalogSelect label="卡片版本" value={String(card.id)} options={versions.map(c=>[String(c.id),c.raidVariant?(RAID_DIFFICULTIES.find(d=>d.id===c.raidDifficulty)?.name??'普通')+'團本':'一般卡片'])} onChange={id=>openDetail('card',Number(id))}/></div>}
   {!raidOnly&&<>
   <div className="lap-detail"><LapPicker rules={rules} lap={lap} setLap={setLap}/>
    {maxPlus>0&&<CatalogSelect label="改⁵合成等級" value={String(plus)} options={[['0','依週目'],...Array.from({length:maxPlus},(_,i)=>[String(i+1),'改⁵＋'+(i+1)] as const)]} onChange={value=>setPlus(Number(value))}/>}
@@ -904,7 +932,6 @@ function CardDetail({card,counterpart,rules,lap,plus:selectedPlus,setPlus,setLap
    <GsClassPicker rules={rules} gsJob={gsJob} onChange={setGsJob}/>
   </div>
   <CardAbilityPanel card={card} lap={lap} baseId={baseId} plus={plus}/>
-  {counterpart&&<button type="button" className="search-more" onClick={()=>openDetail('card',counterpart.id)}>查看{raidOnly?'一般版':'副本版'}</button>}
   {card.fieldProvenance.name==='candidate'&&<p className="tier-note">卡名暫依 HANS 的怪物譯名顯示。卡片原圖待核對。</p>}
   <h3 className="sheet-section">取得方式</h3>
   <DropRoutes sources={card.sources} stages={stages} monsters={monsters} openDetail={openDetail} raidDifficulty={card.raidDifficulty}/>

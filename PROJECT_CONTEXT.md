@@ -1,5 +1,11 @@
 # RO 倖存者｜HANS 粉絲維基（HANS）：專案狀態（2026-11-20）
 
+## 2026-12-05 卡片 GS 快速篩選
+
+- 快速版本（一般／普通團本／惡夢以上）、類型（全部／小怪／小王／MVP）、高難度細項與 GS 去重位於卡片頁，不影響依關卡查詢。GS 初始隱藏惡夢以上；一般圖鑑初始保留全部。去重依基礎卡 ID 在篩選、計分及降序排序後、分頁前執行；跨週目／合成試算模式亦同。詳情可切換同卡所有登錄版本。
+- `src/card-quick-filters.ts` 管理版本與 localStorage 偏好（依 list/gs 分開）；URL 的 cv/cr/cu/rd 與 minGs/allLaps/includePlus 優先於個人偏好，兼容舊 rd 和 sources。低頻取得方式收進更多篩選。沒有修改卡片數值或 GS 公式。
+- 回歸：`tests/hans-card-quick-filters.test.mjs` 及 `scripts/hans-card-quick-filters-smoke.mjs`（360/390/1280px）；新連結可用 `?page=cards&mode=gs&cv=normal,raid&cr=all&cu=0`。
+
 ## 2026-12-05 高難度裝備與第四章 T10
 
 - 依 V0.20.0 同版 main/soul/manifest SHA-256 快照核對八團本 487 筆裝備關聯（299 個 ID）、第四章 224 筆掉落關聯（210 個 ID）、784 筆裝備固定詞綴與 16 套套裝。新增版本預覽及難度篩選，不重複建立基本物品 ID。

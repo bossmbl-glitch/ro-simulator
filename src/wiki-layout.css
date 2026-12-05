@@ -39,6 +39,18 @@
 .card-source-filters .chips {display:flex;flex-wrap:wrap;gap:.4rem}
 .card-source-filters .chip {display:inline-flex;align-items:center;gap:.35rem}
 .card-source-check {display:inline-flex;width:15px;justify-content:center}
+.card-quick-panel {display:grid;gap:.45rem;border-top:1px solid var(--wiki-border);padding-top:.6rem;min-width:0}
+.card-quick-versions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.card-quick-choice {display:flex;align-items:center;justify-content:center;gap:.4rem;min-width:0;min-height:44px;padding:.35rem .3rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-muted);font-size:.875rem;font-weight:650;cursor:pointer}
+.card-quick-choice.selected {color:var(--wiki-accent);border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+.card-quick-choice input,.card-quick-unique input {accent-color:var(--wiki-accent);flex:none;width:16px;height:16px;margin:0}
+.card-quick-choice:focus-within {outline:2px solid var(--wiki-focus);outline-offset:2px}
+.card-quick-ranks {display:flex;width:100%;gap:.2rem}
+.card-quick-ranks button {flex:1;min-width:0;padding-inline:.25rem}
+.card-quick-unique {min-height:44px;display:flex;align-items:center;gap:.55rem;font-size:.875rem}
+.card-quick-status {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.25rem .5rem;font-size:.8125rem;color:var(--wiki-muted)}
+.card-quick-status strong {color:var(--wiki-text);font-variant-numeric:tabular-nums}
+@media(max-width:380px){.card-quick-choice{font-size:.8rem;gap:.22rem}.card-quick-choice input{width:14px;height:14px}}
 .catalog-filters {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.65rem}
 .catalog-select {position:relative;display:grid;gap:.25rem;min-width:0;color:var(--wiki-muted);font-size:.875rem;font-weight:650}
 .catalog-select select {width:100%;min-width:0;min-height:44px;appearance:none;padding:.5rem 2.25rem .5rem .7rem;text-overflow:ellipsis}

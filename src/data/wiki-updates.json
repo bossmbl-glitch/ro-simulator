@@ -4,6 +4,10 @@
     "title": "第四章圖鑑、主戰場與高難度團本",
     "items": [
       {
+        "text": "新增卡片版本快速篩選，GS 排行預設排除惡夢以上並可合併同卡版本",
+        "href": "?page=cards&mode=gs&cv=normal,raid&cr=all&cu=0"
+      },
+      {
         "text": "新增惡夢至地獄Ⅳ裝備版本、難度篩選及詞綴與 GS 預覽",
         "href": "?page=items&source=raid&rd=5"
       },
