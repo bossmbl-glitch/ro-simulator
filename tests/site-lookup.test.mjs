@@ -27,3 +27,33 @@ test('site lookup narrows by type and uses existing routes for all four catalog 
  assert.equal(stage.get('ch'),'1');
  assert.equal(stage.get('stage'),'prontera');
 });
+
+test('site lookup finds canonical function links from player vocabulary',()=>{
+ const links={
+  '尋寶率':'?page=combat#discovery',
+  '掉寶':'?page=combat#discovery',
+  '經驗':'?page=experience',
+  '套裝':'?page=sets',
+  '天賦':'?page=talents',
+  '卡片合成':'?page=fusion',
+  '副本卡':'?page=cards&mode=stages&raid=all',
+  '副本卡合成':'?page=fusion#raid-fusion',
+  '手續費':'?page=combat#trading',
+  '職業平衡':'?page=balance',
+  '公告':'?page=notes',
+  ' ＧＳ ':'?page=combat#gs',
+  '卡片 GS':'?page=cards&mode=gs',
+ };
+ for(const [query,href] of Object.entries(links)){
+  assert.equal(search(query)[0]?.href,href,query);
+  assert.equal(findLookupResults([],query,'route')[0]?.href,href,query);
+ }
+});
+
+test('site lookup keeps entity results and respects entity and function filters',()=>{
+ assert.equal(search('卡片')[0].kind,'route');
+ assert.ok(search('卡片').some(result=>result.kind==='card'));
+ assert.ok(search('卡片','card').every(result=>result.kind==='card'));
+ assert.ok(search('卡片','route').every(result=>result.kind==='route'));
+ assert.deepEqual(search('掉寶','card'),[]);
+});

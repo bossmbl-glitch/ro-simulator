@@ -17,8 +17,9 @@ try{
   async function choose(id){
    const label=sections.find(([key])=>key===id)[1];
    const button=nav.getByRole('button',{name:label,exact:true});
+   if(!await button.isVisible())await nav.locator('.combat-topic-catalog>summary').click();
    if(width<500)await button.tap();else await button.click();
-   assert.equal(await button.getAttribute('aria-pressed'),'true');
+   assert.equal(await nav.locator('button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
    assert.equal(new URL(page.url()).hash,'#'+id);
    for(const [key] of sections)assert.equal(await page.locator('#'+key).isVisible(),key===id,'visible section '+key);
    const visible=page.locator('#'+id);
@@ -86,7 +87,7 @@ try{
   for(const [id,label] of sections){
    await page.goto(base+'?page=combat#'+id,{waitUntil:'domcontentloaded'});
    await page.locator('#'+id).waitFor({state:'visible'});
-   assert.equal(await nav.getByRole('button',{name:label,exact:true}).getAttribute('aria-pressed'),'true');
+   assert.equal(await nav.locator('button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
    for(const [key] of sections)assert.equal(await page.locator('#'+key).isVisible(),key===id);
   }
   await choose('timing');

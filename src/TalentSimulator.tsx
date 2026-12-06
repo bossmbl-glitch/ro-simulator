@@ -254,7 +254,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
  </aside>:null;
  return <div className="talent-simulator tg-game">
   <div className="tg-body">
-   <p className="tg-lead"><span className="tg-help-desktop">左鍵加點、右鍵退點。將滑鼠移到技能上，可在上方查看說明。</span><span className="tg-help-mobile">點選技能後，用面板上的 ＋／－ 配點。一、二、三轉可分別配置。</span></p>
+   <p className="tg-lead"><span className="tg-help-desktop">左鍵加點、右鍵退點。將滑鼠移到技能上，可在上方查看說明。</span><span className="tg-help-mobile">點天賦，再按 ＋／－ 配點。</span></p>
    <JobSelector data={data} job={job} expanded={showJobs} setExpanded={setShowJobs} onChoose={chooseJob}/>
    <nav className="tg-career-nav" aria-label="三階轉職配點">
     <div className={'tg-career-stage'+(job.rank===1?' active':'')}>
@@ -284,7 +284,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
    </nav>
    <div className="tg-job-title">
     <TalentIcon node={{icon:job.branches[0]?.icon,name:job.name}} active/>
-    <div><h2>{job.name||job.job}</h2><p>{job.description}</p></div>
+    <div><h2>{job.name||job.job}</h2>{!isCompact&&<p>{job.description}</p>}</div>
     <span className="tg-rank-tag">{(job.rank??1)===1?'一轉':job.rank===2?'二轉':'三轉'}</span>
     {job.rank===3&&<span className="tg-rank-tag">遊戲程式已登錄</span>}
    </div>
@@ -306,9 +306,9 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
    </div>
    {decoded.error&&<p className="tg-error" role="alert">{decoded.error}</p>}
    {feedback&&<p className="tg-feedback" role="status"><Check size={15}/>{feedback}</p>}
-   <div className="tg-skill-bar"><b>職業技能</b>{(job.skills||[]).map(s=>
+   {!isCompact&&<div className="tg-skill-bar"><b>職業技能</b>{(job.skills||[]).map(s=>
     <span key={s.id} title={s.name||s.id}><TalentIcon node={{icon:s.icon,name:s.name||s.id}}/></span>
-   )}</div>
+   )}</div>}
    {!isCompact&&<div className={'tg-inspector-slot'+(inspector?' tg-inspector-active':'')} aria-label="目前查看的技能">{inspector||<div className="tg-inspector-empty"><BookOpen size={20}/><span>滑鼠移到天賦圖示查看技能資訊，左鍵直接加點、右鍵直接退點。</span></div>}</div>}
    <div className="talent-branch-tabs tg-mobile-tabs" role="tablist" aria-label="天賦分支">
     {job.branches.map((b,i)=><button type="button" key={b.id} role="tab" aria-selected={branchIndex===i}
@@ -321,6 +321,9 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
       selectedId={selectedId} onSelect={selectNode} onAllocate={change}/>
     </div>)}
    </div>
+   {isCompact&&<details className="tg-base-note"><summary>職業技能與說明</summary><p>{job.description}</p><div className="tg-skill-bar"><b>職業技能</b>{(job.skills||[]).map(s=>
+    <span key={s.id} title={s.name||s.id}><TalentIcon node={{icon:s.icon,name:s.name||s.id}}/></span>
+   )}</div></details>}
    {isCompact&&inspector}
    <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>
     {job.rank!==3&&<a href={'https://ro.hans-webgametw.com/talents.html#'+job.job} target="_blank" rel="noopener noreferrer">查看 HANS 官方天賦 <ExternalLink size={15}/></a>}

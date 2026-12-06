@@ -41,6 +41,21 @@ html:has(.lookup-dialog[open]) {overflow:hidden}
 .lookup-result:hover,.lookup-result:focus-visible,.lookup-shortcuts a:hover {background:var(--wiki-accent-soft)}
 .lookup-shortcuts {display:flex;flex-wrap:wrap;gap:.4rem}
 .lookup-shortcuts a {border:1px solid var(--wiki-border);font-size:.875rem}
+.lookup-directory {margin-top:.5rem;border-top:1px solid var(--wiki-border)}
+.lookup-directory summary {
+ box-sizing:border-box;min-height:44px;padding:.7rem .55rem;cursor:pointer;
+ color:var(--wiki-muted);font-size:.875rem;
+}
+.lookup-directory-group {padding:.25rem .55rem .5rem}
+.lookup-directory-group h3 {margin:0;color:var(--wiki-muted);font-size:.8125rem}
+.lookup-directory-group ul {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 .4rem}
+.lookup-directory-group a {
+ display:flex;align-items:center;box-sizing:border-box;min-height:44px;padding:.35rem .4rem;
+ border-radius:var(--wiki-radius-control);color:var(--wiki-text);text-decoration:none;font-size:.875rem;
+}
+.lookup-directory summary:hover,.lookup-directory-group a:hover,.lookup-directory-group a:focus-visible {
+ background:var(--wiki-accent-soft);
+}
 .lookup-more {margin-top:.5rem}
 @media(max-width:760px) {
  .lookup-dialog {margin-block:max(12px,env(safe-area-inset-top)) auto}

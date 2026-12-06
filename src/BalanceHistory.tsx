@@ -170,7 +170,12 @@ export function useBalanceHistory() {
 
 export function BalanceHistory() {
  const {history,error}=useBalanceHistory();
- const [version,setVersion]=useState('');
+ const [version,setVersion]=useState(()=>new URLSearchParams(location.search).get('v')||'');
+ useEffect(()=>{
+  const sync=()=>setVersion(new URLSearchParams(location.search).get('v')||'');
+  window.addEventListener('popstate',sync);
+  return ()=>window.removeEventListener('popstate',sync);
+ },[]);
  const [familyId,setFamilyId]=useState('');
  if(error)return <p className="empty-state">平衡紀錄載入失敗，請重新整理。</p>;
  if(!history)return <p role="status">載入平衡紀錄…</p>;
@@ -182,7 +187,13 @@ export function BalanceHistory() {
  return <div className="balance-history">
   <label className="balance-version">
    <span>更新版本</span>
-   <select value={release.version} onChange={event=>setVersion(event.target.value)}>
+   <select value={release.version} onChange={event=>{
+    const next=event.target.value;
+    setVersion(next);
+    const url=new URL(location.href);
+    url.searchParams.set('v',next);
+    window.history.replaceState(window.history.state,'',url);
+   }}>
     {releases.map(entry=><option key={entry.version} value={entry.version}>
      {entry.date.slice(5).replace('-','/')} · V{entry.version} {entry.title}
     </option>)}

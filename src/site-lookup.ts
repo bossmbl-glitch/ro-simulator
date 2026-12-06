@@ -4,13 +4,52 @@ import {hasConfirmedAcquisition} from './acquisition.ts';
 
 export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
+export type LookupFilter=LookupKind|'route'|'all';
 
 type LookupType={kind:'stage';chapter:1|2|3|4}|{kind:'item';unconfirmed:boolean}|{kind:Exclude<LookupKind,'stage'|'item'>};
 export type LookupResult={id:string;name:string;href:string;terms:string[];idTerm:string}&LookupType;
 
 const normalize=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
-const order:Record<LookupKind,number>={item:0,card:1,stage:2,monster:3,raid:4};
+const order:Record<LookupKind|'route',number>={route:0,item:1,card:2,stage:3,monster:4,raid:5};
 const collator=new Intl.Collator('zh-TW',{numeric:true});
+
+const route=(name:string,href:string,...aliases:string[])=>({
+ kind:'route' as const,name,href,terms:[name,...aliases].map(normalize),
+});
+type LookupRoute=ReturnType<typeof route>;
+
+export const LOOKUP_SHORTCUTS=[
+ route('最新公告','?page=notes','公告','遊戲公告','更新公告','更新紀錄','維修'),
+ route('團隊副本','?page=stages&raid=all','團本','遠征副本'),
+ route('卡片 GS','?page=cards&mode=gs','卡片GS','卡片排行','卡片戰力'),
+];
+
+export const LOOKUP_DIRECTORY=[
+ {label:'圖鑑',routes:[
+  route('裝備','?page=items','裝備圖鑑'),
+  route('套裝','?page=sets','裝備套裝','套裝效果'),
+  route('卡片','?page=cards','卡片圖鑑','卡冊'),
+  route('關卡','?page=stages','地圖','遠征','怪物圖鑑'),
+  route('副本卡片','?page=cards&mode=stages&raid=all','副本卡','團本卡'),
+ ]},
+ {label:'角色',routes:[
+  route('技能','?page=skills','技能圖鑑'),
+  route('天賦','?page=talents','天賦樹','配點'),
+  route('職業平衡','?page=balance','職業倍率','職業調整'),
+ ]},
+ {label:'計算與攻略',routes:[
+  route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
+  route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
+  route('卡片合成','?page=fusion','合成計算','合卡','改5'),
+  route('副本卡倍率','?page=fusion#raid-fusion','副本卡合成','副本卡預覽'),
+  route('交易手續費','?page=combat#trading','手續費','交易','拍賣','擺攤'),
+  route('裝備 GS 試算','?page=combat#gs','GS','裝備GS','戰力','裝備戰力'),
+  route('遊戲機制','?page=combat','戰鬥機制','攻略'),
+  route('活動與玩法','?page=events','活動','節慶'),
+ ]},
+];
+
+const routes=[...LOOKUP_SHORTCUTS,...LOOKUP_DIRECTORY.flatMap(group=>group.routes)];
 
 export function buildLookupIndex(catalog:Catalog,cards:readonly Card[]=catalog.cards,raids:readonly {id:string;name:string;href:string}[]=[]):LookupResult[]{
  return [
@@ -39,17 +78,19 @@ function indexEntry(type:LookupType,entry:{id:string|number;name:string;original
  return {...type,id,idTerm:normalize(id),name:entry.name,href:entry.href??'?'+params,terms:[...new Set(names.filter((name):name is string=>!!name).map(normalize))]};
 }
 
-export function findLookupResults(index:readonly LookupResult[],query:string,kind:LookupKind|'all'='all'):LookupResult[]{
+export function findLookupResults(index:readonly LookupResult[],query:string,kind:LookupFilter='all'):(LookupResult|LookupRoute)[]{
  const term=normalize(query);
  if(!term)return [];
- return index.flatMap(result=>{
+ const entries=kind==='all'?[...routes,...index]:kind==='route'?routes:index;
+ return entries.flatMap(result=>{
   if(kind!=='all'&&kind!==result.kind)return [];
-  const {terms,idTerm}=result;
+  const {terms}=result;
   if(terms[0]===term)return [{result,rank:0}];
-  if(terms.includes(term)||idTerm===term||'#'+idTerm===term)return [{result,rank:1}];
+  if(terms.includes(term)||(result.kind!=='route'&&(result.idTerm===term||'#'+result.idTerm===term)))return [{result,rank:1}];
   if(terms.some(name=>name.startsWith(term)))return [{result,rank:2}];
   if(terms.some(name=>name.includes(term)))return [{result,rank:3}];
   return [];
  }).sort((a,b)=>a.rank-b.rank||order[a.result.kind]-order[b.result.kind]||
-  collator.compare(a.result.name,b.result.name)||collator.compare(a.result.id,b.result.id)).map(match=>match.result);
+  collator.compare(a.result.name,b.result.name)||
+  (a.result.kind!=='route'&&b.result.kind!=='route'?collator.compare(a.result.id,b.result.id):0)).map(match=>match.result);
 }

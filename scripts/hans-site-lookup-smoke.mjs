@@ -43,7 +43,7 @@ try{
    assert.equal(await lookup.getByRole('link',{name:'團隊副本'}).getAttribute('href'),'?page=stages&raid=all');
    await close.focus();
    await page.keyboard.press('Shift+Tab');
-   assert.ok(await shortcut.evaluate(el=>el===document.activeElement));
+   assert.ok(await lookup.locator('.lookup-directory>summary').evaluate(el=>el===document.activeElement));
    await page.keyboard.press('Tab');
    assert.ok(await close.evaluate(el=>el===document.activeElement));
 

@@ -101,7 +101,7 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    <p>針對這招取得的範圍加成（例如這招的技能強化），會以相同百分比併入傷害加成，和這招的其他傷害加成相加。角色通用的「範圍」能力不適用這項換算。</p>
    <p className="sk-source-note">依遊戲程式的傷害公式整理，未經實戰測試。</p>
   </div>}
-  <SkillCompatibility skillId={skill.id} skillName={skill.name}/>
+  <details className="combat-details sk-compatibility"><summary>傷害詞條與套用條件</summary><SkillCompatibility skillId={skill.id} skillName={skill.name}/></details>
   {(skill.cooldown!==null||skill.baseDamage!=null)&&<p className="sk-source-note">基礎值會受技能等級、角色屬性與天賦等效果影響。</p>}
   <p className="sk-source-note">{skill.translationState==='wiki-zh'?'依 HANS 效果整理':'HANS 遊戲資料'} · {reviewedAt}</p>
  </div>;
@@ -112,6 +112,13 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
  const [data,setData]=useState<SkillCatalog|null>(null);
  const [error,setError]=useState('');
  const restored=useRef(false);
+ const entryOnLoad=useRef(selectedId);
+ useEffect(()=>{
+  if(!data||!entryOnLoad.current)return;
+  const id=entryOnLoad.current;entryOnLoad.current=null;
+  const frame=requestAnimationFrame(()=>document.getElementById('skill-entry-'+id)?.scrollIntoView({block:'start'}));
+  return ()=>cancelAnimationFrame(frame);
+ },[data]);
  useEffect(()=>{
   const ac=new AbortController();
   fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:ac.signal,cache:'no-cache'})
@@ -168,18 +175,14 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
  };
  const clearSearch=()=>onChange({query:'',skillId:null},true);
  return <div className="skills-encyclopedia">
-  <div className="sk-intro">
-   <div><p>查閱一至三轉技能的效果、升級說明與基礎冷卻。</p></div>
-   {data&&<span className="sk-total">{data.skills.length} 種技能</span>}
-  </div>
   {error&&<div className="sk-empty" role="alert">{error}</div>}
   {!data&&!error&&<div className="sk-empty">讀取技能資料中…</div>}
   {data&&<>
    <div className="sk-filter-panel">
-    <label className="sk-search"><Search size={18}/><input type="search" aria-label="搜尋職業技能" placeholder="直接搜尋技能、職業、英文名稱或效果…" value={query} onChange={e=>onChange({query:e.target.value,skillId:null},true)}/>
+    <label className="sk-search"><Search size={18}/><input type="search" aria-label="搜尋職業技能" placeholder="技能、職業或效果" value={query} onChange={e=>onChange({query:e.target.value,skillId:null},true)}/>
      {query&&<button type="button" aria-label="清除技能搜尋" onClick={clearSearch}><X size={18}/></button>}
     </label>
-    {searching?<p className="sk-search-scope">正在搜尋所有職業，無須先選職業。</p>:
+    {searching?<p className="sk-search-scope">搜尋所有職業</p>:
      <CareerPicker jobs={data.jobs} route={selectedRoute} onPick={chooseRoute}/>}
     {(selectedRoute||searching)&&<div className="sk-rank-choices" role="group" aria-label="技能轉職階段">
      {([0,1,2,3] as const).map(r=><button key={r} type="button" className={rank===r?'active':''} aria-pressed={rank===r}
@@ -196,7 +199,7 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
     {groups.map(group=><section className="sk-group" key={group.id} aria-label={group.name+'技能'}>
      <header className="sk-group-title"><div><strong>{group.name}</strong>{group.rank!==null&&<small>{RANK_LABELS[group.rank]}</small>}</div><span>{group.skills.length} 技能</span></header>
      <div className="sk-list">
-      {group.skills.map(skill=><div className="sk-list-entry" key={skill.id}>
+      {group.skills.map(skill=><div className="sk-list-entry" id={'skill-entry-'+skill.id} key={skill.id}>
        <button type="button" className={'sk-result'+(selectedId===skill.id?' active':'')} aria-expanded={selectedId===skill.id}
         onClick={()=>onChange({skillId:selectedId===skill.id?null:skill.id},true)}>
         <SkillArtwork skill={skill}/>
