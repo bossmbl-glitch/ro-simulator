@@ -149,9 +149,11 @@ try{
  await page.locator('#stage-c2_abyss').getByRole('button',{name:'水晶龍 · 闖入 Boss'}).click();
  assert.match(await page.getByRole('dialog').innerText(),/水晶龍/);
  await page.getByRole('dialog').getByRole('button',{name:'返回',exact:true}).click();
+ await page.locator('.stage-secondary:not([open]) > summary').click();
  await page.getByRole('group',{name:'選擇週目'}).getByRole('button',{name:'三周目'}).click();
  assert.match(await page.locator('#stage-heading-c2_abyss').innerText(),/二章 T8 · GS 3100/);
  await page.reload({waitUntil:'networkidle'});
+ await page.locator('.stage-secondary > summary').click();
  assert.equal(await page.locator('.stage-entry').count(),5,'Chapter 2 selection survives reload');
  await page.getByRole('group',{name:'選擇章節'}).getByRole('button',{name:'全部章節（17）'}).click();
  assert.equal(await page.locator('.stage-entry').count(),17);
@@ -166,6 +168,7 @@ try{
  assert.match(await page.locator('#stage-prontera .stage-lap-note').innerText(),/第2週目/);
  assert.ok((await page.locator('#stage-prontera').innerText()).includes('改卡片'),'Stage card variants follow selected lap');
  await page.reload({waitUntil:'networkidle'});
+ await page.locator('.stage-secondary > summary').click();
  assert.match(await page.locator('#stage-heading-prontera').innerText(),/T4 · GS 933/,'Stage lap persists through reload');
  await page.getByRole('group',{name:'選擇週目'}).getByRole('button',{name:'一周目'}).click();
  assert.equal(await page.locator('.stage-heading img.stage-map-image').count(),17,'Every stage uses the official HANS minimap');

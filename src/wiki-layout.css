@@ -40,7 +40,7 @@
 .card-source-filters .chips {display:flex;flex-wrap:wrap;gap:.4rem}
 .card-source-filters .chip {display:inline-flex;align-items:center;gap:.35rem}
 .card-source-check {display:inline-flex;width:15px;justify-content:center}
-.card-quick-panel {display:grid;gap:.45rem;border-top:1px solid var(--wiki-border);padding-top:.6rem;min-width:0}
+.card-quick-panel {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.45rem;border-top:1px solid var(--wiki-border);padding-top:.6rem;min-width:0}
 .card-quick-versions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
 .card-quick-choice {display:flex;align-items:center;justify-content:center;gap:.4rem;min-width:0;min-height:44px;padding:.35rem .3rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-muted);font-size:.875rem;font-weight:650;cursor:pointer}
 .card-quick-choice.selected {color:var(--wiki-accent);border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
@@ -49,7 +49,12 @@
 .card-quick-ranks {display:flex;width:100%;gap:.2rem}
 .card-quick-ranks button {flex:1;min-width:0;padding-inline:.25rem}
 .card-quick-unique {min-height:44px;display:flex;align-items:center;gap:.55rem;font-size:.875rem}
-.card-quick-status {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.25rem .5rem;font-size:.8125rem;color:var(--wiki-muted)}
+.card-quick-disclosure[open] {grid-column:1/-1;grid-row:2}
+.card-quick-panel:has(.card-quick-disclosure[open]) .card-quick-status {grid-column:2;grid-row:1;min-height:0}
+.card-quick-options,.stage-secondary-options {display:grid;gap:.45rem}
+:is(.card-quick-disclosure,.stage-secondary)>summary {min-height:44px;align-content:center;cursor:pointer}
+:is(.card-quick-disclosure,.stage-secondary)>summary small {margin-inline-start:.4rem;color:var(--wiki-muted)}
+.card-quick-status {display:grid;align-content:center;min-height:44px;font-size:.8125rem}
 .card-quick-status strong {color:var(--wiki-text);font-variant-numeric:tabular-nums}
 @media(max-width:380px){.card-quick-choice{font-size:.8rem;gap:.22rem}.card-quick-choice input{width:14px;height:14px}}
 .catalog-filters {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:.65rem}
@@ -77,7 +82,11 @@
 .applied-filters,.search-hint,.stage-chapter-heading small {font-size:.875rem}
 .raid-view-switch {width:fit-content}
 .raid-view-switch button {white-space:normal}
-.gs-ranking-panel {padding:0;background:none;border:0;margin:0 0 12px}
+.catalog-card-tools {display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.75rem}
+.catalog-card-tools>.combat-details {flex:1 1 8rem;margin:0;padding:0 .65rem;background:var(--wiki-field)}
+.catalog-card-tools>.combat-details[open] {flex-basis:100%;padding-bottom:.65rem}
+.catalog-card-tools>.combat-details>summary {min-height:44px;align-content:center}
+.gs-ranking-panel {padding:0;background:none;border:0;margin:0}
 .gs-ranking-panel .gs-class-picker {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
 .gs-ranking-panel .gs-class-options {flex:1 1 200px}
 .gs-class-choice {min-height:44px;border-radius:var(--wiki-radius-control);font-size:.875rem}
@@ -92,9 +101,9 @@
 .result-main strong {font-size:1rem;line-height:1.35}
 .result-main :is(small,.result-sub) {font-size:.8125rem;line-height:1.45}
 .ranking-score {color:var(--wiki-accent)}
-.stage-heading {background:var(--wiki-raised)}
+.stage-heading {background:var(--wiki-raised);scroll-margin-top:80px}
 .stage-heading[aria-expanded=true] {background:var(--wiki-accent-soft)}
-.stage-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:.75rem;gap:.6rem 1rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel)}
+.stage-filters {display:grid;grid-template-columns:1fr;padding:.55rem .75rem;gap:.25rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel)}
 .stage-filters :is(.stage-chapter-picker,.stage-type-picker,.lap-picker) {align-content:start;padding:0;border:0;background:none}
 .stage-filters .chip {padding:.4rem .6rem;font-size:.8125rem;min-height:44px}
 .stage-expansion-actions .search-more,.stage-monster-chips button {min-height:44px}
@@ -104,6 +113,8 @@
 .stage-heading:focus-visible {outline-offset:-3px}
 .stage-lap-note {font-size:.875rem}
 .stage-lap-note summary,.xp-advanced summary {min-height:44px;align-content:center}
+.stage-chapter-note {margin-bottom:.35rem;padding:0 .65rem}
+.stage-chapter-note>p {margin:0 0 .65rem}
 .stage-lap-note a {color:var(--wiki-accent)}
 .difficulty-affix-preview h3 {margin:0;font-size:1rem;color:var(--wiki-text)}
 .difficulty-affix-preview p {margin:.35rem 0 .65rem}
@@ -134,6 +145,8 @@
 .sk-intro {font-size:.875rem}
 .sk-filter-panel {border-radius:var(--wiki-radius-panel)}
 @media(min-width:850px) {
+  .card-quick-options,.stage-secondary-options {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.75rem}
+  .card-quick-options .card-source-heading {grid-column:1/-1}
   .content-section .cards-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .cards-list>:is(.search-empty-recovery,.load-more) {grid-column:1/-1}
   .raid-chooser {grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -162,7 +175,6 @@
   .search-panel {gap:.55rem;margin-bottom:12px}
   .catalog-actions .card-view-tabs {flex:1 1 100%}
   .catalog-actions>.search-filter-row {gap:.35rem}
-  .stage-filters {grid-template-columns:1fr;gap:.6rem}
   .stage-filters :is(.stage-chapter-picker,.stage-type-picker,.lap-picker) {gap:.2rem}
   .stage-view-toolbar {margin-block:0;align-items:center}
 }
@@ -175,9 +187,10 @@
 /* Keep the mobile bar outside the sticky header so it follows the viewport. */
 @media(min-width:761px) and (max-width:860px) {
   .top-inner {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px}
-  .top-inner .top-notes {grid-column:3;grid-row:1;margin-left:0}
+  .top-inner .lookup-trigger {grid-column:3;grid-row:1;margin-left:0}
   .top-inner .bottom-nav {grid-column:1/-1;margin-left:0;justify-content:space-between}
   .top-inner .bottom-nav button {flex:1}
+  .stage-heading {scroll-margin-top:126px}
 }
 @media(max-width:760px) {
   .bottom-nav-desktop {display:none}
@@ -195,7 +208,14 @@
   .bottom-nav-mobile button {font-size:10px}
 }
 
-.top-notes{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:8px 12px;border:1px solid var(--wiki-border,#dbe5dd);border-radius:10px;background:transparent;color:inherit;font-size:.875rem;font-weight:700;margin-left:auto;order:2}
-.top-notes.active{background:var(--wiki-accent-soft,#e4f3eb);color:var(--wiki-accent,#28684e);border-color:currentColor}
-@media(min-width:761px){.top-inner{flex-wrap:nowrap}.top-inner .bottom-nav{order:1;margin-left:0}}
-@media(max-width:760px){.top-inner{grid-template-columns:auto minmax(0,1fr) auto}.top-notes{margin-left:0;padding:8px 10px}}
+@media(min-width:761px){.top-inner{flex-wrap:nowrap}}
+
+/* Keep common card controls in one row and move chapter counts out of the visual scan path. */
+@media(max-width:760px) {
+ .search-panel:has(.card-quick-panel) .catalog-filters {grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+ .search-panel:has(.card-quick-panel) .catalog-select select {padding-inline:.45rem 1.3rem;font-size:.875rem}
+ .search-panel:has(.card-quick-panel) .catalog-select>svg {right:.4rem;width:12px}
+ .stage-chapter-picker .chips {gap:.3rem}
+ .stage-chapter-picker .chip {padding-inline:.45rem}
+ .stage-chip-count {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
