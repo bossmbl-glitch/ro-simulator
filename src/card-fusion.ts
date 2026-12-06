@@ -46,6 +46,7 @@ export function statLabel(stat:string):string{
 
 /** Multiplier relative to the card's base values; level 0 is 改⁵. */
 export function levelMultiplier(tier:FusionTier,level:number,cardId?:number):number{
+  if(cardId===4144)return level<=0?6:6+2*Math.min(level,fusion.plus.max);
   const c4=cardId===undefined?undefined:chapter4CardMultiplier(cardId,level<=0?6:7+Math.min(level,fusion.plus.max));
   return c4??(level<=0?fusion.multipliers.base:fusion.multipliers[tier][Math.min(level,fusion.plus.max)-1]);
 }

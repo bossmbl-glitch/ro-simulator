@@ -184,8 +184,7 @@
     ]
   },
   "notFusable": [
-    94441,
-    4144
+    94441
   ],
   "chapter4TierSource": {
     "version": "0.21.0",

@@ -59,7 +59,8 @@ test('tiers come from the server lists and non-fusable cards are excluded',()=>{
   assert.equal(fusionTier({id:4485}),'hidden');
   assert.equal(fusionTier({id:4145}),'mvp');
   assert.equal(fusionTier({id:4533}),'mini');
-  assert.equal(canFuse(card(4144)||{id:4144,effects:[],bonuses:[]}),false);
+  assert.equal(canFuse(card(4144)||{id:4144,effects:[],bonuses:[]}),true);
+  assert.deepEqual([0,1,2,3,4,5].map(n=>levelMultiplier('mvp',n,4144)),[6,8,10,12,14,16]);
   assert.equal(canFuse({id:94441,effects:[],bonuses:[]}),false);
   assert.equal(canFuse({id:4485,effects:[],bonuses:[]}),true);
   assert.equal(canFuse({id:4001,effects:[],bonuses:[]}),true);
