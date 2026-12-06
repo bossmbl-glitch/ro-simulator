@@ -12,7 +12,7 @@ test('all V0.17.3 raid-preview rewards resolve to the wiki equipment and raid-ca
  assert.deepEqual(raids.map(raid=>raid.gear.length),[57,63,80,53,53,77,52,52]);
  assert.deepEqual(raids.map(raid=>raid.gs),[900,1400,2250,3600,3700,3900,4250,4550]);
  assert.deepEqual(raids.map(raid=>raid.tier),[5,6,7,8,8,9,10,10]);
- assert.equal(Object.keys(extraItems).length,41);
+ assert.equal(Object.keys(extraItems).length,45);
  for(const [id,item] of Object.entries(extraItems)){
   assert(items.has(item.baseId));
   assert(!items.has(+id));

@@ -7,7 +7,7 @@ import {plusLimit} from './card-gs-rules';
 import officialMvpDescriptions from './data/hans-mvp-descriptions.json';
 import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT} from './v0220';
 
-const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':level>=13?RAID_DIFFICULTIES[level-12].name:level>=8?'改⁵＋'+(level-7):'改 '+(level-1);
+const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':level>=18?'副本 +'+(level-17):level>=13?RAID_DIFFICULTIES[level-12].name:level>=8?'改⁵＋'+(level-7):'改 '+(level-1);
 
 export function CardAbilityPanel({card,lap,baseId,plus=0}:{card:Card;lap:number;baseId:number;plus?:number}){
  if(baseId===OPENING_SKILL.cardId)return <div className="card-gs-section"><h3>特殊能力 · {OPENING_SKILL.title}</h3><p><strong>觸發</strong> · 進場</p><p>{PORING_ABILITY_TEXT}</p><p>{OPENING_SKILL_LIMIT_TEXT}</p><p className="card-gs-note">固定特殊能力，未納入額外 GS 加分；不提供王卡尋寶率。<a href="?page=combat#abilities">查看開場技能選擇機制</a></p></div>;

@@ -48,10 +48,10 @@ test('Chapter 4 card registrations and equipment drop relationships retain sourc
  }
 });
 
-test('Chapter 4 special cards have all 17 levels and the magic bow pair',()=>{
+test('Chapter 4 special cards have all 22 levels and the magic bow pair',()=>{
  for(const id of [4357,4359,4363,4365,4367,4374,4403]){
-  assert.equal(cardAbilities[id].levels.length,17);
-  for(let level=1;level<=17;level++)assert.doesNotMatch(cardAbilityText(id,level),/undefined|NaN/);
+  assert.equal(cardAbilities[id].levels.length,22);
+  for(let level=1;level<=22;level++)assert.doesNotMatch(cardAbilityText(id,level),/undefined|NaN/);
  }
  assert.ok(cardSets.some(set=>set.sealed===4367&&set.partner===4365));
 });
