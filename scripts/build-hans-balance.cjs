@@ -8,6 +8,7 @@ const audit = require('../docs/HANS_SOURCE_AUDIT.json');
 const current = require('../public/data/skills.json');
 const bossBalance = require('../src/data/hans-boss-skill-multipliers.json');
 const layerData = require('../src/data/hans-job-balance-layers.json');
+const expeditionChanges = require('../src/data/hans-v0221.json');
 const latestOnly = process.argv.includes('--latest-only');
 const previous = latestOnly ? require('../public/data/balance.json') : null;
 const root = path.resolve(__dirname,'..');
@@ -74,7 +75,10 @@ function jobLayers() {
   }
   return result;
 }
-function groupByFamily(changes,jobDamage={},bossSkills={},layers={}) {
+function groupByFamily(changes,jobDamage={},bossSkills={},layers={},expeditionBalance={}) {
+  for(const id of Object.keys(expeditionBalance))
+    assert.ok(jobs.has(layerData.idMap[id] || id),'Unknown HANS expedition job: '+id);
+  const expeditions = new Map(Object.entries(expeditionBalance).map(([id,values]) => [layerData.idMap[id] || id,values]));
   const changed=new Set(changes.map(skill=>skill.id));
   for(const [id,multiplier] of Object.entries(jobDamage))
     assert.ok(jobs.has(id)&&Number.isFinite(multiplier)&&multiplier>1,'Invalid HANS job damage: '+id);
@@ -84,7 +88,17 @@ function groupByFamily(changes,jobDamage={},bossSkills={},layers={}) {
       const damage=jobDamage[id];
       const boss=bossSkills[id];
       const layer=layers[id];
-      return skillIds.length||damage||boss||layer ? [{id,name,rank,skillIds,...layer&&{layers:layer},...damage&&{damage:[1,damage]},...boss&&{bossSkills:Object.entries(boss).map(([skillId,multiplier])=>({id:skillId,name:current.skills.find(skill=>skill.id===skillId).name,multiplier}))}}] : [];
+      const expedition=expeditions.get(id);
+      if (!skillIds.length && !damage && !boss && !layer && !expedition) return [];
+      return [{
+        id,name,rank,skillIds,
+        ...expedition&&{expeditionBalance:expedition},
+        ...layer&&{layers:layer},
+        ...damage&&{damage:[1,damage]},
+        ...boss&&{bossSkills:Object.entries(boss).map(([skillId,multiplier])=>({
+          id:skillId,name:current.skills.find(skill=>skill.id===skillId).name,multiplier
+        }))}
+      }];
     });
     return jobs.length ? [{id:root.id,name:root.name+'系',jobs}] : [];
   });
@@ -92,8 +106,8 @@ function groupByFamily(changes,jobDamage={},bossSkills={},layers={}) {
 assert.equal(current.source.sha256,audit.skillsSoul.sha256);
 const output = {
   checkedAt:current.reviewedAt,
-  releases:releases.map(({before,after,jobDamage,bossSkills,jobLayers:withLayers,extraChanges,...release},index) => {
-    if(latestOnly&&previous?.releases.some(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date))){
+  releases:releases.map(({before,after,jobDamage,bossSkills,jobLayers:withLayers,extraChanges,expeditionBalance,...release},index) => {
+    if(latestOnly&&!expeditionBalance&&previous?.releases.some(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date))){
       // Reuse already reviewed historical projections when old local source files are unavailable.
       const cached=previous.releases.find(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date));
       assert.ok(cached&&cached.date===release.date,'Missing historical projection '+release.version);
@@ -108,7 +122,7 @@ const output = {
     return {
       ...release,
       ...(before && after ? {snapshots:[before,after].map(i=>versions[i-1].version ? 'V'+versions[i-1].version : versions[i-1].date)} : {}),
-      changes, families:groupByFamily(changes,jobDamage,bossSkills?bossBalance.jobs:{},withLayers?jobLayers():{})
+      changes, families:groupByFamily(changes,jobDamage,bossSkills?bossBalance.jobs:{},withLayers?jobLayers():{},expeditionBalance?expeditionChanges.jobMultipliers:{})
     };
   })
 };

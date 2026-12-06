@@ -1,8 +1,24 @@
 [
   {
     "date": "2026-12-06",
-    "title": "V0.22.0 波利卡片與第四章機制更新",
+    "title": "V0.22.1 職業平衡、拾取上限與開場技能",
     "items": [
+      {
+        "text": "新增 25 職業的一般遠征倍率前後對照與相對增幅",
+        "href": "?page=balance"
+      },
+      {
+        "text": "更新一般遠征與團本的普通怪裝備拾取上限",
+        "href": "?page=combat#party"
+      },
+      {
+        "text": "更新團本、世界王、無限塔的開場技能適用規則",
+        "href": "?page=combat#abilities"
+      },
+      {
+        "text": "補充團本減傷提示與主戰場修正公告",
+        "href": "?page=notes"
+      },
       {
         "text": "補充波利的好奇心、開場技能選擇與特殊效果篩選",
         "href": "?page=cards&detail=card:4001"

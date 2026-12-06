@@ -53,3 +53,7 @@
  .balance-table td{font-size:.8rem}
 }
 .balance-table td small{display:block;margin-top:3px;color:var(--wiki-muted);font-size:.74rem}
+.balance-expedition-table thead th:first-child{width:30%}
+.balance-expedition-table thead th:nth-child(2){width:33%}
+.balance-expedition-table td:nth-child(3){color:var(--wiki-accent);font-weight:650}
+.balance-expedition-table td{white-space:nowrap}

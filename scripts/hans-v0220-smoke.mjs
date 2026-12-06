@@ -28,7 +28,8 @@ try{
    await page.goto(base+'?page=stages&ch=4',{waitUntil:'domcontentloaded'});const chapter=page.locator('.stage-chapter-section').filter({hasText:'第四章'}).first();await chapter.waitFor();
    assert.match(await chapter.innerText(),/四至六週目 T10/);assert.doesNotMatch(await chapter.innerText(),/六週目基礎 T9/);
    await page.goto(base+'?page=notes',{waitUntil:'domcontentloaded'});const newest=page.locator('.gear-set-list details').first();await newest.waitFor();
-   assert.match(await newest.innerText(),/V0\.22\.0/);assert.match(await newest.innerText(),/波利卡/);
+   assert.match(await newest.innerText(),/V0\.22\.1/);assert.match(await newest.innerText(),/150 件/);
+    assert.match(await page.locator('.gear-set-list details').nth(1).textContent(),/波利卡/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
    console.log('PASS',width,'px: Poring GS/search/detail, opening skill, trading, events, stages, announcements');
   }finally{await context.close()}

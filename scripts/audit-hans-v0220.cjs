@@ -43,5 +43,5 @@ assert.equal(data.chapter4.festivalCardChanceExact,null);
 for(const k of ['main','soul','manifest']){assert.deepEqual(data.source[k],now[k]);assert.deepEqual(catalog.official.v0220[k],now[k])}
 assert.equal(catalog.cards.length,275);assert.equal(catalog.items.length,743);
 assert.ok(catalog.cards.find(c=>c.id===4001).tags.includes('openingSkill'));
-assert.equal(balance.releases[0].version,now.version);
+assert.ok(balance.releases.some(release=>release.version===now.version));
 console.log('PASS V0.22.0: snapshots, registrations, fixed Poring ability, Chapter 4 and unchanged numeric tables');

@@ -16,6 +16,7 @@ interface BalanceJob {
  damage?:[number,number];
  bossSkills?:{id:string;name:string;multiplier:number}[];
  layers?:JobLayers;
+ expeditionBalance?:{expedition:[number,number];raid:number};
 }
 interface LayerSource {id:string;name:string;raid:number;solo:number;basic:boolean}
 interface JobLayers {
@@ -95,6 +96,26 @@ function LayerList({jobs}:{jobs:BalanceJob[]}) {
  </>;
 }
 
+function ExpeditionBalance({family}:{family:Family}) {
+ const rows=family.jobs.filter(job=>job.expeditionBalance);
+ if(!rows.length)return null;
+ return <>
+  <p className="balance-layers-help">一般遠征採客戶端 ES 職業倍率。相對增幅以（新值 ÷ 舊值 − 1）計算，僅代表職業倍率這一項。實際 DPS 還受技能、裝備與戰鬥條件影響。</p>
+  <table className="balance-table balance-expedition-table" aria-label={family.name+'遠征與團本倍率'}>
+   <thead><tr><th scope="col">職業</th><th scope="col">一般遠征</th><th scope="col">相對增幅</th><th scope="col">團本</th></tr></thead>
+   <tbody>{rows.map(job=>{
+    const {expedition:[before,after],raid}=job.expeditionBalance!;
+    return <tr key={job.id}>
+     <th scope="row">{job.name}<small>{RANK_LABELS[job.rank]}</small></th>
+     <td>{fixed(before)} → {fixed(after)}</td>
+     <td>+{((after/before-1)*100).toFixed(1)}%</td>
+     <td>{fixed(raid)}<small>沿用原值</small></td>
+    </tr>;
+   })}</tbody>
+  </table>
+ </>;
+}
+
 function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
  const modifiers=family.jobs.filter(job=>job.damage);
  const owners=new Map<string,BalanceJob[]>();
@@ -103,6 +124,7 @@ function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
   owners.set(id,[...current,job]);
  }
  return <>
+  <ExpeditionBalance family={family}/>
   <LayerList jobs={family.jobs}/>
   {!!modifiers.length&&<ul className="balance-modifiers" aria-label={family.name+"職業傷害"}>
    {modifiers.map(job=><li key={job.id}><JobLabel job={job}/></li>)}

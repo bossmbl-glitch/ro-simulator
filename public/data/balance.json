@@ -2,6 +2,406 @@
   "checkedAt": "2026-11-30",
   "releases": [
     {
+      "version": "0.22.1",
+      "date": "2026-12-06",
+      "title": "遠征裝備上限、主戰場修正與職業平衡",
+      "notes": [
+        "官方公告將一般遠征的普通怪裝備拾取上限調高到 150 件 × 隊伍人數。團本為 100 件 × 隊伍人數，首領裝備和卡片另計。",
+        "官方公告指出，主戰場誤判造成的帳號限制已解除，並改善連線。",
+        "客戶端快照顯示 25 個職業的一般遠征傷害倍率上調，團本沿用原倍率。",
+        "客戶端已將開場技能選擇擴展至團本、世界王和無限塔初次進場，並在副本提示以負百分比顯示輸出減傷。"
+      ],
+      "snapshots": [
+        "V0.22.0",
+        "V0.22.1"
+      ],
+      "pending": [
+        "職業倍率、開場技能與副本提示來自客戶端靜態稽核。實際 DPS、伺服器結算與遊戲內操作待實測。"
+      ],
+      "changes": [],
+      "families": [
+        {
+          "id": "swordsman",
+          "name": "劍士系",
+          "jobs": [
+            {
+              "id": "swordsman",
+              "name": "劍士",
+              "rank": 1,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.35,
+                  1.64
+                ],
+                "raid": 1.35
+              }
+            },
+            {
+              "id": "knight",
+              "name": "騎士",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.02,
+                  1.52
+                ],
+                "raid": 1.53
+              }
+            },
+            {
+              "id": "crusader",
+              "name": "十字軍",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.29,
+                  1.64
+                ],
+                "raid": 1.29
+              }
+            },
+            {
+              "id": "royal_guard",
+              "name": "皇家禁衛隊",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.5,
+                  1.86
+                ],
+                "raid": 1.5
+              }
+            },
+            {
+              "id": "rune_knight",
+              "name": "盧恩騎士",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.09
+                ],
+                "raid": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "mage",
+          "name": "魔法師系",
+          "jobs": [
+            {
+              "id": "sorcerer",
+              "name": "妖術師",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.06,
+                  1.3
+                ],
+                "raid": 1.23
+              }
+            }
+          ]
+        },
+        {
+          "id": "archer",
+          "name": "弓箭手系",
+          "jobs": [
+            {
+              "id": "bard",
+              "name": "吟遊詩人 / 舞孃",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.58,
+                  1.71
+                ],
+                "raid": 1.58
+              }
+            },
+            {
+              "id": "minstrel",
+              "name": "宮廷樂師／浪姬舞者",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.23,
+                  1.93
+                ],
+                "raid": 1.23
+              }
+            }
+          ]
+        },
+        {
+          "id": "acolyte",
+          "name": "服事系",
+          "jobs": [
+            {
+              "id": "priest",
+              "name": "祭司",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.48,
+                  1.93
+                ],
+                "raid": 2.22
+              }
+            },
+            {
+              "id": "monk",
+              "name": "武道家",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.42,
+                  2.04
+                ],
+                "raid": 1.42
+              }
+            },
+            {
+              "id": "arch_bishop",
+              "name": "大主教",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.1,
+                  1.37
+                ],
+                "raid": 1.31
+              }
+            },
+            {
+              "id": "sura",
+              "name": "修羅",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.12,
+                  1.81
+                ],
+                "raid": 1.12
+              }
+            }
+          ]
+        },
+        {
+          "id": "thief",
+          "name": "盜賊系",
+          "jobs": [
+            {
+              "id": "thief",
+              "name": "盜賊",
+              "rank": 1,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.52,
+                  2.15
+                ],
+                "raid": 1.52
+              }
+            },
+            {
+              "id": "assassin",
+              "name": "刺客",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.47,
+                  1.75
+                ],
+                "raid": 1.47
+              }
+            },
+            {
+              "id": "shadow_chaser",
+              "name": "魅影追蹤者",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.39
+                ],
+                "raid": 1.27
+              }
+            }
+          ]
+        },
+        {
+          "id": "merchant",
+          "name": "商人系",
+          "jobs": [
+            {
+              "id": "merchant",
+              "name": "商人",
+              "rank": 1,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.74,
+                  2.15
+                ],
+                "raid": 1.74
+              }
+            },
+            {
+              "id": "blacksmith",
+              "name": "鐵匠",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.2,
+                  1.41
+                ],
+                "raid": 1.8
+              }
+            },
+            {
+              "id": "alchemist",
+              "name": "鍊金術師",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.14,
+                  1.32
+                ],
+                "raid": 1.14
+              }
+            },
+            {
+              "id": "genetic",
+              "name": "基因學者",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.16
+                ],
+                "raid": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "taekwon",
+          "name": "跆拳少年系",
+          "jobs": [
+            {
+              "id": "taekwon",
+              "name": "跆拳少年",
+              "rank": 1,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.5,
+                  1.96
+                ],
+                "raid": 1.5
+              }
+            },
+            {
+              "id": "soul_linker",
+              "name": "悟靈士",
+              "rank": 2,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.3
+                ],
+                "raid": 1.5
+              }
+            },
+            {
+              "id": "soul_reaper",
+              "name": "獵靈士",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.14,
+                  1.48
+                ],
+                "raid": 1.71
+              }
+            },
+            {
+              "id": "star_emperor",
+              "name": "星帝",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.45
+                ],
+                "raid": 1.21
+              }
+            }
+          ]
+        },
+        {
+          "id": "ninja",
+          "name": "忍者系",
+          "jobs": [
+            {
+              "id": "kagerou_rank3",
+              "name": "影狼／朧（三轉）",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1.41,
+                  1.83
+                ],
+                "raid": 1.41
+              }
+            }
+          ]
+        },
+        {
+          "id": "gunslinger",
+          "name": "神槍手系",
+          "jobs": [
+            {
+              "id": "rebellion_rank3",
+              "name": "反叛者（三轉）",
+              "rank": 3,
+              "skillIds": [],
+              "expeditionBalance": {
+                "expedition": [
+                  1,
+                  1.25
+                ],
+                "raid": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.22.0",
       "date": "2026-12-06",
       "title": "聊天交易／組隊、開場技能選擇與第四章調整",

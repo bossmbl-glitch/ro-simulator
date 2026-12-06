@@ -37,7 +37,7 @@ import {RAID_DIFFICULTIES} from './raid-difficulties';
 import {plusLimit,plusMultiplier} from './card-gs-rules.ts';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
-import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT} from './v0220';
+import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT,V0221} from './v0220';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
 import {feedbackUrl} from './feedback';
@@ -631,6 +631,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <strong>團隊副本規則</strong>
    <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
    <p>補師（服事、祭司、大主教）有 ×1.3 加成。</p>
+   <p>一般怪裝備拾取上限為 {V0221.gearPickupCap.raid} 件 × 隊伍人數，首領裝備與卡片另計。{V0221.raidDamageHint}</p>
    <p><strong>入場費（V0.18.0）</strong>　{raidFeeNote.announcement}各副本費用見下方詳情。</p>
    <p><strong>地獄與惡夢（V0.19.1）</strong>　已開放：通關普通後可挑戰惡夢，之後每通關一級解鎖下一級。每個副本、每個難度都有隊長戰力門檻（7,050 起，越難越高），以開團畫面為準。</p>
    <details><summary>各難度裝備與卡片倍率</summary>

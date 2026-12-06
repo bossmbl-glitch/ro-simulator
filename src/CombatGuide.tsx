@@ -13,7 +13,7 @@ import {cardAbilityDetails,cardSets} from './card-abilities';
 import {groupLayers} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
 import {DamageGuide} from './DamageGuide';
-import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT,openingSkillPicks,V0220} from './v0220';
+import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT,openingSkillPicks,V0220,V0221} from './v0220';
 
 const VERSION = `HANS V${compatibility.version}`;
 
@@ -203,7 +203,8 @@ export function CombatGuide() {
       <h2>組隊與掉落</h2>
       <details className="combat-details"><summary>跨大廳組隊（V0.22.0）</summary><p>點聊天中的玩家名稱可邀請組隊。收到其他大廳邀請可選擇{V0220.chat.crossLobbyPartyOptions.join('或')}。密語設定可以控制誰能邀請組隊：{V0220.chat.permissions.join('／')}。</p><a href="?page=combat#trading">查看聊天交易與邀請權限</a></details>
       <dl className="combat-defenses combat-facts combat-party-facts">
-        <div><dt>普通怪裝備名額<strong>100 × 隊伍人數</strong></dt><dd>共用名額；單人預設 100 件</dd></div>
+        <div><dt>一般遠征拾取上限<strong>{V0221.gearPickupCap.expedition} × 隊伍人數</strong></dt><dd>單人 {V0221.gearPickupCap.expedition} 件</dd></div>
+        <div><dt>團本拾取上限<strong>{V0221.gearPickupCap.raid} × 隊伍人數</strong></dt><dd>一般怪裝備的全團共用名額</dd></div>
         <div><dt>副本「需要」資格<strong>傷害 5% 或攻擊時間足夠</strong></dt><dd>其中一項達標即可；沒資格只能選蕭貪</dd></div>
         <div><dt>隊友治療<strong>+25%</strong></dt><dd>治療及持續恢復 ×1.25</dd></div>
       </dl>
@@ -212,7 +213,7 @@ export function CombatGuide() {
           <li>「需要」優先取得，「蕭貪」（舊稱貪婪）一般競骰，「放棄」不參與；骰點由伺服器擲，選擇時間 20 秒。</li>
           <li>V0.17.1 曾要求傷害 5% 與攻擊 5 分鐘都達標；V0.17.2 起改為其中一項即可。現行「攻擊時間足夠」是幾分鐘，官方未寫。</li>
           <li>遊戲提示：副本中活動不到 60 秒，連擲骰資格都沒有。補師條件只在 V0.17.1 寫過（在場 5 分鐘並有造成傷害），之後未再公告。</li>
-          <li>普通裝備名額由隊伍共用，用完後地面普通裝備自動清除；小王、首領、卡片與寵物蛋不受限。</li>
+          <li>名額由隊伍共用，拾取到的一般怪裝備才計入。首領裝備、卡片與寵物蛋另計。</li>
           <li>11/30 夜間版：卡片擲骰選「需要」多 40 點，與選「蕭貪」的人一起比，點數最高者得（需要不再一定贏蕭貪）；裝備仍是需要優先於蕭貪。</li>
           <li>需要與蕭貪的優先順序、實際骰點演算法，伺服器端未公開，不套用其他 RO 版本。</li>
         </ul>
@@ -259,7 +260,7 @@ export function CombatGuide() {
     <section id="trading" hidden={active !== 'trading'} aria-label="交易與拍賣"><TradingGuide/></section>
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">
       <h2 id="abilities-title">卡片特殊能力</h2>
-      <h3>開場技能選擇（V0.22.0）</h3>
+      <h3>開場技能選擇（V0.22.1）</h3>
       <p>{PORING_ABILITY_TEXT}</p>
       <dl className="combat-defenses combat-facts">{[[0,0,'未達 10 轉且未裝卡'],[0,1,'裝備波利卡'],[10,0,'10 轉以上'],[10,1,'10 轉以上＋波利卡']].map(([reb,card,label])=><div key={label}><dt>{label}<strong>+{openingSkillPicks(Number(reb),Number(card))} 次</strong></dt></div>)}</dl>
       <p>{OPENING_SKILL_LIMIT_TEXT} <a href={`?page=cards&detail=card:${OPENING_SKILL.cardId}`}>查看波利卡片</a></p>

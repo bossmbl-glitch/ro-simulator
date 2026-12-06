@@ -29,8 +29,8 @@ test('Opening skill grants at most two and never stacks cards or excluded modes'
   assert.equal(openingSkillPicks(reb,cards),picks);assert.equal(openingSkillPicks(reb,cards,false),0);
  }
  assert.equal(OPENING_SKILL.reconnectGrantsAgain,false);assert.equal(OPENING_SKILL.scalesWithLap,false);
- for(const word of ['無限之塔','遠征副本','世界王','重新連線'])assert.ok(OPENING_SKILL_LIMIT_TEXT.includes(word));
+ for(const word of ['無限之塔','團本','世界王','重新連線','續關'])assert.ok(OPENING_SKILL_LIMIT_TEXT.includes(word));
  assert.equal(V0220.chapter4.festivalCardChanceExact,null);assert.equal(V0220.chapter4.enhancedClientEnabled,false);
- assert.equal(balance.releases[0].version,'0.22.0');
- assert.equal(balance.releases[0].date,'2026-12-06');
+ assert.equal(balance.releases.find(release=>release.version==='0.22.0').date,'2026-12-06');
+ assert.ok(V0220.openingSkill.excludedModes.includes('世界王'));
 });

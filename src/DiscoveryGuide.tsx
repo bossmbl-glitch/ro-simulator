@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {V0221} from './v0220';
 import {averageDifficultyMultiple,bossDropChance,discoveryProbabilities,qualityNames} from './discovery';
 const fmt=(p:number)=>(100*p).toFixed(2)+'%';
 const fmtDrop=(p:number)=>(100*p).toFixed(p<.01?2:1)+'%';
@@ -59,7 +60,7 @@ export function DiscoveryGuide(){
    <dl className="discovery-faq">{[[100,'0.1%'],[500,'2%'],[1000,'5%'],[2000,'7.5%']].map(([n,p])=><div key={n}><dt>六項難度皆 {n}%</dt><dd>{p}</dd></div>)}</dl>
    <p>一般怪卡、蛋的單隻倍率另受怪物數量與事件造成的供給修正；增加怪量不等於每隻怪的掉率等比例增加。蛋還受取得資格及週目限制。特殊玩法、首領群組、卡片可掉落資格等可能有獨立規則，上表不是每張卡的保證機率。</p>
   </details>
-  <details className="combat-details"><summary>裝備件數與品質判定</summary><p>裝備先判定是否掉落，再判定品質；難度可改變掉落倍率及傳說保底／保留規則。V0.17.2 起一般怪裝備採隊伍共用 100 × 隊伍人數的預設名額（單人 100 件，伺服器可覆寫），小王與首領裝備、卡片不計入該名額；V0.17.3 達標後地面普通裝備會自動清除。尋寶率不直接改變這些掉落判定，但品質篩選可能改變最後留下的裝備件數。</p></details>
-  <details className="combat-details"><summary>王卡加成與來源</summary><p>一般特殊王卡 +3 個百分點，封印王卡 +5 個百分點。兩張都裝時只取 +5，改造不改變加成。</p><p className="combat-note">來源：品質權重依 HANS V0.16.0 靜態核對；名稱及裝備名額依 V0.17.2–0.17.3 公告／客戶端靜態核對，非伺服器掉落實測。<a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/main/docs/HANS_DISCOVERY_20261127.md" target="_blank" rel="noopener noreferrer">查看來源與適用範圍</a>。</p></details>
+  <details className="combat-details"><summary>裝備件數與品質判定</summary><p>裝備先判定是否掉落，再判定品質；難度可改變掉落倍率及傳說保底／保留規則。V0.22.1 起，一般遠征每場可拾取 {V0221.gearPickupCap.expedition} × 隊伍人數件一般怪裝備，團本為 {V0221.gearPickupCap.raid} × 隊伍人數。全隊共用，首領裝備、卡片與寵物蛋另計。尋寶率不直接改變這些掉落判定，但品質篩選可能改變最後留下的裝備件數。</p></details>
+  <details className="combat-details"><summary>王卡加成與來源</summary><p>一般特殊王卡 +3 個百分點，封印王卡 +5 個百分點。兩張都裝時只取 +5，改造不改變加成。</p><p className="combat-note">來源：品質權重依 HANS V0.16.0 靜態核對；裝備拾取上限依 V0.22.1 公告與客戶端靜態核對，伺服器掉落待實測。<a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/main/docs/HANS_DISCOVERY_20261127.md" target="_blank" rel="noopener noreferrer">查看來源與適用範圍</a>。</p></details>
  </>;
 }
