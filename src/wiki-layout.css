@@ -105,6 +105,24 @@
 .stage-lap-note {font-size:.875rem}
 .stage-lap-note summary,.xp-advanced summary {min-height:44px;align-content:center}
 .stage-lap-note a {color:var(--wiki-accent)}
+.difficulty-affix-preview h3 {margin:0;font-size:1rem;color:var(--wiki-text)}
+.difficulty-affix-preview p {margin:.35rem 0 .65rem}
+.difficulty-affix-version {color:var(--wiki-accent);font-weight:650}
+.difficulty-affix-groups,.difficulty-affix-ranges {display:grid;gap:.5rem}
+.difficulty-affix-group {min-width:0;padding:.55rem .65rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-raised)}
+.difficulty-affix-group h4 {display:flex;justify-content:space-between;gap:.5rem;margin:0 0 .35rem;color:var(--wiki-text)}
+.difficulty-affix-group h4 span {color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+.difficulty-affix-values {display:grid;gap:.25rem .8rem;margin:0}
+.difficulty-affix-groups .difficulty-affix-values {grid-template-columns:repeat(2,minmax(0,1fr))}
+.difficulty-affix-values div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 .4rem;min-width:0}
+.difficulty-affix-values dt {color:var(--wiki-muted)}
+.difficulty-affix-values dd {margin:0;color:var(--wiki-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.difficulty-affix-reference {margin:.6rem 0}
+.difficulty-affix-reference .tier-note {margin:.55rem 0 0}
+.difficulty-affix-calculator {display:grid;gap:.65rem}
+@media(min-width:560px) {
+ .difficulty-affix-ranges {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .raid-details {scroll-margin-top:82px;padding:clamp(.75rem,2vw,1.25rem)}
 .raid-chooser {gap:.55rem}
 .xp-advanced {padding:.15rem .8rem;background:var(--wiki-field)}

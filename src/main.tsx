@@ -26,7 +26,8 @@ import {CHAPTER4_LOOT,CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER4_ENHANCED
 import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
 import {GS_CLASSES,equipmentBaseGs} from './equipment-gs';
-import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,difficultyAffixOptions,equipmentSearchEffects,gearRecord,EQUIPMENT_QUALITIES} from './equipment-stats';
+import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,difficultyAffixOptions,equipmentSearchEffects,gearRecord,EQUIPMENT_QUALITIES,HELL_AFFIX_RANGES} from './equipment-stats';
+import type {DifficultyAffix} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {intruderLabel} from './stage-intruder';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
@@ -847,6 +848,34 @@ function AffixSlotOrder({quality}:{quality:number}){
   {slots.length>0&&<p className="tier-note">依此順序產生；兩條能力值不會重複。{quality===4?'技能傷害需有合法技能池才會出現。':''}傳說可洗鍊指定詞綴，並非更改固定效果。順序依 V0.17.3 客戶端解析。</p>}
  </div>;
 }
+const DIFFICULTY_AFFIX_GROUPS=[['主屬性','50%'],['攻擊','25%'],['防禦','25%']] as const;
+function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
+ return <>
+  {options.length>0&&<div className="difficulty-affix-groups">
+   {DIFFICULTY_AFFIX_GROUPS.map(([group,chance])=><section className="difficulty-affix-group" key={group} aria-label={group+'詞綴'}>
+    <h4>{group} <span>{chance}</span></h4>
+    <dl className="difficulty-affix-values">
+     {options.filter(affix=>affix.group===group).map(affix=><div key={affix.key}>
+      <dt>{affix.name}</dt><dd>{affix.displayValue??'數值未公開'}</dd>
+     </div>)}
+    </dl>
+   </section>)}
+  </div>}
+  <details className="combat-details difficulty-affix-reference">
+   <summary>地獄至地獄Ⅳ · T8～T10 數值對照</summary>
+   <p>區間從副本 T8 到 T10。穿透率只適用於可出該詞綴的部位。</p>
+   <div className="difficulty-affix-ranges">
+    {HELL_AFFIX_RANGES.map(({name,stats})=><section className="difficulty-affix-group" key={name} aria-label={name+'數值範圍'}>
+     <h4>{name}</h4>
+     <dl className="difficulty-affix-values">
+      {stats.map(stat=><div key={stat.name}><dt>{stat.name}</dt><dd>{stat.min}～{stat.max}</dd></div>)}
+     </dl>
+    </section>)}
+   </div>
+   <p className="tier-note">遊戲圖書館有列暴擊傷害，基礎數值未公開。急速會出現在一般詞綴，能否出現在難度詞綴仍待實物核對。</p>
+  </details>
+ </>;
+}
 function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
@@ -882,13 +911,16 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
    {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
    {option?.enhanced&&<p className="stage-lap-note">{CHAPTER4_ENHANCED_TEXT} 此預覽依官方命名分支以副本品級（有效 Tier 11）及整件倍率估算；伺服器實際品級、額外詞綴種類和數值尚未核實，不列為已確認掉落。</p>}
-   {difficulty&&<div className="stage-lap-note">
-    <strong>{difficulty.name} · 整件 ×{difficulty.multiplier} · 額外詞綴 ×{difficulty.affixMultiplier}</strong>
-    <p>額外難度詞綴只有一條，取得後固定、不可洗鍊。主屬性 50%、攻擊 25%、防禦 25%；以下選項為可能結果，已套用整件倍率。</p>
-    <CatalogSelect label="難度詞綴試算" value={extraKey} options={[['','未選擇（基礎 GS）'],...extraChoices.map(x=>[x.key,x.label] as [string,string])]} onChange={key=>{setExtraKey(key);setManualExtra('')}}/>
-    {extraChoice?.rawValue===null&&<label className="combat-field"><span>原始額外暴擊傷害（%，未乘整件倍率）</span><input type="number" min="0" step="0.1" value={manualExtra} onChange={e=>setManualExtra(e.target.value)}/></label>}
-    <p className="tier-note">圖書館列出暴擊傷害，一般詞綴表則列急速；額外暴擊傷害基礎值、急速是否可出現與伺服器最終取整仍待實物核對。未確認數值不自動代入。</p>
-   </div>}
+   {difficulty&&<section className="stage-lap-note difficulty-affix-preview" aria-label="額外難度詞綴">
+    <h3>額外難度詞綴</h3>
+    <p className="difficulty-affix-version">{difficulty.name} · 整件 ×{difficulty.multiplier} · 額外詞綴 ×{difficulty.affixMultiplier}</p>
+    <p>擲骰裝備隨機獲得一條，取得後固定、不可洗鍊。數值已套用整件難度倍率，未計精煉及升星。</p>
+    <DifficultyAffixGuide options={extraChoices}/>
+    {extraChoices.length>0&&<div className="difficulty-affix-calculator">
+     <CatalogSelect label="難度詞綴試算" value={extraKey} options={[['','未選擇（基礎 GS）'],...extraChoices.map(x=>[x.key,x.label] as [string,string])]} onChange={key=>{setExtraKey(key);setManualExtra('')}}/>
+     {extraChoice?.rawValue===null&&<label className="combat-field"><span>原始額外暴擊傷害（%，未乘整件倍率）</span><input type="number" min="0" step="0.1" value={manualExtra} onChange={e=>setManualExtra(e.target.value)}/></label>}
+    </div>}
+   </section>}
    {baseGs&&<div className="card-gs-section equipment-gs">
     <div className="card-gs-title"><h3>{extra?'基礎＋難度詞綴 GS':'基礎 GS'}（試算）</h3></div>
     <dl className="equipment-gs-list">{GS_CLASSES.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{baseGs.values[key]}</dd></div>)}</dl>

@@ -1,14 +1,15 @@
 // Local or deployed browser regression for equipment previews and tier filters.
 import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {chromium,webkit} from 'playwright-core';
 import assert from 'node:assert/strict';
-const live=process.argv[2],server=live?null:await createServer({server:{host:'127.0.0.1',port:5192,strictPort:false}});
+const useWebKit=process.argv.includes('--webkit');
+const live=process.argv.slice(2).find(arg=>arg.startsWith('http')),server=live?null:await createServer({server:{host:'127.0.0.1',port:5192,strictPort:false}});
 let browser;
 try{
  await server?.listen();
  const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
- for(const width of [390,1280]){
+ browser=useWebKit?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ for(const width of [320,390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'?q='+encodeURIComponent('陰暗步行長靴'),{waitUntil:'domcontentloaded'});
@@ -39,14 +40,38 @@ try{
   assert.equal(await version.inputValue(),'raid:8:5');
   assert.match(await dialog.innerText(),/DEF \+20.3/);
   assert.match(await dialog.innerText(),/傷害減免 \+10.17%/);
+  const affixes=dialog.getByRole('region',{name:'額外難度詞綴'});
+  const primary=affixes.getByRole('region',{name:'主屬性詞綴'});
+  const attack=affixes.getByRole('region',{name:'攻擊詞綴'});
+  const defense=affixes.getByRole('region',{name:'防禦詞綴'});
+  assert.match(await primary.innerText(),/50%[\s\S]*STR[\s\S]*\+24/);
+  assert.match(await attack.innerText(),/25%[\s\S]*暴擊率[\s\S]*\+23\.39%/);
+  assert.match(await attack.innerText(),/暴擊傷害[\s\S]*數值未公開/);
+  assert.doesNotMatch(await attack.innerText(),/穿透|急速/);
+  assert.match(await defense.innerText(),/25%[\s\S]*HP[\s\S]*\+117\.52/);
+  const comparison=affixes.getByText('地獄至地獄Ⅳ · T8～T10 數值對照',{exact:true});
+  const hell4=affixes.getByRole('region',{name:'地獄Ⅳ數值範圍'});
+  assert.equal(await hell4.isVisible(),false);
+  await comparison.click();
+  assert.match(await hell4.innerText(),/\+24～\+28[\s\S]*\+23\.39%～\+28\.59%[\s\S]*\+117\.52～\+142\.38/);
+  assert.ok(await affixes.evaluate(el=>el.scrollWidth<=el.clientWidth+2),'Affix preview must fit the detail sheet');
+  await comparison.click();
   const gs=dialog.locator('.equipment-gs-list dd').first();
   const initial=Number(await gs.innerText());
   await dialog.getByLabel('難度詞綴試算').selectOption('str');
+  assert.ok(Number(await gs.innerText())>initial);
+  await dialog.getByLabel('難度詞綴試算').selectOption('critDmg');
+  assert.equal(Number(await gs.innerText()),initial);
+  await dialog.getByLabel(/原始額外暴擊傷害/).fill('20');
   assert.ok(Number(await gs.innerText())>initial);
   for(let d=1;d<=5;d++){
    await version.selectOption('raid:8:'+d);
    assert.equal(new URL(page.url()).searchParams.get('gv'),'raid:8:'+d);
   }
+  await version.selectOption('raid:8:2');
+  assert.match(await primary.innerText(),/STR[\s\S]*\+11/);
+  assert.equal(await dialog.getByLabel('難度詞綴試算').inputValue(),'');
+  await version.selectOption('raid:8:5');
   await page.reload({waitUntil:'domcontentloaded'});await dialog.waitFor();
   assert.equal(await version.inputValue(),'raid:8:5');
   await page.goto(base+'?page=items&ch=4&tier=10&q='+encodeURIComponent('擊刺長劍'),{waitUntil:'domcontentloaded'});
