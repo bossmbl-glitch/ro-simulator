@@ -63052,6 +63052,61 @@
       "nameAliases": [
         "使徒卡片・副本"
       ]
+    },
+    {
+      "id": 4988,
+      "name": "闇●神射手的庇護卡片",
+      "originalName": "Sniper Aegis Card",
+      "monsterId": "sniper_cecil_aegis",
+      "equipSlot": "garment",
+      "bonuses": [
+        "最大 HP +8%",
+        "傷害減免 +6%",
+        "閃避 +6%"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.08
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.06
+        },
+        {
+          "stat": "flee",
+          "value": 0.06
+        }
+      ],
+      "tags": [
+        "hp"
+      ],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "sniper_cecil_aegis",
+          "stageRefs": [],
+          "verificationState": "candidate",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz850be868.js",
+            "hash": "73b3615396f38b10631fdc7cc0ed7f49e2cc0ae74a38790a609342be288fd948",
+            "kind": "hans-static-registration",
+            "key": "Me:4988"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4988",
+        "officialPath": "cards/4988.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "bossRank": "normal"
     }
   ],
   "monsters": [
@@ -66935,6 +66990,17 @@
         "stage": "official"
       },
       "id": "raid_apostle",
+      "boss": false,
+      "stages": []
+    },
+    {
+      "name": "闇●神射手的庇護",
+      "sprite": null,
+      "fieldProvenance": {
+        "name": "official",
+        "stage": "official"
+      },
+      "id": "sniper_cecil_aegis",
       "boss": false,
       "stages": []
     },

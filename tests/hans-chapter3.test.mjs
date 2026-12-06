@@ -31,7 +31,7 @@ test('Chapter 3 has three complete stage pools, six T8 gates and equipment rever
 });
 
 test('42 special ability tables, trigger and effect searches, and all five pair previews',()=>{
- assert.equal(Object.keys(cardAbilities).length,42);
+ assert.equal(Object.keys(cardAbilities).length,43);
  for(const [id,ability] of Object.entries(cardAbilities)){
   assert.equal(ability.levels.length,17);
   for(let level=1;level<=7;level++)

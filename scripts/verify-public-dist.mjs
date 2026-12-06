@@ -17,7 +17,7 @@ assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
 assert.ok(deployed.items.length===743,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===275,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.cards.length===276,'Unexpectedly incomplete HANS cards');
 assert.ok(deployed.stages.length===25,'Unexpectedly incomplete HANS stage list');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4[source].sha256,chapter4[source].sha256,'Chapter 4 source hash drift');
 const live=JSON.parse(readFileSync('docs/HANS_V0210_SOURCE.json','utf8'));
@@ -61,7 +61,9 @@ for(const entry of [...deployed.items,...deployed.cards]){
   // The 2026-12-03 drop correction may cite its own snapshot, for those items only.
   const fixed=deployed.items.includes(entry)&&audited.dropFix.itemIds.includes(entry.id)&&source.sourceType==='monsterDrop'?[audited.dropFix.soul]:[];
   const c4=source.stageRefs?.some(ref=>ref.stageId.startsWith('c4_'))?[chapter4.soul]:[];
-  const registered=[latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4].find(file=>file.file===source.evidence?.file);
+   // 2026-12-07: card 4988 is registered only in the later snapshot; it may cite that one, for that card only.
+   const cardFix=deployed.cards.includes(entry)&&audited.cardFix.cardIds.includes(entry.id)?[audited.cardFix.soul]:[];
+  const registered=[latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }
