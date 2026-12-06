@@ -390,6 +390,11 @@ function App(){
   if(entry.sources.length)return '取得方式待確認';
   return '尚無已確認取得管道';
  };
+ const categoryNav=(placement:string)=><nav className={'bottom-nav '+placement} aria-label="主要分類">
+  {([['items',Shield,'裝備'],['cards',BookOpen,'卡片'],['stages',MapIcon,'關卡'],['skills',WandSparkles,'職業'],['combat',SlidersHorizontal,'遊戲機制']] as const).map(([page,Icon,label])=>{
+   const group=NAV_GROUP[state.page]??state.page,on=group===page;
+   return <button type="button" key={page} className={on?'active':''} onClick={()=>{if(!on)navigate({...EMPTY,page,lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown},true)}} aria-current={on?'page':undefined}><Icon size={21}/><span>{label}</span></button>;})}
+ </nav>;
  return <>
   <a className="wiki-skip" href="#wiki-main">跳到主要內容</a>
   <SiteTopLinks feedbackHref={reportHref}/>
@@ -399,13 +404,10 @@ function App(){
     <span className="brand-mark" aria-hidden="true">H</span>
     <span className="brand-names"><strong>RO 倖存者｜HANS 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <button type="button" className={'top-notes'+(state.page==='notes'?' active':'')} aria-current={state.page==='notes'?'page':undefined} onClick={()=>{if(state.page!=='notes')navigate({...EMPTY,page:'notes'},true)}}><Megaphone size={18} aria-hidden="true"/><span>公告</span></button>
-    <nav className="bottom-nav" aria-label="主要分類">
-     {([['items',Shield,'裝備'],['cards',BookOpen,'卡片'],['stages',MapIcon,'關卡'],['skills',WandSparkles,'職業'],['combat',SlidersHorizontal,'遊戲機制']] as const).map(([page,Icon,label])=>{
-      const group=NAV_GROUP[state.page]??state.page,on=group===page;
-      return <button type="button" key={page} className={on?'active':''} onClick={()=>{if(!on)navigate({...EMPTY,page,lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown},true)}} aria-current={on?'page':undefined}><Icon size={21}/><span>{label}</span></button>;})}
-    </nav>
+    {categoryNav('bottom-nav-desktop')}
    </div>
   </header>
+  {categoryNav('bottom-nav-mobile')}
   <main className="container" id="wiki-main" tabIndex={-1}>
    <section className="content-section">
     <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='experience'&&state.page!=='combat'&&state.page!=='fusion'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">

@@ -27,9 +27,10 @@ try{
  assert.ok(await page.locator('.result-card img').first().evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'Equip artwork loaded from HANS source');
  checks.push({art:'equipment',loaded:true});
  assert.match(await page.locator('.topbar').innerText(),/HANS/);
- assert.equal(await page.locator('.bottom-nav button').count(),5);
- assert.ok(await page.getByRole('navigation',{name:'主要分類'}).isVisible(),'Mobile category navigation stays visible');
- assert.equal(await page.locator('.bottom-nav').evaluate(node=>getComputedStyle(node).position),'fixed','Mobile navigation stays at bottom');
+ const mobileCategoryNav=page.getByRole('navigation',{name:'主要分類'});
+ assert.equal(await mobileCategoryNav.getByRole('button').count(),5);
+ assert.ok(await mobileCategoryNav.isVisible(),'Mobile category navigation stays visible');
+ assert.equal(await mobileCategoryNav.evaluate(node=>getComputedStyle(node).position),'fixed','Mobile navigation stays at bottom');
  const initial=Number((await page.locator('.heading-count').innerText()).trim());
  assert.ok(initial>350 && initial<523,'Only verified obtainable equipment shown');
  checks.push({page:'items',items:initial});
@@ -317,7 +318,7 @@ try{
  const expandBounds=await page.getByRole('button',{name:'查看完整說明與前置條件'}).boundingBox();
  assert.ok(closeBounds&&expandBounds&&closeBounds.x>=expandBounds.x+expandBounds.width-1,
   'Mobile Details and Close controls must not overlap');
- const bottomBar=await page.locator('.bottom-nav').boundingBox();
+ const bottomBar=await page.getByRole('navigation',{name:'主要分類'}).boundingBox();
  assert.ok(mobileDetails&&bottomBar&&mobileDetails.y+mobileDetails.height<=bottomBar.y+3,'Mobile details must not cover bottom navigation');
  assert.ok(mobileDetails.height<240,'Mobile tooltip must remain compact by default');
  await page.screenshot({path:path.join(folder,'hans-mobile-talent-compact-390.png')});
@@ -424,12 +425,12 @@ try{
   const categoryNav=desktop.getByRole('navigation',{name:'主要分類'});
   assert.ok(await categoryNav.isVisible(),'Desktop category navigation is visible');
   assert.equal(await categoryNav.locator('button').count(),5);
-  assert.equal(await desktop.locator('.bottom-nav').evaluate(node=>getComputedStyle(node).position),'static','Desktop navigation belongs in header');
+  assert.equal(await categoryNav.evaluate(node=>getComputedStyle(node).position),'static','Desktop navigation belongs in header');
   assert.equal(await categoryNav.getByRole('button',{name:'天賦'}).getAttribute('aria-current'),'page');
   for(const width of [761,900,1280]){
    await desktop.setViewportSize({width,height:900});
    const dims=await desktop.evaluate(()=>{
-    const rect=document.querySelector('.bottom-nav').getBoundingClientRect();
+    const rect=document.querySelector('.bottom-nav-desktop').getBoundingClientRect();
     return {width:innerWidth,scroll:document.documentElement.scrollWidth,navLeft:rect.left,navRight:rect.right,navTop:rect.top};
    });
    assert.ok(dims.scroll<=width+2,'Desktop horizontal overflow '+JSON.stringify(dims));
