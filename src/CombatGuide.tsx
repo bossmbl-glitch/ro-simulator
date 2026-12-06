@@ -241,7 +241,13 @@ export function CombatGuide() {
       </details>
     </section>
 
-    <section id="formula" hidden={active !== 'formula'} aria-label="傷害公式"><DamageGuide/></section>
+    <section id="formula" hidden={active !== 'formula'} aria-label="傷害公式">
+      <DamageGuide/>
+      <details className="combat-details">
+        <summary>V0.22.1 資料來源與實測範圍</summary>
+        <p>一般遠征職業倍率、開場技能選擇與副本減傷提示取自客戶端靜態比對。實戰 DPS、伺服器結算與遊戲內操作仍待實測。</p>
+      </details>
+    </section>
     <section id="terms" hidden={active !== 'terms'} aria-label="詞條說明"><TermsGuide/></section>
     <section id="geometry" hidden={active !== 'geometry'} aria-labelledby="combat-geometry-title">
       <h2 id="combat-geometry-title">範圍與近戰距離</h2>

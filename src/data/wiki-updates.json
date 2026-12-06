@@ -8,6 +8,10 @@
         "href": "?page=balance"
       },
       {
+        "text": "將 V0.22.1 的資料來源與實測備註移到遊戲機制",
+        "href": "?page=combat#formula"
+      },
+      {
         "text": "更新一般遠征與團本的普通怪裝備拾取上限",
         "href": "?page=combat#party"
       },

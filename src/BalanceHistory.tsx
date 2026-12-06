@@ -100,7 +100,7 @@ function ExpeditionBalance({family}:{family:Family}) {
  const rows=family.jobs.filter(job=>job.expeditionBalance);
  if(!rows.length)return null;
  return <>
-  <p className="balance-layers-help">一般遠征採客戶端 ES 職業倍率。相對增幅以（新值 ÷ 舊值 − 1）計算，僅代表職業倍率這一項。實際 DPS 還受技能、裝備與戰鬥條件影響。</p>
+  <p className="balance-layers-help">相對增幅 =（新版倍率 ÷ 舊版倍率 − 1）× 100%。</p>
   <table className="balance-table balance-expedition-table" aria-label={family.name+'遠征與團本倍率'}>
    <thead><tr><th scope="col">職業</th><th scope="col">一般遠征</th><th scope="col">相對增幅</th><th scope="col">團本</th></tr></thead>
    <tbody>{rows.map(job=>{

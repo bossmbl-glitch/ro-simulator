@@ -25,6 +25,7 @@ try {
       const select=page.getByLabel('更新版本');
       await select.waitFor();
       assert.equal(await select.inputValue(),'0.22.1');
+      assert.equal(await page.locator('.balance-pending').count(),0);
       const families=page.getByRole('group',{name:'選擇職業系'}).getByRole('button');
       let rows=0;
       for (const family of await families.all()) {
@@ -38,6 +39,13 @@ try {
       assert.match(await merchant.innerText(),/×1\.74 → ×2\.15[\s\S]*\+23\.6%[\s\S]*×1\.74/);
       await select.selectOption('0.18.0');
       await page.locator('.balance-layer').first().waitFor();
+      await visit('?page=combat#formula');
+      const sourceNote=page.getByText('V0.22.1 資料來源與實測範圍',{exact:true});
+      await sourceNote.waitFor();
+      const details=sourceNote.locator('..');
+      assert.equal(await details.evaluate(element=>element.open),false);
+      await sourceNote.click();
+      assert.match(await details.innerText(),/伺服器結算與遊戲內操作仍待實測/);
       await visit('?page=combat#party');
       const party=page.locator('#party');
       await party.waitFor();
@@ -55,6 +63,7 @@ try {
       await visit('?page=notes');
       const announcement=page.locator('.gear-set-list details').first();
       await announcement.waitFor();
+      assert.equal(await announcement.locator('.pending-note').count(),0);
       assert.match(await announcement.innerText(),/V0\.22\.1[\s\S]*主戰場誤判[\s\S]*連線/);
       await fits();
       assert.deepEqual(errors,[]);
