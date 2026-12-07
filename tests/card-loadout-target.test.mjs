@@ -70,3 +70,37 @@ test('unopened sockets are counted only when used and existing sockets win equiv
  assert.equal(withOpening.best?.opened,1);
  assert.equal(withOpening.best?.gs,872);
 });
+
+test('openings preserve an existing feasible plan when the expanded search times out', t => {
+ let checks = 0;
+ t.mock.method(performance,'now',() => checks++ < 2 ? 0 : 2000);
+ const priorPickup = card('prior-pickup','shoes',17,{pickupRadius:280});
+ const priorDouble = card('prior-double','accessory',17,{doubleChance:80});
+ const candidates = [
+  priorPickup,priorDouble,exact,
+  ...Array.from({length:150},(_,i) => card('optional'+i,'optional',100+i/2,
+   i%2 ? {pickupRadius:220+i/2} : {doubleChance:45+i/2})),
+ ];
+ const slots = [slot('shoes'),slot('accessory'),slot('weapon'),
+  ...Array.from({length:20},() => ({...slot('optional'),unopened:true}))];
+ const fit = optimizeCards({...input,base:0,target:470,candidates,slots,
+  minimums:[{key:'pickupRadius',value:280},{key:'doubleChance',value:80}],
+ });
+ assert.equal(fit.complete,false);
+ assert.equal(fit.best?.gs,470);
+ assert.equal(fit.best?.changes,3);
+ assert.equal(fit.best?.opened,0);
+ assert.equal(fit.best?.cards.length,slots.length);
+});
+
+test('an exact existing plan still yields to a plan with fewer changes using an opening', () => {
+ const joint = card('joint','unopened',470,{pickupRadius:280,doubleChance:80});
+ const fit = optimizeCards({...input,base:0,target:470,
+  candidates:[card('pickup','shoes',17,{pickupRadius:280}),card('double','accessory',17,{doubleChance:80}),exact,joint],
+  slots:[slot('shoes'),slot('accessory'),slot('weapon'),{...slot('unopened'),unopened:true}],
+  minimums:[{key:'pickupRadius',value:280},{key:'doubleChance',value:80}],
+ });
+ assert.equal(fit.best?.changes,1);
+ assert.equal(fit.best?.opened,1);
+ assert.equal(fit.best?.gs,470);
+});

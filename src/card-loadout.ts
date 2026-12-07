@@ -87,7 +87,18 @@ type FitInput = {
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number};
 
-export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
+export function optimizeCards(input:FitInput) {
+ if (!input.slots.some(slot => slot.unopened)) return searchCards(input);
+ // Every plan using the current sockets stays feasible when unopened sockets are available.
+ const existing = searchCards({...input,slots:input.slots.filter(slot => !slot.unopened)});
+ if (!existing.best) return searchCards(input);
+ const {best} = existing;
+ let index = 0;
+ const cards = input.slots.map(slot => slot.unopened ? null : best.cards[index++]);
+ return searchCards(input,{...best,cards});
+}
+
+function searchCards(input:FitInput, startingPlan?:Solution):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
  const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
@@ -129,7 +140,7 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
    ));
   }
  }
- let best:Solution|undefined;
+ let best = startingPlan;
  const path:(CardOption|null)[] = [];
  let visits = 0;
  let complete = true;
@@ -137,15 +148,17 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
  const deadline = performance.now() + (mode === 'target' ? 1100 : 700);
  const visited = Array.from({length:slots.length},() => new Map<string,number>());
  const reaches = (gs:number) => base + gs >= target;
- const exactTargetFound = () => mode === 'target' && best !== undefined && base + best.gs === target && best.opened === 0;
+ const exactTargetFound = (maxChanges:number) => mode === 'target' && best !== undefined &&
+  best.changes <= maxChanges && base + best.gs === target && best.opened === 0;
  const better = (gs:number,changes:number,attribute:number,opened:number) => {
   if (!best) return true;
-  if (mode === 'target') return gs < best.gs || (gs === best.gs && opened < best.opened);
+  if (mode === 'target') return changes < best.changes ||
+   (changes === best.changes && (gs < best.gs || (gs === best.gs && opened < best.opened)));
   if (mode === 'attribute' && Math.abs(attribute-best.attribute) > 1e-8) return attribute > best.attribute;
   return gs > best.gs || (gs === best.gs && (changes < best.changes || (changes === best.changes && opened < best.opened)));
  };
  function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number, opened:number) {
-  if (!complete || exactTargetFound()) return;
+  if (!complete || exactTargetFound(maxChanges)) return;
   if ((++visits & 255) === 0 && performance.now() > deadline) {
    complete = false;
    return;
@@ -157,7 +170,7 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
   const max = gs + bound[0];
   if (mode === 'target') {
    const min = gs + lowerGs[index];
-   if (!reaches(max) || (best && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
+   if (!reaches(max) || (best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
   } else if (best) {
    if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
@@ -186,7 +199,7 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
     opened + Number(!!slots[index].unopened && option.card !== null));
    path.pop();
    if (inventory && key) remaining.set(key,available);
-   if (!complete || exactTargetFound()) break;
+   if (!complete || exactTargetFound(maxChanges)) break;
   }
  }
  const zeroStats = dimensions.map(() => 0);
@@ -196,7 +209,7 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
   for (let budget = 0; budget <= maxEditable; budget++) {
    for (const states of visited) states.clear();
    search(0,0,0,zeroStats,budget,0);
-   if (best || !complete) break;
+   if (!complete || (best && best.changes <= budget)) break;
    excludedChanges++;
   }
  } else {

@@ -504,7 +504,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <h3>配卡預覽</h3>
     {settings.mode === 'target' && !fit.complete && <p>
      {fit.excludedChanges > 0 && ('已確認變更 ' + (fit.excludedChanges === 1 ? '0' : '0～' + (fit.excludedChanges-1)) + ' 孔無法達標。')}
-     {best ? '已找到最少換孔的達標方案；同孔數中最接近目標的結果尚未確認。'
+     {best ? best.changes === fit.excludedChanges
+      ? '已找到最少換孔的達標方案；同孔數中最接近目標的結果尚未確認。'
+      : '目前顯示已找到的達標方案；搜尋到達時限，尚未確認最少換孔。'
       : '搜尋到達時限，變更 ' + fit.excludedChanges + ' 孔的組合尚未查完。'}
     </p>}
     {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
