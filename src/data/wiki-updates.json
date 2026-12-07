@@ -3,6 +3,8 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"無成交均價的改⁵卡可用單張 45 萬點作為配卡上限推估。","href":"?page=card-market"},
+      {"text":"目標 GS 自動配卡優先比較達標方案的新增花費。","href":"?page=card-loadout"},
       {"text":"目標 GS 自動配卡可設定補卡與合成的總點數上限。","href":"?page=card-loadout"},
       {"text":"卡片物價新增小王、MVP 標示和改卡版本上限篩選。","href":"?page=card-market"},
       {"text":"新增卡片物價頁，提供最近成交均價與前後階合成推估。","href":"?page=card-market"},

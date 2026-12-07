@@ -7,6 +7,7 @@ import type {LapRules} from './types';
 
 export const TRADE_AVERAGES:Readonly<Record<string,number>> = tradeAverageSnapshot;
 export const TRADE_SNAPSHOT_DATE = '2026-12-07';
+export const UNQUOTED_FIFTH_TIER_POINTS = 450000;
 
 function tradeRecipes(options:CardOption[],rules:LapRules) {
  const recipes = new Map(loadoutRecipes(options,rules).map(recipe => [recipe.output,recipe]));

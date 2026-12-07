@@ -183,3 +183,29 @@ test('point budget rejects unpriced cards and over-budget seeds, but includes th
  assert.equal(optimizeCards({...data,cost:{...cost,maxPoints:1250000.5}}).best?.cards[0]?.key,available.key);
  assert.equal(optimizeCards({...data,cost:{...cost,maxPoints:0,stock:{unpriced:1}}}).best?.cards[0]?.key,unpriced.key);
 });
+
+test('target GS ranks cheaper distributed changes ahead of a costly single card', () => {
+ const expensive = card('mvp-shield','shield',300);
+ const shield = card('available-shield','shield',160);
+ const armor = card('priced-armor','armor',140);
+ const slots = [slot('shield:0','shield'),slot('armor:0','armor')];
+ for (const candidate of [expensive,shield,armor]) candidate.metrics.set('stat',candidate.gs/10);
+ const result = optimizeCards({...fitInput,slots,target:300,minimums:[{key:'stat',value:30}],
+  candidates:[expensive,shield,armor],cost:{stock:{[shield.key]:1},recipes:[],ownedOnly:false,
+   prices:{[expensive.key]:8400000,[armor.key]:1050000}}});
+ assert.deepEqual(result.best?.cards,[shield,armor]);
+ assert.equal(result.best?.changes,2);
+ assert.equal(result.best?.cost.purchasePoints,1050000);
+});
+
+test('an estimated base price counts against budget and yields to a transaction average', () => {
+ const fallback = card('base','weapon',200);
+ const baseInput = {...fitInput,slots:[slot('main:0','weapon')],candidates:[fallback]};
+ const estimatedPrices = {base:450000};
+ const cost = {stock:{},recipes:[],ownedOnly:false,estimatedPrices};
+ assert.equal(optimizeCards({...baseInput,cost:{...cost,maxPoints:400000}}).best,undefined);
+ assert.equal(optimizeCards({...baseInput,cost:{...cost,maxPoints:450000}}).best?.cost.estimatedCards,1);
+ const observed = optimizeCards({...baseInput,cost:{...cost,maxPoints:100000,prices:{base:50000}}});
+ assert.equal(observed.best?.cost.purchasePoints,50000);
+ assert.equal(observed.best?.cost.estimatedCards,0);
+});

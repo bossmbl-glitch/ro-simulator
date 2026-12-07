@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {cardOptions} from './card-loadout';
 import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
-import {estimateEarlierCardPrices, estimateLaterCardPrices, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE} from './card-trade-prices';
+import {estimateEarlierCardPrices, estimateLaterCardPrices, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
@@ -21,7 +21,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   const earlier = estimateEarlierCardPrices(options,rules);
   const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;level:number|null;rank:string;rankLabel:string};
+  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card,plus,raidTier} = option;
    const rank = raidTier ?? card.bossRank;
@@ -32,11 +32,13 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    const average = TRADE_AVERAGES[key];
    if (average !== undefined) return [{...row,price:average}];
    const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
-   return assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
+   const estimates = assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
     estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
+   return estimates.length || lap !== rules.max ? estimates
+    : [{...row,price:UNQUOTED_FIFTH_TIER_POINTS,estimate:'',fallback:true}];
   });
  },[cards,rules]);
- const visible = data.filter(row => (includeEstimates || !row.estimate) &&
+ const visible = data.filter(row => (includeEstimates || (!row.estimate && !row.fallback)) &&
   (!versionLimit || (row.level !== null && row.level <= versionLimit)));
  const limits = [...rules.labels.map((_,index) => regularVersion(rules,index+1)),
   ...Array.from({length:PLUS_LEVELS},(_,index) => '改⁵＋'+(index+1))];
@@ -71,13 +73,14 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   <label className="loadout-effect-toggle"><input type="checkbox" checked={includeEstimates}
    onChange={event => {setIncludeEstimates(event.target.checked);setVersionFilter('');}}/>顯示合成推估</label>
   {versionLimit > 0 && <p>目前顯示 {limits[versionLimit-1]} 以下的改卡路線版本。要查副本卡，可將上限改回「不限版本」。</p>}
-  {includeEstimates && <p>往前推估：成品均價扣掉合成費，再除以材料張數。往後推估：材料均價乘以張數，再加合成費。自動配卡使用成交均價。</p>}
+  {includeEstimates && <p>往前推估：成品均價扣掉合成費，再除以材料張數。往後推估：材料均價乘以張數，再加合成費。改⁵缺少均價且無法回推時，暫列推估 45 萬以下。</p>}
   <p role="status">{results.length} 筆</p>
   {results.length ? <table className="card-market-table">
    <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">價格（點／張）</th></tr></thead>
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
-    <td><strong>{pointFormat.format(row.price)}</strong>
+    <td><strong>{row.fallback ? '45 萬以下' : pointFormat.format(row.price)}</strong>
+     {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
      {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}
     </td>
    </tr>)}</tbody>

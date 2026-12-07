@@ -9,7 +9,7 @@ import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metri
 import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
-import {TRADE_AVERAGES, TRADE_SNAPSHOT_DATE} from './card-trade-prices';
+import {TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
 
 const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
@@ -187,6 +187,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const options = useMemo(() => cardOptions(cards,rules,context.job),[cards,rules,context.job]);
+ const estimatedPrices = useMemo(() => Object.fromEntries(options.filter(option => option.lap === rules.max)
+  .map(option => [option.key,UNQUOTED_FIFTH_TIER_POINTS])),[options,rules.max]);
  const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
@@ -242,7 +244,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }) : [];
  const fitSlots = [...slots,...unopened];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
- const costAware = settings.mode === 'target' && !!settings.costAware;
+ const costAware = settings.mode === 'target';
  const budget = costAware ? settings.maxPoints : undefined;
  const openings = new Map<string,{name:string;count:number}>();
  const changes = best ? fitSlots.flatMap((hole,index) => {
@@ -267,7 +269,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
  for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
- const costInput = {stock:available,recipes,prices:marketPrices,maxPoints:budget,ownedOnly:settings.source === 'owned'};
+ const costInput = {stock:available,recipes,prices:marketPrices,estimatedPrices,maxPoints:budget,ownedOnly:settings.source === 'owned'};
  const planCost = best ? best.cost ?? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
  },fitSlots)(best.cards) : null;
@@ -754,9 +756,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
    </div>
-   {settings.mode === 'target' && <label className="loadout-effect-toggle">
-    <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
-   </label>}
    {costAware && <>
     <div className="loadout-fields">
      <label>最多花多少點<input type="number" min="0" step="1" value={settings.maxPoints ?? ''} placeholder="不限"
@@ -765,12 +764,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">先扣掉可用庫存，再用成交均價算補卡費，加上合成費。遠征勳章另列。</p>
-    {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。缺卡價格未確認的方案先略過。</p>}
+    <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。沒有均價的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
+    {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
-   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
+   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{costAware && '會比較不打孔與打孔的達標方案。'}鎖定的停用孔位請手動開啟。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
@@ -824,15 +823,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {fitError && <p role="alert">{fitError}</p>}
    {fit && <section aria-label="配卡預覽" aria-live="polite">
     <h3>配卡預覽</h3>
-    {fit.modest && <p>{best ? '已優先用較低合成等級的卡補足屬性，其他卡可依設定上限補 GS。'
-     : '較低合成等級的補屬性方案尚未查完。'}</p>}
-    {fit.preserved && <p>{best ? '已保留提供達標屬性的部位，從其他部位補 GS。'
-     : '正在保留提供達標屬性的部位，其他部位的換卡組合尚未查完。'}</p>}
-    {settings.mode === 'target' && settings.allowOpen && !costAware && <p>{fit.phase === 'openings'
-     ? '已確認現有孔位無法達標，已納入額外打孔。'
-     : best ? '現有孔位已有達標方案，無需打孔。'
-     : !fit.complete ? '現有孔位尚未查完，還未搜尋額外打孔。'
-     : '目前沒有可納入自動配卡的額外孔位。'}</p>}
     {costAware && !pricesDirty && fit.best?.cost && fit.alternate?.cost && <div className="loadout-fields" aria-label="成本方案比較">
      {[fit.best,fit.alternate].map((plan,index) => <button key={index} disabled={searching}
       aria-pressed={useAlternate === Boolean(index)} onClick={() => setUseAlternate(Boolean(index))}>
@@ -840,18 +830,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {' · 已知費用 '+planAmount(plan.cost!.points+plan.cost!.purchasePoints)+' 點 / '+plan.cost!.medals+' 勳章'}
       {plan.cost!.missingCount > 0 && ' · 缺 '+plan.cost!.missingCount+' 張'}
       {plan.cost!.unpricedCards > 0 && '（'+plan.cost!.unpricedCards+' 張未填價格）'}
+      {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
      </button>)}
     </div>}
-    {costAware && !fit.complete && <p>成本搜尋達到時限，顯示目前找到的結果。</p>}
-    {settings.mode === 'target' && !costAware && !fit.complete && <p>
-     {fit.excludedChanges > 0 && ('已確認變更 ' + (fit.excludedChanges === 1 ? '0' : '0～' + (fit.excludedChanges-1)) + ' 孔無法達標。')}
-     {best ? best.changes === fit.excludedChanges
-      ? '已找到最少換孔的達標方案；同孔數中最接近目標的結果尚未確認。'
-      : '目前顯示已找到的達標方案；搜尋到達時限，尚未確認最少換孔。'
-      : '搜尋到達時限，變更 ' + fit.excludedChanges + ' 孔的組合尚未查完。'}
-    </p>}
+    {costAware && !fit.complete && <p>搜尋到達時限，畫面顯示目前找到的配法。</p>}
+    {costAware && planCost && (planCost.unpricedCards > 0 || planCost.unknownFees > 0) &&
+     <p>這套的費用還沒算齊。可以先補上成交均價，再重新比較。</p>}
     {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
-    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有價格已確認的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
@@ -867,6 +853,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missing.length ? <>
          <ul>{planCost.missing.map(({key,count}) => <li key={key}>
           {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
+          {!Object.hasOwn(marketPrices,key) && Object.hasOwn(estimatedPrices,key) && <small> · 推估 45 萬以下／張</small>}
           {costAware && <label className="loadout-market-price">成交均價（點／張）
            <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}
             aria-label={(byKey.get(key)?.name ?? key)+' 最近成交均價'}
@@ -881,8 +868,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missingCount > 0 && <p>補卡 <strong>{planCost.unpricedCards === planCost.missingCount
          ? '尚無報價' : planAmount(planCost.purchasePoints)+' 卡普拉點數'}</strong>
          {planCost.unpricedCards > 0 && ' · '+planCost.unpricedCards+' 張價格未填'}</p>}
-        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前已知費用' : '合計'} <strong>{planAmount(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
+        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前可算的費用' : planCost.estimatedCards > 0 ? '推估合計' : '合計'} <strong>{planAmount(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
         <p>打孔 <strong>{planAmount(planCost.medals)} 遠征勳章</strong></p>
+        {planCost.estimatedCards > 0 && <small>含 {planCost.estimatedCards} 張按每張 45 萬推估的改⁵卡。</small>}
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>

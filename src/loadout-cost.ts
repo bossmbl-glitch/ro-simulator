@@ -35,12 +35,12 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
 }
 
 // The solver receives card-book copies plus equipped copies and reserves final slots before fusion.
-export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>; maxPoints?:number};
+export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>; estimatedPrices?:Record<string,number>; maxPoints?:number};
 type Material = {key:string; count:number};
 type Step = CostRecipe & {quantity:number};
 export type PlanCost = {
  points:number; medals:number; unknownFees:number; missing:Material[];
- purchasePoints:number; unpricedCards:number; missingCount:number;
+ purchasePoints:number; unpricedCards:number; estimatedCards:number; missingCount:number;
  steps:Step[]; pulled:{id:string;key:string}[]; inventoryAfter:Record<string,number>;
  order:number[];
 };
@@ -48,7 +48,10 @@ export type PlanCost = {
 export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
  const recipeByOutput = new Map(config.recipes.map(recipe => [recipe.output,recipe]));
  const prices = config.prices ?? {};
- const unitPrice = (key:string) => Object.hasOwn(prices,key) ? prices[key] : undefined;
+ const estimatedPrices = config.estimatedPrices ?? {};
+ const hasQuote = (key:string) => Object.hasOwn(prices,key);
+ const unitPrice = (key:string) => hasQuote(key) ? prices[key]
+  : Object.hasOwn(estimatedPrices,key) ? estimatedPrices[key] : undefined;
  const installed = new Map<string,number>();
  for (const slot of slots) if (slot.current) installed.set(slot.current.key,(installed.get(slot.current.key) ?? 0)+1);
  return (cards:(CardOption|null)[]):PlanCost => {
@@ -134,19 +137,22 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
   for (const [key,count] of demand) inventoryAfter[key] -= count;
   const fees = [...steps.values()];
   const purchases = [...missing].map(([key,count]) => ({key,count}));
-  let purchasePoints = 0, unpricedCards = 0, missingCount = 0;
+  let purchasePoints = 0, unpricedCards = 0, estimatedCards = 0, missingCount = 0;
   for (const {key,count} of purchases) {
    const price = unitPrice(key);
    missingCount += count;
    if (price === undefined) unpricedCards += count;
-   else purchasePoints += price*count;
+   else {
+    purchasePoints += price*count;
+    if (!hasQuote(key)) estimatedCards += count;
+   }
   }
   purchasePoints = Math.round(purchasePoints*10)/10;
   const usedCopies = [...used.values()].reduce((sum,count) => sum+count,0);
   // Unknown prices cannot make a plan cheaper by counting its missing cards as free.
   const order = [Number(unpricedCards+unknownFees > 0),unpricedCards,unknownFees,
-   points+purchasePoints,medals,missingCount,usedCopies];
-  return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,missingCount,
+   points+purchasePoints,medals,estimatedCards,missingCount,usedCopies];
+  return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,estimatedCards,missingCount,
    steps:fees,pulled,inventoryAfter,order};
  };
 }
