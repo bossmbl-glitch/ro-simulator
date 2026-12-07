@@ -49,7 +49,7 @@ export function NewSystemsGuide() {
     <thead><tr><th scope="col">等級</th><th scope="col">一般（6 張）</th><th scope="col">小王（5 張）</th><th scope="col">王卡（3 張）</th></tr></thead>
     <tbody>{plusMult.map(([lv,a,b,c])=><tr key={lv}><th scope="row">{lv}</th><td>{showMult(a)}</td><td>{showMult(b)}</td><td>{showMult(c)}</td></tr>)}</tbody>
    </table>
-   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；歐西里斯卡（4144）不能合成到 ・改⁵＋。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片 GS 頁的「同時列出所有週目」可加列 ・改⁵＋1～＋5（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不套用這條改⁵路線。試算尚未與遊戲內「分數」逐張比對。</p>
+   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；俄塞里斯卡片依 12/6 公告已可合成到 ・改⁵＋，數值見卡片頁。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片 GS 頁的「同時列出所有週目」可加列 ・改⁵＋1～＋5（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不套用這條改⁵路線。試算尚未與遊戲內「分數」逐張比對。</p>
   </details>
   <details className="combat-details"><summary>副本卡合成</summary>
    <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準；不用一般卡改⁵的公式。<a href="?page=fusion#raid-fusion">看副本卡倍率預覽</a></p>

@@ -589,11 +589,11 @@ function CardKindFilter({filters,onChange}:{filters:CardQuickFilters;onChange:(p
 }
 function MissingDataPanel({reportHref}:{reportHref:string}){
  const gaps:ReadonlyArray<readonly [string,string]>=[
-  ['俄塞里斯（4144）改⁵＋2～＋5 的 GS','只有改⁵＋1（240 GS）有遊戲實測。'],
+  ['俄塞里斯卡片 改⁵＋2～＋5 的 GS','只有改⁵＋1（240 GS）有遊戲實測。'],
   ['副本卡＋1～＋5 的效果倍率與 GS','倍率取自公開客戶端預設值，高難度卡能否合成＋N 也未證實。'],
-  ['扣血卡高等級（如賽依連改⁵＋5）','最大 HP 減幅放大後超過 100%，遊戲怎麼顯示、怎麼算 GS 還不清楚。'],
+  ['扣血卡高等級（如闇●騎士領主 賽依連卡片 改⁵＋5）','最大 HP 減幅放大後超過 100%，遊戲怎麼顯示、怎麼算 GS 還不清楚。'],
   ['卡片 GS 換算','屬試算，尚未和遊戲面板逐張比對。'],
-  ['卡片 4988','取得方式（玩家回報為第四章最後一關的隱藏王）、倍率與 GS 係數都還沒證實。'],
+  ['闇●神射手的庇護卡片','取得方式（玩家回報為第四章最後一關的隱藏王）、倍率與 GS 係數都還沒證實。'],
  ];
  return <details className="missing-panel">
   <summary><span className="missing-title">資料缺口，歡迎補充</span><span className="missing-count">{gaps.length} 項</span></summary>
@@ -1043,10 +1043,10 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率取自公開客戶端的副本合成預設值；高難度卡能否合成＋N、倍率是否直接相乘，都沒有遊戲內佐證。GS 沒有公式，這裡不顯示。</p>}
   {maxPlus>0&&<details className="combat-details plus-table" open={plus>0||undefined}><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className={'plus-row'+(plus===n?' is-active':'')} key={n} onClick={()=>setPlus(n)}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}{hpPenaltyOverflow(card,m)&&<small className="plus-tag">待驗證</small>}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}<p className="card-gs-note">哪一級的數字和遊戲對不上、或你有實測？歡迎回報，感謝。</p></details>}
-  {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：賽依連改⁵＋1 最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
+  {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：闇●騎士領主 賽依連卡片 改⁵＋1 的最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
   <div className="card-gs-section">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score==null?'尚未確認':'+'+score+' GS'}</strong></div>
-   {baseId===4988&&<p className="pending-note"><strong>待驗證</strong>這張卡的倍率與 GS 係數尚未證實，上面的 GS 只是試算。</p>}
+   {baseId===4988&&<p className="pending-note"><strong>待驗證</strong>闇●神射手的庇護卡片的倍率與 GS 係數尚未證實，上面的 GS 只是試算。</p>}
    {card.id===4144&&plus>0&&<p className="card-gs-note">改⁵＋1 遊戲內實測為 240 GS；＋2～＋5 還沒有實測，不套用週目的 30% 公式。</p>}
    {card.id===4144&&!plus&&<p className="card-gs-note">此卡的復活次數隨週目增加；GS 依官方特殊公式，每提升一週目增加基礎 GS 的 30%。</p>}
    {raidOnly&&<p className="card-gs-note">副本卡片的 GS 為效果換算分數與該卡專屬保底兩者較高值，不受一般週目選擇影響。</p>}
