@@ -141,3 +141,8 @@ export function stageTierLabel(stage:Stage,lap:number):string{
  const info=stageLapInfo(stage,lap);
  return info?stage.chapter===1?'T'+info.tier:(stage.chapter===4?'四章 T':stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
 }
+
+/** 最大 HP 減幅放大後超過 100%：遊戲實測放大負面效果（賽依連改⁵＋1 = −34.6%，與正面同倍率），但超過 100% 時遊戲怎麼顯示、怎麼算 GS 沒有實測。 */
+export function hpPenaltyOverflow(card:Card,multiplier:number):boolean{
+ return card.effects.some(e=>e.stat==='maxHpPct'&&e.value*multiplier<=-1);
+}
