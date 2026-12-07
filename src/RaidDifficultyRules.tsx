@@ -1,3 +1,4 @@
+import './raid-rules.css';
 import rules from './data/hans-raids.json';
 const R=rules.difficultyRules;
 const yi=(n:number)=>n.toLocaleString('zh-TW')+' 億';

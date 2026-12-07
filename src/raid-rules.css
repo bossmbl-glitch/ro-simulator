@@ -1,0 +1,10 @@
+.raid-difficulty-rules .table-scroll,.raid-difficulty-fusion .table-scroll{overflow-x:auto;margin:.5rem 0}
+.raid-difficulty-rules table,.raid-difficulty-fusion table{width:100%;border-collapse:collapse;font-size:.9rem}
+.raid-difficulty-rules th,.raid-difficulty-rules td,.raid-difficulty-fusion th,.raid-difficulty-fusion td{padding:.5rem .65rem;text-align:left;border-bottom:1px solid var(--wiki-border);white-space:nowrap}
+.raid-difficulty-rules thead th,.raid-difficulty-fusion thead th{color:var(--wiki-muted);font-weight:600;font-size:.8125rem}
+.raid-difficulty-rules tbody th,.raid-difficulty-fusion tbody th{font-weight:700}
+.raid-difficulty-rules p{margin:.5rem 0}
+.raid-difficulty-fusion{display:grid;gap:.5rem}
+.raid-difficulty-fusion h3{margin:.5rem 0 0}
+.raid-difficulty-fusion label{display:grid;gap:.25rem;font-size:.875rem;color:var(--wiki-muted);max-width:16rem}
+.raid-difficulty-fusion select{min-height:44px;padding:.4rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font:inherit;font-size:1rem;color:var(--wiki-text);background:var(--wiki-raised)}
