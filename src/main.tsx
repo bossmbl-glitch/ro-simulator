@@ -429,10 +429,9 @@ function App(){
   <header className="topbar">
    <div className="top-inner">
     <span className="brand-mark" aria-hidden="true">H</span>
-    <span className="brand-names"><strong>RO 倖存者｜HANS 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
+    <span className="brand-names"><strong>RO 倖存者｜<wbr/><span className="brand-title-suffix">HANS 粉絲維基 <span className="private-use-label">私人用</span></span></strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <SiteLookup index={lookupIndex} error={error} blocked={!!state.detail} onSelect={selectLookupResult}/>
     {categoryNav('bottom-nav-desktop')}
-    <span className="private-use-label">私人用</span>
    </div>
   </header>
   {categoryNav('bottom-nav-mobile')}
