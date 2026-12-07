@@ -59,3 +59,14 @@ test('an unfinished target search returns no unrelated maximum-GS loadout', t =>
  assert.equal(fit.best,undefined);
  assert.ok(fit.excludedChanges > 0);
 });
+
+test('unopened sockets are counted only when used and existing sockets win equivalent ties', () => {
+ const fit = optimizeCards({...input,base:0,target:436,candidates:[exact],
+  slots:[slot('weapon'),{...slot('weapon'),unopened:true}]});
+ assert.equal(fit.best?.opened,0);
+ const withOpening = optimizeCards({...input,base:0,target:872,candidates:[exact],
+  slots:[slot('weapon'),{...slot('weapon'),unopened:true},{...slot('weapon'),unopened:true}]});
+ assert.equal(withOpening.best?.changes,2);
+ assert.equal(withOpening.best?.opened,1);
+ assert.equal(withOpening.best?.gs,872);
+});

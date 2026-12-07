@@ -30,7 +30,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
- maxPlus:number; maxChapter?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+ maxPlus:number; maxChapter?:number; allowOpen?:boolean; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
@@ -102,7 +102,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
  const [compare,setCompare] = useState<[number,number]>([0,1]);
  const [showCompare,setShowCompare] = useState(false);
- const [undo,setUndo] = useState<Equipped|null>(null);
+ const [undo,setUndo] = useState<Pick<Draft,'selected'|'extra'|'locked'>|null>(null);
  const [storageError,setStorageError] = useState(false);
  const [expanded,setExpanded] = useState<number|null>(null);
  const diagnosis = useRef(0);
@@ -158,7 +158,29 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  const grouped = [...groups].map(([id,versions]) => ({id,versions,top:versions.slice().sort(byGs)[0]}));
  if (sortGs) grouped.sort((a,b) => byGs(a.top,b.top));
+ const unopened = settings.allowOpen ? layout.flatMap(part => {
+  const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
+   const index = part.holes.length+offset;
+   return {...part.holes[0],id:part.partKey+':'+index,index,current:null,locked:false,unopened:true};
+  });
+  const firstLocked = holes.findIndex(hole => locked[hole.id]);
+  return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
+ }) : [];
+ const fitSlots = [...slots,...unopened];
  const best = fit?.best;
+ const openings = new Map<string,{name:string;count:number}>();
+ const changes = best ? fitSlots.flatMap((hole,index) => {
+  const card = best.cards[index];
+  if ('unopened' in hole && hole.unopened) {
+   if (!card) return [];
+   const count = openings.get(hole.partKey)?.count ?? 0;
+   openings.set(hole.partKey,{name:hole.name,count:count+1});
+   // New sockets of the same item are interchangeable. Fill from the first unopened one.
+   const nextIndex = hole.base+(extra[hole.partKey] ?? 0)+count;
+   return [{...hole,id:hole.partKey+':'+nextIndex,index:nextIndex,card,newHole:true}];
+  }
+  return hole.current?.key === card?.key ? [] : [{...hole,card,newHole:false}];
+ }) : [];
  const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
  const available = {...owned};
  const installed = new Map<string,number>();
@@ -182,7 +204,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setKind('all');
  }
  const fitInput = {
-  slots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
+  slots:fitSlots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
    cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
    (option.lap === null || (settings.source === 'owned' ? (available[option.key] ?? 0) > 0 : option.lap <= context.lap))),
   inventory:settings.source === 'owned' ? available : null,
@@ -268,7 +290,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
   </div>
-  {undo && <button onClick={() => {setSelected(undo);setUndo(null);setNotice('已還原套用前的插卡。');}}>還原上次配卡</button>}
+  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   <div className="loadout-fields">
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
@@ -298,14 +320,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      const hidden = part.holes.filter(hole => hole.current).length;
      if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
      setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
-     setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});const nextKey = selected['off:'+nextOff+':0'] ?? '';
+     setUndo(null);setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});const nextKey = selected['off:'+nextOff+':0'] ?? '';
      setPick(nextKey);setPickerLap(byKey.get(nextKey)?.lap ?? context.lap);setQuery('');
     }}><option value="weapon">武器</option><option value="shield">盾牌</option></select></label>}
     <label>額外打孔<select value={extra[part.partKey] ?? 0} onChange={event => {
      const count = Number(event.target.value);
      const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
      if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
-     setExtra({...extra,[part.partKey]:count});
+     setUndo(null);setExtra({...extra,[part.partKey]:count});
      if (active.hole >= part.base+count) openHole(part.id,0,part.holes);
      setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
     }}>{[0,1,2].map(value => <option key={value}>{value}</option>)}</select></label>
@@ -323,7 +345,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       : <strong>空孔</strong>}
     </div>
     <label className="loadout-check"><input type="checkbox" checked={slot.locked}
-     onChange={event => setLocked({...locked,[slot.id]:event.target.checked})}/>鎖定插槽</label>
+     onChange={event => {setUndo(null);setLocked({...locked,[slot.id]:event.target.checked});}}/>鎖定插槽</label>
     {slot.locked && <small>自動配卡會保留這個孔位。</small>}
    </section>
    <div className="loadout-fields">
@@ -446,6 +468,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>改⁵＋{level}</option>)}
     </select></label>
    </div>
+   <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
+    onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
+   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。鎖定的停用孔位請手動開啟。預覽會列出要新開的孔，確認套用才會修改模擬配裝。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
    <h3>最低屬性要求</h3>
@@ -487,8 +512,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
-     <ul>{slots.map((hole,index) => hole.current?.key !== best.cards[index]?.key &&
-      <li key={hole.id}>{hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'} → {best.cards[index]?.name ?? '空孔'}</li>)}</ul>
+     {openings.size > 0 && <section aria-label="打孔方案">
+      <h3>打孔方案 · 新開 {best.opened} 孔</h3>
+      <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name}：加開 {count} 孔</li>)}</ul>
+     </section>}
+     <ul>{changes.map(hole =>
+      <li key={hole.id}>{hole.name} 第 {hole.index+1} 孔：{hole.newHole ? '新開孔' : hole.current?.name ?? '空孔'} → {hole.card?.name ?? '空孔'}</li>)}</ul>
      {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
@@ -498,9 +527,15 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
      </details>}
      <button className="loadout-primary" onClick={() => {
-      setUndo(selected);
-      setSelected(previous => ({...previous,...Object.fromEntries(slots.flatMap((hole,index) =>
-       hole.locked ? [] : [[hole.id,best.cards[index]?.key]]))}));
+      setUndo({selected,extra,locked});
+      setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
+       .map(hole => [hole.id,hole.card?.key]))}));
+      if (openings.size) {
+       setExtra(previous => ({...previous,...Object.fromEntries([...openings]
+        .map(([key,{count}]) => [key,(previous[key] ?? 0)+count]))}));
+       setLocked(previous => ({...previous,...Object.fromEntries(changes.filter(hole => hole.newHole)
+        .map(hole => [hole.id,false]))}));
+      }
       setShowFit(false);
      }}>套用配卡</button>
     </>}

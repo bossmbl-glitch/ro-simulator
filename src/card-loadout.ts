@@ -77,7 +77,7 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; unopened?:boolean};
 export type Minimum = {key:string; value:number};
 type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
@@ -85,7 +85,7 @@ type FitInput = {
  target:number; base:number;
 };
 
-type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number};
+type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number};
 
 export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
@@ -137,14 +137,14 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
  const deadline = performance.now() + (mode === 'target' ? 1100 : 700);
  const visited = Array.from({length:slots.length},() => new Map<string,number>());
  const reaches = (gs:number) => base + gs >= target;
- const exactTargetFound = () => mode === 'target' && best !== undefined && base + best.gs === target;
- const better = (gs:number,changes:number,attribute:number) => {
+ const exactTargetFound = () => mode === 'target' && best !== undefined && base + best.gs === target && best.opened === 0;
+ const better = (gs:number,changes:number,attribute:number,opened:number) => {
   if (!best) return true;
-  if (mode === 'target') return gs < best.gs;
+  if (mode === 'target') return gs < best.gs || (gs === best.gs && opened < best.opened);
   if (mode === 'attribute' && Math.abs(attribute-best.attribute) > 1e-8) return attribute > best.attribute;
-  return gs > best.gs || (gs === best.gs && changes < best.changes);
+  return gs > best.gs || (gs === best.gs && (changes < best.changes || (changes === best.changes && opened < best.opened)));
  };
- function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number) {
+ function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number, opened:number) {
   if (!complete || exactTargetFound()) return;
   if ((++visits & 255) === 0 && performance.now() > deadline) {
    complete = false;
@@ -156,20 +156,21 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
   if (floors.some((floor,dim) => stats[dim] + bound[dim+1] + 1e-8 < floor)) return;
   const max = gs + bound[0];
   if (mode === 'target') {
-   if (!reaches(max) || (best && gs + lowerGs[index] >= best.gs)) return;
+   const min = gs + lowerGs[index];
+   if (!reaches(max) || (best && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
   } else if (best) {
    if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
     if (maxAttribute < best.attribute - 1e-8 || (maxAttribute <= best.attribute + 1e-8 && max < best.gs)) return;
-   } else if (max < best.gs || (max === best.gs && changes >= best.changes)) return;
+   } else if (max < best.gs || (max === best.gs && (changes > best.changes || (changes === best.changes && opened >= best.opened)))) return;
   }
   if (index === slots.length) {
    const attribute = stats[priorityIndex] ?? 0;
-   if (better(gs,changes,attribute)) best = {cards:path.slice(),gs,changes,attribute};
+   if (better(gs,changes,attribute,opened)) best = {cards:path.slice(),gs,changes,attribute,opened};
    return;
   }
   if (!inventory) {
-   const signature = [gs,...stats].join(':');
+   const signature = [gs,opened,...stats].join(':');
    const previousChanges = visited[index].get(signature);
    if (previousChanges !== undefined && previousChanges <= changes) return;
    visited[index].set(signature,changes);
@@ -181,7 +182,8 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
    if (inventory && key && available <= 0) continue;
    if (inventory && key) remaining.set(key,available-1);
    path.push(option.card);
-   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]),maxChanges);
+   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]),maxChanges,
+    opened + Number(!!slots[index].unopened && option.card !== null));
    path.pop();
    if (inventory && key) remaining.set(key,available);
    if (!complete || exactTargetFound()) break;
@@ -193,12 +195,12 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
   // Exhaust every smaller change budget before considering a larger one.
   for (let budget = 0; budget <= maxEditable; budget++) {
    for (const states of visited) states.clear();
-   search(0,0,0,zeroStats,budget);
+   search(0,0,0,zeroStats,budget,0);
    if (best || !complete) break;
    excludedChanges++;
   }
  } else {
-  search(0,0,0,zeroStats,slots.length);
+  search(0,0,0,zeroStats,slots.length,0);
  }
  return {best,complete,excludedChanges};
 }
