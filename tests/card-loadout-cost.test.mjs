@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {loadoutCostEstimator,loadoutRecipes} from '../src/loadout-cost.ts';
 import {cardOptions,optimizeCards} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
+import tradeAverages from '../src/data/hans-card-trade-averages.json' with {type:'json'};
 import catalog from '../public/data/catalog.json' with {type:'json'};
 
 const card = (key,type,gs) => ({key,card:{equipSlot:type},gs,metrics:new Map()});
@@ -110,4 +111,65 @@ test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
  assert.equal(plan.points,3400000);
  const held = loadoutCostEstimator({stock:{'4487:1':3},recipes,ownedOnly:true},[slot('main:0','weapon')]);
  assert.equal(held([options.find(option => option.key === '4487:2')]).points,1000000);
+});
+
+test('target GS weighs ninety unpriced raid cards against nine missing standard cards', () => {
+ const raid = card('raid-finish','shield',230);
+ const raidOther = card('raid-second','shield',70);
+ const normal = card('normal-finish','weapon',150);
+ const held = card('held','armor',150);
+ const recipes = [
+  {source:'raid-base',output:raid.key,count:81,fee:6300000,level:0},
+  {source:'raid-base',output:raidOther.key,count:9,fee:500000,level:0},
+  {source:'normal-base',output:normal.key,count:9,fee:3400000,level:2},
+ ];
+ const slots = [slot('shield:0','shield'),slot('shield:1','shield'),slot('weapon:0','weapon'),slot('armor:0','armor')];
+ // The attribute constraint makes either both raid cards, or the spread-out pair,
+ // qualify. A single higher raid card may also work alongside the held card.
+ raid.metrics.set('limit',1);
+ raidOther.metrics.set('limit',1);
+ normal.metrics.set('limit',1);
+ held.metrics.set('limit',1);
+ const input = {...fitInput,slots,target:300,minimums:[{key:'limit',value:2}],
+  candidates:[raid,raidOther,normal,held],cost:{stock:{held:1},recipes,ownedOnly:false}};
+ const estimate = loadoutCostEstimator(input.cost,slots);
+ const expensive = estimate([raid,raidOther,null,null]);
+ assert.equal(expensive.missingCount,90);
+ assert.equal(expensive.unpricedCards,90);
+ assert.equal(optimizeCards(input).best?.cost.missingCount,9);
+ const priced = optimizeCards({...input,cost:{...input.cost,prices:{'raid-base':1000,'normal-base':500000}}});
+ assert.deepEqual(priced.best?.cost.missing,[{key:'raid-base',count:81}]);
+ assert.equal(priced.best?.cost.purchasePoints,81000);
+});
+
+test('price quotes allow buying a finished card below its known crafting cost', () => {
+ const estimate = loadoutCostEstimator({...config,ownedOnly:false,prices:{[plus2.key]:800000}},fitInput.slots);
+ const bought = estimate([plus2,null]);
+ assert.deepEqual(bought.missing,[{key:plus2.key,count:1}]);
+ assert.equal(bought.purchasePoints,800000);
+ assert.equal(bought.unpricedCards,0);
+ assert.equal(bought.steps.length,0);
+ const fromStock = loadoutCostEstimator({...config,prices:{[plus2.key]:800000}},fitInput.slots)([plus2,null]);
+ assert.equal(fromStock.purchasePoints,0);
+ assert.equal(fromStock.points,1000000);
+});
+
+test('market snapshot uses valid card versions and preserves decimal trade averages', () => {
+ const rules = catalog.lapRules;
+ const options = cardOptions(catalogCardVariants(catalog.cards,rules),rules,'swordsman');
+ const byKey = new Map(options.map(option=>[option.key,option]));
+ for (const key of Object.keys(tradeAverages)) assert.ok(byKey.has(key),key);
+ assert.equal(tradeAverages['4269:1'],undefined);
+ assert.equal(tradeAverages['4243:1'],undefined);
+ const keys = ['34004534:0','32004534:0'];
+ const recipes = loadoutRecipes(options,rules);
+ const required = keys.map(key=>byKey.get(key));
+ const plan = loadoutCostEstimator({stock:{},prices:tradeAverages,recipes,ownedOnly:false},[])(required);
+ assert.equal(plan.purchasePoints,23558332.3);
+ assert.equal(plan.steps.length,0);
+ const nightmare = '30004534:0';
+ const craft = loadoutCostEstimator({stock:{},prices:{[nightmare]:tradeAverages[nightmare]},recipes,ownedOnly:false},[])(required);
+ assert.equal(craft.missingCount,90);
+ assert.equal(craft.purchasePoints+craft.points,317641649);
+ assert.equal(plan.unpricedCards,0);
 });

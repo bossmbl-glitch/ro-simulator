@@ -189,6 +189,18 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  if (slots.some(({required,current,locked,type}) => required && (
   required.card.equipSlot !== type || (required.key !== current?.key && (locked || !eligibleKeys.has(required.key)))
  ))) return {best:undefined,complete:true,excludedChanges:0};
+ // Visit affordable single-card changes first. The complete loadout is still priced
+ // against shared stock, so this ordering never eliminates a candidate.
+ const isolatedEstimate = input.cost && loadoutCostEstimator(input.cost,[]);
+ const isolatedCosts = new Map<string,PlanCost>();
+ function visitCost(card:CardOption|null) {
+  const key = card?.key ?? '';
+  const cached = isolatedCosts.get(key);
+  if (cached) return cached;
+  const cost = isolatedEstimate!([card]);
+  isolatedCosts.set(key,cost);
+  return cost;
+ }
  const pool = slots.map(slot => {
   const options = slot.required ? [slot.required] : slot.locked ? [slot.current] :
    [slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
@@ -199,7 +211,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
    return {card,change,gs,stats};
   }).sort((a,b) => (mode === 'target' ? a.change - b.change : 0) ||
-    (input.cost ? Number(!!b.card && (input.cost.stock[b.card.key] ?? 0)>0) - Number(!!a.card && (input.cost.stock[a.card.key] ?? 0)>0) : 0) ||
+    (isolatedEstimate ? comparePlanCost(visitCost(a.card),visitCost(b.card)) : 0) ||
     (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
    .filter(option => {
     const signature = inventory || estimate ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);

@@ -9,8 +9,10 @@ import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metri
 import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
+import tradeAverageSnapshot from './data/hans-card-trade-averages.json';
 import './card-loadout.css';
 
+const tradeAverages:Readonly<Record<string,number>> = tradeAverageSnapshot;
 const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
  ? `${value/10000} 萬` : value.toLocaleString('zh-TW');
 
@@ -49,14 +51,16 @@ type Draft = {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
 };
 type Save = {name:string; draft:Draft};
-type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>};
-type Backup = Required<Storage>;
+type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
+type Backup = Required<Omit<Storage,'cardPrices'>> & Pick<Storage,'cardPrices'>;
 const backupFormat = 'ro-card-loadout-v1';
 const isRecord = (value:unknown):value is Record<string,unknown> =>
  !!value && typeof value === 'object' && !Array.isArray(value);
 const stringValue = (value:unknown) => typeof value === 'string';
 const finiteNumber = (value:unknown) => typeof value === 'number' && Number.isFinite(value);
 const countValue = (value:unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const priceValue = (value:unknown) => typeof value === 'number' && value >= 0 &&
+ Number.isSafeInteger(Math.round(value*10)) && Math.round(value*10)/10 === value;
 const recordOf = (value:unknown, valid:(entry:unknown)=>boolean) =>
  isRecord(value) && Object.entries(value).every(([key,entry]) =>
   !['__proto__','constructor','prototype'].includes(key) && valid(entry));
@@ -86,6 +90,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
  return isRecord(value) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
+  (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
   recordOf(value.owned,countValue) && recordOf(value.raidRecipes,entry =>
    isRecord(entry) && stringValue(entry.source) && countValue(entry.count) &&
    (entry.fee === null || countValue(entry.fee)));
@@ -110,6 +115,7 @@ function readStorage(cards:Card[]):Storage {
    draft:data.draft && migrateDraft(data.draft),
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
    raidRecipes:data.raidRecipes,
+   cardPrices:recordOf(data.cardPrices,priceValue) ? data.cardPrices : undefined,
    owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
@@ -140,6 +146,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
+ const [cardPrices,setCardPrices] = useState<Record<string,number>>(stored.cardPrices ?? {});
+ const marketPrices = useMemo(() => ({...tradeAverages,...cardPrices}),[cardPrices]);
+ const [pricesDirty,setPricesDirty] = useState(false);
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
  const [active,setActive] = useState<{part:string;hole:number}|null>(null);
@@ -185,10 +194,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const draft:Draft = {off,extra,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
  useEffect(() => {
   try {
-   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes}));
+   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes]);
+ },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -257,7 +266,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
  for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
- const costInput = {stock:available,recipes,ownedOnly:settings.source === 'owned'};
+ const costInput = {stock:available,recipes,prices:marketPrices,ownedOnly:settings.source === 'owned'};
  const planCost = best ? best.cost ?? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
  },fitSlots)(best.cards) : null;
@@ -316,6 +325,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   }
   setActive(null);
  }
+ function changePrice(key:string,value:string) {
+  const price = Number(value);
+  if (!priceValue(price)) return;
+  setCardPrices(previous => {
+   const next = {...previous};
+   if (value === '') delete next[key];
+   else next[key] = price;
+   return next;
+  });
+  setPricesDirty(true);
+ }
  function stopFit() {
   fitWorker.current?.terminate();
   fitWorker.current = null;
@@ -323,7 +343,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  function runFit(deep = false) {
   stopFit();
-  if (!deep) {setFit(null);setUseAlternate(false);}
+  if (!deep || pricesDirty) {setFit(null);setUseAlternate(false);}
+  setPricesDirty(false);
   setDiagnostics(null);
   setFitError('');
   setRound(null);
@@ -380,7 +401,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setNotice('已載入 '+save.name);
  }
  async function copyBackup() {
-  const code = JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes}});
+  const code = JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices}});
   setBackupCode(code);
   try {
    await navigator.clipboard.writeText(code);
@@ -407,7 +428,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   if (!window.confirm('要用這份存檔取代目前的插卡、四格配裝、庫存和合成配方嗎？')) return;
   loadDraft(backup.draft);
   setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
-  setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);
+  setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
   setShowCompare(false);
   setBackupStatus('已匯入存檔。');
  }
@@ -635,6 +656,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setOwned({...owned,[pick]:count});setUndo(null);
      }}/></label>}
    </div>
+   {picked && <div className="loadout-fields">
+    <label>這個版本的最近成交均價（點／張）
+     <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
+      placeholder={tradeAverages[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
+    </label>
+   </div>}
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
    <footer>
     <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
@@ -729,8 +756,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {settings.mode === 'target' && <label className="loadout-effect-toggle">
     <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
    </label>}
-   {costAware && <p className="loadout-effects">先用持有卡與素材。需要支出時，依 ＋2 以上合成、打孔、＋1 合成、已知手續費的順序比較。
-    一般卡從改⁵起算。副本卡依遊戲配方試算＋值與難度升階，副本＋值的 GS 為估算。卡普拉點數與遠征勳章分開計算，套用後可還原庫存。</p>}
+   {costAware && <p className="loadout-effects">卡價採用最近成交均價。先扣除可用庫存，再比較補卡費加合成費。沒有成交均價的卡會標明，未報價張數較少的方案優先。遠征勳章另列。</p>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
@@ -796,12 +822,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      : best ? '現有孔位已有達標方案，無需打孔。'
      : !fit.complete ? '現有孔位尚未查完，還未搜尋額外打孔。'
      : '目前沒有可納入自動配卡的額外孔位。'}</p>}
-    {costAware && fit.best?.cost && fit.alternate?.cost && <div className="loadout-fields" aria-label="成本方案比較">
+    {costAware && !pricesDirty && fit.best?.cost && fit.alternate?.cost && <div className="loadout-fields" aria-label="成本方案比較">
      {[fit.best,fit.alternate].map((plan,index) => <button key={index} disabled={searching}
       aria-pressed={useAlternate === Boolean(index)} onClick={() => setUseAlternate(Boolean(index))}>
-      {index === 0 ? '推薦' : '另一方案'} · {plan.opened ? '打孔' : '不打孔'} · {fitInput.base+plan.gs} GS
-      {' · '+plan.cost!.points.toLocaleString('zh-TW')+' 點 / '+plan.cost!.medals+' 勳章'}
-      {plan.cost!.missing.length > 0 && ' · 有缺卡'}{plan.cost!.unknownFees > 0 && ' · 有未填費用'}
+      {index === 0 ? '目前排第一' : '另一方案'} · {plan.opened ? '打孔' : '不打孔'} · {fitInput.base+plan.gs} GS
+      {' · 已知費用 '+planAmount(plan.cost!.points+plan.cost!.purchasePoints)+' 點 / '+plan.cost!.medals+' 勳章'}
+      {plan.cost!.missingCount > 0 && ' · 缺 '+plan.cost!.missingCount+' 張'}
+      {plan.cost!.unpricedCards > 0 && '（'+plan.cost!.unpricedCards+' 張未填價格）'}
      </button>)}
     </div>}
     {costAware && !fit.complete && <p>成本搜尋達到時限，顯示目前找到的結果。</p>}
@@ -829,17 +856,27 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missing.length ? <>
          <ul>{planCost.missing.map(({key,count}) => <li key={key}>
           {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
+          {costAware && <label className="loadout-market-price">成交均價（點／張）
+           <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}
+            aria-label={(byKey.get(key)?.name ?? key)+' 最近成交均價'}
+            placeholder={tradeAverages[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
+          </label>}
          </li>)}</ul>
-         <small>下方費用未含取得這些卡的花費。</small>
         </> : <p>手上的卡就夠了。</p>}
        </div>
        <div>
         <h4>要花多少</h4>
         <p>合成 <strong>{planAmount(planCost.points)} 卡普拉點數</strong></p>
+        {planCost.missingCount > 0 && <p>補卡 <strong>{planCost.unpricedCards === planCost.missingCount
+         ? '尚無報價' : planAmount(planCost.purchasePoints)+' 卡普拉點數'}</strong>
+         {planCost.unpricedCards > 0 && ' · '+planCost.unpricedCards+' 張價格未填'}</p>}
+        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前已知費用' : '合計'} <strong>{planAmount(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
         <p>打孔 <strong>{planAmount(planCost.medals)} 遠征勳章</strong></p>
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
+      {costAware && planCost.missingCount > 0 && <small>預填均價來自 2026-12-07 的交易截圖，可填入新的最近成交均價。</small>}
+      {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>
         <ul>{changes.filter(hole => hole.current).map(hole => <li key={hole.id}>
@@ -871,7 +908,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        </li>}
       </ol> : <p>目前配裝已符合方案。</p>}
      </section>}
-     <button className="loadout-primary" disabled={searching} onClick={() => {
+     <button className="loadout-primary" disabled={searching || (costAware && pricesDirty)} onClick={() => {
       setUndo({selected,extra,locked,owned});
       if (planCost) setOwned(planCost.inventoryAfter);
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)

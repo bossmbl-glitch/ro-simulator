@@ -35,17 +35,20 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
 }
 
 // The solver receives card-book copies plus equipped copies and reserves final slots before fusion.
-export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean};
+export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>};
 type Material = {key:string; count:number};
 type Step = CostRecipe & {quantity:number};
 export type PlanCost = {
  points:number; medals:number; unknownFees:number; missing:Material[];
+ purchasePoints:number; unpricedCards:number; missingCount:number;
  steps:Step[]; pulled:{id:string;key:string}[]; inventoryAfter:Record<string,number>;
  order:number[];
 };
 
 export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
  const recipeByOutput = new Map(config.recipes.map(recipe => [recipe.output,recipe]));
+ const prices = config.prices ?? {};
+ const unitPrice = (key:string) => Object.hasOwn(prices,key) ? prices[key] : undefined;
  const installed = new Map<string,number>();
  for (const slot of slots) if (slot.current) installed.set(slot.current.key,(installed.get(slot.current.key) ?? 0)+1);
  return (cards:(CardOption|null)[]):PlanCost => {
@@ -77,6 +80,15 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
    free.set(key,(free.get(key) ?? 0)-have);
    return count === have ? [] : [{key,count:count-have}];
   });
+  function quotedPoints(key:string,count:number):number {
+   const needed = Math.max(0,count-(free.get(key) ?? 0));
+   if (!needed) return 0;
+   const recipe = recipeByOutput.get(key);
+   const price = unitPrice(key) ?? Infinity;
+   const fusion = !recipe || recipe.fee === null ? Infinity
+    : recipe.fee*needed+quotedPoints(recipe.source,recipe.count*needed);
+   return Math.min(price*needed,fusion);
+  }
   function obtain(key:string,count:number,material = false) {
    const have = material ? Math.min(count,free.get(key) ?? 0) : 0;
    if (have) {
@@ -86,7 +98,10 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
    const needed = count-have;
    if (!needed) return;
    const recipe = recipeByOutput.get(key);
-   if (!recipe) {
+   const price = config.ownedOnly ? undefined : unitPrice(key);
+   const buy = price !== undefined && recipe &&
+    (recipe.fee === null || price*needed <= recipe.fee*needed+quotedPoints(recipe.source,recipe.count*needed));
+   if (!recipe || buy) {
     missing.set(key,(missing.get(key) ?? 0)+needed);
     return;
    }
@@ -118,18 +133,25 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
   }
   for (const [key,count] of demand) inventoryAfter[key] -= count;
   const fees = [...steps.values()];
-  return {points,medals,unknownFees,missing:[...missing].map(([key,count]) => ({key,count})),steps:fees,pulled,inventoryAfter,
-   order:[Number(missing.size > 0),...costOrder(fees,medals,points)]};
+  const purchases = [...missing].map(([key,count]) => ({key,count}));
+  let purchasePoints = 0, unpricedCards = 0, missingCount = 0;
+  for (const {key,count} of purchases) {
+   const price = unitPrice(key);
+   missingCount += count;
+   if (price === undefined) unpricedCards += count;
+   else purchasePoints += price*count;
+  }
+  purchasePoints = Math.round(purchasePoints*10)/10;
+  const usedCopies = [...used.values()].reduce((sum,count) => sum+count,0);
+  // Unknown prices cannot make a plan cheaper by counting its missing cards as free.
+  const order = [Number(unpricedCards+unknownFees > 0),unpricedCards,unknownFees,
+   points+purchasePoints,medals,missingCount,usedCopies];
+  return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,missingCount,
+   steps:fees,pulled,inventoryAfter,order};
  };
-}
-
-function costOrder(steps:Step[],medals:number,points:number) {
- const quantity = (filter:(step:Step)=>boolean) => steps.reduce((sum,step) => sum+(filter(step) ? step.quantity : 0),0);
- return [quantity(step => step.level >= 2),medals,quantity(step => step.level === 1),
-  quantity(step => step.fee === null),points,quantity(() => true)];
 }
 
 export function comparePlanCost(a:PlanCost,b:PlanCost) {
  for (let i=0;i<a.order.length;i++) if (a.order[i] !== b.order[i]) return a.order[i]-b.order[i];
- return a.missing.reduce((sum,item)=>sum+item.count,0)-b.missing.reduce((sum,item)=>sum+item.count,0);
+ return 0;
 }

@@ -92,3 +92,6 @@
 .loadout-plan-actions {padding-inline-start:1.5rem}
 .loadout-plan-actions > li + li {margin-top:10px}
 .loadout-plan-fee {display:block}
+
+.loadout-market-price {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-block:4px;color:var(--wiki-muted);font-size:.88rem}
+.loadout-market-price input {width:8rem;max-width:100%;min-height:38px;padding:5px 8px;background:var(--wiki-field);color:var(--wiki-text);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font:inherit}
