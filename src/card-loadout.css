@@ -1,0 +1,63 @@
+.loadout {display:grid;gap:14px}
+.loadout-summary,.loadout-part,.loadout-stats>div {
+  background:var(--wiki-raised);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+}
+.loadout-summary {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}
+.loadout-summary strong {margin-inline-start:6px;color:var(--wiki-accent);font-size:1.45rem}
+.loadout-grid,.loadout-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.loadout-part {display:grid;gap:5px;align-content:start;min-width:0;padding:8px}
+.loadout button,.loadout-panel button,.loadout-fields :is(input,select) {
+  min-height:38px;padding:6px 10px;background:var(--wiki-field);border:1px solid var(--wiki-border);
+  border-radius:var(--wiki-radius-control);color:var(--wiki-text);font:inherit;
+}
+.loadout button:disabled,.loadout-panel button:disabled {opacity:.55;cursor:default}
+.loadout .loadout-primary,.loadout-panel .loadout-primary {
+  background:var(--wiki-accent);border-color:var(--wiki-accent);color:var(--wiki-bg);font-weight:750;
+}
+.loadout .loadout-part-name {display:flex;align-items:center;gap:7px;padding:2px 4px;border:0;background:transparent;text-align:start}
+.loadout-part-name svg {flex:none;color:var(--wiki-accent)}
+.loadout small,.loadout-panel small,.loadout-effects {color:var(--wiki-muted)}
+.loadout-part small {display:block;overflow-wrap:anywhere;padding-inline:4px}
+.loadout-holes {display:flex;flex-wrap:wrap;gap:3px}
+.loadout .loadout-hole,.loadout-panel .loadout-hole {display:grid;place-items:center;width:36px;min-height:36px;padding:0;color:var(--wiki-accent)}
+.loadout-hole.extra {border-style:dashed}
+.loadout-hole.filled,.loadout-hole[aria-pressed=true],.loadout-option[aria-pressed=true] {
+  background:var(--wiki-accent-soft);border-color:var(--wiki-accent);
+}
+.loadout-fields {display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:8px 0}
+.loadout-fields label {display:grid;min-width:0;gap:4px;font-size:.86rem;color:var(--wiki-muted)}
+.loadout-fields :is(input,select) {width:100%;max-width:100%;color:var(--wiki-text);background:var(--wiki-field)}
+.loadout-fields input[type=number] {width:8rem}
+.loadout-fields .loadout-check {display:flex;align-items:center;align-self:center}
+.loadout-check input[type=checkbox] {width:18px;min-height:18px;accent-color:var(--wiki-accent)}
+.loadout-panel {
+  width:min(100% - 20px,640px);max-height:90dvh;overflow:auto;padding:14px;
+  background:var(--wiki-surface);border:1px solid var(--wiki-border);
+  border-radius:var(--wiki-radius-panel);color:var(--wiki-text);
+}
+.loadout-panel::backdrop {background:#050813b5}
+.loadout-panel header,.loadout-panel footer {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.loadout-panel h2 {margin:0;font-size:1.12rem}
+.loadout-panel h3 {margin:16px 0 8px;font-size:1rem}
+.loadout-panel header button {display:grid;place-items:center}
+.loadout-options {display:grid;gap:4px;max-height:34dvh;overflow:auto;overscroll-behavior:contain}
+.loadout-panel .loadout-option {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:start}
+.loadout-panel .loadout-option>span:last-child {flex:none;color:var(--wiki-accent);font-size:.82rem}
+.loadout-stats>div {display:flex;align-items:baseline;justify-content:space-between;gap:5px;padding:7px}
+.loadout-stats dd {margin:0;color:var(--wiki-accent);text-align:end;font-weight:700}
+.loadout-stats dt {font-size:.88rem}
+.loadout-panel .loadout-wide {width:100%;margin-top:12px}
+@media(max-width:600px) {
+  .loadout-panel {margin:auto auto 0;width:100%;max-width:none;border-radius:16px 16px 0 0}
+  .loadout-part {padding:5px}
+}
+.loadout-effect-toggle {display:flex;align-items:center;gap:6px;margin:7px 0}
+.loadout-effect-toggle input {accent-color:var(--wiki-accent)}
+.loadout-panel .loadout-sort[aria-pressed=true] {
+  background:var(--wiki-accent-soft);border-color:var(--wiki-accent);color:var(--wiki-accent);
+}
+.loadout-section {padding:12px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);background:var(--wiki-field)}
+.loadout-section h2 {margin:0 0 12px;font-size:1.12rem}
+.loadout-section summary {font-weight:700;cursor:pointer}
+.loadout-card-group {display:grid;gap:3px}
+.loadout-panel .loadout-version {margin-inline-start:12px}

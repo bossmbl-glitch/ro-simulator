@@ -1,0 +1,464 @@
+import {useEffect, useMemo, useRef, useState} from 'react';
+import type {ReactNode} from 'react';
+import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
+import {baseCardId} from './card-quick-filters';
+import {ATTRIBUTE_GROUPS, entryMatches} from './search';
+import {cardOptions, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import type {CardOption, FitSlot, Minimum} from './card-loadout';
+import type {Card, LapRules} from './types';
+import './card-loadout.css';
+
+function Panel({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
+ const dialog = useRef<HTMLDialogElement>(null);
+ useEffect(() => { dialog.current?.showModal(); }, []);
+ return <dialog ref={dialog} className="loadout-panel" aria-label={title} onCancel={onClose}>
+  <header><h2>{title}</h2><button aria-label="關閉" onClick={onClose}><X size={20}/></button></header>
+  {children}
+ </dialog>;
+}
+
+function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,number>}) {
+ const keys = [...new Set([...totals.keys(),...(before?.keys() ?? [])])];
+ return keys.length ? <dl className="loadout-stats">{keys.map(key => {
+  const unit = metricUnit(key);
+  return <div key={key}><dt>{metricLabel(key)}</dt><dd>
+   {before && <small>{formatValue(before.get(key) ?? 0)}{unit} → </small>}
+   {formatValue(totals.get(key) ?? 0)}{unit}
+  </dd></div>;
+ })}</dl> : <p>尚無卡片數值加成。</p>;
+}
+
+type Settings = {
+ mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
+ maxPlus:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+};
+const defaultMaxPlus = 2;
+const defaultSettings:Settings = {
+ mode:'max',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:defaultMaxPlus,baseline:'',baselineCardGs:null,target:''
+};
+
+type Equipped = Record<string,string|undefined>;
+type Draft = {
+ off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>;
+ lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
+};
+type Save = {name:string; draft:Draft};
+type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>};
+const storageKey = 'ro-simulator:card-loadout:v1';
+function readStorage():Storage {
+ try { return JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {}; }
+ catch { return {}; }
+}
+function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
+ return parts.flatMap(([id,label,baseType]) => {
+  const type = id === 'off' ? draft.off : baseType;
+  const partKey = id === 'off' ? id + ':' + draft.off : id;
+  const base = type === 'weapon' ? 4 : 2;
+  const name = id === 'off' ? '副手・' + (type === 'weapon' ? '武器' : '盾牌') : label;
+  return Array.from({length:base+(draft.extra[partKey] ?? 0)},(_,index) =>
+   ({id:partKey+':'+index,part:id,type,partKey,base,name,index}));
+ });
+}
+
+export default function CardLoadout({cards,rules,lap,job,onContext}:{
+ cards:Card[];rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
+}) {
+ const [stored] = useState(readStorage);
+ const initial = stored.draft;
+ const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
+ const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
+ const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
+ const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
+ const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
+ const [active,setActive] = useState<{part:string;hole:number}|null>(null);
+ const [pick,setPick] = useState('');
+ const [query,setQuery] = useState('');
+ const [attr,setAttr] = useState('all');
+ const [kind,setKind] = useState('all');
+ const [sortGs,setSortGs] = useState(false);
+ const [pickerMaxPlus,setPickerMaxPlus] = useState(defaultMaxPlus);
+ const [saves,setSaves] = useState<(Save|null)[]>(() => Array.from({length:4},(_,i) => stored.saves?.[i] ?? null));
+ const [saveIndex,setSaveIndex] = useState(0);
+ const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
+ const [compare,setCompare] = useState<[number,number]>([0,1]);
+ const [showCompare,setShowCompare] = useState(false);
+ const [undo,setUndo] = useState<Equipped|null>(null);
+ const [storageError,setStorageError] = useState(false);
+ const [expanded,setExpanded] = useState<number|null>(null);
+ const diagnosis = useRef(0);
+ const [diagnosing,setDiagnosing] = useState(false);
+ const [diagnostics,setDiagnostics] = useState<{label:string;gs:number|null;complete:boolean}[]|null>(null);
+ const [notice,setNotice] = useState('');
+ const [showFit,setShowFit] = useState(false);
+ const [settings,setSettings] = useState(initial?.settings ?? defaultSettings);
+ const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
+ const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
+ const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
+ const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
+ const options = useMemo(() => cardOptions(cards,rules,context.lap,context.job),[cards,rules,context.lap,context.job]);
+ const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
+ const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
+  .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
+ const draft:Draft = {off,extra,selected,locked,...context,settings,minimums,preserve};
+ useEffect(() => {
+  try {
+   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned}));
+   setStorageError(false);
+  } catch { setStorageError(true); }
+ },[off,extra,selected,locked,context,settings,minimums,preserve,saves,owned]);
+ useEffect(() => {
+  onContext(context.lap,context.job);
+ },[context]);
+ const slots = activeHoles(draft).map(hole => ({...hole,current:byKey.get(selected[hole.id] ?? '') ?? null,locked:!!locked[hole.id]}));
+ const layout = parts.map(([id]) => {
+  const holes = slots.filter(hole => hole.part === id);
+  const {name:label,type,partKey,base} = holes[0];
+  return {id,label,type,partKey,base,holes};
+ });
+ const equipped = slots.map(slot => slot.current);
+ const totals = totalMetrics(equipped);
+ const currentEffects = [...new Map(equipped.filter(card => card?.special.length).map(card => [card!.key,card!])).values()];
+ const floors = [...minimums.filter(item => item.key),...preserve.map(key => ({key:'effect:'+key,value:1}))];
+ const totalGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const unknown = equipped.some(card => card && card.gs === null);
+ const part = layout.find(item => item.id === active?.part);
+ const slot = part?.holes[active?.hole ?? 0];
+ const picked = byKey.get(pick);
+ const matchesKind = (option:CardOption,filter:string) =>
+  filter === 'all' || !!option.card.raidVariant === (filter === 'raid');
+ const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
+  option.plus <= pickerMaxPlus && matchesKind(option,kind) && entryMatches(option.card,query,attr)) : [];
+ const byGs = (a:CardOption,b:CardOption) => (b.gs ?? -Infinity) - (a.gs ?? -Infinity);
+ const groups = new Map<number,CardOption[]>();
+ for (const option of filtered) {
+  const id = baseCardId(option.card,rules);
+  const group = groups.get(id) ?? [];
+  group.push(option);
+  groups.set(id,group);
+ }
+ const grouped = [...groups].map(([id,versions]) => ({id,versions,top:versions.slice().sort(byGs)[0]}));
+ if (sortGs) grouped.sort((a,b) => byGs(a.top,b.top));
+ const best = fit?.best;
+ const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
+ const available = {...owned};
+ const installed = new Map<string,number>();
+ for (const card of equipped) if (card) installed.set(card.key,(installed.get(card.key) ?? 0)+1);
+ for (const [key,count] of installed) available[key] = Math.max(available[key] ?? 0,count);
+ const required = new Map<string,number>();
+ for (const card of best?.cards ?? []) if (card) required.set(card.key,(required.get(card.key) ?? 0)+1);
+ const missing = [...required].filter(([key,count]) => count > (available[key] ?? 0));
+ const fitTotal = best ? settings.mode === 'target' ? Number(settings.baseline) - (settings.baselineCardGs ?? 0) + best.gs : best.gs : 0;
+ const update = <K extends keyof Settings>(key:K,value:Settings[K]) => {
+  setSettings(previous => ({...previous,[key]:value}));
+  setFit(null);
+ };
+ function openHole(partId:string,hole:number,list:FitSlot[]) {
+  setActive({part:partId,hole});
+  setExpanded(null);setNotice('');
+  setPick(list[hole].current?.key ?? '');
+  setQuery('');
+  setAttr('all');
+  setKind('all');
+ }
+ const fitInput = {
+  slots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind)),
+  inventory:settings.source === 'owned' ? available : null,
+  mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
+  target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
+ };
+ function runFit() {
+  setDiagnostics(null);
+  setFit(optimizeCards(fitInput));
+ }
+ useEffect(() => {
+  diagnosis.current++;
+  setDiagnosing(false);setDiagnostics(null);
+ },[fit,showFit]);
+ async function diagnose() {
+  const id = ++diagnosis.current;
+  setDiagnosing(true);setDiagnostics(null);
+  const runs = [{label:'保留全部條件',filters:floors},...floors.map((floor,index) => ({
+   label:'放寬 '+(floor.key.startsWith('effect:') ? (byKey.get(floor.key.slice(7))?.name ?? '特殊效果') : metricLabel(floor.key)),
+   filters:floors.filter((_,i) => index !== i),
+  }))];
+  const results = [];
+  for (const run of runs) {
+   await new Promise(resolve => window.setTimeout(resolve,0));
+   if (diagnosis.current !== id) return;
+   const result = optimizeCards({...fitInput,mode:'max',minimums:run.filters});
+   results.push({label:run.label,gs:result.best ? fitInput.base+result.best.gs : null,complete:result.complete});
+   setDiagnostics(results.slice());
+  }
+  setDiagnosing(false);
+ }
+ function load(save:Save) {
+  const data = save.draft;
+  setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);
+  setContext({lap:data.lap,job:data.job});setSettings(data.settings);
+  setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);setDiagnostics(null);
+  setNotice('已載入 '+save.name);
+ }
+ const comparison = showCompare ? compare.map(index => {
+  const save = saves[index];
+  if (!save) return null;
+  const data = save.draft;
+  const variants = new Map(cardOptions(cards,rules,data.lap,data.job).map(option => [option.key,option]));
+  const byHole = activeHoles(data).map(hole => ({...hole,card:variants.get(data.selected[hole.id] ?? '')}));
+  const equipped = byHole.map(hole => hole.card ?? null);
+  return {name:save.name,byHole,totals:totalMetrics(equipped),
+   gs:equipped.reduce((sum,option) => sum+(option?.gs ?? 0),0),
+   unknown:equipped.some(option => option?.gs === null)};
+ }) : [];
+ const [left,right] = comparison;
+ const comparisonChanges = left && right ? [...new Set([...left.byHole,...right.byHole].map(hole => hole.id))]
+  .flatMap(id => {
+   const a = left.byHole.find(hole => hole.id === id);
+   const b = right.byHole.find(hole => hole.id === id);
+   return a?.card?.key === b?.card?.key ? [] : [{id, name:(b ?? a)!.name+' 第 '+((b ?? a)!.index+1)+' 孔',
+    from:a?.card?.name ?? '空孔', to:b?.card?.name ?? '空孔'}];
+  }) : [];
+ return <section className="loadout" aria-label="模擬插卡">
+  <details className="loadout-section">
+   <summary>配裝存檔（4 格）</summary>
+   <div className="loadout-fields">
+    <label>存檔位置<select value={saveIndex} onChange={event => {
+     const index = Number(event.target.value);setSaveIndex(index);setSaveName(saves[index]?.name ?? '');
+    }}>{saves.map((save,index) => <option key={index} value={index}>{index+1}. {save?.name ?? '空白'}</option>)}</select></label>
+    <label>存檔名稱<input maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)}/></label>
+    <button onClick={() => {
+     if (saves[saveIndex] && !window.confirm('覆蓋「'+saves[saveIndex]?.name+'」？')) return;
+     const name = saveName.trim() || '配裝 '+(saveIndex+1);
+     setSaves(saves.map((save,index) => index === saveIndex ? {name,draft} : save));
+     setSaveName(name);setNotice('已儲存 '+name);
+    }}>儲存配裝</button>
+    <button disabled={!saves[saveIndex]} onClick={() => {const save = saves[saveIndex];if (save) load(save);}}>載入配裝</button>
+    <button disabled={saves.filter(Boolean).length < 2} onClick={() => {
+     const available = saves.flatMap((save,index) => save ? [index] : []);
+     setCompare([available[0],available[1]]);setShowCompare(true);
+    }}>比較存檔</button>
+   </div>
+   <small>草稿與庫存保存在這個瀏覽器。四組配裝共用持有卡片張數。</small>
+  </details>
+  {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
+  {notice && !active && <p role="status">{notice}</p>}
+  <div className="loadout-summary">
+   <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
+   <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
+  </div>
+  {undo && <button onClick={() => {setSelected(undo);setUndo(null);setNotice('已還原套用前的插卡。');}}>還原上次配卡</button>}
+  <div className="loadout-fields">
+   <label>週目<select value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
+    {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
+   </select></label>
+   <label>職業<select value={context.job} onChange={event => {setContext({...context,job:event.target.value});update('baselineCardGs',null);}}>
+    {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+   </select></label>
+  </div>
+  <div className="loadout-grid">{layout.map(item =>
+   <section className="loadout-part" key={item.id}>
+    <button className="loadout-part-name" onClick={() => openHole(item.id,0,item.holes)}>
+     {item.type === 'weapon' ? <Swords size={17}/> : <Shield size={17}/>}<strong>{item.label}</strong>
+    </button>
+    <div className="loadout-holes">{item.holes.map((hole,index) =>
+     <button key={hole.id} className={'loadout-hole'+(hole.current ? ' filled' : '')+(index >= item.base ? ' extra' : '')}
+      title={hole.current?.name} aria-label={item.label+' 第 '+(index+1)+' 孔'+(hole.current ? ' '+hole.current.name : '')}
+      onClick={() => openHole(item.id,index,item.holes)}>
+      {hole.locked ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
+     </button>)}</div>
+    <small>{item.holes.filter(hole => hole.current).map(hole => hole.current!.name).join('、') || '選擇卡片'}</small>
+   </section>)}</div>
+
+  {active && part && slot && <Panel title={part.label+'｜選卡與打孔'} onClose={() => setActive(null)}>
+   <div className="loadout-fields">
+    {part.id === 'off' && <label>副手類型<select value={off} onChange={event => {
+     const nextOff = event.target.value as typeof off;
+     const hidden = part.holes.filter(hole => hole.current).length;
+     if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
+     setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
+     setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});setPick(selected['off:'+nextOff+':0'] ?? '');setQuery('');
+    }}><option value="weapon">武器</option><option value="shield">盾牌</option></select></label>}
+    <label>額外打孔<select value={extra[part.partKey] ?? 0} onChange={event => {
+     const count = Number(event.target.value);
+     const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
+     if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
+     setExtra({...extra,[part.partKey]:count});
+     if (active.hole >= part.base+count) openHole(part.id,0,part.holes);
+     setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
+    }}>{[0,1,2].map(value => <option key={value}>{value}</option>)}</select></label>
+   </div>
+   {notice && <p role="status">{notice}</p>}
+   <div className="loadout-holes">{part.holes.map((hole,index) =>
+    <button key={hole.id} className={'loadout-hole'+(index >= part.base ? ' extra' : '')} aria-pressed={index === active.hole}
+     aria-label={'第 '+(index+1)+' 孔'} onClick={() => openHole(part.id,index,part.holes)}>
+     {hole.locked ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
+    </button>)}</div>
+   <div className="loadout-fields">
+    <label>搜尋卡片<input value={query} onChange={event => setQuery(event.target.value)} placeholder="卡片名稱"/></label>
+    <label>屬性<select aria-label="屬性" value={attr} onChange={event => setAttr(event.target.value)}>
+     <option value="all">全部屬性</option>
+     {ATTRIBUTE_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
+      {group.options.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+     </optgroup>)}
+    </select></label>
+    <label>卡片類型<select value={kind} onChange={event => setKind(event.target.value)}>
+     <option value="all">全部</option><option value="normal">一般卡</option><option value="raid">副本卡</option>
+    </select></label>
+    <label>週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
+     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
+    </select></label>
+    <label>最高合成等級<select aria-label="選卡最高合成等級" value={pickerMaxPlus} onChange={event => {
+     const limit = Number(event.target.value);
+     setPickerMaxPlus(limit);
+     if (picked && picked.plus > limit) setPick('');
+    }}>
+     <option value="0">不含改⁵＋1～＋5</option>
+     {[1,2,3,4,5].map(level => <option key={level} value={level}>最高改⁵＋{level}</option>)}
+    </select></label>
+    <button className="loadout-sort" aria-pressed={sortGs} onClick={() => setSortGs(!sortGs)}>GS 高→低</button>
+   </div>
+   <div className="loadout-options" aria-label="可用卡片">{grouped.length ? grouped.map(({id,versions,top}) =>
+    <div className="loadout-card-group" key={id}>
+     <button className="loadout-option" aria-expanded={expanded === id} onClick={() => {
+      setExpanded(expanded === id ? null : id);
+      if (versions.length === 1) setPick(top.key);
+     }}>
+      <span><strong>{top.card.name}</strong> <small>{versions.length} 個版本</small></span>
+      <span>{top.gs ?? '未確認'} GS · {top.version}</span>
+     </button>
+     {expanded === id && (sortGs ? versions.slice().sort(byGs) : versions).map(option =>
+      <button key={option.key} className="loadout-option loadout-version" aria-pressed={pick === option.key} onClick={() => setPick(option.key)}>
+       <span>{option.name} <small>{option.version}</small></span><span>{option.gs ?? '未確認'} GS</span>
+      </button>)}
+    </div>) : <p>沒有符合條件的卡片。</p>}</div>
+   {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
+   <div className="loadout-fields">
+    {picked && <label>該版本持有張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
+     onChange={event => setOwned({...owned,[pick]:Math.max(0,Math.floor(Number(event.target.value)))})}/></label>}
+    <label className="loadout-check"><input type="checkbox" checked={slot.locked}
+     onChange={event => setLocked({...locked,[slot.id]:event.target.checked})}/>鎖定插槽</label>
+   </div>
+   <footer>
+    <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
+    <button className="loadout-primary" disabled={!picked || picked.plus > pickerMaxPlus || picked.card.equipSlot !== part.type} onClick={() => {
+     setUndo(null);setSelected({...selected,[slot.id]:pick});setActive(null);
+    }}>確認插卡</button>
+   </footer>
+  </Panel>}
+  <section className="loadout-section" aria-label="卡片總加成">
+   <h2>卡片總加成</h2>
+   <StatGrid totals={totals}/>
+   <h3>特殊與條件效果</h3>
+   <ul>{equipped.flatMap((option,index) => (option?.special ?? []).map((effect,item) =>
+    <li key={index+':'+item}>{effect} <small>（{option?.name}）</small></li>))}</ul>
+   <p className="loadout-effects">面板加總卡片詞條。特殊效果的疊加與實戰結算依遊戲規則。</p>
+  </section>
+  {showCompare && left && right && <Panel title="比較存檔" onClose={() => setShowCompare(false)}>
+   <div className="loadout-fields">{compare.map((value,side) =>
+    <label key={side}>{side === 0 ? '左側配裝' : '右側配裝'}<select value={value} onChange={event => {
+     const index = Number(event.target.value);
+     setCompare(side === 0 ? [index,compare[1]] : [compare[0],index]);
+    }}>{saves.map((save,i) => save && <option key={i} value={i}>{save.name}</option>)}</select></label>)}</div>
+   <p>{left.name} → {right.name}，卡片 GS {left.gs} → {right.gs}{(left.unknown || right.unknown) && '（部分 GS 未確認）'}</p>
+   <StatGrid totals={new Map([['pickupRadius%',0],['doubleChance%',0],...right.totals])} before={left.totals}/>
+   <h3>孔位差異</h3>
+   {comparisonChanges.length ? <ul>{comparisonChanges.map(change =>
+    <li key={change.id}>{change.name}：{change.from} → {change.to}</li>)}</ul> : <p>兩組的插卡相同。</p>}
+  </Panel>}
+  {showFit && <Panel title="自動配卡" onClose={() => setShowFit(false)}>
+   <div className="loadout-fields">
+    <label>配卡目標<select value={settings.mode} onChange={event => update('mode',event.target.value as Settings['mode'])}>
+     <option value="max">最高 GS</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
+    </select></label>
+    {settings.mode === 'attribute' && <label>優先屬性<select value={settings.priority} onChange={event => update('priority',event.target.value)}>
+     {metrics.map(key => <option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
+    </select></label>}
+    {settings.mode === 'target' && <>
+     <label>目前總 GS<input type="number" min="0" value={settings.baseline} onChange={event => {
+      const baseline = event.target.value;
+      setSettings(previous => ({...previous,baseline,baselineCardGs:null,baselineCards:undefined}));setFit(null);
+     }}/></label>
+     <button disabled={!settings.baseline || unknown || Number(settings.baseline)<totalGs} onClick={() => {
+      setSettings(previous => ({...previous,baselineCardGs:totalGs,
+       baselineCards:Object.fromEntries(slots.map(hole => [hole.id,hole.current?.key]))}));
+      setFit(null);
+     }}>記錄目前配裝</button>
+     <label>目標 GS<input type="number" min="0" value={settings.target} onChange={event => update('target',event.target.value)}/></label>
+    </>}
+   </div>
+   {settings.mode === 'target' && <p className="loadout-effects">裝備固定。先登錄已插的卡片與遊戲總 GS，再按「記錄目前配裝」。
+    已記錄的原始卡片 GS：{settings.baselineCardGs ?? '—'}。</p>
+   }
+   {settings.mode === 'target' && settings.baselineCardGs !== null && settings.baselineCards && <details>
+    <summary>查看基準插卡</summary>
+    {Object.values(settings.baselineCards).filter(Boolean).length ? <ul>{Object.entries(settings.baselineCards).map(([id,key]) => {
+     const hole = slots.find(item => item.id === id);
+     return key && <li key={id}>{hole ? hole.name+' 第 '+(hole.index+1)+' 孔：' : ''}{byKey.get(key)?.name ?? key}</li>;
+    })}</ul> : <p>基準配裝沒有插卡。</p>}
+   </details>}
+   <div className="loadout-fields">
+    <label>卡片來源<select value={settings.source} onChange={event => update('source',event.target.value as Settings['source'])}>
+     <option value="all">全圖鑑</option><option value="owned">僅用持有卡</option>
+    </select></label>
+    <label>卡片類型<select value={settings.kind} onChange={event => update('kind',event.target.value)}>
+     <option value="all">全部</option><option value="normal">僅一般卡</option><option value="raid">僅副本卡</option>
+    </select></label>
+    <label>最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
+     <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>改⁵＋{level}</option>)}
+    </select></label>
+   </div>
+   {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
+   <h3>最低屬性要求</h3>
+   {minimums.map((minimum,index) => <div className="loadout-fields" key={index}>
+    <label>屬性<select aria-label="屬性" value={minimum.key} onChange={event => {
+     setMinimums(minimums.map((item,i) => i === index ? {...item,key:event.target.value} : item));setFit(null);
+    }}>{metrics.map(key => <option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}</select></label>
+    <label>最低值<input type="number" step="any" value={minimum.value} onChange={event => {
+     setMinimums(minimums.map((item,i) => i === index ? {...item,value:Number(event.target.value)} : item));setFit(null);
+    }}/></label>
+    <button onClick={() => {
+     setMinimums(minimums.map((item,i) => i === index ? {...item,value:totals.get(item.key) ?? 0} : item));setFit(null);
+    }}>維持現值</button>
+    <button onClick={() => {setMinimums(minimums.filter((_,i) => i !== index));setFit(null);}}>移除條件</button>
+   </div>)}
+   <button onClick={() => {setMinimums([...minimums,{key:metrics.find(key => key.startsWith('pickupRadius')) ?? metrics[0],value:0}]);setFit(null);}}>新增條件</button>
+   {(currentEffects.length > 0 || preserve.length > 0) && <details>
+    <summary>必須保留的特殊效果</summary>
+    {[...new Set([...currentEffects.map(card => card.key),...preserve])].map(key => <label key={key} className="loadout-effect-toggle">
+     <input type="checkbox" checked={preserve.includes(key)} onChange={event => {
+      setPreserve(event.target.checked ? [...preserve,key] : preserve.filter(item => item !== key));setFit(null);
+     }}/>保留 {byKey.get(key)?.name} 的特殊效果
+    </label>)}
+   </details>}
+   {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
+   <button className="loadout-primary loadout-wide" onClick={runFit}
+    disabled={unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
+    計算配法
+   </button>
+   {fit && <section aria-label="配卡預覽" aria-live="polite">
+    <h3>配卡預覽</h3>
+    {!fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
+    {!best ? <p>{fit.complete ? '目前條件下無解。' : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+     <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔</p>
+     {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
+     {settings.mode === 'target' && fitTotal < Number(settings.target) && <p>距離目標還差 {Number(settings.target)-fitTotal} GS。</p>}
+     <ul>{slots.map((hole,index) => hole.current?.key !== best.cards[index]?.key &&
+      <li key={hole.id}>{hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'} → {best.cards[index]?.name ?? '空孔'}</li>)}</ul>
+     {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
+      <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
+       <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
+     <StatGrid totals={recommendedTotals} before={totals}/>
+     {settings.source === 'all' && <details open={missing.length>0}>
+      <summary>缺卡清單（{missing.reduce((sum,[key,count]) => sum+count-(available[key] ?? 0),0)} 張）</summary>
+      {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
+     </details>}
+     <button className="loadout-primary" onClick={() => {
+      setUndo(selected);setSelected({...selected,...Object.fromEntries(slots.map((hole,index) => [hole.id,best.cards[index]?.key]))});setShowFit(false);
+     }}>套用配卡</button>
+    </>}
+    {settings.mode === 'target' && (!best || fitTotal < Number(settings.target)) && <button disabled={diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '診斷未達標原因'}</button>}
+    {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
+     <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
+   </section>}
+  </Panel>}
+ </section>;
+}

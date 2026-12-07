@@ -1,0 +1,179 @@
+import {cardAbilityText} from './card-abilities.ts';
+import {plusLimit, plusMultiplier} from './card-gs-rules.ts';
+import {cardGsContribution} from './card-ranking.ts';
+import {cardEffects, cardName, plusCardScore} from './laps.ts';
+import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
+import statLabels from './data/hans-stat-labels.json' with {type:'json'};
+import type {Card, LapRules} from './types';
+
+export const parts = [
+ ['head-top','頭飾（上）','headgear'], ['head-low','頭飾（下）','headgear'],
+ ['head-mid','頭飾（中）','headgear'], ['main','主手武器','weapon'],
+ ['armor','護甲','armor'], ['off','副手','shield'],
+ ['garment','披肩','garment'], ['shoes','鞋子','shoes'],
+ ['accessory-left','左飾品','accessory'], ['accessory-right','右飾品','accessory']
+] as const;
+
+export const cardKey = (id:number, plus:number) => id + ':' + plus;
+export const formatValue = (value:number) => Number(value.toFixed(2)).toString();
+
+export function cardOptions(cards:Card[], rules:LapRules, lap:number, job:string) {
+ return cards.flatMap(card => {
+  const levels = card.raidVariant ? 0 : plusLimit(card.id);
+  return Array.from({length:levels + 1}, (_, plus) => {
+   const lines = cardEffects(card,rules,lap,plus ? plusMultiplier(card.id,plus) : undefined);
+   const metrics = new Map<string,number>();
+   const special:string[] = [];
+   lines.forEach((line,index) => {
+    const effect = card.effects[index];
+    const number = line.match(/([+-]\d+(?:\.\d+)?)(%| HP\/s)?$/);
+    if (!effect || !number) {
+     special.push(line);
+     return;
+    }
+    const key = effect.stat + (number[2] ?? '');
+    metrics.set(key, (metrics.get(key) ?? 0) + Number(number[1]));
+   });
+   const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus));
+   if (ability) special.push(ability);
+   const version = card.raidVariant ? (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : '一般卡';
+   return {
+    key:cardKey(card.id,plus), card, plus, version, lines, metrics, special,
+    name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
+    gs:plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
+   };
+  });
+ });
+}
+
+export type CardOption = ReturnType<typeof cardOptions>[number];
+export function metricLabel(key:string) {
+ const stat = key.replace(/%$| HP\/s$/,'');
+ return (statLabels as Record<string,{label:string}>)[stat]?.label ?? stat;
+}
+export function metricUnit(key:string) {
+ return key.match(/%$| HP\/s$/)?.[0] ?? '';
+}
+export function totalMetrics(cards:(CardOption|null)[]) {
+ const totals = new Map<string,number>();
+ for (const card of cards) {
+  for (const [key,value] of card?.metrics ?? []) totals.set(key,(totals.get(key) ?? 0) + value);
+ }
+ return totals;
+}
+
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean};
+export type Minimum = {key:string; value:number};
+type FitInput = {
+ slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
+ minimums:Minimum[]; mode:'max'|'attribute'|'target'; priority:string;
+ target:number; base:number;
+};
+
+type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number};
+
+export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:boolean} {
+ const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
+ const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
+ const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
+ const priorityIndex = dimensions.indexOf(priority);
+ const remaining = new Map(Object.entries(inventory ?? {}));
+ const eligible = candidates.filter(card => card.gs !== null && (!inventory || (remaining.get(card.key) ?? 0) > 0));
+ const pool = slots.map(slot => {
+  const options = slot.locked ? [slot.current] :
+   [slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
+  const seen = new Set<string>();
+  return options.map(card => {
+   const change = Number(card?.key !== slot.current?.key);
+   const gs = card?.gs ?? 0;
+   const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
+   return {card,change,gs,stats};
+  }).sort((a,b) => (mode === 'target' ? a.change - b.change : 0) ||
+    (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
+   .filter(option => {
+    const signature = inventory ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
+    if (seen.has(signature)) return false;
+    seen.add(signature);
+    return true;
+   });
+ });
+ const upper = Array.from({length:slots.length + 1},() =>
+  Array.from({length:slots.length + 1},() => Array(dimensions.length + 1).fill(0) as number[]));
+ const lowerGs = Array(slots.length + 1).fill(0) as number[];
+ for (let index = slots.length - 1; index >= 0; index--) {
+  lowerGs[index] = lowerGs[index+1] + Math.min(...pool[index].map(option => option.gs));
+  const bestByChange = [0,1].map(changed => {
+   const eligible = pool[index].filter(option => option.change === changed);
+   return [Math.max(...eligible.map(option => option.gs)),
+    ...dimensions.map((_,dim) => Math.max(...eligible.map(option => option.stats[dim])))];
+  });
+  for (let budget = 0; budget <= slots.length; budget++) {
+   upper[index][budget] = upper[index+1][budget].map((limit,dim) => Math.max(
+    limit + bestByChange[0][dim],
+    budget ? upper[index+1][budget-1][dim] + bestByChange[1][dim] : -Infinity
+   ));
+  }
+ }
+ const seed = mode === 'target' ? optimizeCards({...input,mode:'max'}) : undefined;
+ let best:Solution|undefined = seed?.best;
+ if (seed?.complete && (!best || base + best.gs < target)) return seed;
+ const path:(CardOption|null)[] = [];
+ let visits = 0;
+ let complete = true;
+ const deadline = performance.now() + 700;
+ const visited = Array.from({length:slots.length},() => new Map<string,number>());
+ const reaches = (gs:number) => base + gs >= target;
+ const better = (gs:number,changes:number,attribute:number) => {
+  if (!best) return true;
+  if (mode === 'target') {
+   if (reaches(gs) !== reaches(best.gs)) return reaches(gs);
+   if (reaches(gs)) return changes < best.changes || (changes === best.changes && gs < best.gs);
+  }
+  if (mode === 'attribute' && Math.abs(attribute-best.attribute) > 1e-8) return attribute > best.attribute;
+  return gs > best.gs || (gs === best.gs && changes < best.changes);
+ };
+ function search(index:number, gs:number, changes:number, stats:number[]) {
+  if (!complete) return;
+  if ((++visits & 255) === 0 && performance.now() > deadline) {
+   complete = false;
+   return;
+  }
+  const budget = mode === 'target' && best && reaches(best.gs) ? best.changes - changes : slots.length;
+  if (budget < 0) return;
+  const bound = upper[index][budget];
+  if (floors.some((floor,dim) => stats[dim] + bound[dim+1] + 1e-8 < floor)) return;
+  const max = gs + bound[0];
+  if (best) {
+   if (mode === 'target' && reaches(best.gs)) {
+    if (!reaches(max) || changes > best.changes || (changes === best.changes && gs + lowerGs[index] >= best.gs)) return;
+   } else if (mode === 'attribute') {
+    const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
+    if (maxAttribute < best.attribute - 1e-8 || (maxAttribute <= best.attribute + 1e-8 && max < best.gs)) return;
+   } else if (max < best.gs || (max === best.gs && changes >= best.changes)) return;
+  }
+  if (index === slots.length) {
+   const attribute = stats[priorityIndex] ?? 0;
+   if (better(gs,changes,attribute)) best = {cards:path.slice(),gs,changes,attribute};
+   return;
+  }
+  if (!inventory) {
+   const signature = [gs,...stats].join(':');
+   const previousChanges = visited[index].get(signature);
+   if (previousChanges !== undefined && previousChanges <= changes) return;
+   visited[index].set(signature,changes);
+  }
+  for (const option of pool[index]) {
+   const key = option.card?.key;
+   const available = key ? remaining.get(key) ?? 0 : 0;
+   if (inventory && key && available <= 0) continue;
+   if (inventory && key) remaining.set(key,available-1);
+   path.push(option.card);
+   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]));
+   path.pop();
+   if (inventory && key) remaining.set(key,available);
+   if (!complete) break;
+  }
+ }
+ search(0,0,0,dimensions.map(() => 0));
+ return {best,complete};
+}
