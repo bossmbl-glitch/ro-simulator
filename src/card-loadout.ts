@@ -87,7 +87,7 @@ type FitInput = {
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number};
 
-export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:boolean} {
+export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
  const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
@@ -129,39 +129,36 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
    ));
   }
  }
- const seed = mode === 'target' ? optimizeCards({...input,mode:'max'}) : undefined;
- let best:Solution|undefined = seed?.best;
- if (seed?.complete && (!best || base + best.gs < target)) return seed;
+ let best:Solution|undefined;
  const path:(CardOption|null)[] = [];
  let visits = 0;
  let complete = true;
- const deadline = performance.now() + 700;
+ let excludedChanges = 0;
+ const deadline = performance.now() + (mode === 'target' ? 1100 : 700);
  const visited = Array.from({length:slots.length},() => new Map<string,number>());
  const reaches = (gs:number) => base + gs >= target;
+ const exactTargetFound = () => mode === 'target' && best !== undefined && base + best.gs === target;
  const better = (gs:number,changes:number,attribute:number) => {
   if (!best) return true;
-  if (mode === 'target') {
-   if (reaches(gs) !== reaches(best.gs)) return reaches(gs);
-   if (reaches(gs)) return changes < best.changes || (changes === best.changes && gs < best.gs);
-  }
+  if (mode === 'target') return gs < best.gs;
   if (mode === 'attribute' && Math.abs(attribute-best.attribute) > 1e-8) return attribute > best.attribute;
   return gs > best.gs || (gs === best.gs && changes < best.changes);
  };
- function search(index:number, gs:number, changes:number, stats:number[]) {
-  if (!complete) return;
+ function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number) {
+  if (!complete || exactTargetFound()) return;
   if ((++visits & 255) === 0 && performance.now() > deadline) {
    complete = false;
    return;
   }
-  const budget = mode === 'target' && best && reaches(best.gs) ? best.changes - changes : slots.length;
+  const budget = maxChanges - changes;
   if (budget < 0) return;
   const bound = upper[index][budget];
   if (floors.some((floor,dim) => stats[dim] + bound[dim+1] + 1e-8 < floor)) return;
   const max = gs + bound[0];
-  if (best) {
-   if (mode === 'target' && reaches(best.gs)) {
-    if (!reaches(max) || changes > best.changes || (changes === best.changes && gs + lowerGs[index] >= best.gs)) return;
-   } else if (mode === 'attribute') {
+  if (mode === 'target') {
+   if (!reaches(max) || (best && gs + lowerGs[index] >= best.gs)) return;
+  } else if (best) {
+   if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
     if (maxAttribute < best.attribute - 1e-8 || (maxAttribute <= best.attribute + 1e-8 && max < best.gs)) return;
    } else if (max < best.gs || (max === best.gs && changes >= best.changes)) return;
@@ -178,17 +175,30 @@ export function optimizeCards(input:FitInput):{best:Solution|undefined;complete:
    visited[index].set(signature,changes);
   }
   for (const option of pool[index]) {
+   if (mode === 'target' && option.change > budget) break;
    const key = option.card?.key;
    const available = key ? remaining.get(key) ?? 0 : 0;
    if (inventory && key && available <= 0) continue;
    if (inventory && key) remaining.set(key,available-1);
    path.push(option.card);
-   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]));
+   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]),maxChanges);
    path.pop();
    if (inventory && key) remaining.set(key,available);
-   if (!complete) break;
+   if (!complete || exactTargetFound()) break;
   }
  }
- search(0,0,0,dimensions.map(() => 0));
- return {best,complete};
+ const zeroStats = dimensions.map(() => 0);
+ if (mode === 'target') {
+  const maxEditable = pool.filter(options => options.some(option => option.change > 0)).length;
+  // Exhaust every smaller change budget before considering a larger one.
+  for (let budget = 0; budget <= maxEditable; budget++) {
+   for (const states of visited) states.clear();
+   search(0,0,0,zeroStats,budget);
+   if (best || !complete) break;
+   excludedChanges++;
+  }
+ } else {
+  search(0,0,0,zeroStats,slots.length);
+ }
+ return {best,complete,excludedChanges};
 }

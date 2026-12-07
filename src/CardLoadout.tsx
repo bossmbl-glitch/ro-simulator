@@ -477,11 +477,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </button>
    {fit && <section aria-label="配卡預覽" aria-live="polite">
     <h3>配卡預覽</h3>
-    {!fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
-    {!best ? <p>{fit.complete ? '目前條件下無解。' : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+    {settings.mode === 'target' && !fit.complete && <p>
+     {fit.excludedChanges > 0 && ('已確認變更 ' + (fit.excludedChanges === 1 ? '0' : '0～' + (fit.excludedChanges-1)) + ' 孔無法達標。')}
+     {best ? '已找到最少換孔的達標方案；同孔數中最接近目標的結果尚未確認。'
+      : '搜尋到達時限，變更 ' + fit.excludedChanges + ' 孔的組合尚未查完。'}
+    </p>}
+    {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
+    {!best ? <p>{fit.complete ? (settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
-     {settings.mode === 'target' && fitTotal < Number(settings.target) && <p>距離目標還差 {Number(settings.target)-fitTotal} GS。</p>}
+
      <ul>{slots.map((hole,index) => hole.current?.key !== best.cards[index]?.key &&
       <li key={hole.id}>{hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'} → {best.cards[index]?.name ?? '空孔'}</li>)}</ul>
      {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
@@ -499,7 +504,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setShowFit(false);
      }}>套用配卡</button>
     </>}
-    {settings.mode === 'target' && (!best || fitTotal < Number(settings.target)) && <button disabled={diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '診斷未達標原因'}</button>}
+    {settings.mode === 'target' && !best && <button disabled={diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
     {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
      <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
    </section>}
