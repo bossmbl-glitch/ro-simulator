@@ -135,6 +135,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
  const [showInventory,setShowInventory] = useState(false);
  const [inventoryQuery,setInventoryQuery] = useState('');
+ const [inventorySort,setInventorySort] = useState('count-desc');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
@@ -412,11 +413,27 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      : lap === 1 ? '原卡' : '改'+(lap-1);
     const rank = option?.card.bossRank;
     const rankLabel = rank === 'mini' ? '小王' : rank === 'mvp' ? 'MVP' : '';
-    return {key,count,name:option?.card.name ?? key,version,rank,rankLabel};
-   }).sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'zh-TW') || a.key.localeCompare(b.key));
+    const rankOrder = rank === 'mvp' ? 3 : rank === 'mini' ? 2 : rank === 'normal' ? 1 : 0;
+    // Regular upgrades and raid difficulties each have their own progression.
+    const versionGroup = option ? Number(!!option.card.raidVariant) : 2;
+    const versionLevel = option?.card.raidVariant ? option.card.raidDifficulty ?? 0
+     : option?.plus ? rules.max+option.plus : lap ?? 0;
+    return {key,count,name:option?.card.name ?? key,version,rank,rankLabel,rankOrder,versionGroup,versionLevel};
+   });
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
   const matches = inventory.filter(({name,version,key,rankLabel}) =>
-   [name,version,key,rankLabel].some(value => value.normalize('NFKC').toLowerCase().includes(search)));
+   [name,version,key,rankLabel].some(value => value.normalize('NFKC').toLowerCase().includes(search)))
+   .sort((a,b) => {
+    const versions = a.versionGroup-b.versionGroup || b.versionLevel-a.versionLevel;
+    const byName = () => a.name.localeCompare(b.name,'zh-TW') || versions || a.key.localeCompare(b.key);
+    switch (inventorySort) {
+     case 'count-asc': return a.count-b.count || byName();
+     case 'name': return byName();
+     case 'version': return versions || byName();
+     case 'rank': return b.rankOrder-a.rankOrder || b.count-a.count || byName();
+     default: return b.count-a.count || byName();
+    }
+   });
   const total = inventory.reduce((sum,item) => sum+item.count,0);
   return <section className="loadout" aria-label="我的庫存">
    <div className="loadout-summary">
@@ -428,6 +445,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <div className="loadout-fields">
      <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
       onChange={event => setInventoryQuery(event.target.value)}/></label>
+     <label>排序<select value={inventorySort} onChange={event => setInventorySort(event.target.value)}>
+      <option value="count-desc">張數多 → 少</option>
+      <option value="count-asc">張數少 → 多</option>
+      <option value="name">卡名</option>
+      <option value="version">版本高 → 低</option>
+      <option value="rank">MVP → 小王 → 一般</option>
+     </select></label>
     </div>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">持有張數</th></tr></thead>
