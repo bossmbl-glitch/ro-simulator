@@ -508,6 +508,7 @@ function App(){
      {(state.page==='items'||state.page==='cards')&&<>
       {state.page==='cards'&&state.mode!=='stages'&&<div className="catalog-card-tools">
        <div className="plus-view"><label className="combat-field">合成等級<select value={String(state.plus)} onChange={e=>navigate({plus:Number(e.target.value),lap:catalog.lapRules.max})}><option value="0">依週目</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{'改⁵＋'+n}</option>)}</select></label>{state.plus>0&&<p className="card-gs-note">列表每張卡顯示改⁵＋{state.plus}的效果。一般卡、小王卡最高＋3，不能合成到這級的卡維持原樣；副本卡依副本合成倍率試算（首領最高＋5、精英最高＋3），GS 未確認的不顯示。</p>}</div>
+       <details className="combat-details missing-data"><summary>還缺的資料・歡迎回報</summary><ul className="missing-list"><li>俄塞里斯（4144）改⁵＋2～＋5 的 GS：只有改⁵＋1（240 GS）有遊戲實測。</li><li>副本卡＋1～＋5 的效果倍率與 GS：倍率依伺服器合成設定（V0.18.8）試算，沒有逐張對遊戲驗證。</li><li>最大 HP 減幅放大後超過 100%（如賽依連改⁵＋5）：遊戲怎麼顯示、怎麼算 GS 不清楚。</li><li>卡片 GS 換算屬試算，還沒有和遊戲面板逐張比對。</li><li>卡片 4988：取得方式（玩家回報是第四章最後一關的隱藏王）、倍率與 GS 係數都還沒證實。</li></ul><p>手上有遊戲內截圖（卡片詳情的 GS 那行最有用）的話，歡迎用 <FeedbackLink href={reportHref}>回報資料</FeedbackLink> 告訴我們，感謝大家！</p></details>
        <details className="combat-details">
         <summary>GS 設定</summary>
         <div className="gs-ranking-panel">
@@ -1012,7 +1013,7 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率是依伺服器合成設定（V0.18.8）試算，沒有逐張對遊戲驗證；GS 沒有公式，這裡不顯示。</p>}
-  {maxPlus>0&&<details className="combat-details plus-table"><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className="plus-row" key={n}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}</details>}
+  {maxPlus>0&&<details className="combat-details plus-table"><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className="plus-row" key={n}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}<p className="card-gs-note">哪一級的數字和遊戲對不上、或你有實測？歡迎回報，感謝。</p></details>}
   {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：賽依連改⁵＋1 最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
   <div className="card-gs-section">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score==null?'尚未確認':'+'+score+' GS'}</strong></div>

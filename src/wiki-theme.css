@@ -31,3 +31,6 @@
 .plus-view{margin:0 0 10px}
 .plus-table .plus-row{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(128,128,128,.25);line-height:1.5}
 .plus-table .plus-row em{font-style:normal;white-space:nowrap}
+
+.missing-data{margin:0 0 10px}
+.missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}
