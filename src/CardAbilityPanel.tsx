@@ -3,7 +3,7 @@ import type {Card,Kind} from './types';
 import {abilityTriggers,cardAbilityDetails,cardAbilityText,cardSets,cardSetEffect} from './card-abilities';
 import {cardAbilities} from './card-combat-score';
 import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties';
-import {plusLimit} from './card-gs-rules';
+import {plusLimit,RAID_GS_RULES} from './card-gs-rules';
 import officialMvpDescriptions from './data/hans-mvp-descriptions.json';
 import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT} from './v0220';
 
@@ -14,8 +14,8 @@ export function CardAbilityPanel({card,lap,baseId,plus=0}:{card:Card;lap:number;
  const ability=cardAbilities[baseId];
  const details=cardAbilityDetails[baseId];
  if(!ability||!details)return null;
- const level=cardAbilityLevel(card.raidVariant?7:lap,card.raidDifficulty,plus);
- const comparisonLevels=card.raidVariant?[7,13,14,15,16,17]:Array.from({length:6+plusLimit(baseId)},(_,i)=>i<6?i+1:i+2);
+ const level=cardAbilityLevel(card.raidVariant?7:lap,card.raidDifficulty,plus,!!card.raidVariant);
+ const comparisonLevels=card.raidVariant?[7,13,14,15,16,17,...Array.from({length:RAID_GS_RULES[baseId]?.rank==='mini'?3:5},(_,i)=>18+i)]:Array.from({length:6+plusLimit(baseId)},(_,i)=>i<6?i+1:i+2);
  const officialDescriptions=officialMvpDescriptions.descriptions as Record<string,string[]>;
  const officialEffect=officialDescriptions[baseId]?.[level-1];
  const effects=cardAbilityText(baseId,level)?.match(/[^。]+。?/g)??[];
@@ -33,7 +33,7 @@ export function CardAbilityPanel({card,lap,baseId,plus=0}:{card:Card;lap:number;
    <p>例：改 1（2 次）＋改 5（6 次）＝每局 8 次滿 HP 復活。</p>
    <small className="combat-note">依 11/25 客戶端稽核及 11/29 遊戲裝備面板回報；尚未逐次實戰驗證。</small>
   </div>}
-  {officialEffect&&<details className="combat-details"><summary>查看 HANS V{officialMvpDescriptions.version} 遊戲原文</summary><p>{officialEffect}</p></details>}
+  {officialEffect&&<details className="combat-details"><summary>查看 {baseId===4988?'HANS（版本待確認）':'HANS V'+officialMvpDescriptions.version} 遊戲原文</summary><p>{officialEffect}</p></details>}
   <p><strong>尋寶率 +{Math.round(ability.discovery*100)} 個百分點</strong> · <a href="?page=combat#discovery">王卡取最高值</a></p>
   <details className="combat-details"><summary>比較各改造等級</summary>
    <div className="card-level-comparison">{comparisonLevels.map(value=><details key={value} className="combat-effect-group">

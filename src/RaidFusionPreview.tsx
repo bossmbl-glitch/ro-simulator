@@ -51,7 +51,7 @@ function RaidFusionPreview() {
     <p className="pending-note"><strong>待驗證</strong>副本卡＋N 對戰力（GS）的實際影響，遊戲沒有給公式；上表只是效果倍率。</p>
     <details className="combat-details">
       <summary>適用範圍與來源</summary>
-      <p>這裡只比較副本 +N，不套用一般卡的改⁵合成費，也不試算惡夢到地獄的難度升階。若個別卡片有特殊規則，遊戲數值可能不同。<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a></p>
+      <p>這裡只比較副本 +N，不套用一般卡的改⁵合成費，難度升階（惡夢→地獄…）的材料與費用在上方「難度卡合成」另外試算。若個別卡片有特殊規則，遊戲數值可能不同。<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a></p>
       <p>來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端。</p>
     </details>
   </section>;

@@ -8,6 +8,7 @@ export const RAID_DIFFICULTIES = [
  {id:5,name:'地獄Ⅳ',suffix:'・地獄Ⅳ',cardMultiplier:14,idOffset:34,gearMultiplier:1.13,affixMultiplier:2.3},
 ] as const;
 
-export function cardAbilityLevel(lap:number,difficulty=0,plus=0):number {
+export function cardAbilityLevel(lap:number,difficulty=0,plus=0,raid=false):number {
+ if(raid&&!difficulty&&plus)return 17+plus;
  return difficulty ? 12+difficulty : plus ? 7+plus : lap;
 }
