@@ -3,6 +3,7 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"模擬插卡分開顯示卡冊與已插張數，並列出自動配卡的執行步驟。","href":"?page=card-loadout"},
       {"text":"副本卡合成加入＋值與難度升階的材料和手續費。","href":"?page=fusion#raid-fusion"},
       {"text":"自動配卡的一般卡合成成本以改⁵為起點。","href":"?page=card-loadout"},
       {"text":"目標 GS 可依持有卡、Wiki 合成費與打孔費比較新增成本。","href":"?page=card-loadout"},

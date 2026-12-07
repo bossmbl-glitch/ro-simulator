@@ -84,6 +84,22 @@ test('raid plus and difficulty recipes consume the correct materials and fees', 
  assert.deepEqual(reserveOne.missing,[{key:normal.key,count:1}]);
 });
 
+test('applying a plan writes only leftover card-book copies', () => {
+ const spent = card('spent','weapon',100);
+ const collected = card('collected','weapon',200);
+ const leftover = card('leftover','weapon',50);
+ const slots = [slot('main:0','weapon',spent),slot('main:1','weapon',spent),slot('main:2','weapon',leftover)];
+ const recipes = [{source:spent.key,output:collected.key,count:3,fee:800000,level:1}];
+ // Two installed copies and one in the book are available to fuse.
+ const plan = loadoutCostEstimator({stock:{spent:3,leftover:1},recipes,ownedOnly:true},slots)([collected,null,null]);
+ assert.deepEqual(plan.pulled.map(({id}) => id),['main:0','main:1']);
+ assert.deepEqual(plan.inventoryAfter,{spent:0,leftover:1,collected:0});
+ // Recount the new equipped copy for another plan without duplicating it in the book.
+ const nextSlots = [slot('main:0','weapon',collected),slot('main:1','weapon')];
+ const nextPlan = loadoutCostEstimator({stock:{...plan.inventoryAfter,collected:1},recipes,ownedOnly:true},nextSlots)([collected,collected]);
+ assert.deepEqual(nextPlan.missing,[{key:spent.key,count:3}]);
+});
+
 test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
  const options = cardOptions(catalog.cards.filter(card => card.id === 4487),catalog.lapRules,'swordsman');
  const recipes = loadoutRecipes(options,catalog.lapRules);

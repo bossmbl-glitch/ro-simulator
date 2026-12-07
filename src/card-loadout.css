@@ -76,7 +76,7 @@
 
 .loadout-inventory {width:100%;border-collapse:collapse;text-align:start}
 .loadout-inventory :is(th,td) {padding:8px;border-bottom:1px solid var(--wiki-border);text-align:start}
-.loadout-inventory :is(th,td):last-child {text-align:end}
+.loadout-inventory :is(th,td):nth-child(n+3) {text-align:end;white-space:nowrap}
 .loadout-inventory th {background:var(--wiki-raised)}
 
 .inventory-rank {font-weight:700}

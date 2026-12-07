@@ -34,6 +34,7 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
  });
 }
 
+// The solver receives card-book copies plus equipped copies and reserves final slots before fusion.
 export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean};
 type Material = {key:string; count:number};
 type Step = CostRecipe & {quantity:number};
@@ -115,6 +116,7 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
    inventoryAfter[step.output] = (inventoryAfter[step.output] ?? 0)+step.quantity;
    inventoryAfter[step.source] = (inventoryAfter[step.source] ?? 0)-step.count*step.quantity;
   }
+  for (const [key,count] of demand) inventoryAfter[key] -= count;
   const fees = [...steps.values()];
   return {points,medals,unknownFees,missing:[...missing].map(([key,count]) => ({key,count})),steps:fees,pulled,inventoryAfter,
    order:[Number(missing.size > 0),...costOrder(fees,medals,points)]};

@@ -155,7 +155,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
  const [compare,setCompare] = useState<[number,number]>([0,1]);
  const [showCompare,setShowCompare] = useState(false);
- const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned?:Record<string,number>})|null>(null);
+ const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned:Record<string,number>})|null>(null);
  const [storageError,setStorageError] = useState(false);
  const [expanded,setExpanded] = useState<number|null>(null);
  const diagnosis = useRef(0);
@@ -247,13 +247,18 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
  const available = {...owned};
  const installed = new Map<string,number>();
- for (const card of equipped) if (card) installed.set(card.key,(installed.get(card.key) ?? 0)+1);
- for (const [key,count] of installed) available[key] = Math.max(available[key] ?? 0,count);
+ const lockedCopies = new Map<string,number>();
+ for (const {current,locked} of slots) {
+  if (!current) continue;
+  installed.set(current.key,(installed.get(current.key) ?? 0)+1);
+  if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
+ }
+ for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
  const costInput = {stock:available,recipes,ownedOnly:settings.source === 'owned'};
- const planCost = best ? best.cost ?? loadoutCostEstimator(costInput,fitSlots)(best.cards) : null;
- const planCounts = new Map<string,number>();
- for (const card of best?.cards ?? []) if (card) planCounts.set(card.key,(planCounts.get(card.key) ?? 0)+1);
- const missing = [...planCounts].filter(([key,count]) => count > (available[key] ?? 0));
+ const planCost = best ? best.cost ?? loadoutCostEstimator({
+  ...costInput,recipes:costAware ? recipes : [],
+ },fitSlots)(best.cards) : null;
+ const forMaterials = new Set(planCost?.pulled.map(card => card.id));
  const fitTotal = best ? settings.mode === 'target' ? Number(settings.baseline) - (settings.baselineCardGs ?? 0) + best.gs : best.gs : 0;
  const update = <K extends keyof Settings>(key:K,value:Settings[K]) => {
   setSettings(previous => ({...previous,[key]:value}));
@@ -287,6 +292,20 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   (hole.locked || !allowedKeys.has(hole.required!.key)));
  const canPick = !!picked && (picked.lap === null || picked.lap === pickerLap) &&
   picked.plus <= pickerMaxPlus && picked.card.equipSlot === part?.type;
+ function replaceCard(hole:FitSlot,nextKey?:string) {
+  const previousKey = hole.current?.key;
+  if (previousKey !== nextKey) {
+   setOwned(previous => {
+    const next = {...previous};
+    if (previousKey) next[previousKey] = (next[previousKey] ?? 0)+1;
+    if (nextKey && next[nextKey] > 0) next[nextKey]--;
+    return next;
+   });
+   setSelected(previous => ({...previous,[hole.id]:nextKey}));
+   setUndo(null);
+  }
+  setActive(null);
+ }
  function stopFit() {
   fitWorker.current?.terminate();
   fitWorker.current = null;
@@ -402,8 +421,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     from:a?.card?.name ?? '空孔', to:b?.card?.name ?? '空孔'}];
   }) : [];
  if (showInventory) {
-  const inventory = Object.entries(owned).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
-   .map(([key,count]) => {
+  const inventory = Object.entries(available).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
+   .map(([key,stock]) => {
+    const count = owned[key] ?? 0;
+    const equippedCount = installed.get(key) ?? 0;
+    const usable = stock-(lockedCopies.get(key) ?? 0);
     const option = byKey.get(key);
     const lap = option?.lap;
     const version = lap === null || lap === undefined ? option?.version ?? '待辨識'
@@ -413,9 +435,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     const rankOrder = rank === 'mvp' ? 3 : rank === 'mini' ? 2 : rank === 'normal' ? 1 : 0;
     // Regular upgrades and raid difficulties each have their own progression.
     const versionGroup = option ? Number(!!option.card.raidVariant) : 2;
-    const versionLevel = option?.card.raidVariant ? option.card.raidDifficulty ?? 0
+    const versionLevel = option?.card.raidVariant ? option.plus || (option.card.raidDifficulty ?? 0)
      : option?.plus ? rules.max+option.plus : lap ?? 0;
-    return {key,count,name:option?.card.name ?? key,version,rank,rankLabel,rankOrder,versionGroup,versionLevel};
+    return {key,count,equippedCount,usable,name:option?.card.name ?? key,version,rank,rankLabel,rankOrder,versionGroup,versionLevel};
    });
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
   const matches = inventory.filter(({name,version,key,rankLabel}) =>
@@ -432,12 +454,15 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     }
    });
   const total = inventory.reduce((sum,item) => sum+item.count,0);
+  const equippedTotal = inventory.reduce((sum,item) => sum+item.equippedCount,0);
+  const usableTotal = inventory.reduce((sum,item) => sum+item.usable,0);
   return <section className="loadout" aria-label="我的庫存">
    <div className="loadout-summary">
     <h2>我的庫存</h2>
     <button onClick={() => setShowInventory(false)}>返回模擬插卡</button>
    </div>
-   <p>共 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · {inventory.length.toLocaleString('zh-TW')} 個卡片版本</p>
+   <p>卡冊 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · 已插 {equippedTotal.toLocaleString('zh-TW')} 張 · 可用 {usableTotal.toLocaleString('zh-TW')} 張</p>
+   <small>已插張數依目前配裝。可用張數包含未鎖定、可拔下的已插卡。</small>
    {inventory.length ? <>
     <div className="loadout-fields">
      <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
@@ -451,12 +476,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      </select></label>
     </div>
     {matches.length ? <table className="loadout-inventory">
-     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">持有張數</th></tr></thead>
-     <tbody>{matches.map(({key,name,version,count,rank,rankLabel}) => <tr key={key}>
-      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td>
+     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
+     <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
+      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
      </tr>)}</tbody>
     </table> : <p>找不到符合的卡片。</p>}
-   </> : <p>目前沒有庫存。可回模擬插卡帶入代碼，或在選卡時登記持有張數。</p>}
+   </> : <p>目前沒有庫存。可回模擬插卡帶入代碼，或在選卡時登記卡冊張數。</p>}
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">
@@ -480,7 +505,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      setCompare([available[0],available[1]]);setShowCompare(true);
     }}>比較存檔</button>
    </div>
-   <small>草稿與庫存保存在這個瀏覽器。四組配裝共用持有卡片張數。</small>
+   <small>草稿與庫存保存在這個瀏覽器。四組配裝共用卡冊張數。</small>
   </details>
   {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
@@ -488,7 +513,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
   </div>
-  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);if (undo.owned) setOwned(undo.owned);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
+  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setOwned(undo.owned);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   <div className="loadout-fields">
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
@@ -593,20 +618,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </div>) : <p>沒有符合條件的卡片。</p>}</div>
    {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
    <div className="loadout-fields">
-    {picked && <label>該版本持有張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
-     onChange={event => setOwned({...owned,[pick]:Math.max(0,Math.floor(Number(event.target.value)))})}/></label>}
+    {picked && <label>該版本卡冊張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
+     onChange={event => {
+      const count = Number(event.target.value);
+      if (!countValue(count)) return;
+      setOwned({...owned,[pick]:count});setUndo(null);
+     }}/></label>}
    </div>
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
    <footer>
-    <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
+    <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
     <button disabled={!canPick || slot.locked || picked?.gs === null} onClick={() => {
      setRequiredCards({...requiredCards,[slot.id]:pick});
      setNotice('已指定 '+picked?.name+' 給自動配卡，目前裝備未變更。');
      setActive(null);
     }}>指定給自動配卡</button>
-    <button className="loadout-primary" disabled={!canPick} onClick={() => {
-     setUndo(null);setSelected({...selected,[slot.id]:pick});setActive(null);
-    }}>確認插卡</button>
+    <button className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>
    </footer>
   </Panel>}
   <section className="loadout-section" aria-label="卡片總加成">
@@ -698,7 +725,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
-   {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
+   {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
     <h3>指定試算卡</h3>
     <p className="loadout-effects">在選卡面板按「指定給自動配卡」，先指定要使用的卡，再搜尋其餘孔位。</p>
@@ -780,48 +807,41 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
-     {openings.size > 0 && <section aria-label="打孔方案">
-      <h3>打孔方案 · 新開 {best.opened} 孔</h3>
-      <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name}：加開 {count} 孔</li>)}</ul>
-     </section>}
-     <ul>{changes.map(hole =>
-      <li key={hole.id}>{hole.name} 第 {hole.index+1} 孔：{hole.newHole ? '新開孔' : hole.current?.name ?? '空孔'} → {hole.card?.name ?? '空孔'}</li>)}</ul>
      {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
      <StatGrid totals={recommendedTotals} before={totals}/>
-     {planCost && <section aria-label="成本明細">
-      <h3>成本明細</h3>
-      <p className="loadout-effects">一般卡合成費從改⁵升＋1開始計算。</p>
-      <p>已知合成費 {planCost.points.toLocaleString('zh-TW')} 卡普拉點數 · 打孔 {planCost.medals} 遠征勳章
-       {planCost.unknownFees > 0 && ' · '+planCost.unknownFees+' 次合成的手續費未填'}</p>
-      {planCost.steps.length > 0 && <>
-       <h4>合成與消耗素材</h4>
-       <ul>{planCost.steps.map(step => <li key={step.output}>
+     {planCost && <section aria-label="執行步驟">
+      <h3>執行步驟</h3>
+      <p>合成費 {planCost.points.toLocaleString('zh-TW')} 卡普拉點數 · 打孔 {planCost.medals} 遠征勳章</p>
+      {changes.length ? <ol>
+       {changes.some(hole => hole.current) && <li>拔下要更換的卡
+        <ul>{changes.filter(hole => hole.current).map(hole => <li key={hole.id}>
+         {hole.name} 第 {hole.index+1} 孔 · {hole.current?.name}{forMaterials.has(hole.id) && '（合成素材）'}
+        </li>)}</ul>
+       </li>}
+       {planCost.missing.length > 0 && <li>取得缺少的卡片
+        <ul>{planCost.missing.map(({key,count}) => <li key={key}>
+         {byKey.get(key)?.name ?? key} ×{count}（市價未估）
+        </li>)}</ul>
+       </li>}
+       {planCost.steps.map(step => <li key={step.output}>
         消耗 {byKey.get(step.source)?.name ?? step.source} ×{step.count*step.quantity}，合成 {byKey.get(step.output)?.name ?? step.output} ×{step.quantity}
-        {step.raid && '（副本合成）'}{step.fee === null ? ' · 費用未填' : ' · '+(step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
-       </li>)}</ul>
-      </>}
-      {planCost.pulled.length > 0 && <>
-       <h4>從裝備拔下作為素材</h4>
-       <ul>{planCost.pulled.map(({id,key}) => {
-        const hole = slots.find(slot => slot.id === id);
-        return <li key={id}>{hole?.name} 第 {(hole?.index ?? 0)+1} 孔：{byKey.get(key)?.name ?? key}</li>;
-       })}</ul>
-      </>}
-      {planCost.missing.length > 0 && <>
-       <h4>還要取得</h4>
-       <ul>{planCost.missing.map(({key,count}) => <li key={key}>{byKey.get(key)?.name ?? key} ×{count}（市價未估）</li>)}</ul>
-      </>}
-      <a href="?page=fusion">Wiki 合成費表</a>
+        {' · '}{step.fee === null ? '費用未填' : (step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
+       </li>)}
+       {openings.size > 0 && <li>打孔
+        <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name} · 加開 {count} 孔</li>)}</ul>
+       </li>}
+       {changes.some(hole => hole.card) && <li>插入新配卡
+        <ul>{changes.filter(hole => hole.card).map(hole => <li key={hole.id}>
+         {hole.name} 第 {hole.index+1} 孔 · {hole.card?.name}
+        </li>)}</ul>
+       </li>}
+      </ol> : <p>目前配裝已符合方案。</p>}
      </section>}
-     {!costAware && settings.source === 'all' && <details open={missing.length>0}>
-      <summary>缺卡清單（{missing.reduce((sum,[key,count]) => sum+count-(available[key] ?? 0),0)} 張）</summary>
-      {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
-     </details>}
      <button className="loadout-primary" disabled={searching} onClick={() => {
-      setUndo({selected,extra,locked,owned:costAware ? owned : undefined});
-      if (costAware && planCost) setOwned(planCost.inventoryAfter);
+      setUndo({selected,extra,locked,owned});
+      if (planCost) setOwned(planCost.inventoryAfter);
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
        .map(hole => [hole.id,hole.card?.key]))}));
       if (openings.size) {
