@@ -9,7 +9,7 @@
 .topbar {background:var(--wiki-surface)}
 .top-inner,.container,.site-footer-inner {max-width:var(--wiki-width)}
 .top-inner {min-height:66px;gap:12px;padding:9px 24px}
-.brand-mark {width:38px;height:38px;border:1px solid #527d70;background:#264639;color:var(--wiki-text)}
+.brand-mark {width:38px;height:38px;border:1px solid #7e587b;background:#492b44;color:var(--wiki-text)}
 .brand-names {min-width:0}
 .brand-names strong {letter-spacing:.01em}
 .brand-names small {font-size:.75rem;letter-spacing:0}

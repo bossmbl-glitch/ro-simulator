@@ -4,7 +4,7 @@
 .balance-family-panel{min-width:0}
 .balance-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:6px;margin-bottom:12px}
 .balance-picker button{min-height:44px;padding:5px;border:1px solid var(--wiki-border);border-radius:8px;background:var(--wiki-raised);color:var(--wiki-text);font:inherit;font-size:.9rem}
-.balance-picker button[aria-pressed=true]{background:#2a483c;border-color:var(--wiki-accent);color:var(--wiki-accent);font-weight:700}
+.balance-picker button[aria-pressed=true]{background:#4b2f47;border-color:var(--wiki-accent);color:var(--wiki-accent);font-weight:700}
 .balance-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
 .balance-table th,.balance-table td{padding:7px 6px;border-bottom:1px solid var(--wiki-border);text-align:left}
 .balance-table thead th:first-child{width:42%}

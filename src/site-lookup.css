@@ -13,7 +13,7 @@
  background:var(--wiki-surface);color:var(--wiki-text);overflow:hidden;
  box-shadow:0 16px 56px #0008;
 }
-.lookup-dialog::backdrop {background:#080f13c9}
+.lookup-dialog::backdrop {background:#150b17c9}
 html:has(.lookup-dialog[open]) {overflow:hidden}
 .lookup-panel {display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
 .lookup-heading,.lookup-fields {display:flex;align-items:center;gap:.5rem;padding-inline:.85rem}

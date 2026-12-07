@@ -1,13 +1,13 @@
-.xp-panel {display:grid;gap:1rem;color:var(--wiki-text,#e7f0ec)}
-.xp-return {justify-self:start;padding:.55rem .85rem;border:1px solid var(--wiki-border,#3a5355);border-radius:.65rem;background:var(--wiki-panel,#243538);color:inherit;font:inherit;cursor:pointer}
+.xp-panel {display:grid;gap:1rem;color:var(--wiki-text,#f7f2f6)}
+.xp-return {justify-self:start;padding:.55rem .85rem;border:1px solid var(--wiki-border,#563f58);border-radius:.65rem;background:var(--wiki-panel,#39293b);color:inherit;font:inherit;cursor:pointer}
 .xp-target {justify-self:start}
 .xp-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.85rem}
 .xp-fields label {display:grid;gap:.35rem;font-size:.9rem;font-weight:650}
-.xp-fields :is(input,select) {min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--wiki-border,#3a5355);border-radius:.65rem;padding:.65rem .75rem;background:#16272a;color:inherit;font:inherit;font-size:1rem;color-scheme:dark}
-.xp-fields :is(input,select):focus-visible,.xp-return:focus-visible,.xp-advanced summary:focus-visible {outline:2px solid #a5eccd;outline-offset:2px}
+.xp-fields :is(input,select) {min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--wiki-border,#563f58);border-radius:.65rem;padding:.65rem .75rem;background:#2b1a2d;color:inherit;font:inherit;font-size:1rem;color-scheme:dark}
+.xp-fields :is(input,select):focus-visible,.xp-return:focus-visible,.xp-advanced summary:focus-visible {outline:2px solid #ebb8e3;outline-offset:2px}
 .xp-difficulty {grid-template-columns:repeat(2,minmax(0,1fr))}
-.xp-hint {margin:0;color:var(--wiki-muted,#a9beb6);font-size:.9rem;line-height:1.6}
-.xp-advanced {border:1px solid var(--wiki-border,#3a5355);border-radius:.75rem;padding:.75rem .85rem}
+.xp-hint {margin:0;color:var(--wiki-muted,#c4b4c2);font-size:.9rem;line-height:1.6}
+.xp-advanced {border:1px solid var(--wiki-border,#563f58);border-radius:.75rem;padding:.75rem .85rem}
 .xp-advanced summary {cursor:pointer;font-weight:650}
 .xp-advanced[open] summary {margin-bottom:.85rem}
 .xp-cal-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin:.75rem 0}
@@ -24,53 +24,53 @@
 .xp-calibration .xp-comparison table{min-width:360px}
 .xp-guide ol {margin:0;padding-inline-start:1.5rem;line-height:1.65}
 .xp-guide li+li {margin-top:.65rem}
-.xp-guide li::marker {color:var(--wiki-accent,#a5eccd)}
+.xp-guide li::marker {color:var(--wiki-accent,#ebb8e3)}
 .xp-field {display:grid;gap:.3rem;align-content:start}
 .xp-checkbox {display:flex;align-items:center;gap:.4rem;margin-top:.85rem;font-size:.9rem}
 .xp-results {display:grid;gap:.7rem}
 .xp-results-heading {display:flex;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap}
 .xp-results-heading h2 {font-size:1.13rem;margin:0}
-.xp-results-heading span {font-size:.85rem;color:var(--wiki-muted,#a9beb6)}
+.xp-results-heading span {font-size:.85rem;color:var(--wiki-muted,#c4b4c2)}
 .xp-list {display:grid;gap:.45rem;padding:0;margin:0;list-style:none}
-.xp-list > li {background:#1b2e31;border:1px solid var(--wiki-border,#3a5355);border-radius:.75rem;padding:.75rem .85rem}
+.xp-list > li {background:#321f34;border:1px solid var(--wiki-border,#563f58);border-radius:.75rem;padding:.75rem .85rem}
 .xp-rank-line {display:flex;align-items:center;justify-content:space-between;gap:.45rem 1rem}
 .xp-rank-info {min-width:0}
-.xp-equivalent {display:inline-block;margin-top:.4rem;font-size:.74rem;color:var(--wiki-accent,#a5eccd)}
-.xp-list small {display:block;color:var(--wiki-muted,#a9beb6);margin-top:.25rem}
+.xp-equivalent {display:inline-block;margin-top:.4rem;font-size:.74rem;color:var(--wiki-accent,#ebb8e3)}
+.xp-list small {display:block;color:var(--wiki-muted,#c4b4c2);margin-top:.25rem}
 .xp-score {text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
-.xp-score strong {font-size:1.05rem;color:#a5eccd}
+.xp-score strong {font-size:1.05rem;color:#ebb8e3}
 .xp-score strong small {display:inline;font-size:.75rem}
 .xp-comparison {overflow:auto}
 .xp-comparison table {width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
-.xp-comparison :is(th,td) {text-align:left;padding:.5rem;border-bottom:1px solid var(--wiki-border,#3a5355)}
-.xp-note {margin:0;padding:.65rem .8rem;border-left:3px solid var(--wiki-accent,#a5eccd);background:#1a302e;border-radius:.25rem .6rem .6rem .25rem;color:var(--wiki-text,#e7f0ec);font-size:.88rem;line-height:1.6}
-.xp-note strong {color:var(--wiki-accent,#a5eccd)}
-.xp-lap-details {margin-top:.65rem;padding-top:.55rem;border-top:1px solid var(--wiki-border,#3a5355);font-size:.84rem}
-.xp-lap-details summary {cursor:pointer;color:var(--wiki-accent,#a5eccd);min-height:32px;line-height:1.65}
+.xp-comparison :is(th,td) {text-align:left;padding:.5rem;border-bottom:1px solid var(--wiki-border,#563f58)}
+.xp-note {margin:0;padding:.65rem .8rem;border-left:3px solid var(--wiki-accent,#ebb8e3);background:#331e33;border-radius:.25rem .6rem .6rem .25rem;color:var(--wiki-text,#f7f2f6);font-size:.88rem;line-height:1.6}
+.xp-note strong {color:var(--wiki-accent,#ebb8e3)}
+.xp-lap-details {margin-top:.65rem;padding-top:.55rem;border-top:1px solid var(--wiki-border,#563f58);font-size:.84rem}
+.xp-lap-details summary {cursor:pointer;color:var(--wiki-accent,#ebb8e3);min-height:32px;line-height:1.65}
 .xp-lap-details ul {list-style:none;padding:0;margin:.2rem 0 0}
-.xp-lap-details li {display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:.5rem;padding:.45rem 0;border-top:1px solid #304649;color:var(--wiki-muted,#a9beb6);font-variant-numeric:tabular-nums}
-.xp-lap-details li strong {color:var(--wiki-text,#e7f0ec);font-size:.83rem;white-space:nowrap}
-.xp-formula {background:#17272a}
+.xp-lap-details li {display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:.5rem;padding:.45rem 0;border-top:1px solid #4a354c;color:var(--wiki-muted,#c4b4c2);font-variant-numeric:tabular-nums}
+.xp-lap-details li strong {color:var(--wiki-text,#f7f2f6);font-size:.83rem;white-space:nowrap}
+.xp-formula {background:#2c1b2d}
 .xp-formula > summary {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px}
-.xp-formula > summary small {font-size:.76rem;color:var(--wiki-muted,#a9beb6);font-weight:450}
+.xp-formula > summary small {font-size:.76rem;color:var(--wiki-muted,#c4b4c2);font-weight:450}
 .xp-formula-body {display:grid;gap:.85rem;line-height:1.65}
 .xp-formula-body p {margin:.3rem 0;font-size:.88rem}
-.xp-formula-focus {margin:0!important;border-radius:.6rem;padding:.7rem .8rem;background:#213631;border:1px solid #345448;color:var(--wiki-text,#e7f0ec)}
-.xp-formula-section {display:grid;gap:.4rem;border-top:1px solid var(--wiki-border,#3a5355);padding-top:.9rem}
-.xp-formula-section h3 {display:flex;gap:.65rem;align-items:baseline;margin:0;font-size:.86rem;font-weight:700;letter-spacing:.02em;color:var(--wiki-accent,#a5eccd)}
-.xp-formula-section h3 span {color:var(--wiki-text,#e7f0ec);font-size:.98rem;letter-spacing:0}
-.xp-formula-section h4 {margin:.5rem 0 .1rem;font-size:.88rem;color:var(--wiki-text,#e7f0ec)}
-.xp-equation {display:grid;gap:.25rem;padding:.62rem .7rem;border:1px solid #345053;border-radius:.6rem;background:#112123}
-.xp-equation > span {font-size:.76rem;color:var(--wiki-muted,#a9beb6)}
-.xp-equation code {font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.79rem;line-height:1.7;color:#c3e7d6;white-space:normal;overflow-wrap:anywhere}
-.xp-equation-main {border-color:#3b5f56}
+.xp-formula-focus {margin:0!important;border-radius:.6rem;padding:.7rem .8rem;background:#392638;border:1px solid #563952;color:var(--wiki-text,#f7f2f6)}
+.xp-formula-section {display:grid;gap:.4rem;border-top:1px solid var(--wiki-border,#563f58);padding-top:.9rem}
+.xp-formula-section h3 {display:flex;gap:.65rem;align-items:baseline;margin:0;font-size:.86rem;font-weight:700;letter-spacing:.02em;color:var(--wiki-accent,#ebb8e3)}
+.xp-formula-section h3 span {color:var(--wiki-text,#f7f2f6);font-size:.98rem;letter-spacing:0}
+.xp-formula-section h4 {margin:.5rem 0 .1rem;font-size:.88rem;color:var(--wiki-text,#f7f2f6)}
+.xp-equation {display:grid;gap:.25rem;padding:.62rem .7rem;border:1px solid #533955;border-radius:.6rem;background:#251527}
+.xp-equation > span {font-size:.76rem;color:var(--wiki-muted,#c4b4c2)}
+.xp-equation code {font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.79rem;line-height:1.7;color:#ead2e6;white-space:normal;overflow-wrap:anywhere}
+.xp-equation-main {border-color:#61415f}
 .xp-formula-table {overflow-x:auto}
 .xp-formula-table table {width:100%;border-collapse:collapse;text-align:left;font-size:.84rem;font-variant-numeric:tabular-nums}
-.xp-formula-table :is(th,td) {padding:.44rem .6rem;border-bottom:1px solid #385054}
-.xp-formula-table thead {color:var(--wiki-muted,#a9beb6)}
+.xp-formula-table :is(th,td) {padding:.44rem .6rem;border-bottom:1px solid #543d57}
+.xp-formula-table thead {color:var(--wiki-muted,#c4b4c2)}
 .xp-formula-table tbody tr:last-child :is(th,td) {border-bottom:0}
-.xp-formula-disclaimer {margin:0!important;font-size:.82rem!important;color:var(--wiki-muted,#a9beb6)}
-.xp-formula-link {font-size:.85rem;color:var(--wiki-accent,#a5eccd);text-underline-offset:3px;justify-self:start}
+.xp-formula-disclaimer {margin:0!important;font-size:.82rem!important;color:var(--wiki-muted,#c4b4c2)}
+.xp-formula-link {font-size:.85rem;color:var(--wiki-accent,#ebb8e3);text-underline-offset:3px;justify-self:start}
 @media (max-width:420px) {
  .xp-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
  .xp-list > li {padding:.6rem;font-size:.88rem}

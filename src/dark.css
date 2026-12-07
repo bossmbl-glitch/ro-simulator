@@ -1,4 +1,4 @@
-/* RO Survivors dark slate theme. Imported after the existing layout rules.
+/* RO Simulator dark plum theme. Imported after the existing layout rules.
    No extra UI dependencies; retain the app's typography and icon system. */
 body{background:var(--wiki-bg);color:var(--wiki-text)}
 button,select,input{color:inherit}
@@ -6,119 +6,119 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
   outline:2px solid var(--wiki-focus);
   outline-offset:3px;
 }
-.topbar{background:#1b272c;border-bottom:1px solid var(--wiki-border)}
-.brand-mark{background:#315a67;color:#f5faf7}
+.topbar{background:#2d1f2f;border-bottom:1px solid var(--wiki-border)}
+.brand-mark{background:#613768;color:#ffffff}
 .brand-names small{color:var(--wiki-muted)}
 .container{background:transparent}
 .content-section{background:var(--wiki-surface);border-color:var(--wiki-border);box-shadow:none}
-.heading-count,.section-count{color:#b4e7ce;background:var(--wiki-accent-soft)}
+.heading-count,.section-count{color:#e8c4e2;background:var(--wiki-accent-soft)}
 .filter-label{color:var(--wiki-muted)}
-.chip{color:#dae7df;background:var(--wiki-raised);border-color:var(--wiki-border)}
-.chip:hover{background:#35494c}
+.chip{color:#ede5eb;background:var(--wiki-raised);border-color:var(--wiki-border)}
+.chip:hover{background:#4d3a4f}
 .chip.selected,.primary-filters .chip.selected{
-  background:#30594d;border-color:#589780;color:#c4f2db;
+  background:#5b3657;border-color:#9d6496;color:#f3d5ed;
 }
 .results-toolbar{border-color:var(--wiki-border)}
-.segment{background:#162328}
+.segment{background:#291a2c}
 .segment button{color:var(--wiki-muted)}
-.segment button.on{background:#395a51;color:#dcf8e9;box-shadow:none}
-.toggle{color:#cad9d3}
-.toggle input{accent-color:#69bd9d;width:19px;height:19px;flex:none}
-.search-field{background:#172429;border-color:var(--wiki-border)}
+.segment button.on{background:#5c3e5a;color:#faecf7;box-shadow:none}
+.toggle{color:#e0d5de}
+.toggle input{accent-color:#bd7bb4;width:19px;height:19px;flex:none}
+.search-field{background:#2a1b2c;border-color:var(--wiki-border)}
 .search-field input{color:var(--wiki-text);caret-color:var(--wiki-accent)}
-.search-field input::placeholder{color:#9db4ac;opacity:1}
+.search-field input::placeholder{color:#baa9b8;opacity:1}
 .search-field:focus-within{outline:2px solid var(--wiki-focus)}
 .search-clear{color:var(--wiki-muted)}
-.search-more{color:#d5e5dc;background:var(--wiki-raised);border-color:var(--wiki-border)}
-.search-more:hover{background:#38504b}
+.search-more{color:#ebe1e9;background:var(--wiki-raised);border-color:var(--wiki-border)}
+.search-more:hover{background:#533d51}
 .applied-filters{color:var(--wiki-muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .search-empty-recovery{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 0}
 .search-empty-recovery .empty-state{width:100%;text-align:center}
-.search-empty-recovery .search-more{min-height:44px;background:#30594d;border-color:#589780;color:#e8faee}
+.search-empty-recovery .search-more{min-height:44px;background:#5b3657;border-color:#9d6496;color:#fdf7fb}
 .search-subtitle{color:var(--wiki-text)}
-.filter-panel{background:#19272b;border-color:var(--wiki-border)}
+.filter-panel{background:#2c1d2e;border-color:var(--wiki-border)}
 .search-filter-row .clear-extra{color:var(--wiki-accent);background:transparent}
 .result-card,.stage-group-heading,.stage-entry,.loot-row{
   background:var(--wiki-raised);border-color:var(--wiki-border);color:var(--wiki-text)
 }
 .result-card:hover,.stage-group-heading:hover,.compact-item:hover,.loot-row:hover{
-  background:#34474a;border-color:#76ad99;
+  background:#4b394d;border-color:#b085ab;
 }
-.result-main strong,.compact-copy b,.loot-copy b{color:#f1f5f3}
+.result-main strong,.compact-copy b,.loot-copy b{color:#fcfbfc}
 .result-sub,.compact-copy small,.loot-copy small{color:var(--wiki-muted)}
 .result-place{color:var(--wiki-accent)}
 .list-arrow,.compact-item>svg,.loot-row>svg{color:var(--wiki-subtle)}
-.art{background:#314348;border-color:#46585a;color:#91beaa}
+.art{background:#48364b;border-color:#5b4b5d;color:#c29fbc}
 .art.item{background:#3b3836;color:#d8bd97}
 .art.card{background:#343845;color:#b8a6d2}
-.art.monster{background:#2c4248;color:#9dcbcf}
-.art.stage{background:#29423a;color:#a2d9bf}
-.stage-chapter-picker,.stage-type-picker,.lap-picker{background:#1e3035;border-color:var(--wiki-border)}
+.art.monster{background:#47314b;color:#cfacd2}
+.art.stage{background:#452e42;color:#dbb2d4}
+.stage-chapter-picker,.stage-type-picker,.lap-picker{background:#352338;border-color:var(--wiki-border)}
 .stage-chapter-heading{border-color:var(--wiki-border)}
-.stage-chapter-heading h2{color:#c5f2dd}
-.stage-chapter-heading span{color:#a3d4bd}
+.stage-chapter-heading h2{color:#f3d6ee}
+.stage-chapter-heading span{color:#d7b2d0}
 .stage-chapter-heading small{color:var(--wiki-muted)}
-.stage-encounters{background:#1c3135;border-color:var(--wiki-border)}
-.stage-encounter-group strong{color:#bfe6d0}
-.stage-monster-chips button{background:#2a483d;border-color:#476a5d;color:#d1f1dd}
-.stage-monster-chips button:hover{background:#365d4b;border-color:#8bc9a6}
+.stage-encounters{background:#362138;border-color:var(--wiki-border)}
+.stage-encounter-group strong{color:#e9cee3}
+.stage-monster-chips button{background:#4b2f47;border-color:#6c4d68;color:#f4e0ef}
+.stage-monster-chips button:hover{background:#5f3c59;border-color:#cb9bc0}
 .lap-meta,.card-gs-note,.gs-class-label{color:var(--wiki-muted)}
-.stage-lap-note{background:#223b35;border-color:#426c5e;color:#c7eadb}
-.card-gs-section{background:#1b2b30;border-color:var(--wiki-border)}
+.stage-lap-note{background:#3e273c;border-color:#6e4869;color:#edd6e9}
+.card-gs-section{background:#301f33;border-color:var(--wiki-border)}
 .card-gs-title h3{color:var(--wiki-text)}
-.card-gs-title strong{color:#a5e8c7}
-.gs-class-choice{background:#24383b;color:var(--wiki-text);border-color:#45635c}
-.gs-class-choice.selected{background:#325d4e;border-color:#85c7a6;color:#ebfff3}
-.gs-class-choice:hover:not(:disabled){background:#35544a;border-color:#8ad1ac}
+.card-gs-title strong{color:#e8b7df}
+.gs-class-choice{background:#3c293e;color:var(--wiki-text);border-color:#654a63}
+.gs-class-choice.selected{background:#5f385a;border-color:#c895bf;color:#fffdfe}
+.gs-class-choice:hover:not(:disabled){background:#563a53;border-color:#d29bc7}
 .gs-unknown{color:#ebc58c}
-.stage-heading{background:#29373d;color:var(--wiki-text)}
+.stage-heading{background:#3d2e40;color:var(--wiki-text)}
 .stage-heading small{color:var(--wiki-muted)}
-.stage-heading[aria-expanded=true]{background:#355046}
-.stage-body{background:#202b30;border-color:var(--wiki-border)}
+.stage-heading[aria-expanded=true]{background:#533a4f}
+.stage-body{background:#312433;border-color:var(--wiki-border)}
 .stage-controls label{color:var(--wiki-muted)}
-.stage-controls select{background:#172429;color:var(--wiki-text);border-color:var(--wiki-border)}
+.stage-controls select{background:#2a1b2c;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-item{background:transparent;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-results{background:transparent}
 .stage-no-results,.search-hint{color:var(--wiki-muted)}
-.empty-state,.empty-inline{background:#213239;color:var(--wiki-muted)}
+.empty-state,.empty-inline{background:#38263c;color:var(--wiki-muted)}
 .source-visibility{
   display:flex;flex-direction:column;align-items:flex-start;gap:4px;
   padding:10px 12px;margin:-5px 0 14px;
-  background:#1b2b30;border:1px solid var(--wiki-border);border-radius:12px;
+  background:#301f33;border:1px solid var(--wiki-border);border-radius:12px;
 }
 .source-visibility .toggle{font-size:13px;white-space:normal;line-height:1.45;min-height:30px}
 .source-visibility small{color:var(--wiki-subtle);font-size:11px;padding-left:26px}
-.tier-chip{background:#2e5044;color:#bcf0d5;border-color:#467f68}
+.tier-chip{background:#52334e;color:#f0cde9;border-color:#804d78}
 .tier-chip.candidate{background:#4b3f30;color:#f1d6a2;border-color:#766144}
-.tier-chip.unknown{background:#35444a;color:#bed0cc;border-color:#506569}
+.tier-chip.unknown{background:#4a3a4d;color:#d6c9d6;border-color:#69556c}
 .tier-note{color:var(--wiki-muted)}
 .stage-expansion-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .stage-expansion-actions .search-more{min-height:38px}
 .stage-heading .art{width:58px;height:60px;flex-basis:58px}
-.sheet-backdrop{background:#050a0dc9}
+.sheet-backdrop{background:#100812c9}
 .sheet{background:var(--wiki-surface);color:var(--wiki-text)}
-.sheet-grab{background:#617e78}
+.sheet-grab{background:#80667f}
 .sheet-head{border-color:var(--wiki-border)}
 .back-button{color:var(--wiki-accent)}
-.icon-button{color:var(--wiki-text);background:#38504c}
+.icon-button{color:var(--wiki-text);background:#533d52}
 .detail-hero{border-color:var(--wiki-border)}
 .hero-info p{color:var(--wiki-muted)}
-.sheet-section{color:#e8f3eb}
-.bonus-list span{background:#29463c;color:#c1ebd2;border-color:#406a59}
+.sheet-section{color:#f9f4f7}
+.bonus-list span{background:#492e45;color:#edd1e6;border-color:#6c4666}
 .route{background:var(--wiki-raised);border-color:var(--wiki-border)}
 .route button,.sub-list button{background:transparent;border-color:var(--wiki-border);color:var(--wiki-accent)}
 .route small{color:var(--wiki-muted)}
 .source-detail{margin:0 0 8px;color:var(--wiki-accent);font-size:13px;line-height:1.5}
 .loot-row{color:var(--wiki-text)}
-.monster-pills button{background:#2a483c;color:var(--wiki-accent);border-color:var(--wiki-border)}
+.monster-pills button{background:#4b2f47;color:var(--wiki-accent);border-color:var(--wiki-border)}
 .sub-list{border-color:var(--wiki-border)}
-.bottom-nav{background:#17252beb;border-color:var(--wiki-border)}
-.bottom-nav button{color:#a9beb6}
-.bottom-nav button.active{color:#a5eccd}
+.bottom-nav{background:#2b1b2eeb;border-color:var(--wiki-border)}
+.bottom-nav button{color:#c4b4c2}
+.bottom-nav button.active{color:#ebb8e3}
 @media(min-width:761px){
  .topbar .bottom-nav{background:transparent}
- .bottom-nav button.active{background:#2d5145;border-color:#4f8f74}
- .bottom-nav button:hover{background:#344c44}
+ .bottom-nav button.active{background:#53324f;border-color:#8f5686}
+ .bottom-nav button:hover{background:#4f394c}
 }
 @media(min-width:761px) and (max-width:960px){
  .top-inner{padding-left:12px;padding-right:12px}
@@ -127,7 +127,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 }
 .art-credits,.art-inline-credit{color:var(--wiki-muted)}
 .art-credits a{color:var(--wiki-accent)}
-.site-footer.site-footer{background:#172429;border-top:1px solid var(--wiki-border);color:var(--wiki-muted)}
+.site-footer.site-footer{background:#2a1b2c;border-top:1px solid var(--wiki-border);color:var(--wiki-muted)}
 .site-footer .site-footer-lead{color:var(--wiki-text)}
 .site-footer .site-footer-disclosure{background:var(--wiki-raised);border-color:var(--wiki-border)}
 .site-footer .site-footer-disclosure summary{color:var(--wiki-accent)}
@@ -166,11 +166,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 }
 
 /* GS ranking uses the existing dark theme. */
-.gs-ranking-panel{background:#1b2b30;border-color:var(--wiki-border)}
-.gs-ranking-heading strong,.ranking-score{color:#a5e8c7}
+.gs-ranking-panel{background:#301f33;border-color:var(--wiki-border)}
+.gs-ranking-heading strong,.ranking-score{color:#e8b7df}
 .gs-ranking-heading span{color:var(--wiki-muted)}
 .card-gs-review-label{color:#f0c78a}
 
-.affix-slots li{background:#29463c;border-color:#406a59;color:#c1ebd2}.affix-slots li b{background:#6cae98;color:#10231c}.affix-slots li[data-kind="攻擊類"]{background:#4a3426;border-color:#6e4c36;color:#f0cdb2}.affix-slots li[data-kind="攻擊類"] b{background:#e0a47c}.affix-slots li[data-kind="防禦類"]{background:#26394d;border-color:#3d587a;color:#bcd6f2}.affix-slots li[data-kind="防禦類"] b{background:#7fb0e6}.affix-slots li[data-kind="技能傷害"]{background:#3a2d4a;border-color:#58446f;color:#dcc8f2}.affix-slots li[data-kind="技能傷害"] b{background:#b794dd}.affix-order-title small{color:var(--wiki-muted)}
+.affix-slots li{background:#492e45;border-color:#6c4666;color:#edd1e6}.affix-slots li b{background:#b07caa;color:#271424}.affix-slots li[data-kind="攻擊類"]{background:#4a3426;border-color:#6e4c36;color:#f0cdb2}.affix-slots li[data-kind="攻擊類"] b{background:#e0a47c}.affix-slots li[data-kind="防禦類"]{background:#462b4f;border-color:#3d587a;color:#e8cef2}.affix-slots li[data-kind="防禦類"] b{background:#cd94e3}.affix-slots li[data-kind="技能傷害"]{background:#3a2d4a;border-color:#58446f;color:#dcc8f2}.affix-slots li[data-kind="技能傷害"] b{background:#b794dd}.affix-order-title small{color:var(--wiki-muted)}
 
-.equipment-gs-list div{border-color:#34403a;background:#1b221e}.equipment-gs-list dt{color:#9aa89f}
+.equipment-gs-list div{border-color:#433841;background:#261f24}.equipment-gs-list dt{color:#afa4ad}

@@ -56,28 +56,28 @@
 .tg-action:disabled{opacity:.45;cursor:not-allowed}
 .tg-action.tg-primary{background:#446bb5;border-color:#4261a4;color:#fff;margin-left:auto}
 .tg-feedback,.tg-error{border-radius:8px;padding:9px 12px;font-size:12px;margin:0 0 12px}
-.tg-feedback{background:#dff6e8;color:#236c49}
+.tg-feedback{background:#f9eef6;color:#6c2a60}
 .tg-error{background:#fff1e8;color:#9c413b}
 .tg-feedback svg{vertical-align:middle;margin-right:5px}
 .tg-skill-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .tg-skill-bar>b{color:#58719e;font-size:12px;margin-right:7px}
 .tg-skill-bar .tg-icon{width:36px;height:36px;border-radius:6px}
 .tg-skill-bar .tg-icon svg{width:19px;height:19px}
-.tg-icon{position:relative;isolation:isolate;display:grid;place-items:center;flex-shrink:0;width:43px;height:43px;color:#c5e4ff;border:2px solid #b8c9ee;border-bottom-color:#738ac1;border-radius:8px;background:linear-gradient(140deg,#3d579c,#1c2f58 62%,#5067ab);box-shadow:inset 0 1px 4px #fff6,0 1px 2px #162c5355}
+.tg-icon{position:relative;isolation:isolate;display:grid;place-items:center;flex-shrink:0;width:43px;height:43px;color:#f4dafc;border:2px solid #b8c9ee;border-bottom-color:#738ac1;border-radius:8px;background:linear-gradient(140deg,#3d579c,#1c2f58 62%,#5067ab);box-shadow:inset 0 1px 4px #fff6,0 1px 2px #162c5355}
 .tg-icon::before{content:"";position:absolute;inset:3px;border:1px solid #aec8ff44;border-radius:4px;pointer-events:none}
-.tg-icon-glow{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,#a7d6ff30,transparent 70%);z-index:-1}
+.tg-icon-glow{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle,#ebbefa30,transparent 70%);z-index:-1}
 .tg-icon svg{filter:drop-shadow(0 1px 1px #0e133c88)}
 .tg-icon.tg-official-preview{background:#f3f7ff;border-color:#a8bce5}
 .tg-icon.tg-official-preview::before,.tg-icon.tg-official-preview .tg-icon-glow{display:none}
 .tg-icon>img{height:100%;width:100%;object-fit:contain;image-rendering:pixelated;padding:2px}
 .tg-icon-fire{color:#ffcf71;background:linear-gradient(140deg,#dc7134,#5a2233 78%)}
-.tg-icon-ice,.tg-icon-frost,.tg-icon-water,.tg-icon-rain{color:#dbf7ff;background:linear-gradient(140deg,#77aed6,#245a96 78%)}
-.tg-icon-lightning,.tg-icon-thunder,.tg-icon-wind{color:#d9ecff;background:linear-gradient(140deg,#8782d1,#303778 78%)}
+.tg-icon-ice,.tg-icon-frost,.tg-icon-water,.tg-icon-rain{color:#fceefe;background:linear-gradient(140deg,#c48bd4,#782e94 78%)}
+.tg-icon-lightning,.tg-icon-thunder,.tg-icon-wind{color:#f9ecfe;background:linear-gradient(140deg,#8782d1,#303778 78%)}
 .tg-icon-heal,.tg-icon-holy{color:#fff2af;background:linear-gradient(140deg,#d1b96c,#80633a 78%)}
-.tg-icon-poison,.tg-icon-leaf{color:#b0fba8;background:linear-gradient(140deg,#47985b,#1f5140 78%)}
+.tg-icon-poison,.tg-icon-leaf{color:#f7bedd;background:linear-gradient(140deg,#974f81,#53254d 78%)}
 .tg-icon-shadow,.tg-icon-stealth{color:#c8b5fc;background:linear-gradient(140deg,#7d6cb7,#362c68 78%)}
 .tg-icon-gun,.tg-icon-pistol,.tg-icon-arrow,.tg-icon-bow{color:#ffdcad;background:linear-gradient(140deg,#9e784f,#4e3942 78%)}
-.tg-icon-sword,.tg-icon-shield,.tg-icon-spear,.tg-icon-axe{color:#d6efff;background:linear-gradient(140deg,#758eb4,#344d75 78%)}
+.tg-icon-sword,.tg-icon-shield,.tg-icon-spear,.tg-icon-axe{color:#f9e9fd;background:linear-gradient(140deg,#758eb4,#344d75 78%)}
 .tg-icon-active{outline:1px solid #ffd38b;border-color:#fae0a0}
 .tg-trees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
 .tg-tree-wrap{min-width:0}
@@ -113,7 +113,7 @@
 @media(min-width:751px){
  body:has(.tg-game) .content-section{overflow:visible}
  .tg-game{border-radius:17px}
- .tg-inspector-slot.tg-inspector-active{position:sticky;top:76px;z-index:9;box-shadow:0 8px 18px #091b2255}
+ .tg-inspector-slot.tg-inspector-active{position:sticky;top:76px;z-index:9;box-shadow:0 8px 18px #220d2655}
  .tg-inspector-slot .tg-desktop-detail.tg-expanded{max-height:min(55vh,440px);overflow-y:auto;overscroll-behavior:contain}
  .tg-node{scroll-margin-top:200px}
 }
@@ -137,7 +137,7 @@
 .tg-detail-head>button{align-self:flex-start;border:0;background:#dfebfa;border-radius:7px;padding:6px;color:#426393}
 .tg-detail p{font-size:13px;color:#354f7b;line-height:1.6;margin:9px 0}
 .tg-detail .tg-condition{color:#916a2f}
-.tg-detail .tg-maxeffect{font-weight:700;color:#275e9a}
+.tg-detail .tg-maxeffect{font-weight:700;color:#7c3198}
 .tg-detail-actions{display:flex;gap:9px;margin-top:10px;flex-shrink:0}
 .tg-detail-actions button{border:1px solid #a9c2eb;background:#fff;border-radius:8px;padding:9px 14px;display:flex;align-items:center;gap:6px;color:#325a9a;font-weight:800;font-size:13px;min-height:42px}
 .tg-detail-actions button:last-child{background:#416bb7;color:#fff}
