@@ -1,5 +1,5 @@
 interface Fee {announced:number;client:number;verified:boolean}
-const money=(value:number)=>value>=10000?(value/10000).toLocaleString('zh-TW')+' 萬':value.toLocaleString('zh-TW');
+export const money=(value:number)=>value>=10000?(value/10000).toLocaleString('zh-TW')+' 萬':value.toLocaleString('zh-TW');
 
 export function RaidEntryFee({fee}:{fee:Fee}) {
  return <p className="raid-entry-fee">

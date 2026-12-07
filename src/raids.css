@@ -32,3 +32,19 @@
 .search-extra>summary{cursor:pointer;padding-block:10px}
 .raid-entry-fee{margin:.4rem 0 .8rem;line-height:1.6}
 .raid-entry-fee small{display:block;margin-top:.2rem;color:var(--wiki-muted);font-size:.82rem}
+
+.raid-chooser{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.raid-choice{align-items:flex-start;min-height:0;padding:10px;border-left-width:4px}
+.raid-choice:nth-child(8n+1){border-left-color:#e57373}.raid-choice:nth-child(8n+2){border-left-color:#f06292}.raid-choice:nth-child(8n+3){border-left-color:#ba68c8}.raid-choice:nth-child(8n+4){border-left-color:#7986cb}.raid-choice:nth-child(8n+5){border-left-color:#4fc3f7}.raid-choice:nth-child(8n+6){border-left-color:#4db6ac}.raid-choice:nth-child(8n+7){border-left-color:#81c784}.raid-choice:nth-child(8n+8){border-left-color:#ffb74d}
+.raid-choice-copy{flex:1}
+.raid-traits{display:flex;flex-wrap:wrap;gap:5px}
+.raid-trait,.raid-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;line-height:1.5;border:1px solid var(--wiki-border);background:#223034}
+.raid-trait-cut{background:#3a2626;border-color:#7a4545}
+.raid-trait-buff{background:#223a2b;border-color:#3f7a55}
+.raid-trait-weak{background:#3a3522;border-color:#7a6d3a}
+.raid-trait-immune{background:#2c2540;border-color:#5f4f93}
+.raid-trait-cycle{border-radius:10px;background:#1f3238;border-color:#47707a}
+.raid-choice-loot{display:flex;flex-wrap:wrap;gap:5px}
+.raid-tag-boss{background:#33282a;border-color:#80555c}
+.raid-tag-card{background:#222d3a;border-color:#4a6585}
+.raid-traits-detail .raid-trait{font-size:.88rem}
