@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
 import {RAID_FUSION_PREVIEW, RAID_FUSION_SOURCE, getRaidFusionPreview} from './raid-fusion-preview';
 import type {RaidFusionKind} from './raid-fusion-preview';
+import {RaidDifficultyFusion} from './RaidDifficultyFusion';
 import './raid-fusion-preview.css';
 
 const number = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 4});
@@ -45,6 +46,7 @@ function RaidFusionPreview() {
       <div><dt>相對未強化副本卡</dt><dd>{number.format(values.unenhancedRatio)} 倍</dd></div>
       <div><dt>相對原卡效果</dt><dd>{number.format(values.baseMultiplier)} 倍</dd></div>
     </dl>}
+    <RaidDifficultyFusion kind={kind}/>
     <p className="raid-fusion-caution">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準。</p>
     <details className="combat-details">
       <summary>適用範圍與來源</summary>

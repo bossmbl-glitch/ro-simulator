@@ -1,0 +1,21 @@
+import {useState} from 'react';
+import {DIFFICULTY_CHAIN, difficultyFusionPlan} from './raid-difficulty-fusion';
+import type {DifficultyFusionKind} from './raid-difficulty-fusion';
+
+const number=new Intl.NumberFormat('zh-TW');
+export function RaidDifficultyFusion({kind}:{kind:DifficultyFusionKind}) {
+ const [from,setFrom]=useState(0);
+ const targets=DIFFICULTY_CHAIN.map((_,i)=>i).filter(i=>i>from);
+ return <section className="raid-difficulty-fusion" aria-label="難度卡合成">
+  <h3>難度卡合成（卡片合成師）</h3>
+  <label>起點難度<select value={from} onChange={event=>setFrom(Number(event.target.value))}>
+   {DIFFICULTY_CHAIN.slice(0,-1).map((name,i)=><option key={name} value={i}>{name}</option>)}
+  </select></label>
+  <div className="table-scroll"><table>
+   <thead><tr><th>目標</th><th>效果（原卡）</th><th>需要{DIFFICULTY_CHAIN[from]}卡</th><th>手續費合計</th></tr></thead>
+   <tbody>{targets.map(to=>{const plan=difficultyFusionPlan(kind,from,to);return plan&&<tr key={to}>
+    <th scope="row">{DIFFICULTY_CHAIN[to]}</th><td>×{plan.multiplier}</td><td>{number.format(plan.cardsNeeded)} 張</td><td>{number.format(plan.totalFee)} 點</td></tr>})}</tbody>
+  </table></div>
+  <p className="raid-detail-meta">每次只升一級，{kind==='mvp'?'首領卡 3':'精英卡 5'} 張合 1 張；單次手續費依目標難度（→地獄 10 萬、→地獄Ⅱ 20 萬、→地獄Ⅲ 40 萬、→地獄Ⅳ 60 萬），每合成 1 張收一次。地獄Ⅳ是最高級。來源：遊戲內卡片合成師視窗（2026-12-07）。</p>
+ </section>;
+}
