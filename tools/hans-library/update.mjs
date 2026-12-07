@@ -26,12 +26,30 @@ const statePath=path.join(OUT,'state.json');const prev=fs.existsSync(statePath)?
 if(prev&&prev.sha===sha){say('主程式檔沒變（'+m[1].split('/').pop()+'），不需重新解析');fs.writeFileSync(path.join(OUT,'latest-run.txt'),stamp+'\n'+log.join('\n'));process.exit(0)}
 const tmp=path.join(OUT,'_main.js');fs.writeFileSync(tmp,js);
 if(!fs.existsSync(path.join(HERE,'node_modules')))execFileSync('cmd',['/c','npm.cmd install --silent --no-audit --no-fund'],{cwd:HERE});
-execFileSync('node',[path.join(HERE,'libstatic.mjs'),tmp,path.join(OUT,'_library.json')],{stdio:'pipe'});
-const lib=JSON.parse(fs.readFileSync(path.join(OUT,'_library.json'),'utf8'));fs.rmSync(tmp);fs.rmSync(path.join(OUT,'_library.json'));
+let lib;
+try{
+ execFileSync('node',[path.join(HERE,'libstatic.mjs'),tmp,path.join(OUT,'_library.json')],{stdio:'pipe'});
+ lib=JSON.parse(fs.readFileSync(path.join(OUT,'_library.json'),'utf8'));
+}catch(e){
+ const msg='解析官方圖書館失敗（官方打包可能改了），沒有覆寫舊快照：'+String(e.message).split('\n')[0];
+ fs.writeFileSync(path.join(OUT,'latest-diff.md'),'# HANS 圖書館更新報告\n\n檢測時間：'+stamp+'\n\n## 警告\n- '+msg+'\n',/*utf8*/'utf8');
+ fs.writeFileSync(path.join(OUT,'latest-run.txt'),stamp+'\n'+msg);
+ console.log(msg);
+ process.exitCode=1;
+}finally{
+ fs.rmSync(tmp,{force:true});fs.rmSync(path.join(OUT,'_library.json'),{force:true});
+}
+if(!lib)process.exit(1);
 const lines=flat(lib);
 const warn=[];if(lib.length<25)warn.push(`章節只有 ${lib.length} 個（上次 ${prev?prev.chapters:'—'}），解析可能壞了`);
 const empty=lib.filter(c=>!c.blocks.length).map(c=>c.id);if(empty.length)warn.push('這些章節抽不到內容：'+empty.join('、'));
 if(prev&&lines.length<prev.lines*0.7)warn.push(`內容行數從 ${prev.lines} 掉到 ${lines.length}，解析可能壞了`);
+if(warn.length){
+ const msg='解析結果異常，沒有覆寫舊快照與雜湊（下次會重試）：'+warn.join('；');
+ fs.writeFileSync(path.join(OUT,'latest-diff.md'),'# HANS 圖書館更新報告\n\n檢測時間：'+stamp+'\n主程式檔：'+m[1].split('/').pop()+'\n\n## 警告\n'+warn.map(x=>'- '+x).join('\n')+'\n\n舊快照保留不動。\n','utf8');
+ fs.writeFileSync(path.join(OUT,'latest-run.txt'),stamp+'\n'+msg);
+ console.log(msg);process.exit(2);
+}
 const curDir=path.join(OUT,'current');fs.mkdirSync(curDir,{recursive:true});
 const curFile=path.join(curDir,'library.txt');
 let report=`# HANS 圖書館更新報告\n\n檢測時間：${stamp}（台灣時間）\n主程式檔：${m[1].split('/').pop()}\nSHA-256：${sha}\n章節 ${lib.length}、內容 ${lines.length} 行\n\n`;
