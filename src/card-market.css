@@ -5,3 +5,4 @@
 .card-market-table :is(th,td):last-child {text-align:end}
 .card-market-table strong {font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--wiki-accent)}
 .card-market-table small {display:block;color:var(--wiki-muted)}
+.card-market-estimate {display:inline-block;padding:1px 5px;border:1px solid var(--wiki-accent);border-radius:4px;color:var(--wiki-accent);font-weight:700}

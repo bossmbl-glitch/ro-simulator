@@ -8,7 +8,7 @@ import type {LapRules} from './types';
 export const TRADE_AVERAGES:Readonly<Record<string,number>> = tradeAverageSnapshot;
 export const TRADE_SNAPSHOT_DATE = '2026-12-07';
 
-export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
+function tradeRecipes(options:CardOption[],rules:LapRules) {
  const recipes = new Map(loadoutRecipes(options,rules).map(recipe => [recipe.output,recipe]));
  for (const {card,key,lap} of options) {
   if (lap === null || lap <= 1 || !canFuse(card)) continue;
@@ -16,6 +16,11 @@ export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,av
   if (fee === undefined) continue;
   recipes.set(key,{output:key,source:cardKey(card.id,0,lap-1),count:FUSION_RULES.need[fusionTier(card)],fee,level:0});
  }
+ return recipes;
+}
+
+export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
+ const recipes = tradeRecipes(options,rules);
  const estimates = new Map<string,{value:number;reference:string;steps:number}>();
  for (const [reference,average] of Object.entries(averages)) {
   let value = average;
@@ -27,6 +32,25 @@ export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,av
    const existing = estimates.get(recipe.source);
    if (!existing || steps < existing.steps) estimates.set(recipe.source,{value,reference,steps});
    recipe = recipes.get(recipe.source);
+  }
+ }
+ return estimates;
+}
+
+
+export function estimateLaterCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
+ const recipes = new Map([...tradeRecipes(options,rules).values()].map(recipe=>[recipe.source,recipe]));
+ const estimates = new Map<string,{value:number;reference:string;steps:number}>();
+ for (const [reference,average] of Object.entries(averages)) {
+  let value = average;
+  let recipe = recipes.get(reference);
+  let steps = 0;
+  while (recipe && !Object.hasOwn(averages,recipe.output) && recipe.fee !== null) {
+   value = value*recipe.count+recipe.fee;
+   steps++;
+   const existing = estimates.get(recipe.output);
+   if (!existing || steps < existing.steps) estimates.set(recipe.output,{value,reference,steps});
+   recipe = recipes.get(recipe.output);
   }
  }
  return estimates;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateEarlierCardPrices} from '../src/card-trade-prices.ts';
+import {estimateEarlierCardPrices,estimateLaterCardPrices} from '../src/card-trade-prices.ts';
 import {cardOptions} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -24,4 +24,14 @@ test('raid difficulty inference stops at nightmare', () => {
  const inferred = estimateEarlierCardPrices(options,rules,{'31004534:0':700000});
  assert.deepEqual(inferred.get('30004534:0'),{value:200000,reference:'31004534:0',steps:1});
  assert.equal(inferred.has('6004534:0'),false);
+});
+
+test('forward inference includes material counts and fees, with an observed price as the next anchor', () => {
+ const estimates = estimateLaterCardPrices(options,rules,{'4143:0:6':400000,'4143:2':6500000});
+ assert.deepEqual(estimates.get('4143:1'),{value:2000000,reference:'4143:0:6',steps:1});
+ assert.equal(estimates.has('4143:2'),false);
+ assert.deepEqual(estimates.get('4143:3'),{value:20700000,reference:'4143:2',steps:1});
+ const ordinaryRaid = estimateLaterCardPrices(options,rules,{'6004534:0':1000000});
+ assert.equal(ordinaryRaid.get('6004534:1').value,3800000);
+ assert.equal(ordinaryRaid.has('30004534:0'),false);
 });

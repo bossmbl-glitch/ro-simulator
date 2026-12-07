@@ -1,7 +1,7 @@
 import {useMemo,useState} from 'react';
 import {cardOptions} from './card-loadout';
 import {lapSuffix} from './laps';
-import {estimateEarlierCardPrices, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE} from './card-trade-prices';
+import {estimateEarlierCardPrices, estimateLaterCardPrices, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE} from './card-trade-prices';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
@@ -15,19 +15,22 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
  const [includeEstimates,setIncludeEstimates] = useState(false);
  const data = useMemo(() => {
   const options = cardOptions(cards,rules,rules.jobs[0].id);
-  const estimates = estimateEarlierCardPrices(options,rules);
+  const earlier = estimateEarlierCardPrices(options,rules);
+  const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  return options.flatMap(option => {
-   const average = TRADE_AVERAGES[option.key];
-   const estimate = estimates.get(option.key);
-   if (average === undefined && !estimate) return [];
+  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string};
+  return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card} = option;
-   return [{key,name:card.name,version:lap === null ? version : (lapSuffix(rules,lap).replace(/^[・·\s]+/,'') || '原卡'),
-    searchText:[name,...(card.nameAliases ?? [])].join(' '),average,
-    price:average ?? estimate!.value,reference:estimate ? byKey.get(estimate.reference)?.name : undefined}];
+   const row = {key,name:card.name,version:lap === null ? version : (lapSuffix(rules,lap).replace(/^[・·\s]+/,'') || '原卡'),
+    searchText:[name,...(card.nameAliases ?? [])].join(' ')};
+   const average = TRADE_AVERAGES[key];
+   if (average !== undefined) return [{...row,price:average}];
+   const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
+   return assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
+    estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
   });
  },[cards,rules]);
- const visible = data.filter(row => includeEstimates || row.average !== undefined);
+ const visible = data.filter(row => includeEstimates || !row.estimate);
  const versions = [...new Set(visible.map(row => row.version))].sort((a,b) => a.localeCompare(b,'zh-TW',{numeric:true}));
  const search = normalize(query);
  const results = visible.filter(row => (!versionFilter || row.version === versionFilter) &&
@@ -50,15 +53,15 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    </select></label>
   </div>
   <label className="loadout-effect-toggle"><input type="checkbox" checked={includeEstimates}
-   onChange={event => {setIncludeEstimates(event.target.checked);setVersionFilter('');}}/>顯示回推估價</label>
-  {includeEstimates && <p>回推估價用成品均價扣掉合成費，再除以材料張數。估價只供參考，自動配卡仍使用成交均價。</p>}
+   onChange={event => {setIncludeEstimates(event.target.checked);setVersionFilter('');}}/>顯示合成推估</label>
+  {includeEstimates && <p>往前推估：成品均價扣掉合成費，再除以材料張數。往後推估：材料均價乘以張數，再加合成費。自動配卡使用成交均價。</p>}
   <p role="status">{results.length} 筆</p>
   {results.length ? <table className="card-market-table">
    <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">價格（點／張）</th></tr></thead>
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.name}</th><td>{row.version}</td>
     <td><strong>{pointFormat.format(row.price)}</strong>
-     {row.average === undefined && <small>回推估價{row.reference && ' · 參考 '+row.reference}</small>}
+     {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}
     </td>
    </tr>)}</tbody>
   </table> : <p>目前沒有符合的物價資料。</p>}
