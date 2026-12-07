@@ -31,11 +31,10 @@ import type {DifficultyAffix} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {intruderLabel} from './stage-intruder';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
-import {hpPenaltyOverflow,cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
+import {cardPlusLimit,cardPlusMultiplier,hpPenaltyOverflow,cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
 import type {LapRules} from './types';
 import {plusCardScore} from './laps.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties';
-import {plusLimit,plusMultiplier} from './card-gs-rules.ts';
 import {cardGsContribution,catalogCardVariants,raidCardId,rankCardsByGs} from './card-ranking';
 import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT,V0221} from './v0220';
@@ -371,6 +370,7 @@ function App(){
  const showCardSources=state.page==='cards'&&state.mode!=='stages';
  const showRaids=browseLocations&&(!!state.raid||state.source==='raid');
  const reportHref=feedbackUrl(location.href);
+ const rowPlus=(entry:GameEntry):number=>catalog&&state.page==='cards'&&!('slot'in entry)&&state.plus>0&&state.plus<=cardPlusLimit(entry as Card,catalog.lapRules)?state.plus:0;
  const list:GameEntry[]=state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.map(({card})=>card):gsRows.map(({card})=>card)):cardList):equip;
  const searchActive=Boolean(state.query.trim()||state.attr!=='all');
  const chapterOn=state.page==='items'&&state.mode==='list'&&state.stageChapter!=='all';
@@ -507,6 +507,7 @@ function App(){
      </section>
      {(state.page==='items'||state.page==='cards')&&<>
       {state.page==='cards'&&state.mode!=='stages'&&<div className="catalog-card-tools">
+       <div className="plus-view"><label className="combat-field">合成等級<select value={String(state.plus)} onChange={e=>navigate({plus:Number(e.target.value),lap:catalog.lapRules.max})}><option value="0">依週目</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{'改⁵＋'+n}</option>)}</select></label>{state.plus>0&&<p className="card-gs-note">列表每張卡顯示改⁵＋{state.plus}的效果。一般卡、小王卡最高＋3，不能合成到這級的卡維持原樣；副本卡依副本合成倍率試算（首領最高＋5、精英最高＋3），GS 未確認的不顯示。</p>}</div>
        <details className="combat-details">
         <summary>GS 設定</summary>
         <div className="gs-ranking-panel">
@@ -527,8 +528,8 @@ function App(){
        {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map(entry=>{
         const versions='slot'in entry?listGearOptions(entry):[],chosen=versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
-        return <LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
-         onOpen={openDetail} gearPreview={filteredVersion&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} score={previewGsScores.get(entry.id)}
+        return <LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={rowPlus(entry)?catalog.lapRules.max:state.lap} plus={rowPlus(entry)}
+         onOpen={openDetail} gearPreview={filteredVersion&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} score={rowPlus(entry)?plusCardScore(entry as Card,catalog.lapRules,rowPlus(entry),state.gsJob):previewGsScores.get(entry.id)}
          tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
          nameSuffix={suffix}
          effect={'slot'in entry?(state.raidDifficulty!=='all'&&chosen&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined):undefined}/>;
@@ -617,7 +618,7 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
   <Artwork kind={item?'item':'card'} entity={entry}/>
   <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
-    <span>{effect||(card?cardEffects(card,rules,lap,plus&&card?plusMultiplier(card.id,plus):undefined).join(' · '):shortStats(entry,3))}</span></span>
+    <span>{effect||(card?cardEffects(card,rules,lap,plus&&card?cardPlusMultiplier(card,rules,plus):undefined).join(' · '):shortStats(entry,3))}</span></span>
    {source&&<small className="result-place">{source}</small>}
   </span>
   {card?<CardGsBadge score={score??null}/>:<ChevronRight className="list-arrow" size={18}/>}
@@ -994,12 +995,12 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
  stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void;
 }){
  const raidOnly=!!card.raidVariant;
- const maxPlus=raidOnly?0:plusLimit(card.id);
+ const maxPlus=cardPlusLimit(card,rules);
  const plus=selectedPlus<=maxPlus?selectedPlus:0;
  const score=plus?plusCardScore(card,rules,plus,gsJob):cardGsContribution(card,rules,lap,gsJob);
  const baseId=card.id%rules.cardStep;
- const mult=plus?plusMultiplier(card.id,plus):cardMultiplier(card,rules,lap);
- return <><DetailHero kind="card" entry={card} title={(raidOnly&&card.raid?card.name+card.raid.suffix:cardName(card,rules,lap)+(plus?'+'+plus:''))} sub={'鑲嵌部位：'+cardSlot(card)}/>
+ const mult=plus?cardPlusMultiplier(card,rules,plus):cardMultiplier(card,rules,lap);
+ return <><DetailHero kind="card" entry={card} title={(raidOnly&&card.raid?card.name+card.raid.suffix+(plus?'+'+plus:''):cardName(card,rules,lap)+(plus?'+'+plus:''))} sub={'鑲嵌部位：'+cardSlot(card)}/>
   {versions.length>1&&<div className="lap-detail"><CatalogSelect label="卡片版本" value={String(card.id)} options={versions.map(c=>[String(c.id),c.raidVariant?(RAID_DIFFICULTIES.find(d=>d.id===c.raidDifficulty)?.name??'普通')+'團本':'一般卡片'])} onChange={id=>openDetail('card',Number(id))}/></div>}
   {!raidOnly&&<>
   <div className="lap-detail"><LapPicker rules={rules} lap={lap} setLap={setLap}/>
@@ -1007,8 +1008,11 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
    <div className="lap-meta">卡片 ID：{plus?baseId+(6+plus)*rules.cardStep:cardId(card,rules,lap)} · 效果倍率 ×{mult}</div>
   </div>
   </>}
-  <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+card.raid!.mult+'）':'此週目卡片效果'}</h3>
+  {raidOnly&&maxPlus>0&&<div className="lap-detail"><CatalogSelect label="副本合成等級" value={String(plus)} options={[['0','未合成'],...Array.from({length:maxPlus},(_,i)=>[String(i+1),'副本＋'+(i+1)] as const)]} onChange={value=>setPlus(Number(value))}/></div>}
+  <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
+  {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率是依伺服器合成設定（V0.18.8）試算，沒有逐張對遊戲驗證；GS 沒有公式，這裡不顯示。</p>}
+  {maxPlus>0&&<details className="combat-details plus-table"><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className="plus-row" key={n}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}</details>}
   {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：賽依連改⁵＋1 最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
   <div className="card-gs-section">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score==null?'尚未確認':'+'+score+' GS'}</strong></div>
