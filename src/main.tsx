@@ -40,6 +40,7 @@ import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT,V0221} from './v0220';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
+import {TraitChips,raidFeeText} from './RaidTraits';
 import {RaidDifficultyRules} from './RaidDifficultyRules';
 import {feedbackUrl} from './feedback';
 import gearSets from './data/hans-gear-sets.json';
@@ -733,7 +734,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
     requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}));
    }}>
     <StageArtwork name={entry.name} path={'maps/'+entry.map+'/minimap.png'}/>
-    <span className="raid-choice-copy"><strong>{entry.name}</strong><small>T{entry.tier} · GS {entry.gs.toLocaleString('zh-TW')}</small>{filtered&&<small>{[gear.length?gear.length+' 件裝備':'',lootCards.length?lootCards.length+' 張卡片':''].filter(Boolean).join(' · ')}</small>}</span>
+    <span className="raid-choice-copy"><strong>{entry.name}</strong><small>T{entry.tier} · GS {entry.gs.toLocaleString('zh-TW')} · 入場費 {raidFeeText(entry.entryFee.announced)} · {entry.minutes} 分鐘</small><TraitChips traits={entry.traits}/><span className="raid-choice-loot"><span className="raid-tag raid-tag-boss">首領 {entry.boss}</span>{entry.cards.map(id=>cards.get(raidCardId(id,data.lapRules,RAID_DIFFICULTIES[0].id))).filter((card):card is Card=>!!card).map(card=><span key={card.id} className="raid-tag raid-tag-card">{card.name}</span>)}</span>{filtered&&<small>{[gear.length?gear.length+' 件裝備':'',lootCards.length?lootCards.length+' 張卡片':''].filter(Boolean).join(' · ')}</small>}</span>
    </button>)}
   </div>
   {!result&&<EmptyState>沒有符合條件的副本掉落</EmptyState>}
@@ -743,7 +744,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <RaidEntryFee fee={raid.entryFee}/>
    <RaidDifficultyRules hard={raid.hard}/>
    {raid.recommendedRoles.length>0&&<p><strong>建議隊伍組成</strong>　{raid.recommendedRoles.map(({label,percent,min})=>label+(percent?' ≥'+percent+'%':'')+(min?' ≥'+min+' 位':'')).join('、')}</p>}
-   <p>{raid.traits.join('；')}</p>
+   <TraitChips traits={raid.traits} className="raid-traits-detail"/>
    <details className="stage-lap-note"><summary>關卡流程</summary>
     <ol>{raid.zones.map(zone=><li key={zone}>{zone}</li>)}</ol>
    </details>

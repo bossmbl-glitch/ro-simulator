@@ -32,3 +32,18 @@
 .search-extra>summary{cursor:pointer;padding-block:10px}
 .raid-entry-fee{margin:.4rem 0 .8rem;line-height:1.6}
 .raid-entry-fee small{display:block;margin-top:.2rem;color:var(--wiki-muted);font-size:.82rem}
+
+.raid-chooser{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.raid-choice{align-items:flex-start;min-height:0;padding:10px}
+.raid-choice-copy{flex:1}
+.raid-traits{display:flex;flex-wrap:wrap;gap:5px}
+.raid-trait,.raid-tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.78rem;line-height:1.5;border:1px solid var(--wiki-border);background:#223034}
+.raid-trait-cut{background:#2b3c40}
+.raid-trait-buff{background:#35494d}
+.raid-trait-weak{background:#425a5e}
+.raid-trait-immune{background:#182428}
+.raid-trait-cycle{border-radius:10px;background:#1f3035}
+.raid-choice-loot{display:flex;flex-wrap:wrap;gap:5px}
+.raid-tag-boss{background:#2f4246}
+.raid-tag-card{background:#1d2a2e}
+.raid-traits-detail .raid-trait{font-size:.88rem}
