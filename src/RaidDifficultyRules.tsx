@@ -8,7 +8,7 @@ export function RaidDifficultyRules({hard}:{hard:{bossHpYi:number[];minutes:numb
    <tbody>{R.names.map((name,i)=><tr key={name}><th scope="row">{name}</th><td>{yi(hard.bossHpYi[i])}</td><td>×{R.minionHp[i]}</td><td>×{R.damage[i]}</td><td>{R.wipeCap[i]}</td></tr>)}</tbody>
   </table></div>
   <p>惡夢以上時限 {hard.minutes} 分鐘；普通每日 {hard.dailyNormal} 次。{R.dailyNote}</p>
-  <p>入場費：惡夢 ×{R.feeMultiplier.nightmare}、地獄以上 ×{R.feeMultiplier.hell}（一場最多 {R.feeMultiplier.maxFee.toLocaleString('zh-TW')} 點）。{R.unlock}{R.firstDrop}</p>
+  <p>入場費：首次通關前免費；惡夢 ×{R.feeMultiplier.nightmare}、地獄以上 ×{R.feeMultiplier.hell}（一場最多 {R.feeMultiplier.maxFee.toLocaleString('zh-TW')} 點）。{R.unlock}{R.firstDrop}</p>
   <p className="raid-detail-meta">來源：遊戲內遠征副本管理員視窗（{R.verifiedAt}）。</p>
  </details>;
 }
