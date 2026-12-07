@@ -3,6 +3,7 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"目標 GS 可依持有卡、Wiki 合成費與打孔費比較新增成本。","href":"?page=card-loadout"},
       {"text":"目標 GS 優先用較低合成等級補足未達標屬性，再由其他卡片補 GS。","href":"?page=card-loadout"},
       {"text":"目標 GS 優先保留已達標屬性的部位，再從其他部位補 GS。","href":"?page=card-loadout"},
       {"text":"目標 GS 先使用現有孔位，確認無法達標後才搜尋額外打孔。","href":"?page=card-loadout"},

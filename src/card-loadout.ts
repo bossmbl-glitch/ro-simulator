@@ -1,3 +1,5 @@
+import {comparePlanCost, loadoutCostEstimator} from './loadout-cost.ts';
+import type {CostInput, PlanCost} from './loadout-cost.ts';
 import {cardAbilityText} from './card-abilities.ts';
 import {plusLimit, plusMultiplier} from './card-gs-rules.ts';
 import {cardGsContribution} from './card-ranking.ts';
@@ -77,20 +79,26 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; unopened?:boolean; required?:CardOption};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; socketIndex?:number; unopened?:boolean; required?:CardOption};
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
  minimums:Minimum[]; mode:'max'|'attribute'|'target'; priority:string;
- target:number; base:number;
+ target:number; base:number; cost?:CostInput;
 };
 
-type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number};
+type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; cost?:PlanCost};
 
 export type SocketPhase = 'existing'|'openings';
 type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number,phase:SocketPhase)=>void};
 
-export function optimizeCards(input:FitInput, options:SearchOptions = {}) {
+type FitResult = {
+ best:Solution|undefined; alternate?:Solution; complete:boolean; excludedChanges:number;
+ phase:SocketPhase; preserved:boolean; modest:boolean;
+};
+
+export function optimizeCards(input:FitInput, options:SearchOptions = {}):FitResult {
+ if (input.mode === 'target' && input.cost) return searchCostPlans(input,options);
  const existingSlots = input.slots.filter(slot => !slot.unopened);
  const canOpen = existingSlots.length < input.slots.length;
  const effective = existingSlots.map(slot => slot.required ?? slot.current);
@@ -131,8 +139,43 @@ export function optimizeCards(input:FitInput, options:SearchOptions = {}) {
  return input.mode === 'target' ? {...existing,best:plan} : search(input.slots,'openings',plan);
 }
 
-function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
+function searchCostPlans(input:FitInput, options:SearchOptions):FitResult {
+ const cost = input.cost!;
+ const estimator = loadoutCostEstimator(cost,[]);
+ const candidates = cost.ownedOnly ? input.candidates.filter(card =>
+  (cost.stock[card.key] ?? 0) > 0 || estimator([card]).missing.length === 0) : input.candidates;
+ const existingSlots = input.slots.filter(slot => !slot.unopened);
+ const run = (slots:FitSlot[],phase:SocketPhase) => {
+  const fit = {...input,slots,candidates,inventory:null};
+  const estimate = loadoutCostEstimator(cost,slots);
+  const quickOptions = {timeLimitMs:500};
+  const ready = searchCards({...fit,cost:undefined,inventory:cost.stock},quickOptions,phase,undefined,phase === 'openings').best;
+  const quick = ready ?? searchCards({...fit,cost:undefined},quickOptions,phase,undefined,phase === 'openings').best;
+  const quickCost = quick && estimate(quick.cards);
+  const seed = quick && quickCost && (!cost.ownedOnly || !quickCost.missing.length) ? {...quick,cost:quickCost} : undefined;
+  return searchCards(fit,options,phase,seed,phase === 'openings');
+ };
+ const existing = run(existingSlots,'existing');
+ const existingPlan = existing.best;
+ let index = 0;
+ const noOpening = existingPlan && {...existingPlan,
+  cards:input.slots.map(slot => slot.unopened ? null : existingPlan.cards[index++])};
+ const canOpen = input.slots.length !== existingSlots.length;
+ const opening = canOpen ? run(input.slots,'openings') : undefined;
+ const withOpening = opening?.best;
+ const chooseOpening = !!withOpening && (!noOpening ||
+  comparePlanCost(withOpening.cost!,noOpening.cost!) < 0 ||
+  (comparePlanCost(withOpening.cost!,noOpening.cost!) === 0 && withOpening.changes < noOpening.changes));
+ const selected = chooseOpening ? opening! : existing;
+ const best = chooseOpening ? withOpening : noOpening;
+ const alternate = chooseOpening ? noOpening : withOpening?.opened ? withOpening : undefined;
+ return {...selected,best,alternate,complete:existing.complete && (!opening || opening.complete),
+  phase:chooseOpening ? 'openings' : 'existing',preserved:false,modest:false};
+}
+
+function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution, requireOpening = false):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
+ const estimate = input.cost ? loadoutCostEstimator(input.cost,slots) : undefined;
  const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
  const priorityIndex = dimensions.indexOf(priority);
@@ -152,9 +195,10 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
    return {card,change,gs,stats};
   }).sort((a,b) => (mode === 'target' ? a.change - b.change : 0) ||
+    (input.cost ? Number(!!b.card && (input.cost.stock[b.card.key] ?? 0)>0) - Number(!!a.card && (input.cost.stock[a.card.key] ?? 0)>0) : 0) ||
     (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
    .filter(option => {
-    const signature = inventory ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
+    const signature = inventory || estimate ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
     if (seen.has(signature)) return false;
     seen.add(signature);
     return true;
@@ -186,6 +230,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  }
  let best = startingPlan;
  const path:(CardOption|null)[] = [];
+ const lastOpening = slots.reduce((last,slot,index) => slot.unopened ? index : last,-1);
  let visits = 0;
  let cachedStates = 0;
  let complete = true;
@@ -193,10 +238,14 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const deadline = performance.now() + (options.timeLimitMs ?? (mode === 'target' ? 1100 : 700));
  const visited = Array.from({length:slots.length},() => new Map<string,number>());
  const reaches = (gs:number) => base + gs >= target;
- const exactTargetFound = (maxChanges:number) => mode === 'target' && best !== undefined &&
+ const exactTargetFound = (maxChanges:number) => !estimate && mode === 'target' && best !== undefined &&
   best.changes <= maxChanges && base + best.gs === target && best.opened === 0;
- const better = (gs:number,changes:number,attribute:number,opened:number) => {
+ const better = (gs:number,changes:number,attribute:number,opened:number,cost?:PlanCost) => {
   if (!best) return true;
+  if (cost && best.cost) {
+   const delta = comparePlanCost(cost,best.cost);
+   if (delta) return delta < 0;
+  }
   if (mode === 'target') return changes < best.changes ||
    (changes === best.changes && (gs < best.gs || (gs === best.gs && opened < best.opened)));
   if (mode === 'attribute' && Math.abs(attribute-best.attribute) > 1e-8) return attribute > best.attribute;
@@ -208,6 +257,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    complete = false;
    return;
   }
+  if (requireOpening && !opened && index > lastOpening) return;
   const budget = maxChanges - changes;
   if (budget < 0) return;
   const bound = upper[index][budget];
@@ -215,7 +265,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   const max = gs + bound[0];
   if (mode === 'target') {
    const min = gs + lowerGs[index];
-   if (!reaches(max) || (best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
+   if (!reaches(max) || (!estimate && best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
   } else if (best) {
    if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
@@ -224,11 +274,14 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   }
   if (index === slots.length) {
    const attribute = stats[priorityIndex] ?? 0;
-   if (better(gs,changes,attribute,opened)) best = {cards:path.slice(),gs,changes,attribute,opened};
+   if (estimate && changes !== maxChanges) return;
+   const cost = estimate?.(path);
+   if (cost && input.cost?.ownedOnly && cost.missing.length) return;
+   if (better(gs,changes,attribute,opened,cost)) best = {cards:path.slice(),gs,changes,attribute,opened,cost};
    return;
   }
   const firstChoice = interchangeable[index] ? previousChoice : 0;
-  if (!inventory) {
+  if (!inventory && !estimate) {
    const signature = [gs,opened,firstChoice,...stats].join(':');
    const previousChanges = visited[index].get(signature);
    if (previousChanges !== undefined && previousChanges <= changes) return;
@@ -261,8 +314,9 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    cachedStates = 0;
    options.onRound?.(budget,phase);
    search(0,0,0,zeroStats,budget,0,0);
-   if (!complete || (best && best.changes <= budget)) break;
-   excludedChanges++;
+   const minimumCost = !estimate || best?.cost?.order.every(value => value === 0);
+   if (!complete || (best && best.changes <= budget && minimumCost)) break;
+   if (!best) excludedChanges++;
   }
  } else {
   search(0,0,0,zeroStats,slots.length,0,0);

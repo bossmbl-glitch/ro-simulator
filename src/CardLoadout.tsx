@@ -1,3 +1,5 @@
+import {loadoutCostEstimator, loadoutRecipes} from './loadout-cost';
+import type {RaidRecipe} from './loadout-cost';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
@@ -31,7 +33,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
- maxPlus:number; maxChapter?:number; allowOpen?:boolean; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+ maxPlus:number; maxChapter?:number; allowOpen?:boolean; costAware?:boolean; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
@@ -44,7 +46,7 @@ type Draft = {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
 };
 type Save = {name:string; draft:Draft};
-type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>};
+type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>};
 const storageKey = 'ro-simulator:card-loadout:v1';
 function readStorage(cards:Card[]):Storage {
  try {
@@ -64,6 +66,7 @@ function readStorage(cards:Card[]):Storage {
   return {
    draft:data.draft && migrateDraft(data.draft),
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
+   raidRecipes:data.raidRecipes,
    owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
@@ -91,6 +94,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
+ const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
+ const [useAlternate,setUseAlternate] = useState(false);
  const [active,setActive] = useState<{part:string;hole:number}|null>(null);
  const [pick,setPick] = useState('');
  const [query,setQuery] = useState('');
@@ -104,7 +109,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
  const [compare,setCompare] = useState<[number,number]>([0,1]);
  const [showCompare,setShowCompare] = useState(false);
- const [undo,setUndo] = useState<Pick<Draft,'selected'|'extra'|'locked'>|null>(null);
+ const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned?:Record<string,number>})|null>(null);
  const [storageError,setStorageError] = useState(false);
  const [expanded,setExpanded] = useState<number|null>(null);
  const diagnosis = useRef(0);
@@ -124,16 +129,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const options = useMemo(() => cardOptions(cards,rules,context.job),[cards,rules,context.job]);
+ const recipes = useMemo(() => loadoutRecipes(options,raidRecipes),[options,raidRecipes]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
  useEffect(() => {
   try {
-   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned}));
+   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned]);
+ },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -171,13 +177,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const unopened = settings.allowOpen ? layout.flatMap(part => {
   const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
    const index = part.holes.length+offset;
-   return {...part.holes[0],id:part.partKey+':'+index,index,current:null,locked:false,required:undefined,unopened:true};
+   return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,required:undefined,unopened:true};
   });
   const firstLocked = holes.findIndex(hole => locked[hole.id]);
   return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
  }) : [];
  const fitSlots = [...slots,...unopened];
- const best = fit?.best;
+ const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
+ const costAware = settings.mode === 'target' && !!settings.costAware;
  const openings = new Map<string,{name:string;count:number}>();
  const changes = best ? fitSlots.flatMap((hole,index) => {
   const card = best.cards[index];
@@ -196,6 +203,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const installed = new Map<string,number>();
  for (const card of equipped) if (card) installed.set(card.key,(installed.get(card.key) ?? 0)+1);
  for (const [key,count] of installed) available[key] = Math.max(available[key] ?? 0,count);
+ const costInput = {stock:available,recipes,ownedOnly:settings.source === 'owned'};
+ const planCost = best ? best.cost ?? loadoutCostEstimator(costInput,fitSlots)(best.cards) : null;
+ const raidSource = picked?.card.raidDifficulty === 1 ? options.find(option => option.card.raidVariant &&
+  option.card.raidDifficulty === 0 && baseCardId(option.card,rules) === baseCardId(picked.card,rules)) : undefined;
+ const raidRecipe = picked && raidRecipes[picked.key];
  const planCounts = new Map<string,number>();
  for (const card of best?.cards ?? []) if (card) planCounts.set(card.key,(planCounts.get(card.key) ?? 0)+1);
  const missing = [...planCounts].filter(([key,count]) => count > (available[key] ?? 0));
@@ -217,8 +229,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   slots:fitSlots,
   candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
    cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
-   (option.lap === null || (settings.source === 'owned' ? (available[option.key] ?? 0) > 0 : option.lap <= context.lap))),
-  inventory:settings.source === 'owned' ? available : null,
+   (option.lap === null || option.lap <= context.lap || (settings.source === 'owned' && (available[option.key] ?? 0) > 0))),
+  inventory:settings.source === 'owned' && !costAware ? available : null,
+  cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
@@ -238,7 +251,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  function runFit(deep = false) {
   stopFit();
-  if (!deep) setFit(null);
+  if (!deep) {setFit(null);setUseAlternate(false);}
   setDiagnostics(null);
   setFitError('');
   setRound(null);
@@ -279,7 +292,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   for (const run of runs) {
    await new Promise(resolve => window.setTimeout(resolve,0));
    if (diagnosis.current !== id) return;
-   const result = optimizeCards({...fitInput,slots:fit?.phase === 'existing' ? slots : fitInput.slots,mode:'max',minimums:run.filters});
+   const result = optimizeCards({...fitInput,slots:fit?.phase === 'existing' ? slots : fitInput.slots,mode:'max',cost:undefined,minimums:run.filters});
    results.push({label:run.label,gs:result.best ? fitInput.base+result.best.gs : null,complete:result.complete});
    setDiagnostics(results.slice());
   }
@@ -339,7 +352,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
   </div>
-  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
+  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);if (undo.owned) setOwned(undo.owned);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   <div className="loadout-fields">
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
@@ -447,6 +460,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {picked && <label>該版本持有張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
      onChange={event => setOwned({...owned,[pick]:Math.max(0,Math.floor(Number(event.target.value)))})}/></label>}
    </div>
+   {picked && raidSource && <details>
+    <summary>登記遊戲內的普通 → 惡夢配方</summary>
+    <p className="loadout-effects">Wiki 尚未確認這條難度升階配方；請照遊戲填寫，手續費可留空。</p>
+    <div className="loadout-fields">
+     <label>普通副本素材張數<input type="number" min="1" max="100" value={raidRecipe?.count || ''} onChange={event => {
+      const count = Number(event.target.value);
+      setRaidRecipes({...raidRecipes,[picked.key]:{source:raidSource.key,
+       count:Math.min(100,Math.max(0,Math.floor(count))),fee:raidRecipe?.fee ?? null}});
+     }}/></label>
+     <label>手續費（卡普拉點數）<input type="number" min="0" value={raidRecipe?.fee ?? ''} onChange={event => {
+      const value = event.target.value;
+      setRaidRecipes({...raidRecipes,[picked.key]:{source:raidSource.key,count:raidRecipe?.count ?? 0,
+       fee:value ? Math.max(0,Math.floor(Number(value))) : null}});
+     }}/></label>
+    </div>
+   </details>}
    <footer>
     <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
     <button disabled={!canPick || slot.locked || picked?.gs === null} onClick={() => {
@@ -526,9 +555,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>改⁵＋{level}</option>)}
     </select></label>
    </div>
+   {settings.mode === 'target' && <label className="loadout-effect-toggle">
+    <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
+   </label>}
+   {costAware && <p className="loadout-effects">先用持有卡與素材。需要支出時，依 ＋2 以上合成、打孔、＋1 合成、已知手續費的順序比較。
+    卡普拉點數與遠征勳章分開計算，缺卡市價未估。套用會更新模擬庫存，可用「還原上次配卡」復原。</p>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
-   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && '確認現有孔位無法達標後，才搜尋打孔方案。'}鎖定的停用孔位請手動開啟。</p>}
+   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
    <section aria-label="指定試算卡">
@@ -586,12 +620,21 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      : '較低合成等級的補屬性方案尚未查完。'}</p>}
     {fit.preserved && <p>{best ? '已保留提供達標屬性的部位，從其他部位補 GS。'
      : '正在保留提供達標屬性的部位，其他部位的換卡組合尚未查完。'}</p>}
-    {settings.mode === 'target' && settings.allowOpen && <p>{fit.phase === 'openings'
+    {settings.mode === 'target' && settings.allowOpen && !costAware && <p>{fit.phase === 'openings'
      ? '已確認現有孔位無法達標，已納入額外打孔。'
      : best ? '現有孔位已有達標方案，無需打孔。'
      : !fit.complete ? '現有孔位尚未查完，還未搜尋額外打孔。'
      : '目前沒有可納入自動配卡的額外孔位。'}</p>}
-    {settings.mode === 'target' && !fit.complete && <p>
+    {costAware && fit.best?.cost && fit.alternate?.cost && <div className="loadout-fields" aria-label="成本方案比較">
+     {[fit.best,fit.alternate].map((plan,index) => <button key={index} disabled={searching}
+      aria-pressed={useAlternate === Boolean(index)} onClick={() => setUseAlternate(Boolean(index))}>
+      {index === 0 ? '推薦' : '另一方案'} · {plan.opened ? '打孔' : '不打孔'} · {fitInput.base+plan.gs} GS
+      {' · '+plan.cost!.points.toLocaleString('zh-TW')+' 點 / '+plan.cost!.medals+' 勳章'}
+      {plan.cost!.missing.length > 0 && ' · 有缺卡'}{plan.cost!.unknownFees > 0 && ' · 有未填費用'}
+     </button>)}
+    </div>}
+    {costAware && !fit.complete && <p>成本搜尋達到時限，顯示目前找到的結果。</p>}
+    {settings.mode === 'target' && !costAware && !fit.complete && <p>
      {fit.excludedChanges > 0 && ('已確認變更 ' + (fit.excludedChanges === 1 ? '0' : '0～' + (fit.excludedChanges-1)) + ' 孔無法達標。')}
      {best ? best.changes === fit.excludedChanges
       ? '已找到最少換孔的達標方案；同孔數中最接近目標的結果尚未確認。'
@@ -613,12 +656,37 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
      <StatGrid totals={recommendedTotals} before={totals}/>
-     {settings.source === 'all' && <details open={missing.length>0}>
+     {planCost && <section aria-label="成本明細">
+      <h3>成本明細</h3>
+      <p>已知合成費 {planCost.points.toLocaleString('zh-TW')} 卡普拉點數 · 打孔 {planCost.medals} 遠征勳章
+       {planCost.unknownFees > 0 && ' · '+planCost.unknownFees+' 次合成的手續費未填'}</p>
+      {planCost.steps.length > 0 && <>
+       <h4>合成與消耗素材</h4>
+       <ul>{planCost.steps.map(step => <li key={step.output}>
+        消耗 {byKey.get(step.source)?.name ?? step.source} ×{step.count*step.quantity}，合成 {byKey.get(step.output)?.name ?? step.output} ×{step.quantity}
+        {step.raid && '（自訂副本配方）'}{step.fee === null ? ' · 費用未填' : ' · '+(step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
+       </li>)}</ul>
+      </>}
+      {planCost.pulled.length > 0 && <>
+       <h4>從裝備拔下作為素材</h4>
+       <ul>{planCost.pulled.map(({id,key}) => {
+        const hole = slots.find(slot => slot.id === id);
+        return <li key={id}>{hole?.name} 第 {(hole?.index ?? 0)+1} 孔：{byKey.get(key)?.name ?? key}</li>;
+       })}</ul>
+      </>}
+      {planCost.missing.length > 0 && <>
+       <h4>還要取得</h4>
+       <ul>{planCost.missing.map(({key,count}) => <li key={key}>{byKey.get(key)?.name ?? key} ×{count}（市價未估）</li>)}</ul>
+      </>}
+      <a href="?page=fusion">Wiki 合成費表</a>
+     </section>}
+     {!costAware && settings.source === 'all' && <details open={missing.length>0}>
       <summary>缺卡清單（{missing.reduce((sum,[key,count]) => sum+count-(available[key] ?? 0),0)} 張）</summary>
       {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
      </details>}
      <button className="loadout-primary" disabled={searching} onClick={() => {
-      setUndo({selected,extra,locked});
+      setUndo({selected,extra,locked,owned:costAware ? owned : undefined});
+      if (costAware && planCost) setOwned(planCost.inventoryAfter);
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
        .map(hole => [hole.id,hole.card?.key]))}));
       if (openings.size) {
