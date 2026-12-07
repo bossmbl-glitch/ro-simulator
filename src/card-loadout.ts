@@ -87,21 +87,26 @@ export type FitInput = {
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number};
 
-type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number)=>void};
+export type SocketPhase = 'existing'|'openings';
+type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number,phase:SocketPhase)=>void};
 
 export function optimizeCards(input:FitInput, options:SearchOptions = {}) {
- if (!input.slots.some(slot => slot.unopened)) return searchCards(input,options);
- // Every plan using the current sockets stays feasible when unopened sockets are available.
- const existing = searchCards({...input,slots:input.slots.filter(slot => !slot.unopened)},
-  {timeLimitMs:options.timeLimitMs === undefined ? undefined : Math.min(2000,options.timeLimitMs)});
- if (!existing.best) return searchCards(input,options);
+ const existingSlots = input.slots.filter(slot => !slot.unopened);
+ const canOpen = existingSlots.length < input.slots.length;
+ const search = (slots:FitSlot[],phase:SocketPhase,seed?:Solution) => ({
+  ...searchCards({...input,slots},options,phase,seed),phase
+ });
+ const existing = search(existingSlots,'existing');
+ if (!canOpen || (input.mode === 'target' && !existing.complete && !existing.best)) return existing;
+ if (!existing.best) return search(input.slots,'openings');
  const {best} = existing;
  let index = 0;
  const cards = input.slots.map(slot => slot.unopened ? null : best.cards[index++]);
- return searchCards(input,options,{...best,cards});
+ const plan = {...best,cards};
+ return input.mode === 'target' ? {...existing,best:plan} : search(input.slots,'openings',plan);
 }
 
-function searchCards(input:FitInput, options:SearchOptions, startingPlan?:Solution):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
+function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
  const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
@@ -229,7 +234,7 @@ function searchCards(input:FitInput, options:SearchOptions, startingPlan?:Soluti
   for (let budget = 0; budget <= maxEditable; budget++) {
    for (const states of visited) states.clear();
    cachedStates = 0;
-   options.onRound?.(budget);
+   options.onRound?.(budget,phase);
    search(0,0,0,zeroStats,budget,0,0);
    if (!complete || (best && best.changes <= budget)) break;
    excludedChanges++;

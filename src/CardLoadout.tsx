@@ -118,7 +118,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
  const fitWorker = useRef<Worker|null>(null);
  const [searching,setSearching] = useState(false);
- const [round,setRound] = useState<number|null>(null);
+ const [round,setRound] = useState<Extract<FitMessage,{type:'progress'}>|null>(null);
  const [fitError,setFitError] = useState('');
  useEffect(() => () => fitWorker.current?.terminate(),[]);
 
@@ -248,7 +248,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    setSearching(true);
    worker.onmessage = ({data}:MessageEvent<FitMessage>) => {
     if (fitWorker.current !== worker) return;
-    if (data.type === 'progress') setRound(data.changes);
+    if (data.type === 'progress') setRound(data);
     else {
      setFit(data.result);
      stopFit();
@@ -279,7 +279,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   for (const run of runs) {
    await new Promise(resolve => window.setTimeout(resolve,0));
    if (diagnosis.current !== id) return;
-   const result = optimizeCards({...fitInput,mode:'max',minimums:run.filters});
+   const result = optimizeCards({...fitInput,slots:fit?.phase === 'existing' ? slots : fitInput.slots,mode:'max',minimums:run.filters});
    results.push({label:run.label,gs:result.best ? fitInput.base+result.best.gs : null,complete:result.complete});
    setDiagnostics(results.slice());
   }
@@ -528,7 +528,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </div>
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
-   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。鎖定的停用孔位請手動開啟。預覽會列出要新開的孔，確認套用才會修改模擬配裝。</p>}
+   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && '確認現有孔位無法達標後，才搜尋打孔方案。'}鎖定的停用孔位請手動開啟。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
    <section aria-label="指定試算卡">
@@ -576,12 +576,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </button>
    </fieldset>
    {searching && <div className="loadout-fields" role="status">
-    <span>{round === null ? '正在搜尋配法…' : '正在搜尋變更 '+round+' 孔的配法…'}</span>
+    <span>{round === null ? '正在搜尋配法…' : (round.phase === 'existing' ? '現有孔位' : '含額外打孔')+'：正在搜尋變更 '+round.changes+' 孔的配法…'}</span>
     <button onClick={stopFit}>停止搜尋</button>
    </div>}
    {fitError && <p role="alert">{fitError}</p>}
    {fit && <section aria-label="配卡預覽" aria-live="polite">
     <h3>配卡預覽</h3>
+    {settings.mode === 'target' && settings.allowOpen && <p>{fit.phase === 'openings'
+     ? '已確認現有孔位無法達標，已納入額外打孔。'
+     : best ? '現有孔位已有達標方案，無需打孔。'
+     : !fit.complete ? '現有孔位尚未查完，還未搜尋額外打孔。'
+     : '目前沒有可納入自動配卡的額外孔位。'}</p>}
     {settings.mode === 'target' && !fit.complete && <p>
      {fit.excludedChanges > 0 && ('已確認變更 ' + (fit.excludedChanges === 1 ? '0' : '0～' + (fit.excludedChanges-1)) + ' 孔無法達標。')}
      {best ? best.changes === fit.excludedChanges
