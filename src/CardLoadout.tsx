@@ -47,6 +47,46 @@ type Draft = {
 };
 type Save = {name:string; draft:Draft};
 type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>};
+type Backup = Required<Storage>;
+const backupFormat = 'ro-card-loadout-v1';
+const isRecord = (value:unknown):value is Record<string,unknown> =>
+ !!value && typeof value === 'object' && !Array.isArray(value);
+const stringValue = (value:unknown) => typeof value === 'string';
+const finiteNumber = (value:unknown) => typeof value === 'number' && Number.isFinite(value);
+const countValue = (value:unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const recordOf = (value:unknown, valid:(entry:unknown)=>boolean) =>
+ isRecord(value) && Object.entries(value).every(([key,entry]) =>
+  !['__proto__','constructor','prototype'].includes(key) && valid(entry));
+
+function isBackup(value:unknown,rules:LapRules):value is Backup {
+ const validDraft = (draft:unknown) => {
+  if (!isRecord(draft) || !isRecord(draft.settings)) return false;
+  const {settings} = draft;
+  return (draft.off === 'weapon' || draft.off === 'shield') &&
+   typeof draft.lap === 'number' && Number.isInteger(draft.lap) && draft.lap >= 1 && draft.lap <= rules.max &&
+   rules.jobs.some(job => job.id === draft.job) &&
+   recordOf(draft.extra,entry => countValue(entry) && Number(entry) <= 2) &&
+   recordOf(draft.selected,stringValue) && recordOf(draft.locked,entry => typeof entry === 'boolean') &&
+   (draft.required === undefined || recordOf(draft.required,stringValue)) &&
+   Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
+   Array.isArray(draft.minimums) && draft.minimums.every(entry =>
+    isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
+   ['max','attribute','target'].includes(String(settings.mode)) &&
+   (settings.source === 'all' || settings.source === 'owned') &&
+   [settings.priority,settings.kind,settings.baseline,settings.target].every(stringValue) &&
+   countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
+   (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
+   [settings.allowOpen,settings.costAware].every(entry => entry === undefined || typeof entry === 'boolean') &&
+   (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
+   (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue));
+ };
+ return isRecord(value) && validDraft(value.draft) && Array.isArray(value.saves) &&
+  value.saves.length === 4 && value.saves.every(save =>
+   save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
+  recordOf(value.owned,countValue) && recordOf(value.raidRecipes,entry =>
+   isRecord(entry) && stringValue(entry.source) && countValue(entry.count) &&
+   (entry.fee === null || countValue(entry.fee)));
+}
 const storageKey = 'ro-simulator:card-loadout:v1';
 function readStorage(cards:Card[]):Storage {
  try {
@@ -105,6 +145,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [pickerMaxPlus,setPickerMaxPlus] = useState(defaultMaxPlus);
  const [pickerLap,setPickerLap] = useState(initial?.lap ?? lap);
  const [saves,setSaves] = useState<(Save|null)[]>(() => Array.from({length:4},(_,i) => stored.saves?.[i] ?? null));
+ const [backupCode,setBackupCode] = useState('');
+ const [backupStatus,setBackupStatus] = useState('');
+ const backupField = useRef<HTMLTextAreaElement>(null);
  const [saveIndex,setSaveIndex] = useState(0);
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
  const [compare,setCompare] = useState<[number,number]>([0,1]);
@@ -298,12 +341,46 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   }
   setDiagnosing(false);
  }
- function load(save:Save) {
-  const data = save.draft;
+ function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);setDiagnostics(null);
+ }
+ function load(save:Save) {
+  loadDraft(save.draft);
   setNotice('已載入 '+save.name);
+ }
+ async function copyBackup() {
+  const code = JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes}});
+  setBackupCode(code);
+  try {
+   await navigator.clipboard.writeText(code);
+   setBackupStatus('已複製存檔碼。');
+  } catch {
+   backupField.current?.focus();
+   backupField.current?.select();
+   setBackupStatus('存檔碼已產生，請手動複製。');
+  }
+ }
+ function importBackup() {
+  let backup:unknown;
+  try {
+   const parsed:unknown = JSON.parse(backupCode);
+   if (isRecord(parsed) && parsed.format === backupFormat) backup = parsed.data;
+  } catch {
+   setBackupStatus('無法讀取存檔碼，請確認已貼上完整內容。');
+   return;
+  }
+  if (!isBackup(backup,rules)) {
+   setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
+   return;
+  }
+  if (!window.confirm('要用這份存檔取代目前的插卡、四格配裝、庫存和合成配方嗎？')) return;
+  loadDraft(backup.draft);
+  setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
+  setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);
+  setShowCompare(false);
+  setBackupStatus('已匯入存檔。');
  }
  const comparison = showCompare ? compare.map(index => {
   const save = saves[index];
@@ -495,6 +572,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <ul>{equipped.flatMap((option,index) => (option?.special ?? []).map((effect,item) =>
     <li key={index+':'+item}>{effect} <small>（{option?.name}）</small></li>))}</ul>
    <p className="loadout-effects">面板加總卡片詞條。特殊效果的疊加與實戰結算依遊戲規則。</p>
+  </section>
+  <section className="loadout-section" aria-label="配裝存檔碼">
+   <h2>配裝存檔碼</h2>
+   <div className="loadout-fields">
+    <button onClick={() => void copyBackup()}>產生代碼</button>
+    <button disabled={!backupCode.trim()} onClick={importBackup}>帶入代碼</button>
+   </div>
+   <label className="loadout-backup">存檔碼
+    <textarea ref={backupField} rows={4} value={backupCode} onChange={event => {
+     setBackupCode(event.target.value);setBackupStatus('');
+    }} placeholder="貼上從另一台裝置複製的存檔碼"/>
+   </label>
+   {backupStatus && <p role="status">{backupStatus}</p>}
   </section>
   {showCompare && left && right && <Panel title="比較存檔" onClose={() => setShowCompare(false)}>
    <div className="loadout-fields">{compare.map((value,side) =>

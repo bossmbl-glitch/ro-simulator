@@ -24,6 +24,8 @@
 .loadout-hole.filled,.loadout-hole[aria-pressed=true],.loadout-option[aria-pressed=true] {
   background:var(--wiki-accent-soft);border-color:var(--wiki-accent);
 }
+.loadout-backup {display:grid;gap:4px;font-size:.86rem;color:var(--wiki-muted)}
+.loadout-backup textarea {box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--wiki-border);border-radius:8px;color:var(--wiki-text);background:var(--wiki-field);resize:vertical;font:inherit}
 .loadout-fields {display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:8px 0}
 .loadout-fields label {display:grid;min-width:0;gap:4px;font-size:.86rem;color:var(--wiki-muted)}
 .loadout-fields :is(input,select) {width:100%;max-width:100%;color:var(--wiki-text);background:var(--wiki-field)}
