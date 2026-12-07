@@ -46,30 +46,47 @@ test('a locked material remains reserved and cannot also be consumed', () => {
  assert.equal(fit.best,undefined);
 });
 
-test('Wiki fees and counts use distinct currencies and ordinary and raid recipes', () => {
- const cards = catalogCardVariants(catalog.cards.filter(card => [4487,4534].includes(card.id)),catalog.lapRules);
- const options = cardOptions(cards,catalog.lapRules,'swordsman');
- const normal = options.find(option => option.card.raidDifficulty === 0);
- const nightmare = options.find(option => option.card.raidDifficulty === 1);
- const ordinary = loadoutRecipes(options,{});
- assert.deepEqual(ordinary.find(row => row.output === '4487:2'),
-  {output:'4487:2',source:'4487:1',count:3,fee:1000000,level:2});
- assert.equal(ordinary.some(row => row.output === nightmare.key),false);
- const recipes = loadoutRecipes(options,{[nightmare.key]:{source:normal.key,count:2,fee:null}});
- const replacement = card('replacement','shield',210);
- const fit = optimizeCards({...fitInput,candidates:[nightmare,replacement],target:nightmare.gs+210,
-  slots:[slot('shield:0','shield',normal),slot('shield:1','shield',normal)],
-  cost:{stock:{[normal.key]:2,replacement:1},recipes,ownedOnly:true},
+test('raid plus and difficulty recipes consume the correct materials and fees', () => {
+ const rules = catalog.lapRules;
+ const cards = catalogCardVariants(catalog.cards.filter(card => [4487,4534,4984].includes(card.id)),rules);
+ const options = cardOptions(cards,rules,'swordsman');
+ const variant = (id,difficulty,plus=0) => options.find(option =>
+  option.card.id % rules.cardStep === id && option.card.raidDifficulty === difficulty && option.plus === plus);
+ const [normal,plusOne,plusTwo,nightmare,hell,hellTwo,mini,miniPlus] = [
+  variant(4534,0),variant(4534,0,1),variant(4534,0,2),variant(4534,1),variant(4534,2),variant(4534,3),
+  variant(4984,0),variant(4984,0,3),
+ ];
+ const recipes = loadoutRecipes(options,catalog.lapRules);
+ const recipeFor = key => recipes.find(row => row.output === key);
+ assert.deepEqual(recipeFor('4487:2'),{output:'4487:2',source:'4487:1',count:3,fee:1000000,level:2});
+ assert.equal(recipeFor(nightmare.key),undefined);
+ assert.equal(recipeFor(plusOne.key).count,3);
+ assert.equal(recipeFor(miniPlus.key).count,5);
+ assert.equal(variant(4984,0,4),undefined);
+ assert.equal(variant(4534,1,1),undefined);
+ assert.ok(plusOne.gs > normal.gs);
+ assert.ok(plusTwo.metrics.size > 0);
+ assert.equal(recipeFor(hell.key).source,nightmare.key);
+ assert.deepEqual([2,3,4,5].map(difficulty => recipeFor(variant(4534,difficulty).key).fee),[100000,200000,400000,600000]);
+ const fit = optimizeCards({...fitInput,candidates:[hellTwo],target:hellTwo.gs,
+  slots:[slot('shield:0',hellTwo.card.equipSlot)],
+  cost:{stock:{[nightmare.key]:9},recipes,ownedOnly:true},
  });
- assert.equal(fit.best?.cost.unknownFees,1);
- assert.equal(fit.best?.cost.pulled.length,2);
- assert.equal(fit.best?.cost.inventoryAfter[normal.key],0);
- assert.equal(fit.best?.cost.inventoryAfter[nightmare.key],1);
+ assert.equal(fit.best?.cost.points,500000);
+ assert.equal(fit.best?.cost.inventoryAfter[nightmare.key],0);
+ const useEquipped = loadoutCostEstimator({stock:{[normal.key]:3,[mini.key]:1},recipes,ownedOnly:true},
+  [slot('a','shield',normal),slot('b','shield',normal),slot('c','shield',null)]);
+ const plan = useEquipped([plusOne,mini,null]);
+ assert.equal(plan.points,800000);
+ assert.equal(plan.pulled.length,2);
+ assert.equal(plan.inventoryAfter[normal.key],0);
+ const reserveOne = useEquipped([plusOne,normal,null]);
+ assert.deepEqual(reserveOne.missing,[{key:normal.key,count:1}]);
 });
 
 test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
  const options = cardOptions(catalog.cards.filter(card => card.id === 4487),catalog.lapRules,'swordsman');
- const recipes = loadoutRecipes(options,{});
+ const recipes = loadoutRecipes(options,catalog.lapRules);
  assert.ok(recipes.every(recipe => recipe.level > 0));
  const estimate = loadoutCostEstimator({stock:{},recipes,ownedOnly:false},[slot('main:0','weapon')]);
  const plan = estimate([options.find(option => option.key === '4487:2')]);

@@ -1,22 +1,30 @@
 import {canFuse, fusionTier, FUSION_RULES} from './card-fusion.ts';
+import {RAID_DIFFICULTY_FEES, RAID_FUSION_COUNTS, RAID_PLUS_FEES} from './raid-fusion-preview.ts';
+import {raidCardId} from './card-ranking.ts';
+import type {LapRules} from './types';
 import type {CardOption, FitSlot} from './card-loadout.ts';
 
 export const SOCKET_FEES = [50,100,200,350,500,800] as const;
 export type RaidRecipe = {source:string; count:number; fee:number|null};
 export type CostRecipe = RaidRecipe & {output:string; level:number; raid?:boolean};
 
-export function loadoutRecipes(options:CardOption[], raidRecipes:Record<string,RaidRecipe>):CostRecipe[] {
+export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[] {
  const byKey = new Map(options.map(option => [option.key,option]));
  return options.flatMap<CostRecipe>(option => {
-  const {card,plus,key} = option;
+  const {card,plus,key,raidTier} = option;
   if (card.raidVariant) {
-   const recipe = raidRecipes[key];
-   // Raid difficulty promotion recipes are supplied by the player in the card picker.
-   const source = recipe && byKey.get(recipe.source)?.card;
-   return card.raidDifficulty === 1 && recipe && source?.raidVariant && source.raidDifficulty === 0 &&
-    source.raid && card.raid && source.name.replace(source.raid.suffix,'') === card.name.replace(card.raid.suffix,'') && Number.isSafeInteger(recipe.count) && recipe.count > 0 && recipe.count <= 100 &&
-    (recipe.fee === null || (Number.isSafeInteger(recipe.fee) && recipe.fee >= 0))
-    ? [{...recipe,output:key,level:0,raid:true}] : [];
+   if (!raidTier) return [];
+   const count = RAID_FUSION_COUNTS[raidTier];
+   if (plus) {
+    const source = card.id+':'+(plus-1);
+    const fee = RAID_PLUS_FEES[plus-1];
+    return byKey.has(source) && fee !== undefined ? [{source,output:key,count,fee,level:plus,raid:true}] : [];
+   }
+   const difficulty = card.raidDifficulty ?? 0;
+   const fee = RAID_DIFFICULTY_FEES[difficulty];
+   if (fee === undefined) return [];
+   const source = raidCardId(card.id % rules.cardStep,rules,difficulty-1)+':0';
+   return byKey.has(source) ? [{source,output:key,count,fee,level:0,raid:true}] : [];
   }
   if (!canFuse(card) || !plus) return [];
   const previous = plus === 1 ? card.id+':0:6' : card.id+':'+(plus-1);

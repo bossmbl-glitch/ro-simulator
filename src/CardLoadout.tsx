@@ -175,7 +175,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const options = useMemo(() => cardOptions(cards,rules,context.job),[cards,rules,context.job]);
- const recipes = useMemo(() => loadoutRecipes(options,raidRecipes),[options,raidRecipes]);
+ const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
@@ -251,9 +251,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  for (const [key,count] of installed) available[key] = Math.max(available[key] ?? 0,count);
  const costInput = {stock:available,recipes,ownedOnly:settings.source === 'owned'};
  const planCost = best ? best.cost ?? loadoutCostEstimator(costInput,fitSlots)(best.cards) : null;
- const raidSource = picked?.card.raidDifficulty === 1 ? options.find(option => option.card.raidVariant &&
-  option.card.raidDifficulty === 0 && baseCardId(option.card,rules) === baseCardId(picked.card,rules)) : undefined;
- const raidRecipe = picked && raidRecipes[picked.key];
  const planCounts = new Map<string,number>();
  for (const card of best?.cards ?? []) if (card) planCounts.set(card.key,(planCounts.get(card.key) ?? 0)+1);
  const missing = [...planCounts].filter(([key,count]) => count > (available[key] ?? 0));
@@ -411,7 +408,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     const lap = option?.lap;
     const version = lap === null || lap === undefined ? option?.version ?? '待辨識'
      : lap === 1 ? '原卡' : '改'+(lap-1);
-    const rank = option?.card.bossRank;
+    const rank = option?.raidTier ?? option?.card.bossRank;
     const rankLabel = rank === 'mini' ? '小王' : rank === 'mvp' ? 'MVP' : '';
     const rankOrder = rank === 'mvp' ? 3 : rank === 'mini' ? 2 : rank === 'normal' ? 1 : 0;
     // Regular upgrades and raid difficulties each have their own progression.
@@ -575,8 +572,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      setPickerMaxPlus(limit);
      if (picked && picked.plus > limit) setPick('');
     }}>
-     <option value="0">不含改⁵＋1～＋5</option>
-     {[1,2,3,4,5].map(level => <option key={level} value={level}>最高改⁵＋{level}</option>)}
+     <option value="0">不含＋1～＋5</option>
+     {[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
     <button className="loadout-sort" aria-pressed={sortGs} onClick={() => setSortGs(!sortGs)}>GS 高→低</button>
    </div>
@@ -599,22 +596,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {picked && <label>該版本持有張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
      onChange={event => setOwned({...owned,[pick]:Math.max(0,Math.floor(Number(event.target.value)))})}/></label>}
    </div>
-   {picked && raidSource && <details>
-    <summary>登記遊戲內的普通 → 惡夢配方</summary>
-    <p className="loadout-effects">Wiki 尚未確認這條難度升階配方；請照遊戲填寫，手續費可留空。</p>
-    <div className="loadout-fields">
-     <label>普通副本素材張數<input type="number" min="1" max="100" value={raidRecipe?.count || ''} onChange={event => {
-      const count = Number(event.target.value);
-      setRaidRecipes({...raidRecipes,[picked.key]:{source:raidSource.key,
-       count:Math.min(100,Math.max(0,Math.floor(count))),fee:raidRecipe?.fee ?? null}});
-     }}/></label>
-     <label>手續費（卡普拉點數）<input type="number" min="0" value={raidRecipe?.fee ?? ''} onChange={event => {
-      const value = event.target.value;
-      setRaidRecipes({...raidRecipes,[picked.key]:{source:raidSource.key,count:raidRecipe?.count ?? 0,
-       fee:value ? Math.max(0,Math.floor(Number(value))) : null}});
-     }}/></label>
-    </div>
-   </details>}
+   {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
    <footer>
     <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
     <button disabled={!canPick || slot.locked || picked?.gs === null} onClick={() => {
@@ -704,14 +686,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       <option key={label} value={index+1}>第{label}章</option>)}
     </select></label>
     <label>最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
-     <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>改⁵＋{level}</option>)}
+     <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
    </div>
    {settings.mode === 'target' && <label className="loadout-effect-toggle">
     <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
    </label>}
    {costAware && <p className="loadout-effects">先用持有卡與素材。需要支出時，依 ＋2 以上合成、打孔、＋1 合成、已知手續費的順序比較。
-    一般卡以改⁵為成本起點；卡普拉點數與遠征勳章分開計算，缺卡市價未估。套用會更新模擬庫存，可用「還原上次配卡」復原。</p>}
+    一般卡從改⁵起算。副本卡依遊戲配方試算＋值與難度升階，副本＋值的 GS 為估算。卡普拉點數與遠征勳章分開計算，套用後可還原庫存。</p>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
@@ -817,7 +799,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        <h4>合成與消耗素材</h4>
        <ul>{planCost.steps.map(step => <li key={step.output}>
         消耗 {byKey.get(step.source)?.name ?? step.source} ×{step.count*step.quantity}，合成 {byKey.get(step.output)?.name ?? step.output} ×{step.quantity}
-        {step.raid && '（自訂副本配方）'}{step.fee === null ? ' · 費用未填' : ' · '+(step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
+        {step.raid && '（副本合成）'}{step.fee === null ? ' · 費用未填' : ' · '+(step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
        </li>)}</ul>
       </>}
       {planCost.pulled.length > 0 && <>

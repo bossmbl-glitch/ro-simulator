@@ -1,10 +1,11 @@
 import {comparePlanCost, loadoutCostEstimator} from './loadout-cost.ts';
 import type {CostInput, PlanCost} from './loadout-cost.ts';
 import {cardAbilityText} from './card-abilities.ts';
-import {plusLimit, plusMultiplier} from './card-gs-rules.ts';
+import {plusLimit, plusMultiplier, RAID_GS_RULES} from './card-gs-rules.ts';
 import {cardGsContribution} from './card-ranking.ts';
-import {cardEffects, cardName, plusCardScore} from './laps.ts';
+import {cardEffects, cardName, cardScore, plusCardScore} from './laps.ts';
 import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
+import {getRaidFusionPreview, RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import type {Card, LapRules, Stage} from './types';
 
@@ -22,7 +23,8 @@ export const formatValue = (value:number) => Number(value.toFixed(2)).toString()
 
 export function cardOptions(cards:Card[], rules:LapRules, job:string) {
  return cards.flatMap(card => {
-  const levels = card.raidVariant ? 0 : plusLimit(card.id);
+  const raidTier = card.raidVariant ? RAID_GS_RULES[card.id % rules.cardStep]?.rank : undefined;
+  const levels = card.raidVariant ? (raidTier && card.raidDifficulty === 0 ? RAID_FUSION_PREVIEW[raidTier].levels.length : 0) : plusLimit(card.id);
   const versions = [
    ...(card.raidVariant ? [{lap:rules.max, plus:0}] :
     rules.labels.map((_,index) => ({lap:index+1, plus:0}))),
@@ -30,7 +32,9 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
   ];
   return versions.map(({lap,plus}) => {
    const versionLap = card.raidVariant || plus ? null : lap;
-   const lines = cardEffects(card,rules,lap,plus ? plusMultiplier(card.id,plus) : undefined);
+   const raidUpgrade = raidTier && plus ? getRaidFusionPreview(raidTier,plus) : null;
+   const multiplier = raidUpgrade?.baseMultiplier ?? (plus ? plusMultiplier(card.id,plus) : undefined);
+   const lines = cardEffects(card,rules,lap,multiplier);
    const metrics = new Map<string,number>();
    const special:string[] = [];
    lines.forEach((line,index) => {
@@ -45,11 +49,11 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
    });
    const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus));
    if (ability) special.push(ability);
-   const version = card.raidVariant ? (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
+   const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardKey(card.id,plus,versionLap), card, plus, lap:versionLap, version, lines, metrics, special,
+    key:cardKey(card.id,plus,versionLap), card, raidTier, plus, lap:versionLap, version, lines, metrics, special,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
-    gs:plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
+    gs:raidUpgrade ? cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };
   });
  });
