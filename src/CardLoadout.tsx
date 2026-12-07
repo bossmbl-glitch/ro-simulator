@@ -9,7 +9,7 @@ import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metri
 import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
-import {TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {MARKET_QUOTES, LOWEST_VISIBLE_LISTINGS, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
 
 const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
@@ -147,7 +147,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [inventorySort,setInventorySort] = useState('count-desc');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [cardPrices,setCardPrices] = useState<Record<string,number>>(stored.cardPrices ?? {});
- const marketPrices = useMemo(() => ({...TRADE_AVERAGES,...cardPrices}),[cardPrices]);
+ const marketPrices = useMemo(() => ({...MARKET_QUOTES,...cardPrices}),[cardPrices]);
  const [pricesDirty,setPricesDirty] = useState(false);
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
@@ -668,7 +668,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {picked && <div className="loadout-fields">
     <label>這個版本的最近成交均價（點／張）
      <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
-      placeholder={TRADE_AVERAGES[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
+      placeholder={MARKET_QUOTES[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
     </label>
    </div>}
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
@@ -770,7 +770,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。沒有均價的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
+    <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
     {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
@@ -860,11 +860,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missing.length ? <>
          <ul>{planCost.missing.map(({key,count}) => <li key={key}>
           {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
+          {!Object.hasOwn(cardPrices,key) && Object.hasOwn(LOWEST_VISIBLE_LISTINGS,key) && !Object.hasOwn(TRADE_AVERAGES,key) &&
+           <small> · 截圖最低掛價 {planAmount(LOWEST_VISIBLE_LISTINGS[key])} 點／張</small>}
           {!Object.hasOwn(marketPrices,key) && Object.hasOwn(estimatedPrices,key) && <small> · 推估 45 萬以下／張</small>}
           {costAware && <label className="loadout-market-price">成交均價（點／張）
            <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}
             aria-label={(byKey.get(key)?.name ?? key)+' 最近成交均價'}
-            placeholder={TRADE_AVERAGES[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
+            placeholder={MARKET_QUOTES[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
           </label>}
          </li>)}</ul>
         </> : <p>手上的卡就夠了。</p>}
@@ -881,7 +883,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
-      {costAware && planCost.missingCount > 0 && <small>預填均價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
+      {costAware && planCost.missingCount > 0 && <small>預填的均價與最低掛價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
       {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>

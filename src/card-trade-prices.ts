@@ -6,6 +6,13 @@ import {loadoutRecipes} from './loadout-cost.ts';
 import type {LapRules} from './types';
 
 export const TRADE_AVERAGES:Readonly<Record<string,number>> = tradeAverageSnapshot;
+// Lowest visible per-card listings for versions whose transaction average was cropped.
+export const LOWEST_VISIBLE_LISTINGS:Readonly<Record<string,number>> = {
+ '4490:0:6':3500000,
+ '4488:0:6':5100000,
+ '4487:0:6':9998788,
+};
+export const MARKET_QUOTES:Readonly<Record<string,number>> = {...LOWEST_VISIBLE_LISTINGS,...TRADE_AVERAGES};
 export const TRADE_SNAPSHOT_DATE = '2026-12-07';
 export const UNQUOTED_FIFTH_TIER_POINTS = 450000;
 
