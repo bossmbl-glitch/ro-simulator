@@ -4,6 +4,7 @@ import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
 import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
 import './card-loadout.css';
@@ -114,6 +115,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
  const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
+ const fitWorker = useRef<Worker|null>(null);
+ const [searching,setSearching] = useState(false);
+ const [round,setRound] = useState<number|null>(null);
+ const [fitError,setFitError] = useState('');
+ useEffect(() => () => fitWorker.current?.terminate(),[]);
+
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const options = useMemo(() => cardOptions(cards,rules,context.job),[cards,rules,context.job]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
@@ -211,9 +218,38 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
- function runFit() {
+ function stopFit() {
+  fitWorker.current?.terminate();
+  fitWorker.current = null;
+  setSearching(false);
+ }
+ function runFit(deep = false) {
+  stopFit();
+  if (!deep) setFit(null);
   setDiagnostics(null);
-  setFit(optimizeCards(fitInput));
+  setFitError('');
+  setRound(null);
+  try {
+   const worker = new Worker(new URL('./card-loadout-worker.ts',import.meta.url),{type:'module'});
+   fitWorker.current = worker;
+   setSearching(true);
+   worker.onmessage = ({data}:MessageEvent<FitMessage>) => {
+    if (fitWorker.current !== worker) return;
+    if (data.type === 'progress') setRound(data.changes);
+    else {
+     setFit(data.result);
+     stopFit();
+    }
+   };
+   worker.onerror = () => {
+    stopFit();
+    setFitError('配卡搜尋未能完成，請重新計算。');
+   };
+   worker.postMessage({input:fitInput,timeLimitMs:deep ? 30000 : settings.mode === 'target' ? 8000 : 700});
+  } catch {
+   stopFit();
+   setFitError('無法啟動背景搜尋，請重新計算。');
+  }
  }
  useEffect(() => {
   diagnosis.current++;
@@ -422,7 +458,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {comparisonChanges.length ? <ul>{comparisonChanges.map(change =>
     <li key={change.id}>{change.name}：{change.from} → {change.to}</li>)}</ul> : <p>兩組的插卡相同。</p>}
   </Panel>}
-  {showFit && <Panel title="自動配卡" onClose={() => setShowFit(false)}>
+  {showFit && <Panel title="自動配卡" onClose={() => {stopFit();setShowFit(false);}}>
+   <fieldset className="loadout-fit-settings" disabled={searching}>
    <div className="loadout-fields">
     <label>配卡目標<select value={settings.mode} onChange={event => update('mode',event.target.value as Settings['mode'])}>
      <option value="max">最高 GS</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
@@ -496,10 +533,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </label>)}
    </details>}
    {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
-   <button className="loadout-primary loadout-wide" onClick={runFit}
+   <button className="loadout-primary loadout-wide" onClick={() => runFit()}
     disabled={unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
     計算配法
    </button>
+   </fieldset>
+   {searching && <div className="loadout-fields" role="status">
+    <span>{round === null ? '正在搜尋配法…' : '正在搜尋變更 '+round+' 孔的配法…'}</span>
+    <button onClick={stopFit}>停止搜尋</button>
+   </div>}
+   {fitError && <p role="alert">{fitError}</p>}
    {fit && <section aria-label="配卡預覽" aria-live="polite">
     <h3>配卡預覽</h3>
     {settings.mode === 'target' && !fit.complete && <p>
@@ -528,7 +571,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       <summary>缺卡清單（{missing.reduce((sum,[key,count]) => sum+count-(available[key] ?? 0),0)} 張）</summary>
       {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
      </details>}
-     <button className="loadout-primary" onClick={() => {
+     <button className="loadout-primary" disabled={searching} onClick={() => {
       setUndo({selected,extra,locked});
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
        .map(hole => [hole.id,hole.card?.key]))}));
@@ -541,7 +584,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setShowFit(false);
      }}>套用配卡</button>
     </>}
-    {settings.mode === 'target' && !best && <button disabled={diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
+    {settings.mode === 'target' && !fit.complete && <button disabled={searching} onClick={() => runFit(true)}>加深搜尋</button>}
+    {settings.mode === 'target' && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
     {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
      <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
    </section>}

@@ -70,3 +70,4 @@
 .loadout-current>div>small,.loadout-current strong {display:block}
 .loadout-current .loadout-check {display:flex;align-items:center;gap:5px}
 .loadout-current>small {flex-basis:100%}
+.loadout-fit-settings {margin:0;padding:0;min-width:0;border:0}
