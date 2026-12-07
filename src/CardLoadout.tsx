@@ -582,6 +582,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {fitError && <p role="alert">{fitError}</p>}
    {fit && <section aria-label="配卡預覽" aria-live="polite">
     <h3>配卡預覽</h3>
+    {fit.modest && <p>{best ? '已優先用較低合成等級的卡補足屬性，其他卡可依設定上限補 GS。'
+     : '較低合成等級的補屬性方案尚未查完。'}</p>}
     {fit.preserved && <p>{best ? '已保留提供達標屬性的部位，從其他部位補 GS。'
      : '正在保留提供達標屬性的部位，其他部位的換卡組合尚未查完。'}</p>}
     {settings.mode === 'target' && settings.allowOpen && <p>{fit.phase === 'openings'

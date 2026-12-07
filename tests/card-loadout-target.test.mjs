@@ -140,3 +140,22 @@ test('target GS preserves other sockets on an item whose existing cards already 
  assert.equal(fallback.preserved,false);
  assert.ok(fallback.best?.gs >= 850);
 });
+
+test('lower enhancements supply missing attributes before other slots top up GS', () => {
+ const sage1 = {...card('sage+1','accessory',140,{doubleChance:42}),plus:1};
+ const sage2 = {...card('sage+2','accessory',450,{doubleChance:63}),plus:2};
+ const weapon2 = {...card('weapon+2','weapon',620),plus:2};
+ const fit = optimizeCards({...input,base:0,target:900,candidates:[sage1,sage2,weapon2],
+  slots:[slot('accessory'),slot('accessory'),slot('weapon')],
+  minimums:[{key:'doubleChance',value:70}],
+ });
+ assert.equal(fit.modest,true);
+ assert.deepEqual(fit.best?.cards,[sage1,sage1,weapon2]);
+ assert.equal(fit.best?.gs,900);
+ const fallback = optimizeCards({...input,base:0,target:1520,candidates:[sage1,sage2,weapon2],
+  slots:[slot('accessory'),slot('accessory'),slot('weapon')],
+  minimums:[{key:'doubleChance',value:70}],
+ });
+ assert.equal(fallback.modest,false);
+ assert.deepEqual(fallback.best?.cards,[sage2,sage2,weapon2]);
+});

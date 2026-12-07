@@ -99,14 +99,27 @@ export function optimizeCards(input:FitInput, options:SearchOptions = {}) {
   value > 0 && (totals.get(key) ?? 0) + 1e-8 >= value) : [];
  const protectedParts = new Set(existingSlots.flatMap((slot,index) =>
   satisfied.some(({key}) => (effective[index]?.metrics.get(key) ?? 0) > 0) ? [slot.partKey ?? slot.id] : []));
+ const unmet = input.mode === 'target' ? input.minimums.filter(({key,value}) =>
+  value > 0 && (totals.get(key) ?? 0) + 1e-8 < value) : [];
+ const suppliesUnmet = (card:CardOption) => unmet.some(({key}) => (card.metrics.get(key) ?? 0) > 0);
+ const requiredKeys = new Set(existingSlots.flatMap(slot => slot.required ? [slot.required.key] : []));
+ const modest = input.candidates.filter(card => card.plus <= 1 || requiredKeys.has(card.key) || !suppliesUnmet(card));
+ const preferModest = modest.length < input.candidates.length &&
+  modest.some(card => card.plus === 1 && suppliesUnmet(card));
  const search = (slots:FitSlot[],phase:SocketPhase,seed?:Solution) => {
   const protect = (slot:FitSlot) => protectedParts.has(slot.partKey ?? slot.id) && !slot.locked && !slot.required;
+  const run = (stageSlots:FitSlot[],preserved:boolean) => {
+   if (preferModest) {
+    const preferred = searchCards({...input,slots:stageSlots,candidates:modest},options,phase);
+    if (preferred.best || !preferred.complete) return {...preferred,phase,preserved,modest:true};
+   }
+   return {...searchCards({...input,slots:stageSlots},options,phase,seed),phase,preserved,modest:false};
+  };
   if (slots.some(protect)) {
-   const protectedSlots = slots.map(slot => protect(slot) ? {...slot,locked:true} : slot);
-   const preferred = searchCards({...input,slots:protectedSlots},options,phase);
-   if (preferred.best || !preferred.complete) return {...preferred,phase,preserved:true};
+   const preferred = run(slots.map(slot => protect(slot) ? {...slot,locked:true} : slot),true);
+   if (preferred.best || !preferred.complete) return preferred;
   }
-  return {...searchCards({...input,slots},options,phase,seed),phase,preserved:false};
+  return run(slots,false);
  };
  const existing = search(existingSlots,'existing');
  if (!canOpen || (input.mode === 'target' && !existing.complete && !existing.best)) return existing;
