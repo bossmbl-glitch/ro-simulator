@@ -14,9 +14,9 @@ test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
 });
 test('HANS registered equipment, cards, stages are complete at snapshot baseline',()=>{
  assert.equal(catalog.items.length,743);
- assert.equal(catalog.cards.length,275);
+ assert.equal(catalog.cards.length,276);
  assert.equal(catalog.stages.length,25);
- assert.equal(catalog.monsters.length,314);
+ assert.equal(catalog.monsters.length,315);
 });
 test('HANS Chapter 2 stages and source rules are included',()=>{
  const stages=catalog.stages.filter(s=>s.id.startsWith('c2_'));
@@ -98,6 +98,8 @@ test('HANS cards link to real monster and boss drops on non-story stages',()=>{
    continue;
   }
   assert.equal(source.monsterId,card.monsterId);
+  // 4988 (V0.22.x) is registered by Me() but has no confirmed drop stage yet.
+  if(card.id===4988){assert.equal(source.verificationState,'candidate');assert.deepEqual(source.stageRefs,[]);continue;}
   assert.equal(source.verificationState,'official');
   assert.ok(source.stageRefs.length);
   for(const ref of source.stageRefs){
@@ -183,7 +185,7 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
    }
   }
  }
- assert.equal(allIds.size,261*6);
+ assert.equal(allIds.size,262*6);
  const poring=catalog.cards.find(c=>c.id===4001);
  assert.deepEqual(cardEffects(poring,rules,2),['閃避 +4.5%','暴擊率 +3%']);
  assert.equal(cardId(poring,rules,2),1004001);

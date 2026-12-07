@@ -8,7 +8,7 @@ const rules=catalog.lapRules,cards=catalogCardVariants(catalog.cards,rules);
 test('GS defaults hide only high difficulty; list retains every version',()=>{
  const f=defaultCardQuick('gs');
  assert.deepEqual(f.cardVersions,['normal','raid']);
- assert.equal(cards.filter(c=>matchesCardQuick(c,f)).length,276);
+ assert.equal(cards.filter(c=>matchesCardQuick(c,f)).length,277);
  assert.equal(cards.filter(c=>matchesCardQuick(c,defaultCardQuick('list'))).length,cards.length);
  for(const c of cards)assert.equal(matchesCardQuick(c,f),cardVersion(c)!=='hard');
 });

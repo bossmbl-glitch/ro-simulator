@@ -165,6 +165,9 @@ function readCombatSection(): CombatSection {
 
 export function CombatGuide() {
   const [active, setActive] = useState<CombatSection>(readCombatSection);
+  const catalogRef=useRef<HTMLDetailsElement>(null);
+  const quick=['timing','discovery','gs'] as const;
+  const currentLabel=combatSections.find(([id])=>id===active)?.[1];
   useEffect(() => {
     const sync = () => setActive(readCombatSection());
     window.addEventListener('popstate', sync);
@@ -180,11 +183,25 @@ export function CombatGuide() {
     history.replaceState(history.state, '', '#'+section);
   }
   return <div className="combat-guide">
-    <nav aria-label="遊戲機制目錄" className="combat-jump combat-tool-nav">
-      {([['戰鬥', ['formula','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) => <div key={group} className="combat-nav-group">
-        <span className="combat-nav-label">{group}</span>
-        <div className="combat-nav-items">{combatSections.filter(([id]) => (ids as readonly CombatSection[]).includes(id)).map(([id,label]) => <button key={id} type="button" aria-pressed={active === id} aria-controls={id} onClick={() => selectSection(id)}>{label}</button>)}</div>
-      </div>)}
+    <nav aria-label="遊戲機制目錄" className="combat-tool-nav combat-compact-nav">
+      <div className="combat-quick-topics">
+       {combatSections.filter(([id])=>(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
+        <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>selectSection(id)}>{label}</button>)}
+      </div>
+      <details className="combat-topic-catalog" ref={catalogRef}>
+       <summary>全部主題 <small>{currentLabel}</small></summary>
+       <div className="combat-topic-catalog-list">
+        {([['戰鬥', ['formula','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) =>
+         <div key={group} className="combat-nav-group">
+          <span className="combat-nav-label">{group}</span>
+          <div className="combat-nav-items">{combatSections.filter(([id])=>(ids as readonly CombatSection[]).includes(id)&&!(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
+           <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>{
+            selectSection(id);
+            if(catalogRef.current){catalogRef.current.open=false;catalogRef.current.querySelector('summary')?.focus({preventScroll:true});}
+           }}>{label}</button>)}</div>
+         </div>)}
+       </div>
+      </details>
     </nav>
     <section id="timing" hidden={active !== 'timing'} aria-label="急速與冷卻"><CooldownTool renderCompatibility={skill=><SkillCompatibility skillId={skill.id} skillName={skill.name}/>}/></section>
     <section id="cast" hidden={active !== 'cast'} aria-label="施法急速"><CastTool/></section>

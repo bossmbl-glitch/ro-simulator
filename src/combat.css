@@ -186,3 +186,11 @@
 .gear-set-count{margin:0;color:var(--wiki-muted);font-size:.85rem}
 .gear-set-get{margin:.3rem 0;padding-inline-start:1.2rem;font-size:.9rem}
 @media(max-width:430px){.damage-table{font-size:.82rem}.damage-table th,.damage-table td{padding:.4rem .2rem}}
+
+.combat-compact-nav {grid-template-columns:1fr;gap:.5rem;scroll-margin-top:84px}
+.combat-quick-topics,.combat-topic-catalog-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+.combat-topic-catalog {border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface)}
+.combat-topic-catalog summary {min-height:44px;padding:.55rem .7rem;align-content:center;cursor:pointer;font-weight:700}
+.combat-topic-catalog summary small {color:var(--wiki-muted);font-weight:500;margin-inline-start:.45rem}
+.combat-topic-catalog-list {padding:.2rem .65rem .65rem;align-items:start}
+@media(max-width:760px){.combat-topic-catalog-list{grid-template-columns:1fr}.combat-quick-topics button{padding-inline:.15rem}}

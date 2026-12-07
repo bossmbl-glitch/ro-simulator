@@ -1,4 +1,6 @@
-.fx{display:grid;gap:14px;max-width:960px;margin-inline:auto;color:var(--wiki-text,#edf5f1)}
+.fx{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:960px;margin-inline:auto;color:var(--wiki-text,#edf5f1)}
+.fx-step{margin:4px 0 0;font-size:17px;line-height:1.35}
+.fx-status{margin:0;color:var(--wiki-muted,#b8cac3);font-size:13px}
 .fx button{font:inherit;color:inherit;cursor:pointer}
 .fx button:focus-visible,.fx input:focus-visible,.fx summary:focus-visible{outline:2px solid var(--wiki-focus,#a9f2d3);outline-offset:2px}
 
@@ -8,12 +10,12 @@
 .fx-chip.active{background:var(--wiki-accent-soft,#254239);border-color:var(--wiki-accent,#9ce3c4);color:var(--wiki-accent,#9ce3c4)}
 .fx-more{border-style:dashed;color:var(--wiki-muted,#b8cac3)}
 
-.fx-baseline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,var(--wiki-accent-soft,#254239),var(--wiki-surface,#1a272b));border:1px solid var(--wiki-border,#395156)}
-.fx-baseline>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
-.fx-baseline small{color:var(--wiki-muted,#b8cac3);font-size:12px;letter-spacing:.08em}
-.fx-baseline strong{font-size:17px}
-.fx-baseline-value{color:var(--wiki-accent,#9ce3c4);font-weight:700;font-variant-numeric:tabular-nums}
+.fx-baseline{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .fx-baseline button{flex:none;border:1px solid var(--wiki-border,#395156);background:transparent;border-radius:10px;padding:6px 12px;font-size:13px;color:var(--wiki-muted,#b8cac3)}
+.fx-disclosure{min-width:0;border:1px solid var(--wiki-border,#395156);border-radius:12px;padding-inline:12px;background:var(--wiki-surface,#1a272b)}
+.fx-disclosure summary{cursor:pointer;padding-block:8px;font-size:14px;font-weight:600}
+.fx-disclosure summary small{margin-inline-start:4px;color:var(--wiki-muted,#b8cac3);font-size:12px;font-weight:400}
+.fx-disclosure[open]>:not(summary){margin-bottom:10px}
 
 .fx-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
 .fx-segment{display:inline-flex;padding:3px;border-radius:12px;background:var(--wiki-field,#142326);border:1px solid var(--wiki-border,#395156)}
@@ -24,7 +26,8 @@
 .fx-card{border-radius:16px;background:var(--wiki-surface,#1a272b);border:1px solid var(--wiki-border,#395156);overflow:hidden;transition:border-color .15s}
 .fx-card:hover,.fx-card.open{border-color:#5c7a7f}
 .fx-card.is-baseline{border-color:var(--wiki-accent,#9ce3c4)}
-.fx-head{width:100%;display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3fr);align-items:center;gap:10px 16px;padding:14px 16px;border:0;background:none;text-align:left}
+.fx-head{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:10px 14px;border:0;background:none;text-align:left}
+.fx .fx-head:focus-visible{outline-offset:-3px;border-radius:15px}
 .fx-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
 .fx-title{font-size:16px;font-weight:700}
 .fx-name em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
@@ -33,20 +36,19 @@
 .fx-tier-mini{background:#1f3b4a;color:#8fd0ee}
 .fx-tier-normal{background:#27363a;color:var(--wiki-muted,#b8cac3)}
 .fx-flag{background:var(--wiki-accent,#9ce3c4);color:#0f2a20}
-.fx-reach{background:var(--wiki-accent-soft,#254239);color:var(--wiki-accent,#9ce3c4);border:1px solid var(--wiki-accent,#9ce3c4)}
-
-.fx-cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.fx-cell{display:grid;gap:2px;padding:6px 4px;border-radius:10px;background:var(--wiki-field,#142326);text-align:center;min-width:0}
-.fx-cell small{font-size:11px;color:var(--wiki-muted,#b8cac3)}
-.fx-cell b{font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.fx-cell.off{opacity:.4}
+.fx-range{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:13px;font-variant-numeric:tabular-nums}
+.fx-range small,.fx-plan dt,.fx-plan dd small{font-size:12px;color:var(--wiki-muted,#b8cac3)}
+.fx-range b,.fx-plan dd{color:var(--wiki-accent,#9ce3c4)}
 .fx-updated{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--wiki-muted,#b8cac3)}
-.fx-updated em{font-style:normal;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--wiki-accent,#9ce3c4);color:#0f2a20}
 .fx-updated time{color:var(--wiki-text,#e8f1ee);font-variant-numeric:tabular-nums}
-.fx-cell.hit{background:var(--wiki-accent-soft,#254239);box-shadow:inset 0 0 0 1px var(--wiki-accent,#9ce3c4)}
-.fx-cell.hit b{color:var(--wiki-accent,#9ce3c4)}
 
-.fx-detail{padding:4px 16px 16px;display:grid;gap:12px;border-top:1px solid var(--wiki-border,#395156);padding-top:14px}
+.fx-detail{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-top:1px solid var(--wiki-border,#395156)}
+.fx-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.fx-plan>div{padding:8px;border-radius:10px;background:var(--wiki-field,#142326);overflow-wrap:anywhere}
+.fx-plan dd{margin:3px 0 0;font-weight:700;font-variant-numeric:tabular-nums}
+.fx-table{overflow-x:auto}
+.fx-table:focus-visible{outline:2px solid var(--wiki-focus,#a9f2d3);outline-offset:2px}
+.fx-table td{white-space:nowrap}
 .fx table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .fx th{font-size:12px;font-weight:600;color:var(--wiki-muted,#b8cac3);text-align:right;padding:4px 8px}
 .fx td{text-align:right;padding:7px 8px;border-top:1px solid #2a3c40}
@@ -60,7 +62,8 @@
 .fx-set-base{min-height:38px;padding:0 16px;border-radius:10px;border:1px solid var(--wiki-accent,#9ce3c4);background:var(--wiki-accent-soft,#254239)}
 .fx-set-base:hover{background:#2f5346}
 
-.fx-empty{text-align:center;color:var(--wiki-muted,#b8cac3);padding:32px 0}
+.fx-empty{color:var(--wiki-muted,#b8cac3);padding:10px 0}
+.fx-empty button,.fx-search button{border:1px solid var(--wiki-border,#395156);border-radius:10px;background:var(--wiki-raised,#213237);padding:6px 10px}
 .fx-rules{border-radius:14px;border:1px solid var(--wiki-border,#395156);padding:0 16px;background:var(--wiki-surface,#1a272b)}
 .fx-rules summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--wiki-muted,#b8cac3)}
 .fx-rules table{margin-bottom:6px}
@@ -69,11 +72,6 @@
 
 @media (max-width:640px){
   .fx-head{grid-template-columns:1fr;padding:12px}
-  .fx-cells{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .fx-cell{padding:7px 4px}
-  .fx-cell b{font-size:15px}
-  .fx-chips:not(.open){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
-  .fx-chips:not(.open) .fx-chip{flex:none}
   .fx-detail{padding:12px 12px 14px}
   .fx-toolbar{flex-direction:column;align-items:stretch}
   .fx-segment{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
@@ -87,12 +85,16 @@
 .fx-slots button{flex:1 0 auto;white-space:nowrap}
 .fx-slots button:disabled{opacity:.35;cursor:default}
 
-.fx-search{display:block}
-.fx-search input{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px}
-.fx-search input:focus{outline:2px solid rgba(120,220,180,.6);outline-offset:1px}
+.fx-search{display:flex;gap:8px}
+.fx-search input{flex:1;min-width:0;box-sizing:border-box;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--wiki-accent,#9ce3c4);background:var(--wiki-field,#142326);color:inherit;font:inherit;font-size:16px}
+.fx-search input::-webkit-search-cancel-button{display:none}
+.fx-search button{flex:none}
 
 .fx-boss{align-items:center}
 .fx-group{font-size:13px;letter-spacing:.08em;color:rgba(255,255,255,.55);padding:0 4px 0 2px;align-self:center}
 
 .fx-note{font-style:normal;font-size:12px;color:rgba(255,255,255,.55);align-self:center}
 @media(max-width:560px){.fx-segment.fx-slots{display:grid;grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible}.fx-segment.fx-slots button{padding:0 4px}}
+
+.fx-goal {display:flex;align-items:center;gap:.6rem;margin-bottom:.45rem;font-size:.875rem;font-weight:650}
+.fx-goal select {min-height:44px;padding:.35rem .55rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-text);font:inherit}

@@ -45,6 +45,9 @@ try{
   await page.goto(url+'&cv=normal,raid&cr=all&cu=0',{waitUntil:'domcontentloaded'});await panel.waitFor();
   assert.equal(await hard.isChecked(),false);assert.equal(await unique.isChecked(),false);
   await page.getByRole('button',{name:'依卡片看',exact:true}).click();
+  const disclosure=panel.locator('details');
+  assert.equal(await disclosure.getAttribute('open'),null);
+  await disclosure.locator('summary').click();
   assert.equal(await hard.isChecked(),true);assert.equal(await unique.count(),0);
   await page.getByRole('button',{name:'GS 高→低',exact:true}).click();
   assert.equal(await hard.isChecked(),true);assert.equal(await unique.isChecked(),true);

@@ -32,7 +32,7 @@ test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
 
 test('audited fusion tiers retain the prior entries and include Chapter 4 client classifications',()=>{
   assert.equal(fusion.tiers.mini.length,69);
-  assert.equal(fusion.tiers.mvp.length,37);
+  assert.equal(fusion.tiers.mvp.length,38);
   assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361].includes(id)),[4358,4360,4361]);
   assert.deepEqual(fusion.tiers.mvp.filter(id=>[4357,4359,4363,4365,4367,4374,4403].includes(id)),[4357,4359,4363,4365,4374,4403]);
   assert.deepEqual(fusion.tiers.hidden,[4367,4485,4487,4488,4490]);
@@ -59,7 +59,8 @@ test('tiers come from the server lists and non-fusable cards are excluded',()=>{
   assert.equal(fusionTier({id:4485}),'hidden');
   assert.equal(fusionTier({id:4145}),'mvp');
   assert.equal(fusionTier({id:4533}),'mini');
-  assert.equal(canFuse(card(4144)||{id:4144,effects:[],bonuses:[]}),false);
+  assert.equal(canFuse(card(4144)||{id:4144,effects:[],bonuses:[]}),true);
+  assert.deepEqual([0,1,2,3,4,5].map(n=>levelMultiplier('mvp',n,4144)),[6,8,10,12,14,16]);
   assert.equal(canFuse({id:94441,effects:[],bonuses:[]}),false);
   assert.equal(canFuse({id:4485,effects:[],bonuses:[]}),true);
   assert.equal(canFuse({id:4001,effects:[],bonuses:[]}),true);

@@ -15,247 +15,541 @@
       "baseId": 1128,
       "name": "聖誕版海東劍",
       "originalName": "Christmas Haedong Gum",
-      "icon": "items/1128.png"
+      "icon": "items/1128.png",
+      "drop": {
+        "monsterId": "christmas_goblin",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
+    },
+    "39002": {
+      "baseId": 1163,
+      "name": "聖誕版十字巨劍",
+      "originalName": "Christmas Claymore",
+      "icon": "items/1163.png",
+      "drop": {
+        "monsterId": "stormy_knight",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39003": {
       "baseId": 13046,
       "name": "聖誕版刺針短劍",
       "originalName": "Christmas Krieg",
-      "icon": "items/13046.png"
+      "icon": "items/13046.png",
+      "drop": {
+        "monsterId": "cookie",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39004": {
       "baseId": 1220,
       "name": "聖誕版長柄短劍",
       "originalName": "Christmas Gladius",
-      "icon": "items/1220.png"
+      "icon": "items/1220.png",
+      "drop": {
+        "monsterId": "hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39005": {
       "baseId": 1254,
       "name": "聖誕版秘刃 闇嘯",
       "originalName": "Christmas Jamadhar",
-      "icon": "items/1254.png"
+      "icon": "items/1254.png",
+      "drop": {
+        "monsterId": "gazeti",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39006": {
       "baseId": 1285,
       "name": "聖誕版恰克蘭拳刃",
       "originalName": "Christmas Chakram",
-      "icon": "items/1285.png"
+      "icon": "items/1285.png",
+      "drop": {
+        "monsterId": "baby_hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
+    },
+    "39007": {
+      "baseId": 1305,
+      "name": "聖誕版切削之斧",
+      "originalName": "Christmas Cleaver",
+      "icon": "items/1305.png",
+      "drop": {
+        "monsterId": "stormy_knight",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39008": {
       "baseId": 1358,
       "name": "聖誕版毀滅之斧",
       "originalName": "Christmas Buster",
-      "icon": "items/1358.png"
+      "icon": "items/1358.png",
+      "drop": {
+        "monsterId": "ice_titan",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39009": {
       "baseId": 1387,
       "name": "聖誕版巨人斧",
       "originalName": "Christmas Giant Axe",
-      "icon": "items/1387.png"
+      "icon": "items/1387.png",
+      "drop": {
+        "monsterId": "snowier",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39010": {
       "baseId": 1402,
       "name": "聖誕版長戟",
       "originalName": "Christmas Javelin",
-      "icon": "items/1402.png"
+      "icon": "items/1402.png",
+      "drop": {
+        "monsterId": "baby_hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
+    },
+    "39011": {
+      "baseId": 1452,
+      "name": "聖誕版彎刃長矛",
+      "originalName": "Christmas Guisarme",
+      "icon": "items/1452.png",
+      "drop": {
+        "monsterId": "stormy_knight",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39012": {
       "baseId": 1513,
       "name": "聖誕版日星錘",
       "originalName": "Christmas Morning Star",
-      "icon": "items/1513.png"
+      "icon": "items/1513.png",
+      "drop": {
+        "monsterId": "freezer",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39013": {
       "baseId": 1526,
       "name": "聖誕版魔錘 安魂曲",
       "originalName": "Christmas Slash",
-      "icon": "items/1526.png"
+      "icon": "items/1526.png",
+      "drop": {
+        "monsterId": "myst_case",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39014": {
       "baseId": 1555,
       "name": "聖誕版火靈之書",
       "originalName": "Christmas Book of Blazing Sun",
-      "icon": "items/1555.png"
+      "icon": "items/1555.png",
+      "drop": {
+        "monsterId": "christmas_cookie",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39015": {
       "baseId": 1551,
       "name": "聖誕版聖言之書",
       "originalName": "Christmas Bible",
-      "icon": "items/1551.png"
+      "icon": "items/1551.png",
+      "drop": {
+        "monsterId": "freezer",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39016": {
       "baseId": 1616,
       "name": "聖誕版羽翼之杖",
       "originalName": "Christmas Wing Staff",
-      "icon": "items/1616.png"
+      "icon": "items/1616.png",
+      "drop": {
+        "monsterId": "siroma",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39017": {
       "baseId": 1614,
       "name": "聖誕版聖杖 英靈",
       "originalName": "Christmas Wand of Occult",
-      "icon": "items/1614.png"
+      "icon": "items/1614.png",
+      "drop": {
+        "monsterId": "gazeti",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39018": {
       "baseId": 1718,
       "name": "聖誕版獵人之弓",
       "originalName": "Christmas Hunter Bow",
-      "icon": "items/1718.png"
+      "icon": "items/1718.png",
+      "drop": {
+        "monsterId": "hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39019": {
       "baseId": 1702,
       "name": "聖誕版弓",
       "originalName": "Christmas Bow",
-      "icon": "items/1702.png"
+      "icon": "items/1702.png",
+      "drop": {
+        "monsterId": "cruiser",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39020": {
       "baseId": 1809,
       "name": "聖誕版龍爪拳套",
       "originalName": "Christmas Claw",
-      "icon": "items/1809.png"
+      "icon": "items/1809.png",
+      "drop": {
+        "monsterId": "baby_hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39021": {
       "baseId": 1816,
       "name": "聖誕版秘拳套 閃光",
       "originalName": "Christmas Berserk Knuckle",
-      "icon": "items/1816.png"
+      "icon": "items/1816.png",
+      "drop": {
+        "monsterId": "teddy_bear",
+        "rawRate": 10,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39022": {
       "baseId": 1909,
       "name": "聖誕版豎琴",
       "originalName": "Christmas Harp",
-      "icon": "items/1909.png"
+      "icon": "items/1909.png",
+      "drop": {
+        "monsterId": "teddy_bear",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39023": {
       "baseId": 1908,
       "name": "聖誕版吉他",
       "originalName": "Christmas Guitar",
-      "icon": "items/1908.png"
+      "icon": "items/1908.png",
+      "drop": {
+        "monsterId": "freezer",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39024": {
       "baseId": 1958,
       "name": "聖誕版幸運鞭子",
       "originalName": "Christmas Tail Whip",
-      "icon": "items/1958.png"
+      "icon": "items/1958.png",
+      "drop": {
+        "monsterId": "teddy_bear",
+        "rawRate": 5,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39025": {
       "baseId": 1957,
       "name": "聖誕版流星鞭子",
       "originalName": "Christmas Rante Whip",
-      "icon": "items/1957.png"
+      "icon": "items/1957.png",
+      "drop": {
+        "monsterId": "baby_hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39026": {
       "baseId": 13104,
       "name": "聖誕版加立遜手槍",
       "originalName": "Christmas Garrison",
-      "icon": "items/13104.png"
+      "icon": "items/13104.png",
+      "drop": {
+        "monsterId": "cruiser",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39027": {
       "baseId": 13153,
       "name": "聖誕版昏暗來福槍",
       "originalName": "Christmas Dusk Rifle",
-      "icon": "items/13153.png"
+      "icon": "items/13153.png",
+      "drop": {
+        "monsterId": "hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39028": {
       "baseId": 13155,
       "name": "聖誕版黑玫瑰霰彈槍",
       "originalName": "Christmas Black Rose",
-      "icon": "items/13155.png"
+      "icon": "items/13155.png",
+      "drop": {
+        "monsterId": "hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39029": {
       "baseId": 13301,
       "name": "聖誕版風魔輪飛鏢",
       "originalName": "Christmas Huuma Giant Wheel Shuriken",
-      "icon": "items/13301.png"
+      "icon": "items/13301.png",
+      "drop": {
+        "monsterId": "gazeti",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39030": {
       "baseId": 2314,
       "name": "聖誕版鋼鐵鎖子甲",
       "originalName": "Christmas Chain Mail",
-      "icon": "items/2314.png"
+      "icon": "items/2314.png",
+      "drop": {
+        "monsterId": "ice_titan",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39031": {
       "baseId": 2316,
       "name": "聖誕版鋼鐵鎧甲",
       "originalName": "Christmas Full Plate",
-      "icon": "items/2316.png"
+      "icon": "items/2316.png",
+      "drop": {
+        "monsterId": "snowier",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39032": {
       "baseId": 2330,
       "name": "聖誕版緊身便衣",
       "originalName": "Christmas Tights",
-      "icon": "items/2330.png"
+      "icon": "items/2330.png",
+      "drop": {
+        "monsterId": "siroma",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39033": {
       "baseId": 2310,
       "name": "聖誕版長大衣",
       "originalName": "Christmas Coat",
-      "icon": "items/2310.png"
+      "icon": "items/2310.png",
+      "drop": {
+        "monsterId": "ice_titan",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39034": {
       "baseId": 2106,
       "name": "聖誕版鋼盾",
       "originalName": "Christmas Steel Shield",
-      "icon": "items/2106.png"
+      "icon": "items/2106.png",
+      "drop": {
+        "monsterId": "cruiser",
+        "rawRate": 5,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39035": {
       "baseId": 2122,
       "name": "聖誕版白金鋼盾",
       "originalName": "Christmas Platinum Shield",
-      "icon": "items/2122.png"
+      "icon": "items/2122.png",
+      "drop": {
+        "monsterId": "ice_titan",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39036": {
       "baseId": 2511,
       "name": "聖誕版邪骸戰士的斗篷",
       "originalName": "Christmas Skeleton Manteau",
-      "icon": "items/2511.png"
+      "icon": "items/2511.png",
+      "drop": {
+        "monsterId": "freezer",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39037": {
       "baseId": 2501,
       "name": "聖誕版連帽披肩",
       "originalName": "Christmas Hood",
-      "icon": "items/2501.png"
+      "icon": "items/2501.png",
+      "drop": {
+        "monsterId": "cookie",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39038": {
       "baseId": 2411,
       "name": "聖誕版重靴",
       "originalName": "Christmas Greaves",
-      "icon": "items/2411.png"
+      "icon": "items/2411.png",
+      "drop": {
+        "monsterId": "ice_titan",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39039": {
       "baseId": 2401,
       "name": "聖誕版輕便鞋",
       "originalName": "Christmas Sandals",
-      "icon": "items/2401.png"
+      "icon": "items/2401.png",
+      "drop": {
+        "monsterId": "christmas_goblin",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39040": {
       "baseId": 2617,
       "name": "聖誕版智慧手套",
       "originalName": "Christmas Celebrant's Mitten",
-      "icon": "items/2617.png"
+      "icon": "items/2617.png",
+      "drop": {
+        "monsterId": "myst_case",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39041": {
       "baseId": 2619,
       "name": "聖誕版神射手套",
       "originalName": "Christmas Bow Thimble",
-      "icon": "items/2619.png"
+      "icon": "items/2619.png",
+      "drop": {
+        "monsterId": "gazeti",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39042": {
       "baseId": 2601,
       "name": "聖誕版力量戒指",
       "originalName": "Christmas Ring",
-      "icon": "items/2601.png"
+      "icon": "items/2601.png",
+      "drop": {
+        "monsterId": "baby_hatii",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     },
     "39043": {
       "baseId": 2612,
       "name": "聖誕版花戒指",
       "originalName": "Christmas Flower Ring",
-      "icon": "items/2612.png"
+      "icon": "items/2612.png",
+      "drop": {
+        "monsterId": "christmas_cookie",
+        "rawRate": 8,
+        "stageId": "xmas",
+        "boss": false
+      }
     },
     "39044": {
       "baseId": 2212,
       "name": "聖誕版獨眼龍眼罩",
       "originalName": "Christmas Eye Patch",
-      "icon": "items/2212.png"
+      "icon": "items/2212.png",
+      "drop": {
+        "monsterId": "gazeti",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
+    },
+    "39045": {
+      "baseId": 5053,
+      "name": "聖誕版人面獅身帽",
+      "originalName": "Christmas Sphinx Hat",
+      "icon": "items/5053.png",
+      "drop": {
+        "monsterId": "stormy_knight",
+        "rawRate": 100,
+        "stageId": "xmas",
+        "boss": true
+      }
     }
   }
 }

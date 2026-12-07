@@ -57,6 +57,7 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4980:{trigger:'basic',describe:p=>`普攻命中有 ${pct(p.chance)} 機率額外施放一個隨機已學技能，傷害為原本的 ${pct(p.mult)}。間隔 ${p.cd} 秒。`},
  4983:{trigger:'dodge',describe:p=>`成功閃避時回復最大 HP 的 ${pct(p.heal)}。間隔 ${p.cd} 秒。`},
  4985:{trigger:'health',tags:['conditional'],describe:p=>`目標 HP 低於 ${pct(p.hp)} 時，對頭目傷害為 ${p.boss} 倍，對其他目標為 ${p.mult} 倍。`},
+ 4988:{trigger:'start',describe:p=>`每場開始後的前 ${p.secs} 秒無敵（多張不疊加；PVP、公會戰、主戰場、世界王不生效）；尋寶率 +3%，卡片間不疊加，只算最高的一張。`},
 };
 export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},

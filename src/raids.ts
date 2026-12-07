@@ -2,6 +2,9 @@ import data from './data/hans-raids.json';
 import audit from '../docs/HANS_RAID_SOURCE_20261123.json';
 import type {Catalog, Equipment, ImageEvidence, Source} from './types';
 
+/** Christmas variants drop from the Lutie event stage; UA registrations in the 2026-12-07 client. */
+const XMAS_DROP_SOURCE = {file:'soul_linker-DllBVIRO.hz850be868.js',sha256:'73b3615396f38b10631fdc7cc0ed7f49e2cc0ae74a38790a609342be288fd948'} as const;
+
 export const raids = data.raids;
 export const raidFeeNote = data.entryFeeNote;
 export type Raid = (typeof raids)[number];
@@ -22,10 +25,15 @@ export function addRaidSources(catalog: Catalog): Catalog {
   if (items.has(id)) continue;
   const base = items.get(record.baseId);
   if (!base) throw Error('Unknown HANS equipment base: '+record.baseId);
+  const drop = 'drop' in record ? record.drop : undefined;
   const icon:ImageEvidence = {assetId:rawId,officialPath:record.icon,rights:'not-cleared',renderAllowed:false};
   const item:Equipment = {
    id,name:record.name,originalName:record.originalName,slot:base.slot,jobs:base.jobs,gender:base.gender,
-   baseStats:base.baseStats,bonuses:base.bonuses,sources:[],image:icon,icon,
+   baseStats:base.baseStats,bonuses:base.bonuses,sources:drop?[{
+    sourceType:'monsterDrop',monsterId:drop.monsterId,rawRate:drop.rawRate,verificationState:'official',
+    stageRefs:[{stageId:drop.stageId,boss:drop.boss,verified:true,verificationState:'official'}],
+    evidence:{file:XMAS_DROP_SOURCE.file,hash:XMAS_DROP_SOURCE.sha256,kind:'hans-static-registration',key:'UA:'+drop.monsterId+':'+rawId},
+   }]:[],image:icon,icon,
    fieldProvenance:{registration:'official',name:'official'},
   };
   items.set(id,item);

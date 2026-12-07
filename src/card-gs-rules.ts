@@ -28,5 +28,7 @@ export function plusLimit(cardId:number):number{
  return fusion.notFusable.includes(cardId)?0:fusion.plus.maxBy[plusTier(cardId)];
 }
 export function plusMultiplier(cardId:number,plus:number):number{
+ // 歐西里斯：客戶端 PL 表，改⁵＋N 的效果倍率為 6+2N（每升一級多 2 次滿血復活，12/6 公告已確認可合成）。
+ if(cardId===4144)return 6+2*plus;
  return chapter4CardMultiplier(cardId,7+plus)??fusion.multipliers[plusTier(cardId)][plus-1];
 }
