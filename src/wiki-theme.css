@@ -28,9 +28,11 @@
 .pending-note ul{margin:0;padding-inline-start:20px}
 .pending-note li{margin:5px 0}
 
-.plus-view{margin:0 0 10px}
+.catalog-card-tools>.plus-view{flex:1 1 100%;display:grid;gap:.4rem;margin:0}
+.plus-view .combat-field{grid-template-columns:auto 1fr;align-items:center;gap:.6rem}
+.plus-view .card-gs-note{margin:0}
 .plus-table .plus-row{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(128,128,128,.25);line-height:1.5}
 .plus-table .plus-row em{font-style:normal;white-space:nowrap}
 
-.missing-data{margin:0 0 10px}
+.catalog-card-tools>.missing-data{flex:1 1 100%}
 .missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}
