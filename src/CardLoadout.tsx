@@ -316,6 +316,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      aria-label={'第 '+(index+1)+' 孔'} onClick={() => openHole(part.id,index,part.holes)}>
      {hole.locked ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
     </button>)}</div>
+   <section className="loadout-current" aria-label="目前插卡">
+    <div>
+     <small>第 {slot.index+1} 孔 · 目前插卡</small>
+     {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
+      : <strong>空孔</strong>}
+    </div>
+    <label className="loadout-check"><input type="checkbox" checked={slot.locked}
+     onChange={event => setLocked({...locked,[slot.id]:event.target.checked})}/>鎖定插槽</label>
+    {slot.locked && <small>自動配卡會保留這個孔位。</small>}
+   </section>
    <div className="loadout-fields">
     <label>搜尋卡片<input value={query} onChange={event => setQuery(event.target.value)} placeholder="卡片名稱"/></label>
     <label>屬性<select aria-label="屬性" value={attr} onChange={event => setAttr(event.target.value)}>
@@ -362,8 +372,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div className="loadout-fields">
     {picked && <label>該版本持有張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
      onChange={event => setOwned({...owned,[pick]:Math.max(0,Math.floor(Number(event.target.value)))})}/></label>}
-    <label className="loadout-check"><input type="checkbox" checked={slot.locked}
-     onChange={event => setLocked({...locked,[slot.id]:event.target.checked})}/>鎖定插槽</label>
    </div>
    <footer>
     <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
@@ -471,7 +479,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <h3>配卡預覽</h3>
     {!fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
     {!best ? <p>{fit.complete ? '目前條件下無解。' : '搜尋期限內未找到符合條件的配法。'}</p> : <>
-     <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔</p>
+     <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
      {settings.mode === 'target' && fitTotal < Number(settings.target) && <p>距離目標還差 {Number(settings.target)-fitTotal} GS。</p>}
      <ul>{slots.map((hole,index) => hole.current?.key !== best.cards[index]?.key &&
@@ -485,7 +493,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {missing.length ? <ul>{missing.map(([key,count]) => <li key={key}>{byKey.get(key)?.name}：缺 {count-(available[key] ?? 0)} 張</li>)}</ul> : <p>已登錄的庫存足夠。</p>}
      </details>}
      <button className="loadout-primary" onClick={() => {
-      setUndo(selected);setSelected({...selected,...Object.fromEntries(slots.map((hole,index) => [hole.id,best.cards[index]?.key]))});setShowFit(false);
+      setUndo(selected);
+      setSelected(previous => ({...previous,...Object.fromEntries(slots.flatMap((hole,index) =>
+       hole.locked ? [] : [[hole.id,best.cards[index]?.key]]))}));
+      setShowFit(false);
      }}>套用配卡</button>
     </>}
     {settings.mode === 'target' && (!best || fitTotal < Number(settings.target)) && <button disabled={diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '診斷未達標原因'}</button>}

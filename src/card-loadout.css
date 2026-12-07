@@ -61,3 +61,12 @@
 .loadout-section summary {font-weight:700;cursor:pointer}
 .loadout-card-group {display:grid;gap:3px}
 .loadout-panel .loadout-version {margin-inline-start:12px}
+.loadout-current {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  padding:9px 11px;margin-top:8px;border:1px solid var(--wiki-border);
+  border-radius:var(--wiki-radius-control);background:var(--wiki-field);
+}
+.loadout-current>div {min-width:0;overflow-wrap:anywhere}
+.loadout-current>div>small,.loadout-current strong {display:block}
+.loadout-current .loadout-check {display:flex;align-items:center;gap:5px}
+.loadout-current>small {flex-basis:100%}
