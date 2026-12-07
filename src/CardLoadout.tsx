@@ -9,10 +9,9 @@ import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metri
 import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
-import tradeAverageSnapshot from './data/hans-card-trade-averages.json';
+import {TRADE_AVERAGES, TRADE_SNAPSHOT_DATE} from './card-trade-prices';
 import './card-loadout.css';
 
-const tradeAverages:Readonly<Record<string,number>> = tradeAverageSnapshot;
 const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
  ? `${value/10000} 萬` : value.toLocaleString('zh-TW');
 
@@ -147,7 +146,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [inventorySort,setInventorySort] = useState('count-desc');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [cardPrices,setCardPrices] = useState<Record<string,number>>(stored.cardPrices ?? {});
- const marketPrices = useMemo(() => ({...tradeAverages,...cardPrices}),[cardPrices]);
+ const marketPrices = useMemo(() => ({...TRADE_AVERAGES,...cardPrices}),[cardPrices]);
  const [pricesDirty,setPricesDirty] = useState(false);
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
@@ -659,7 +658,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {picked && <div className="loadout-fields">
     <label>這個版本的最近成交均價（點／張）
      <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
-      placeholder={tradeAverages[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
+      placeholder={TRADE_AVERAGES[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
     </label>
    </div>}
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
@@ -859,7 +858,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
           {costAware && <label className="loadout-market-price">成交均價（點／張）
            <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}
             aria-label={(byKey.get(key)?.name ?? key)+' 最近成交均價'}
-            placeholder={tradeAverages[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
+            placeholder={TRADE_AVERAGES[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
           </label>}
          </li>)}</ul>
         </> : <p>手上的卡就夠了。</p>}
@@ -875,7 +874,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
-      {costAware && planCost.missingCount > 0 && <small>預填均價來自 2026-12-07 的交易截圖，可填入新的最近成交均價。</small>}
+      {costAware && planCost.missingCount > 0 && <small>預填均價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
       {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>

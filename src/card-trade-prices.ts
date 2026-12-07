@@ -1,0 +1,33 @@
+import tradeAverageSnapshot from './data/hans-card-trade-averages.json' with {type:'json'};
+import {canFuse, fusionTier, FUSION_RULES} from './card-fusion.ts';
+import {cardKey} from './card-loadout.ts';
+import type {CardOption} from './card-loadout.ts';
+import {loadoutRecipes} from './loadout-cost.ts';
+import type {LapRules} from './types';
+
+export const TRADE_AVERAGES:Readonly<Record<string,number>> = tradeAverageSnapshot;
+export const TRADE_SNAPSHOT_DATE = '2026-12-07';
+
+export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
+ const recipes = new Map(loadoutRecipes(options,rules).map(recipe => [recipe.output,recipe]));
+ for (const {card,key,lap} of options) {
+  if (lap === null || lap <= 1 || !canFuse(card)) continue;
+  const fee = FUSION_RULES.fees[lap-2];
+  if (fee === undefined) continue;
+  recipes.set(key,{output:key,source:cardKey(card.id,0,lap-1),count:FUSION_RULES.need[fusionTier(card)],fee,level:0});
+ }
+ const estimates = new Map<string,{value:number;reference:string;steps:number}>();
+ for (const [reference,average] of Object.entries(averages)) {
+  let value = average;
+  let recipe = recipes.get(reference);
+  let steps = 0;
+  while (recipe && !Object.hasOwn(averages,recipe.source) && recipe.fee !== null && value >= recipe.fee) {
+   value = (value-recipe.fee)/recipe.count;
+   steps++;
+   const existing = estimates.get(recipe.source);
+   if (!existing || steps < existing.steps) estimates.set(recipe.source,{value,reference,steps});
+   recipe = recipes.get(recipe.source);
+  }
+ }
+ return estimates;
+}

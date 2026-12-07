@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {estimateEarlierCardPrices} from '../src/card-trade-prices.ts';
+import {cardOptions} from '../src/card-loadout.ts';
+import {catalogCardVariants} from '../src/card-ranking.ts';
+import catalog from '../public/data/catalog.json' with {type:'json'};
+
+const rules = catalog.lapRules;
+const cards = catalogCardVariants(catalog.cards.filter(card => [4143,4534].includes(card.id)),rules);
+const options = cardOptions(cards,rules,'swordsman');
+
+test('works backwards through regular fusion and retains observed averages', () => {
+ const inferred = estimateEarlierCardPrices(options,rules,{'4143:1':4400000});
+ assert.deepEqual(inferred.get('4143:0:6'),{value:1200000,reference:'4143:1',steps:1});
+ assert.deepEqual(inferred.get('4143:0:5'),{value:200000,reference:'4143:1',steps:2});
+ assert.equal(inferred.has('4143:0:4'),false);
+
+ const withObserved = estimateEarlierCardPrices(options,rules,{'4143:1':4400000,'4143:0:6':900000});
+ assert.equal(withObserved.has('4143:0:6'),false);
+ assert.deepEqual(withObserved.get('4143:0:5'),{value:100000,reference:'4143:0:6',steps:1});
+});
+
+test('raid difficulty inference stops at nightmare', () => {
+ const inferred = estimateEarlierCardPrices(options,rules,{'31004534:0':700000});
+ assert.deepEqual(inferred.get('30004534:0'),{value:200000,reference:'31004534:0',steps:1});
+ assert.equal(inferred.has('6004534:0'),false);
+});

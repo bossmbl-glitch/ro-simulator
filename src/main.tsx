@@ -1,4 +1,5 @@
 import CardLoadout from './CardLoadout';
+import {CardMarket} from './CardMarket';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowLeft,BookOpen,Check,ChevronDown,ChevronRight,Gem,Map as MapIcon,MessageSquarePlus,Search,Shield,SlidersHorizontal,Swords,Target,WandSparkles,X} from 'lucide-react';
@@ -78,9 +79,9 @@ function EquipmentJobSelect({label,data,value,onChange}:{label:string;data:Catal
  </select><ChevronDown aria-hidden="true" size={16}/></label>;
 }
 const SOURCES:Record<string,string>={monsterDrop:'怪物掉落',bossDrop:'Boss 掉落',story:'劇情',event:'活動',reward:'獎勵',starter:'初始裝備',raid:'團隊遠征副本'};
-const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills',experience:'stages',fusion:'cards','card-loadout':'cards'};
-const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['experience','經驗計算機'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['fusion','合成計算'],['card-loadout','模擬插卡']]};
-const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',experience:'經驗計算機',combat:'遊戲機制',fusion:'合成計算','card-loadout':'模擬插卡'};
+const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills',experience:'stages',fusion:'cards','card-loadout':'cards','card-market':'cards'};
+const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['experience','經驗計算機'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['fusion','合成計算'],['card-loadout','模擬插卡'],['card-market','卡片物價']]};
+const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',experience:'經驗計算機',combat:'遊戲機制',fusion:'合成計算','card-loadout':'模擬插卡','card-market':'卡片物價'};
 // HANS-only. All artwork is loaded by reference from the HANS image host;
 // the public repository and Pages artifact never contain game image files.
 const PUBLIC_MODE=import.meta.env.VITE_PUBLIC_MODE==='1';
@@ -438,11 +439,11 @@ function App(){
   {categoryNav('bottom-nav-mobile')}
   <main className="container" id="wiki-main" tabIndex={-1}>
    <section className="content-section">
-    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='experience'&&state.page!=='combat'&&state.page!=='fusion'&&state.page!=='card-loadout'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
+    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='experience'&&state.page!=='combat'&&state.page!=='fusion'&&state.page!=='card-loadout'&&state.page!=='card-market'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:state.page==='cards'?(state.mode==='gs'?(allLaps?lapRows.length:gsRows.length):cardList.length):showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{(state.page==='items'||state.page==='cards')&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}</div>
     {(()=>{const group=NAV_GROUP[state.page]??state.page,tabs=SUB_TABS[group];return tabs&&<div className="segment sub-tabs" role="group" aria-label={LABELS[group]+'分頁'}>{tabs.map(([page,label])=><button type="button" key={page} className={state.page===page?'on':''} aria-pressed={state.page===page} onClick={()=>{if(page!==state.page)navigate({...EMPTY,page,lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown},true)}}>{label}</button>)}</div>;})()}
-    {state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} stages={stages} rules={catalog.lapRules}
+    {state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='fusion'?(catalog?<Suspense fallback={<p role="status">讀取中…</p>}><FusionModes><FusionPlanner cards={catalog.cards} rules={catalog.lapRules} attr={state.attr} onAttr={attr=>navigate({attr},false,true)}/></FusionModes></Suspense>:<p role="status">讀取中…</p>):state.page==='sets'?<GearSetGuide standalone/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='experience'?<Suspense fallback={<p role="status">讀取中…</p>}><ExperienceCalculator onClose={()=>navigate({...EMPTY,page:'stages'},true)}/></Suspense>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}

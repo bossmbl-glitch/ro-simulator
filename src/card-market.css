@@ -1,0 +1,7 @@
+.card-market > p {color:var(--wiki-muted)}
+.card-market-table {width:100%;border-collapse:collapse;text-align:start}
+.card-market-table :is(th,td) {padding:8px;border-bottom:1px solid var(--wiki-border);text-align:start}
+.card-market-table thead {background:var(--wiki-raised)}
+.card-market-table :is(th,td):last-child {text-align:end}
+.card-market-table strong {font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--wiki-accent)}
+.card-market-table small {display:block;color:var(--wiki-muted)}
