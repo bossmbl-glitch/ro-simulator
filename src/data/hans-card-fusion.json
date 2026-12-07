@@ -1,7 +1,7 @@
 {
   "source": "HANS 伺服器合成設定（cardsynth）",
   "version": "V0.18.8",
-  "fetchedAt": "2026-12-01",
+  "fetchedAt": "2026-12-07",
   "need": {
     "normal": 6,
     "mini": 5,
@@ -190,5 +190,44 @@
     "version": "0.21.0",
     "sha256": "16a0b820086bbea2ba19eade87da8b0c3c8223d023fdbc70311d65c97bd8263c",
     "kind": "client C4C / C4K; server fees and eligibility not reverified"
+  },
+  "raid": {
+    "need": {
+      "mvp": 3,
+      "mini": 5
+    },
+    "maxBy": {
+      "mvp": 5,
+      "mini": 3
+    },
+    "fees": [
+      800000,
+      1000000,
+      1200000,
+      1400000,
+      1500000
+    ],
+    "tradable": true,
+    "recyclable": false
+  },
+  "difficulty": {
+    "chain": [
+      "惡夢",
+      "地獄",
+      "地獄Ⅱ",
+      "地獄Ⅲ",
+      "地獄Ⅳ"
+    ],
+    "need": {
+      "mvp": 3,
+      "mini": 5
+    },
+    "fees": [
+      100000,
+      200000,
+      400000,
+      600000
+    ],
+    "source": "in-game 卡片合成師 window 2026-12-07"
   }
 }

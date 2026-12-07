@@ -3,11 +3,12 @@ export const RAID_FUSION_SOURCE = {
   asset: 'main-BNOcv2PN.hz8777eef7.js',
   sha256: 'db59c670f743960eae7b28f407f007150f9ae177f83648bc5b7b14c075ffd5e9',
   verifiedAt: '2026-12-07',
+  /** In-game 卡片合成師 window, 2026-12-07: raid MVP up to +5, raid mini up to +3. */
 } as const;
 
 export const RAID_FUSION_PREVIEW = {
   mvp: {label: '首領卡', base: 4.2, levels: [8.4, 14.28, 21.42, 27.846, 33.432]},
-  mini: {label: '精英卡', base: 4.2, levels: [8.4, 12.6, 16.8, 21, 25.2]},
+  mini: {label: '精英卡', base: 4.2, levels: [8.4, 12.6, 16.8]},
 } as const;
 export type RaidFusionKind = keyof typeof RAID_FUSION_PREVIEW;
 
