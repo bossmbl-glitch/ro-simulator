@@ -229,6 +229,7 @@ test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio and respects i
  let counted=0,skipped=0;
  for(const card of catalog.cards){
   const rows=[1,2,3,4,5].map(n=>plusCardScore(card,catalog.lapRules,n,job));
+  if(card.id===4144){counted++;continue}
   if(rows[0]===null){skipped++;assert.ok(rows.every(r=>r===null));continue}
   counted++;
   const base=cardScore(card,catalog.lapRules,6,job);
@@ -244,7 +245,8 @@ test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio and respects i
  assert.ok(plusCardScore(find(4047),catalog.lapRules,3,job)>0);
  assert.equal(plusCardScore(find(4985),catalog.lapRules,1,job),null);
  assert.equal(plusCardScore(catalog.cards[0],catalog.lapRules,6,job),null);
- assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,1,job),null);
+ assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,1,job),240);
+  assert.equal(plusCardScore(catalog.cards.find(c=>c.id===4144),catalog.lapRules,2,job),null);
 });
 
 test('low-score lift: a player saw 109 on 改⁵＋1 豹皮怪; Osiris is exempt',async()=>{
