@@ -41,6 +41,7 @@ import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT,V0221} from './v0220';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
+import {RaidDifficultyRules} from './RaidDifficultyRules';
 import {feedbackUrl} from './feedback';
 import gearSets from './data/hans-gear-sets.json';
 import {GearSetGuide} from './GearSetGuide';
@@ -710,6 +711,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <h2>{raid.name}</h2>
    <p className="raid-detail-meta">首領 {raid.boss} · T{raid.tier} · 個人 GS {raid.gs.toLocaleString('zh-TW')} · {raid.minutes} 分鐘</p>
    <RaidEntryFee fee={raid.entryFee}/>
+   <RaidDifficultyRules hard={raid.hard}/>
    {raid.recommendedRoles.length>0&&<p><strong>建議隊伍組成</strong>　{raid.recommendedRoles.map(({label,percent,min})=>label+(percent?' ≥'+percent+'%':'')+(min?' ≥'+min+' 位':'')).join('、')}</p>}
    <p>{raid.traits.join('；')}</p>
    <details className="stage-lap-note"><summary>關卡流程</summary>
