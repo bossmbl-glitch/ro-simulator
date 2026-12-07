@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadoutCostEstimator,loadoutRecipes} from '../src/loadout-cost.ts';
-import {cardOptions,optimizeCards} from '../src/card-loadout.ts';
+import {cardOptions,optimizeCards,searchLiveTarget} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import tradeAverages from '../src/data/hans-card-trade-averages.json' with {type:'json'};
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -208,4 +208,22 @@ test('an estimated base price counts against budget and yields to a transaction 
  const observed = optimizeCards({...baseInput,cost:{...cost,maxPoints:100000,prices:{base:50000}}});
  assert.equal(observed.best?.cost.purchasePoints,50000);
  assert.equal(observed.best?.cost.estimatedCards,0);
+});
+
+test('live search publishes the affordable GS shortfall and never reports a disallowed plan', () => {
+ const priced = card('priced','weapon',200);
+ const unknown = card('unknown','weapon',400);
+ priced.metrics.set('required',80);
+ unknown.metrics.set('required',80);
+ const input = {...fitInput,slots:[slot('main:0','weapon')],target:300,candidates:[priced,unknown],
+  minimums:[{key:'required',value:80}],cost:{stock:{},prices:{priced:100},recipes:[],ownedOnly:false,maxPoints:100}};
+ const updates = [];
+ const result = searchLiveTarget(input,progress=>updates.push(progress));
+ assert.ok(updates.some(progress=>progress.closestGs === 200 && !progress.complete));
+ assert.equal(result.best,undefined);
+ assert.equal(result.closestGs,200);
+ assert.equal(result.complete,true);
+ const found = searchLiveTarget({...input,target:200},progress=>updates.push(progress));
+ assert.ok(updates.some(progress=>progress.best?.cards[0]?.key === priced.key && !progress.complete));
+ assert.equal(found.best?.cost.purchasePoints,100);
 });

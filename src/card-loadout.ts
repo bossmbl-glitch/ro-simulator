@@ -97,7 +97,7 @@ export type SocketPhase = 'existing'|'openings';
 type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number,phase:SocketPhase)=>void};
 
 type FitResult = {
- best:Solution|undefined; alternate?:Solution; complete:boolean; excludedChanges:number;
+ best:Solution|undefined; alternate?:Solution; closestGs?:number; complete:boolean; excludedChanges:number;
  phase:SocketPhase; preserved:boolean; modest:boolean;
 };
 
@@ -177,7 +177,74 @@ function searchCostPlans(input:FitInput, options:SearchOptions):FitResult {
   phase:chooseOpening ? 'openings' : 'existing',preserved:false,modest:false};
 }
 
-function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution, requireOpening = false):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
+type LiveSearch = {accept:(solution:Solution)=>void; floorGs:()=>number; pulse:()=>void; preferGs?:boolean};
+
+export function searchLiveTarget(input:FitInput,onUpdate:(result:FitResult)=>void):FitResult {
+ const cost = input.cost!;
+ const estimate = loadoutCostEstimator(cost,[]);
+ let existing:Solution|undefined;
+ let opened:Solution|undefined;
+ let closestGs:number|undefined;
+ let lastUpdate = -Infinity;
+ let pending = false;
+ const compare = (a:Solution,b:Solution) => comparePlanCost(a.cost!,b.cost!) || a.changes-b.changes || a.gs-b.gs;
+ const snapshot = (complete:boolean):FitResult => {
+  const opens = !!opened && (!existing || compare(opened,existing)<0);
+  return {best:opens ? opened : existing,alternate:opens ? existing : opened,closestGs,complete,
+   excludedChanges:0,phase:opens ? 'openings' : 'existing',preserved:false,modest:false};
+ };
+ const publish = (force = false) => {
+  const now = performance.now();
+  if (!force && (!pending || now-lastUpdate < 200)) return;
+  lastUpdate = now;
+  pending = false;
+  onUpdate(snapshot(false));
+ };
+ const live:LiveSearch = {
+  pulse:publish,
+  floorGs:() => existing || opened ? input.target-input.base : closestGs ?? -Infinity,
+  accept(solution) {
+   const firstGoal = !existing && !opened && input.base+solution.gs >= input.target;
+   if (input.base+solution.gs < input.target) {
+    if (existing || opened || solution.cost!.unpricedCards || solution.cost!.unknownFees ||
+     (closestGs !== undefined && solution.gs <= closestGs)) return;
+    closestGs = solution.gs;
+   } else if (solution.opened) {
+    if (opened && compare(solution,opened)>=0) return;
+    opened = {...solution,cards:solution.cards.slice()};
+   } else {
+    if (existing && compare(solution,existing)>=0) return;
+    existing = {...solution,cards:solution.cards.slice()};
+   }
+   pending = true;
+   publish(firstGoal);
+  },
+ };
+ // Try a small mix of affordable, high-GS and attribute cards before the full search.
+ const preview = new Map<string,CardOption>();
+ const costs = new Map(input.candidates.map(card => [card.key,estimate([card])]));
+ for (const type of new Set(input.slots.map(slot => slot.type))) {
+  const options = input.candidates.filter(card => card.card.equipSlot === type && card.gs !== null);
+  const add = (cards:CardOption[]) => cards.forEach(card => preview.set(card.key,card));
+  add(options.slice().sort((a,b) => comparePlanCost(costs.get(a.key)!,costs.get(b.key)!) || b.gs!-a.gs!).slice(0,8));
+  add(options.slice().sort((a,b) => b.gs!-a.gs!).slice(0,5));
+  for (const {key} of input.minimums) {
+   const value = (card:CardOption) => key.startsWith('effect:') ? Number(key === 'effect:'+card.key) : card.metrics.get(key) ?? 0;
+   add(options.filter(card=>value(card)>0).sort((a,b)=>value(b)-value(a)).slice(0,4));
+  }
+ }
+ for (const slot of input.slots) if (slot.required) {
+  const match = input.candidates.find(card=>card.key === slot.required?.key);
+  if (match) preview.set(match.key,match);
+ }
+ const phase = input.slots.some(slot=>slot.unopened) ? 'openings' : 'existing';
+ searchCards({...input,candidates:[...preview.values()]},{timeLimitMs:1600},phase,undefined,false,{...live,preferGs:true});
+ publish(true);
+ const result = searchCards(input,{timeLimitMs:Infinity},phase,undefined,false,live);
+ return snapshot(result.complete);
+}
+
+function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution, requireOpening = false, live?:LiveSearch):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
  const estimate = input.cost ? loadoutCostEstimator(input.cost,slots) : undefined;
  const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
@@ -202,6 +269,9 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   return cost;
  }
  const pool = slots.map(slot => {
+  const protectsAttribute = dimensions.some(key => key.startsWith('effect:')
+   ? key === 'effect:'+slot.current?.key : (slot.current?.metrics.get(key) ?? 0)>0);
+  const favorChanges = mode === 'target' && (!live?.preferGs || protectsAttribute);
   const options = slot.required ? [slot.required] : slot.locked ? [slot.current] :
    [slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
   const seen = new Set<string>();
@@ -210,7 +280,11 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const gs = card?.gs ?? 0;
    const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
    return {card,change,gs,stats};
-  }).sort((a,b) => (mode === 'target' ? a.change - b.change : 0) ||
+  }).sort((a,b) => (favorChanges ? a.change - b.change : 0) ||
+    (live?.preferGs && !protectsAttribute && input.cost
+     ? Number(fitsCostConditions(visitCost(b.card),input.cost))-Number(fitsCostConditions(visitCost(a.card),input.cost)) ||
+      Number(!!b.card && (input.cost.stock[b.card.key] ?? 0)>0)-Number(!!a.card && (input.cost.stock[a.card.key] ?? 0)>0) || b.gs-a.gs
+     : 0) ||
     (isolatedEstimate ? comparePlanCost(visitCost(a.card),visitCost(b.card)) : 0) ||
     (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
    .filter(option => {
@@ -269,9 +343,12 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  };
  function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number, opened:number, previousChoice:number) {
   if (!complete || exactTargetFound(maxChanges)) return;
-  if ((++visits & 255) === 0 && performance.now() > deadline) {
-   complete = false;
-   return;
+  if ((++visits & 255) === 0) {
+   live?.pulse();
+   if (performance.now() > deadline) {
+    complete = false;
+    return;
+   }
   }
   if (requireOpening && !opened && index > lastOpening) return;
   const budget = maxChanges - changes;
@@ -279,7 +356,9 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   const bound = upper[index][budget];
   if (floors.some((floor,dim) => stats[dim] + bound[dim+1] + 1e-8 < floor)) return;
   const max = gs + bound[0];
-  if (mode === 'target') {
+  if (live) {
+   if (max < live.floorGs()) return;
+  } else if (mode === 'target') {
    const min = gs + lowerGs[index];
    if (!reaches(max) || (!estimate && best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
   } else if (best) {
@@ -290,9 +369,10 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   }
   if (index === slots.length) {
    const attribute = stats[priorityIndex] ?? 0;
-   if (estimate && changes !== maxChanges) return;
+   if (!live && estimate && changes !== maxChanges) return;
    const cost = estimate?.(path);
    if (cost && input.cost && !fitsCostConditions(cost,input.cost)) return;
+   if (live) {live.accept({cards:path,gs,changes,attribute,opened,cost});return;}
    if (better(gs,changes,attribute,opened,cost)) best = {cards:path.slice(),gs,changes,attribute,opened,cost};
    return;
   }
@@ -322,7 +402,9 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   }
  }
  const zeroStats = dimensions.map(() => 0);
- if (mode === 'target') {
+ if (live) {
+  search(0,0,0,zeroStats,slots.length,0,0);
+ } else if (mode === 'target') {
   const maxEditable = pool.filter(options => options.some(option => option.change > 0)).length;
   // Exhaust every smaller change budget before considering a larger one.
   for (let budget = 0; budget <= maxEditable; budget++) {

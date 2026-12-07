@@ -181,6 +181,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
  const fitWorker = useRef<Worker|null>(null);
  const [searching,setSearching] = useState(false);
+ const [hasWaited,setHasWaited] = useState(false);
  const [round,setRound] = useState<Extract<FitMessage,{type:'progress'}>|null>(null);
  const [fitError,setFitError] = useState('');
  useEffect(() => () => fitWorker.current?.terminate(),[]);
@@ -344,9 +345,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   fitWorker.current = null;
   setSearching(false);
  }
- function runFit(deep = false) {
+ useEffect(() => {
+  if (!searching || !costAware) return;
+  const timer = window.setTimeout(() => setHasWaited(true),8000);
+  return () => window.clearTimeout(timer);
+ },[searching,costAware]);
+ function runFit() {
   stopFit();
-  if (!deep || pricesDirty) {setFit(null);setUseAlternate(false);}
+  setFit(null);setUseAlternate(false);setHasWaited(false);
   setPricesDirty(false);
   setDiagnostics(null);
   setFitError('');
@@ -360,14 +366,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     if (data.type === 'progress') setRound(data);
     else {
      setFit(data.result);
-     stopFit();
+     if (data.type === 'result') stopFit();
     }
    };
    worker.onerror = () => {
     stopFit();
     setFitError('配卡搜尋未能完成，請重新計算。');
    };
-   worker.postMessage({input:fitInput,timeLimitMs:deep ? 30000 : settings.mode === 'target' ? 8000 : 700});
+   worker.postMessage({input:fitInput,timeLimitMs:700});
   } catch {
    stopFit();
    setFitError('無法啟動背景搜尋，請重新計算。');
@@ -817,7 +823,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </button>
    </fieldset>
    {searching && <div className="loadout-fields" role="status">
-    <span>{round === null ? '正在搜尋配法…' : (round.phase === 'existing' ? '現有孔位' : '含額外打孔')+'：正在搜尋變更 '+round.changes+' 孔的配法…'}</span>
+    <span>{costAware ? (hasWaited ? '已搜尋 8 秒，仍在背景找配法…' : '正在背景搜尋配法…') : round === null ? '正在搜尋配法…' : (round.phase === 'existing' ? '現有孔位' : '含額外打孔')+'：正在搜尋變更 '+round.changes+' 孔的配法…'}</span>
     <button onClick={stopFit}>停止搜尋</button>
    </div>}
    {fitError && <p role="alert">{fitError}</p>}
@@ -833,11 +839,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
      </button>)}
     </div>}
-    {costAware && !fit.complete && <p>搜尋到達時限，畫面顯示目前找到的配法。</p>}
+    {costAware && !fit.complete && <p>{searching ? (best ? '已找到達標配法，正在找更省的。' : '還在找符合預算和屬性的達標配法。') : '搜尋已停止，保留目前結果。'}</p>}
+    {!best && fit.closestGs !== undefined && <p>符合預算和屬性條件的最高已找到 GS 為 <strong>{fitInput.base+fit.closestGs}</strong>，距目標還差 {Number(settings.target)-fitInput.base-fit.closestGs} GS。</p>}
     {costAware && planCost && (planCost.unpricedCards > 0 || planCost.unknownFees > 0) &&
      <p>這套的費用還沒算齊。可以先補上成交均價，再重新比較。</p>}
     {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
-    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : costAware ? (searching ? '尚未找到達標方案。' : '停止前尚未找到達標方案。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
@@ -907,7 +914,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        </li>}
       </ol> : <p>目前配裝已符合方案。</p>}
      </section>}
-     <button className="loadout-primary" disabled={searching || (costAware && pricesDirty)} onClick={() => {
+     <button className="loadout-primary" disabled={costAware && pricesDirty} onClick={() => {
+      stopFit();
       setUndo({selected,extra,locked,owned});
       if (planCost) setOwned(planCost.inventoryAfter);
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
@@ -921,8 +929,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setShowFit(false);
      }}>套用配卡</button>
     </>}
-    {settings.mode === 'target' && !fit.complete && <button disabled={searching} onClick={() => runFit(true)}>加深搜尋</button>}
-    {settings.mode === 'target' && budget === undefined && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
+    {settings.mode === 'target' && budget === undefined && !searching && fit.complete && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
     {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
      <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
    </section>}
