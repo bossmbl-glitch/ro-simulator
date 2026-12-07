@@ -1,3 +1,4 @@
+import './raid-rules.css';
 import {useState} from 'react';
 import {DIFFICULTY_CHAIN, difficultyFusionPlan} from './raid-difficulty-fusion';
 import type {DifficultyFusionKind} from './raid-difficulty-fusion';
