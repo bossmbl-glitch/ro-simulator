@@ -432,6 +432,7 @@ function App(){
     <span className="brand-names"><strong>RO 倖存者｜HANS 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <SiteLookup index={lookupIndex} error={error} blocked={!!state.detail} onSelect={selectLookupResult}/>
     {categoryNav('bottom-nav-desktop')}
+    <span className="private-use-label">私人用</span>
    </div>
   </header>
   {categoryNav('bottom-nav-mobile')}
