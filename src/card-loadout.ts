@@ -4,7 +4,7 @@ import {cardGsContribution} from './card-ranking.ts';
 import {cardEffects, cardName, plusCardScore} from './laps.ts';
 import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
-import type {Card, LapRules} from './types';
+import type {Card, LapRules, Stage} from './types';
 
 export const parts = [
  ['head-top','頭飾（上）','headgear'], ['head-low','頭飾（下）','headgear'],
@@ -54,6 +54,14 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
 }
 
 export type CardOption = ReturnType<typeof cardOptions>[number];
+
+export function cardWithinChapter(card:Card, stages:ReadonlyMap<string,Stage>, maxChapter:number) {
+ if (maxChapter === 0 || card.raidVariant) return true;
+ return card.sources.some(source => source.stageRefs.some(ref => {
+  const stage = stages.get(ref.stageId);
+  return ref.verified && stage?.open && stage.chapter <= maxChapter;
+ }));
+}
 export function metricLabel(key:string) {
  const stat = key.replace(/%$| HP\/s$/,'');
  return (statLabels as Record<string,{label:string}>)[stat]?.label ?? stat;

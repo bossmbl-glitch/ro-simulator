@@ -3,9 +3,9 @@ import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
-import type {Card, LapRules} from './types';
+import type {Card, LapRules, Stage} from './types';
 import './card-loadout.css';
 
 function Panel({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
@@ -30,7 +30,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
- maxPlus:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+ maxPlus:number; maxChapter?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
@@ -79,8 +79,8 @@ function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
  });
 }
 
-export default function CardLoadout({cards,rules,lap,job,onContext}:{
- cards:Card[];rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
+export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
+ cards:Card[];stages:ReadonlyMap<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
  const [stored] = useState(() => readStorage(cards));
  const initial = stored.draft;
@@ -183,6 +183,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
  }
  const fitInput = {
   slots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
+   cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
    (option.lap === null || (settings.source === 'owned' ? (available[option.key] ?? 0) > 0 : option.lap <= context.lap))),
   inventory:settings.source === 'owned' ? available : null,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
@@ -429,10 +430,15 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
     <label>卡片類型<select value={settings.kind} onChange={event => update('kind',event.target.value)}>
      <option value="all">全部</option><option value="normal">僅一般卡</option><option value="raid">僅副本卡</option>
     </select></label>
+    <label>最遠可打到的章節<select aria-label="最遠可打到的章節" value={settings.maxChapter ?? 0} onChange={event => update('maxChapter',Number(event.target.value))}>
+     <option value="0">不限章節</option>{['一','二','三','四'].map((label,index) =>
+      <option key={label} value={index+1}>第{label}章</option>)}
+    </select></label>
     <label>最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>改⁵＋{level}</option>)}
     </select></label>
    </div>
+   {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
    <h3>最低屬性要求</h3>
    {minimums.map((minimum,index) => <div className="loadout-fields" key={index}>

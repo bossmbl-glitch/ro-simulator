@@ -3,6 +3,7 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"自動配卡可按可打章節篩選卡片取得來源。","href":"?page=card-loadout"},
       {"text":"模擬插卡可在同一套配裝使用不同週目的卡片。","href":"?page=card-loadout"},
       {"text":"新增模擬插卡、四組配裝存檔、卡片總加成及目標 GS 自動配卡。","href":"?page=card-loadout"},
       "介面調整",
