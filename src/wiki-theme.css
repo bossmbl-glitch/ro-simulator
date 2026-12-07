@@ -1,16 +1,16 @@
 :root {
   color-scheme:dark;
-  --wiki-bg:#201622;
-  --wiki-surface:#2c1e2e;
-  --wiki-raised:#37263a;
-  --wiki-field:#28182a;
-  --wiki-border:#563e58;
-  --wiki-text:#fbf9fb;
-  --wiki-muted:#d1c3cf;
-  --wiki-subtle:#beadbc;
-  --wiki-accent:#e3aeda;
-  --wiki-accent-soft:#452a42;
-  --wiki-focus:#f0bde8;
+  --wiki-bg:#11141f;
+  --wiki-surface:#191d2c;
+  --wiki-raised:#1f2539;
+  --wiki-field:#131727;
+  --wiki-border:#373e58;
+  --wiki-text:#fdfbfa;
+  --wiki-muted:#b7bbcb;
+  --wiki-subtle:#9fa5ba;
+  --wiki-accent:#edc6a6;
+  --wiki-accent-soft:#4c3725;
+  --wiki-focus:#f8d5b8;
   --wiki-pending:#f1d28b;
   --wiki-pending-soft:#37301f;
   --wiki-pending-border:#6b5a2e;

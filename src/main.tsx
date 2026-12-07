@@ -169,12 +169,12 @@ function StageArtwork({name,path:src}:{name:string;path?:string}){
   <img className="stage-map-image" src={url} alt={name+'地圖縮圖'} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:
   <MapIcon size={26} strokeWidth={1.7}/>}</span>;
 }
-function Artwork({kind,entity,large=false}:{kind:Kind;entity?:Equipment|Card|Monster|null;large?:boolean}){
+function Artwork({kind,entity,large=false,eager=false}:{kind:Kind;entity?:Equipment|Card|Monster|null;large?:boolean;eager?:boolean}){
  const item=kind==='item'?entity as Equipment:undefined;
  const card=kind==='card'?entity as Card:undefined;
  const monster=kind==='monster'?entity as Monster:undefined;
- const initial=safeImageUrl(item?.image||card?.image);
  const backup=safeImageUrl(item?.icon);
+ const initial=safeImageUrl(item?.image??card?.image)??backup;
  const [imageUrl,setImageUrl]=useState(initial);
  useEffect(()=>setImageUrl(initial),[initial]);
  const Icon=kind==='card'?BookOpen:kind==='monster'?Target:kind==='stage'?MapIcon:item?.slot==='acc'?Gem:item?.slot==='weapon'?Swords:Shield;
@@ -182,8 +182,8 @@ function Artwork({kind,entity,large=false}:{kind:Kind;entity?:Equipment|Card|Mon
  const edge=large?112:58;
  const scale=frame?Math.min((edge-8)/frame.width,(edge-8)/frame.height,large?1.5:1):1;
  return <span className={'art '+kind+(large?' large':'')}>
-  {imageUrl?<img loading={large?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" src={imageUrl} alt={entity?.name||'裝備圖片'}
-   className={kind==='card'?'card-image':kind==='monster'?'art-image':item?.image?.officialPath?.endsWith('_art.png')?'art-image':'art-icon-image'}
+  {imageUrl?<img loading={large||eager?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" src={imageUrl} alt={entity?.name||'裝備圖片'}
+   className={kind==='card'?'card-image':kind==='monster'?'art-image':imageUrl.endsWith('_art.png')?'art-image':'art-icon-image'}
    onError={()=>setImageUrl(imageUrl===initial&&backup!==initial?backup:null)}/>
   :frame&&/^sprites\/[\w-]+\.png$/.test(frame.url)?<span className="sprite-frame" role="img" aria-label={monster?.name||'怪物'}
    style={{width:frame.width*scale,height:frame.height*scale,
@@ -521,12 +521,12 @@ function App(){
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}
       {state.mode!=='stages'?<div className="cards-list">
-       {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map(row=><LootResult key={row.card.id+':'+row.lap+':'+row.plus} entry={row.card} rules={catalog.lapRules} lap={row.lap} plus={row.plus}
+       {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map((row,index)=><LootResult eagerArt={index<4} key={row.card.id+':'+row.lap+':'+row.plus} entry={row.card} rules={catalog.lapRules} lap={row.lap} plus={row.plus}
         onOpen={openDetail} source={sourceLine(row.card)} score={row.score}/>)}
-       {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map(entry=>{
+       {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map((entry,index)=>{
         const versions='slot'in entry?listGearOptions(entry):[],chosen=versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
-        return <LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
+        return <LootResult eagerArt={index<4} key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
          onOpen={openDetail} gearPreview={filteredVersion&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} score={previewGsScores.get(entry.id)}
          tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
          nameSuffix={suffix}
@@ -606,14 +606,14 @@ function GsClassPicker({rules,gsJob,onChange}:{rules:LapRules;gsJob:string;onCha
   {!selected&&<p className="gs-unknown">請重新選擇計算類型。</p>}
  </div>;
 }
-function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,onOpen}:{
- entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;
+function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,eagerArt,onOpen}:{
+ entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;eagerArt?:boolean;
  onOpen:(kind:'item'|'card',id:number,plus?:number,gearPreview?:string)=>void;
 }){
  const item='slot'in entry?entry:null;
  const card='slot'in entry?null:entry;
  return <button type="button" className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id,plus,gearPreview)}>
-  <Artwork kind={item?'item':'card'} entity={entry}/>
+  <Artwork kind={item?'item':'card'} entity={entry} eager={eagerArt}/>
   <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
     <span>{effect||(card?cardEffects(card,rules,lap,plus&&card?plusMultiplier(card.id,plus):undefined).join(' · '):shortStats(entry,3))}</span></span>

@@ -2,26 +2,26 @@
    but reuse the slate / mint palette from dark.css across all controls. */
 .tg-game {
   color-scheme: dark;
-  --tg-bg: var(--wiki-surface, #312433);
-  --tg-panel: var(--wiki-raised, #3d2e40);
-  --tg-deep: #2c1d2e;
-  --tg-dark: #302033;
-  --tg-border: var(--wiki-border, #553d57);
-  --tg-text: var(--wiki-text, #f8f5f7);
-  --tg-muted: var(--wiki-muted, #d2c5d0);
-  --tg-subtle: var(--wiki-subtle, #b6a5b4);
-  --tg-accent: var(--wiki-accent, #d397ca);
-  --tg-focus: var(--wiki-focus, #dfb0d9);
-  --tg-active: #5b3757;
-  --tg-active-border: #a772a0;
+  --tg-bg: var(--wiki-surface, #1f2331);
+  --tg-panel: var(--wiki-raised, #282c3f);
+  --tg-deep: #181c2c;
+  --tg-dark: #1b1f31;
+  --tg-border: var(--wiki-border, #363d57);
+  --tg-text: var(--wiki-text, #e9ebf2);
+  --tg-muted: var(--wiki-muted, #b9bdcc);
+  --tg-subtle: var(--wiki-subtle, #989eb1);
+  --tg-accent: var(--wiki-accent, #dfb28d);
+  --tg-focus: var(--wiki-focus, #e9c6a9);
+  --tg-active: #644830;
+  --tg-active-border: #b38a69;
   --tg-warning: #edd29e;
   background: var(--tg-bg);
   color: var(--tg-text);
 }
 body:has(.tg-game) .content-section {
-  background:var(--wiki-surface, #312433);
-  border-color:var(--wiki-border, #553d57);
-  color:var(--wiki-text, #f8f5f7);
+  background:var(--wiki-surface, #1f2331);
+  border-color:var(--wiki-border, #363d57);
+  color:var(--wiki-text, #e9ebf2);
 }
 .tg-game button:focus-visible,
 .tg-game select:focus-visible,
@@ -46,12 +46,12 @@ body:has(.tg-game) .content-section {
 .tg-jobs-toggle b,.tg-job.active,.tg-action.tg-primary,.tg-mobile-tabs button.active {
   background:var(--tg-active);
   border-color:var(--tg-active-border);
-  color:#fdf6fb;
+  color:#fefaf7;
 }
-.tg-job.active,.tg-third.active{color:#fdf6fb}
-.tg-job:hover,.tg-job:focus-visible{background:#553b53;color:#fffcfe}
+.tg-job.active,.tg-third.active{color:#fefaf7}
+.tg-job:hover,.tg-job:focus-visible{background:#343b54;color:#fffffe}
 .tg-job-group.related,.tg-career-stage.active{
-  background:#492e46;
+  background:#503b2a;
   border-color:var(--tg-active-border);
   box-shadow:none;
 }
@@ -62,7 +62,7 @@ body:has(.tg-game) .content-section {
   color:var(--tg-muted);
 }
 .tg-third small,.tg-summary b small{color:var(--tg-subtle)}
-.tg-career-stage.active>button,.tg-career-stage.active>button strong{color:#fef5fc}
+.tg-career-stage.active>button,.tg-career-stage.active>button strong{color:#fefaf7}
 .tg-career-stage select {
   background:var(--tg-deep);
   border-color:var(--tg-border);
@@ -83,57 +83,57 @@ body:has(.tg-game) .content-section {
 }
 .tg-action,.tg-detail-actions button,.tg-detail-head>button{
   color:var(--tg-text);
-  background:#47354a;
-  border-color:#69536a;
+  background:#2e3449;
+  border-color:#4c5269;
 }
 .tg-action:hover:not(:disabled),.tg-detail-actions button:hover:not(:disabled){
-  background:#583e56;
+  background:#373e58;
   border-color:var(--tg-active-border);
 }
 .tg-action.tg-primary:hover:not(:disabled),.tg-detail-actions button:last-child:hover:not(:disabled){
-  background:#794872;
+  background:#845e3f;
 }
 .tg-action:disabled,.tg-detail-actions button:disabled{opacity:.45}
-.tg-feedback{background:#492a43;color:#f3d4ec}
+.tg-feedback{background:#503825;color:#f9e3d0}
 .tg-error{background:#4a3030;color:#ffd8c6}
 .tg-icon{
-  color:#e2c7df;
-  background:#48354b;
-  border-color:#735a72;
-  border-bottom-color:#594358;
-  box-shadow:inset 0 1px 3px #ffffff12,0 1px 2px #1d112055;
+  color:#e8d4c4;
+  background:#2e344a;
+  border-color:#535a73;
+  border-bottom-color:#3c4258;
+  box-shadow:inset 0 1px 3px #ffffff12,0 1px 2px #0c101d55;
 }
-.tg-icon::before{border-color:#d8b7d125}
-.tg-icon-glow{background:radial-gradient(circle,#db90d62b,transparent 70%)}
-.tg-icon.tg-official-preview{background:#3d2c3f;border-color:#6d566d}
+.tg-icon::before{border-color:#dfc6b225}
+.tg-icon-glow{background:radial-gradient(circle,#8395d72b,transparent 70%)}
+.tg-icon.tg-official-preview{background:#252b3e;border-color:#4f566d}
 .tg-icon-active{border-color:#e0c17d;outline-color:#d6ba7b}
 .tg-tree-panel{background:var(--tg-bg)}
 .tg-tree-title{
-  color:#fbf5fa;
-  background:#563554;
+  color:#fcf9f6;
+  background:#2d3657;
 }
 .tg-tree-title>span:last-child{background:#ffffff1c}
 .tg-tree-desc{border-color:var(--tg-border)}
 .tg-path-list span{
-  color:#e8d6e5;
-  background:#3f2a3e;
-  border-color:#664d64;
+  color:#eddfd5;
+  background:#23293e;
+  border-color:#464d66;
 }
-.tg-board{background:linear-gradient(180deg,#302032,#2c1e2e)}
-.tg-tier-line{border-color:#57455a}
-.tg-tier-line span{color:#c8b2c7}
-.tg-edge{stroke:#6f586f;opacity:.85}
-.tg-edge.lit{stroke:#cd9bc5;opacity:1}
+.tg-board{background:linear-gradient(180deg,#1b1f30,#191d2c)}
+.tg-tier-line{border-color:#3e4459}
+.tg-tier-line span{color:#a4abc5}
+.tg-edge{stroke:#51586f;opacity:.85}
+.tg-edge.lit{stroke:#d7b293;opacity:1}
 .tg-node.tg-taken>.tg-icon{
   border-color:#e2bd78;
   box-shadow:0 0 0 2px #e2bd782b,0 0 8px #edcf6f44;
 }
 .tg-node.tg-selected>.tg-icon{outline:3px solid #d1df8c;outline-offset:2px}
 .tg-rank{
-  color:#f9f3f8;
-  background:#3c2a3e;
-  border-color:#755974;
-  box-shadow:0 1px 2px #1f141f66;
+  color:#fbf7f4;
+  background:#23293d;
+  border-color:#525975;
+  box-shadow:0 1px 2px #0f121c66;
   font-size:11px;
 }
 .tg-taken .tg-rank{color:#f9e5b7;background:#58462d;border-color:#957749}
@@ -141,16 +141,16 @@ body:has(.tg-game) .content-section {
 .tg-branch-locked-label{background:#463b2c;border-color:#816945;color:#f1d7a4}
 .tg-inspector-empty{color:var(--tg-muted);border-style:dashed}
 .tg-detail{
-  background:#3c2b3e;
-  border-color:#765a74;
+  background:#242a3d;
+  border-color:#535a76;
   box-shadow:none;
 }
-.tg-mobile-detail{box-shadow:0 12px 38px #140816aa}
-.tg-detail h3,.tg-detail .tg-maxeffect{color:#f2d6ec}
-.tg-detail-head span,.tg-detail p{color:#ede3eb}
+.tg-mobile-detail{box-shadow:0 12px 38px #050811aa}
+.tg-detail h3,.tg-detail .tg-maxeffect{color:#f7e3d3}
+.tg-detail-head span,.tg-detail p{color:#f0e9e3}
 .tg-detail .tg-condition{color:#ebd3a3}
 .tg-detail-expand{color:var(--tg-accent)}
-.tg-detail-head>button{background:#503953;color:#f4e5f1}
+.tg-detail-head>button{background:#323952;color:#f7ede4}
 .tg-detail-actions button:last-child{
   background:var(--tg-active);
   border-color:var(--tg-active-border);
@@ -161,18 +161,18 @@ body:has(.tg-game) .content-section {
 @media(max-width:750px){
   .tg-mobile-tabs{
     background:var(--tg-bg);
-    box-shadow:0 2px 7px #1d101f66;
+    box-shadow:0 2px 7px #0b0f1c66;
   }
   .tg-mobile-tabs button{
     color:var(--tg-muted);
-    background:#433045;
+    background:#292f44;
     border-color:var(--tg-border);
   }
   .tg-mobile-tabs button small{color:var(--tg-subtle)}
-  .tg-mobile-tabs button.active small{color:#f0d8eb}
+  .tg-mobile-tabs button.active small{color:#f5e4d6}
   .tg-mobile-detail .tg-detail-expand{
-    background:#543d52;
-    color:#f9e9f6;
+    background:#363c53;
+    color:#fdf1e8;
   }
   .tg-action,.tg-career-stage select,.tg-jobs-toggle{min-height:44px}
   .tg-job{min-height:44px}

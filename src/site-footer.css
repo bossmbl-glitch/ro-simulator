@@ -1,61 +1,61 @@
-.site-footer{background:#fefefe;border-top:1px solid #f3eff1;color:#685765;padding:22px 18px calc(104px + env(safe-area-inset-bottom,0px))}
+.site-footer{background:#f3f4f7;border-top:1px solid #e5e6eb;color:#515566;padding:22px 18px calc(104px + env(safe-area-inset-bottom,0px))}
 .site-footer-inner{max-width:860px;margin:0 auto;font-size:12px;line-height:1.6}
-.site-footer-lead{font-size:13px;font-weight:700;line-height:1.5;color:#5d4558;margin:0 0 4px}
+.site-footer-lead{font-size:13px;font-weight:700;line-height:1.5;color:#3e455c;margin:0 0 4px}
 .site-footer-intro{margin:0 0 12px}
-.site-footer-disclosure{border:1px solid #ede7eb;background:#fff;border-radius:12px;margin:0 0 12px;overflow:hidden}
-.site-footer-disclosure summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:11px 13px;font-size:13px;font-weight:650;color:#6b3263;cursor:pointer;touch-action:manipulation}
+.site-footer-disclosure{border:1px solid #dbdee7;background:#fff;border-radius:12px;margin:0 0 12px;overflow:hidden}
+.site-footer-disclosure summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:11px 13px;font-size:13px;font-weight:650;color:#784c27;cursor:pointer;touch-action:manipulation}
 .site-footer-disclosure summary::-webkit-details-marker{display:none}
 .site-footer-disclosure summary svg{flex:none;transition:transform .15s ease}
 .site-footer-disclosure[open] summary svg{transform:rotate(180deg)}
-.site-footer-disclosure summary:focus-visible{outline:3px solid #b07caa;outline-offset:-3px}
-.site-footer-disclosure-body{padding:0 13px 13px;border-top:1px solid #f9f7f8}
+.site-footer-disclosure summary:focus-visible{outline:3px solid #bb9473;outline-offset:-3px}
+.site-footer-disclosure-body{padding:0 13px 13px;border-top:1px solid #edeef1}
 .site-footer-disclosure-body p{margin:12px 0 0}
 /* Utility row above the sticky header: scrolls away so it costs no reading height. */
-.site-top-links{background:var(--wiki-surface,#fff);border-bottom:1px solid var(--wiki-border,#ede7eb);font-size:.8125rem}
+.site-top-links{background:var(--wiki-surface,#fff);border-bottom:1px solid var(--wiki-border,#dbdee7);font-size:.8125rem}
 .site-top-links-inner{position:relative;max-width:var(--wiki-width,860px);margin:0 auto;display:flex;align-items:center;justify-content:flex-end;column-gap:20px;padding:0 24px}
-.site-top-links a,.wiki-updates>summary{display:inline-flex;align-items:center;gap:4px;min-height:44px;white-space:nowrap;color:var(--wiki-muted,#685765);text-decoration:none;touch-action:manipulation}
-.site-top-links a:hover,.wiki-updates>summary:hover,.wiki-updates-older>summary:hover{color:var(--wiki-accent,#6c2c66);text-decoration:underline}
-.site-top-links a:focus-visible,.wiki-updates summary:focus-visible{outline:2px solid var(--wiki-accent,#b07caa);outline-offset:-2px;border-radius:4px}
+.site-top-links a,.wiki-updates>summary{display:inline-flex;align-items:center;gap:4px;min-height:44px;white-space:nowrap;color:var(--wiki-muted,#515566);text-decoration:none;touch-action:manipulation}
+.site-top-links a:hover,.wiki-updates>summary:hover,.wiki-updates-older>summary:hover{color:var(--wiki-accent,#7b4920);text-decoration:underline}
+.site-top-links a:focus-visible,.wiki-updates summary:focus-visible{outline:2px solid var(--wiki-accent,#bb9473);outline-offset:-2px;border-radius:4px}
 .wiki-updates summary{list-style:none;cursor:pointer}
 .wiki-updates summary::-webkit-details-marker{display:none}
-.wiki-updates[open]>summary{color:var(--wiki-accent,#6c2c66)}
+.wiki-updates[open]>summary{color:var(--wiki-accent,#7b4920)}
 .wiki-updates[open]>summary svg,.wiki-updates-older[open]>summary svg{transform:rotate(180deg)}
-.wiki-updates-body{position:absolute;z-index:20;top:100%;right:24px;width:min(560px,calc(100% - 48px));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;text-align:left;background:var(--wiki-surface,#fff);border:1px solid var(--wiki-border,#ede7eb);border-radius:12px;box-shadow:0 12px 32px #0006;color:var(--wiki-muted,#685765)}
-.wiki-updates-time{margin:0 0 4px;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--wiki-text,#5d4558)}
-.wiki-updates-older>summary{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--wiki-accent,#6c2c66)}
+.wiki-updates-body{position:absolute;z-index:20;top:100%;right:24px;width:min(560px,calc(100% - 48px));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;text-align:left;background:var(--wiki-surface,#fff);border:1px solid var(--wiki-border,#dbdee7);border-radius:12px;box-shadow:0 12px 32px #0006;color:var(--wiki-muted,#515566)}
+.wiki-updates-time{margin:0 0 4px;font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--wiki-text,#3e455c)}
+.wiki-updates-older>summary{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--wiki-accent,#7b4920)}
 .wiki-updates-description{margin:0 0 10px;font-size:12px}
-.wiki-update-entry{border-top:1px solid var(--wiki-border,#ede7eb);padding:12px 0}
+.wiki-update-entry{border-top:1px solid var(--wiki-border,#dbdee7);padding:12px 0}
 .wiki-update-entry time{font-size:12px;font-variant-numeric:tabular-nums}
-.wiki-update-entry h3{font-size:14px;margin:3px 0 6px;color:var(--wiki-text,#5d4558)}
+.wiki-update-entry h3{font-size:14px;margin:3px 0 6px;color:var(--wiki-text,#3e455c)}
 .wiki-update-entry ul{margin:0;padding-left:1.4em;font-size:13px;line-height:1.65}
 .wiki-update-entry li+li{margin-top:3px}
-.wiki-update-entry a{display:inline-block;min-height:0;padding:3px 0;color:var(--wiki-accent,#6c2c66);text-underline-offset:3px}
-.wiki-updates-older{border-top:1px solid var(--wiki-border,#ede7eb)}
+.wiki-update-entry a{display:inline-block;min-height:0;padding:3px 0;color:var(--wiki-accent,#7b4920);text-underline-offset:3px}
+.wiki-updates-older{border-top:1px solid var(--wiki-border,#dbdee7)}
 @media(max-width:480px){.site-top-links-inner{justify-content:space-between;column-gap:8px;padding:0 12px}.wiki-updates-body{left:8px;right:8px;width:auto}}
 .site-footer-note{color:#6d7973}
 .site-footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 12px}
-.site-footer-links a{display:inline-flex;align-items:center;gap:3px;min-height:36px;color:#6c2c66;text-decoration:none}
+.site-footer-links a{display:inline-flex;align-items:center;gap:3px;min-height:36px;color:#7b4920;text-decoration:none}
 .site-footer-links a:hover,.site-footer-credits a:hover{text-decoration:underline}
-.site-footer-credits{border-top:1px solid #ede7eb;padding-top:10px;font-size:11px;color:#74827a;line-height:1.5}
+.site-footer-credits{border-top:1px solid #dbdee7;padding-top:10px;font-size:11px;color:#74827a;line-height:1.5}
 .site-footer-credits p{margin:0 0 5px;overflow-wrap:anywhere}
-.site-footer-credits a{color:#7b5777;text-decoration:none}
+.site-footer-credits a{color:#4e587c;text-decoration:none}
 @media(max-width:480px){.site-footer{padding-left:20px;padding-right:20px}.site-footer-links{gap:4px 12px}.site-footer-lead{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.site-footer-disclosure summary svg{transition:none}}
 
 /* Maintainer hand-over notice: one closable line, details on demand. */
-.handover-notice{background:var(--wiki-accent-soft,#f8f1f6);border-bottom:1px solid var(--wiki-border,#ede7eb);font-size:.8125rem;line-height:1.6}
+.handover-notice{background:var(--wiki-accent-soft,#faf5f1);border-bottom:1px solid var(--wiki-border,#dbdee7);font-size:.8125rem;line-height:1.6}
 .handover-inner{max-width:var(--wiki-width,860px);margin:0 auto;display:flex;align-items:flex-start;gap:8px;padding:0 24px}
 .handover-inner>details{flex:1;min-width:0}
-.handover-notice summary,.handover-footer>summary{list-style:none;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;min-height:44px;font-weight:700;color:var(--wiki-text,#4d3048)}
+.handover-notice summary,.handover-footer>summary{list-style:none;cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px;min-height:44px;font-weight:700;color:var(--wiki-text,#543e2b)}
 .handover-notice summary::-webkit-details-marker,.handover-footer>summary::-webkit-details-marker{display:none}
-.handover-more{display:inline-flex;align-items:center;gap:3px;font-weight:400;color:var(--wiki-accent,#6c2c66);text-decoration:underline}
+.handover-more{display:inline-flex;align-items:center;gap:3px;font-weight:400;color:var(--wiki-accent,#7b4920);text-decoration:underline}
 .handover-notice details[open] summary svg,.handover-footer[open]>summary svg{transform:rotate(180deg)}
-.handover-close{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;border-radius:8px;background:transparent;color:var(--wiki-muted,#685765);cursor:pointer}
-.handover-notice :is(summary,a,button):focus-visible,.handover-footer :is(summary,a,button):focus-visible{outline:2px solid var(--wiki-accent,#b07caa);outline-offset:-2px}
+.handover-close{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border:0;border-radius:8px;background:transparent;color:var(--wiki-muted,#515566);cursor:pointer}
+.handover-notice :is(summary,a,button):focus-visible,.handover-footer :is(summary,a,button):focus-visible{outline:2px solid var(--wiki-accent,#bb9473);outline-offset:-2px}
 .handover-body{max-width:640px;padding:0 0 12px}
 .handover-body p{margin:0 0 6px}
 .handover-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
-.handover-actions :is(a,button){display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border:1px solid var(--wiki-accent,#6c2c66);border-radius:10px;background:transparent;color:var(--wiki-accent,#6c2c66);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.handover-actions :is(a,button){display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:8px 14px;border:1px solid var(--wiki-accent,#7b4920);border-radius:10px;background:transparent;color:var(--wiki-accent,#7b4920);font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
 .handover-footer{margin:0 0 4px}
-.handover-footer>summary{font-weight:400;color:var(--wiki-accent,#6c2c66)}
+.handover-footer>summary{font-weight:400;color:var(--wiki-accent,#7b4920)}
 @media(max-width:480px){.handover-inner{padding:0 12px}}
