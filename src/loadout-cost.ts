@@ -35,7 +35,7 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
 }
 
 // The solver receives card-book copies plus equipped copies and reserves final slots before fusion.
-export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>};
+export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>; maxPoints?:number};
 type Material = {key:string; count:number};
 type Step = CostRecipe & {quantity:number};
 export type PlanCost = {
@@ -149,6 +149,12 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
   return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,missingCount,
    steps:fees,pulled,inventoryAfter,order};
  };
+}
+
+export function fitsCostConditions(cost:PlanCost,input:CostInput) {
+ return (!input.ownedOnly || cost.missingCount === 0) &&
+  (input.maxPoints === undefined || (cost.unpricedCards === 0 && cost.unknownFees === 0 &&
+   cost.points+cost.purchasePoints <= input.maxPoints));
 }
 
 export function comparePlanCost(a:PlanCost,b:PlanCost) {

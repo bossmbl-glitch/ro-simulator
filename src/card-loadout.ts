@@ -1,4 +1,4 @@
-import {comparePlanCost, loadoutCostEstimator} from './loadout-cost.ts';
+import {comparePlanCost, fitsCostConditions, loadoutCostEstimator} from './loadout-cost.ts';
 import type {CostInput, PlanCost} from './loadout-cost.ts';
 import {cardAbilityText} from './card-abilities.ts';
 import {plusLimit, plusMultiplier, RAID_GS_RULES} from './card-gs-rules.ts';
@@ -156,7 +156,7 @@ function searchCostPlans(input:FitInput, options:SearchOptions):FitResult {
   const ready = searchCards({...fit,cost:undefined,inventory:cost.stock},quickOptions,phase,undefined,phase === 'openings').best;
   const quick = ready ?? searchCards({...fit,cost:undefined},quickOptions,phase,undefined,phase === 'openings').best;
   const quickCost = quick && estimate(quick.cards);
-  const seed = quick && quickCost && (!cost.ownedOnly || !quickCost.missing.length) ? {...quick,cost:quickCost} : undefined;
+  const seed = quick && quickCost && fitsCostConditions(quickCost,cost) ? {...quick,cost:quickCost} : undefined;
   return searchCards(fit,options,phase,seed,phase === 'openings');
  };
  const existing = run(existingSlots,'existing');
@@ -292,7 +292,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const attribute = stats[priorityIndex] ?? 0;
    if (estimate && changes !== maxChanges) return;
    const cost = estimate?.(path);
-   if (cost && input.cost?.ownedOnly && cost.missing.length) return;
+   if (cost && input.cost && !fitsCostConditions(cost,input.cost)) return;
    if (better(gs,changes,attribute,opened,cost)) best = {cards:path.slice(),gs,changes,attribute,opened,cost};
    return;
   }

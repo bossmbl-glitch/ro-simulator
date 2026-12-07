@@ -37,7 +37,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
- maxPlus:number; maxChapter?:number; allowOpen?:boolean; costAware?:boolean; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+ maxPlus:number; maxChapter?:number; allowOpen?:boolean; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
@@ -82,6 +82,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    [settings.priority,settings.kind,settings.baseline,settings.target].every(stringValue) &&
    countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
    (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
+   (settings.maxPoints === undefined || countValue(settings.maxPoints)) &&
    [settings.allowOpen,settings.costAware].every(entry => entry === undefined || typeof entry === 'boolean') &&
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue));
@@ -242,6 +243,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const fitSlots = [...slots,...unopened];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
  const costAware = settings.mode === 'target' && !!settings.costAware;
+ const budget = costAware ? settings.maxPoints : undefined;
  const openings = new Map<string,{name:string;count:number}>();
  const changes = best ? fitSlots.flatMap((hole,index) => {
   const card = best.cards[index];
@@ -265,7 +267,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
  for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
- const costInput = {stock:available,recipes,prices:marketPrices,ownedOnly:settings.source === 'owned'};
+ const costInput = {stock:available,recipes,prices:marketPrices,maxPoints:budget,ownedOnly:settings.source === 'owned'};
  const planCost = best ? best.cost ?? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
  },fitSlots)(best.cards) : null;
@@ -755,7 +757,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {settings.mode === 'target' && <label className="loadout-effect-toggle">
     <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
    </label>}
-   {costAware && <p className="loadout-effects">卡價採用最近成交均價。先扣除可用庫存，再比較補卡費加合成費。沒有成交均價的卡會標明，未報價張數較少的方案優先。遠征勳章另列。</p>}
+   {costAware && <>
+    <div className="loadout-fields">
+     <label>最多花多少點<input type="number" min="0" step="1" value={settings.maxPoints ?? ''} placeholder="不限"
+      onChange={event => {
+       const value = event.target.value;
+       if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
+      }}/></label>
+    </div>
+    <p className="loadout-effects">先扣掉可用庫存，再用成交均價算補卡費，加上合成費。遠征勳章另列。</p>
+    {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。缺卡價格未確認的方案先略過。</p>}
+   </>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
@@ -839,7 +851,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       : '搜尋到達時限，變更 ' + fit.excludedChanges + ' 孔的組合尚未查完。'}
     </p>}
     {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
-    {!best ? <p>{fit.complete ? (settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有價格已確認的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
@@ -922,7 +934,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      }}>套用配卡</button>
     </>}
     {settings.mode === 'target' && !fit.complete && <button disabled={searching} onClick={() => runFit(true)}>加深搜尋</button>}
-    {settings.mode === 'target' && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
+    {settings.mode === 'target' && budget === undefined && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
     {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
      <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
    </section>}

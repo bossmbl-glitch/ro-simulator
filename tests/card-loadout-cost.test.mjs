@@ -173,3 +173,13 @@ test('market snapshot uses valid card versions and preserves decimal trade avera
  assert.equal(craft.purchasePoints+craft.points,317641649);
  assert.equal(plan.unpricedCards,0);
 });
+
+test('point budget rejects unpriced cards and over-budget seeds, but includes the exact limit', () => {
+ const available = card('priced','weapon',300);
+ const unpriced = card('unpriced','weapon',450);
+ const data = {...fitInput,slots:[slot('main:0','weapon')],target:300,candidates:[available,unpriced]};
+ const cost = {stock:{},recipes:[],ownedOnly:false,prices:{priced:1250000.5}};
+ assert.equal(optimizeCards({...data,cost:{...cost,maxPoints:1250000}}).best,undefined);
+ assert.equal(optimizeCards({...data,cost:{...cost,maxPoints:1250000.5}}).best?.cards[0]?.key,available.key);
+ assert.equal(optimizeCards({...data,cost:{...cost,maxPoints:0,stock:{unpriced:1}}}).best?.cards[0]?.key,unpriced.key);
+});
