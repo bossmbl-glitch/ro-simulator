@@ -410,11 +410,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     const lap = option?.lap;
     const version = lap === null || lap === undefined ? option?.version ?? '待辨識'
      : lap === 1 ? '原卡' : '改'+(lap-1);
-    return {key,count,name:option?.card.name ?? key,version};
+    const rank = option?.card.bossRank;
+    const rankLabel = rank === 'mini' ? '小王' : rank === 'mvp' ? 'MVP' : '';
+    return {key,count,name:option?.card.name ?? key,version,rank,rankLabel};
    }).sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'zh-TW') || a.key.localeCompare(b.key));
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
-  const matches = inventory.filter(({name,version,key}) =>
-   [name,version,key].some(value => value.normalize('NFKC').toLowerCase().includes(search)));
+  const matches = inventory.filter(({name,version,key,rankLabel}) =>
+   [name,version,key,rankLabel].some(value => value.normalize('NFKC').toLowerCase().includes(search)));
   const total = inventory.reduce((sum,item) => sum+item.count,0);
   return <section className="loadout" aria-label="我的庫存">
    <div className="loadout-summary">
@@ -424,13 +426,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <p>共 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · {inventory.length.toLocaleString('zh-TW')} 個卡片版本</p>
    {inventory.length ? <>
     <div className="loadout-fields">
-     <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名或版本"
+     <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
       onChange={event => setInventoryQuery(event.target.value)}/></label>
     </div>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">持有張數</th></tr></thead>
-     <tbody>{matches.map(({key,name,version,count}) => <tr key={key}>
-      <td>{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td>
+     <tbody>{matches.map(({key,name,version,count,rank,rankLabel}) => <tr key={key}>
+      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td>
      </tr>)}</tbody>
     </table> : <p>找不到符合的卡片。</p>}
    </> : <p>目前沒有庫存。可回模擬插卡帶入代碼，或在選卡時登記持有張數。</p>}
