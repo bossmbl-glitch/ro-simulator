@@ -118,3 +118,25 @@ test('specified replacements count as changes and remaining slots top up GS', ()
  assert.equal(rejected.best,undefined);
  assert.equal(rejected.complete,true);
 });
+
+test('target GS preserves other sockets on an item whose existing cards already meet an attribute floor', () => {
+ const sage = card('sage','accessory',140,{doubleChance:42});
+ const accessoryScore = card('accessory-score','accessory',650);
+ const slots = [
+  {...slot('accessory',sage),id:'left:0',partKey:'left'},
+  {...slot('accessory'),id:'left:1',partKey:'left'},
+  {...slot('accessory',sage),id:'right:0',partKey:'right'},
+  {...slot('accessory'),id:'right:1',partKey:'right'},
+  {...slot('weapon'),id:'main:0',partKey:'main'},
+ ];
+ const fit = optimizeCards({...input,base:0,target:700,candidates:[accessoryScore,exact],slots,
+  minimums:[{key:'doubleChance',value:70}],
+ });
+ assert.equal(fit.preserved,true);
+ assert.deepEqual(fit.best?.cards,[sage,null,sage,null,exact]);
+ const fallback = optimizeCards({...input,base:0,target:850,candidates:[accessoryScore,exact],slots,
+  minimums:[{key:'doubleChance',value:70}],
+ });
+ assert.equal(fallback.preserved,false);
+ assert.ok(fallback.best?.gs >= 850);
+});

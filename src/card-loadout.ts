@@ -77,7 +77,7 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; unopened?:boolean; required?:CardOption};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; unopened?:boolean; required?:CardOption};
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
@@ -93,9 +93,21 @@ type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number,phase:SocketP
 export function optimizeCards(input:FitInput, options:SearchOptions = {}) {
  const existingSlots = input.slots.filter(slot => !slot.unopened);
  const canOpen = existingSlots.length < input.slots.length;
- const search = (slots:FitSlot[],phase:SocketPhase,seed?:Solution) => ({
-  ...searchCards({...input,slots},options,phase,seed),phase
- });
+ const effective = existingSlots.map(slot => slot.required ?? slot.current);
+ const totals = totalMetrics(effective);
+ const satisfied = input.mode === 'target' ? input.minimums.filter(({key,value}) =>
+  value > 0 && (totals.get(key) ?? 0) + 1e-8 >= value) : [];
+ const protectedParts = new Set(existingSlots.flatMap((slot,index) =>
+  satisfied.some(({key}) => (effective[index]?.metrics.get(key) ?? 0) > 0) ? [slot.partKey ?? slot.id] : []));
+ const search = (slots:FitSlot[],phase:SocketPhase,seed?:Solution) => {
+  const protect = (slot:FitSlot) => protectedParts.has(slot.partKey ?? slot.id) && !slot.locked && !slot.required;
+  if (slots.some(protect)) {
+   const protectedSlots = slots.map(slot => protect(slot) ? {...slot,locked:true} : slot);
+   const preferred = searchCards({...input,slots:protectedSlots},options,phase);
+   if (preferred.best || !preferred.complete) return {...preferred,phase,preserved:true};
+  }
+  return {...searchCards({...input,slots},options,phase,seed),phase,preserved:false};
+ };
  const existing = search(existingSlots,'existing');
  if (!canOpen || (input.mode === 'target' && !existing.complete && !existing.best)) return existing;
  if (!existing.best) return search(input.slots,'openings');

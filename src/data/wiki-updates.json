@@ -3,6 +3,7 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"目標 GS 優先保留已達標屬性的部位，再從其他部位補 GS。","href":"?page=card-loadout"},
       {"text":"目標 GS 先使用現有孔位，確認無法達標後才搜尋額外打孔。","href":"?page=card-loadout"},
       {"text":"可指定自動配卡必須使用的卡片，並預覽更換後的 GS 和屬性。","href":"?page=card-loadout"},
       {"text":"目標 GS 改用背景搜尋，可查看搜尋進度並在逾時後加深搜尋。","href":"?page=card-loadout"},
