@@ -3,6 +3,7 @@
     "date": "2026-12-07",
     "title": "新增闇●神射手的庇護卡片",
     "items": [
+      {"text":"可指定自動配卡必須使用的卡片，並預覽更換後的 GS 和屬性。","href":"?page=card-loadout"},
       {"text":"目標 GS 改用背景搜尋，可查看搜尋進度並在逾時後加深搜尋。","href":"?page=card-loadout"},
       {"text":"開孔搜尋逾時時，保留原有孔位已找到的達標配法。","href":"?page=card-loadout"},
       {"text":"自動配卡可納入打孔方案，預覽列出需要新開的孔位。","href":"?page=card-loadout"},

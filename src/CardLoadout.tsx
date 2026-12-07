@@ -40,7 +40,7 @@ const defaultSettings:Settings = {
 
 type Equipped = Record<string,string|undefined>;
 type Draft = {
- off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>;
+ off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
 };
 type Save = {name:string; draft:Draft};
@@ -58,7 +58,7 @@ function readStorage(cards:Card[]):Storage {
    const migrate = (items:Equipped) => Object.fromEntries(Object.entries(items).map(([hole,key]) =>
     [hole,key ? versionKey(key,draft.lap) : key]));
    const {baselineCards} = draft.settings;
-   return {...draft,selected:migrate(draft.selected),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
+   return {...draft,selected:migrate(draft.selected),required:draft.required && migrate(draft.required),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
@@ -88,6 +88,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
+ const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [active,setActive] = useState<{part:string;hole:number}|null>(null);
@@ -126,17 +127,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,selected,locked,...context,settings,minimums,preserve};
+ const draft:Draft = {off,extra,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
  useEffect(() => {
   try {
    localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,selected,locked,context,settings,minimums,preserve,saves,owned]);
+ },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
- const slots = activeHoles(draft).map(hole => ({...hole,current:byKey.get(selected[hole.id] ?? '') ?? null,locked:!!locked[hole.id]}));
+ const slots = activeHoles(draft).map(hole => ({
+  ...hole,current:byKey.get(selected[hole.id] ?? '') ?? null,locked:!!locked[hole.id],required:byKey.get(requiredCards[hole.id] ?? '')
+ }));
  const layout = parts.map(([id]) => {
   const holes = slots.filter(hole => hole.part === id);
   const {name:label,type,partKey,base} = holes[0];
@@ -168,7 +171,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const unopened = settings.allowOpen ? layout.flatMap(part => {
   const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
    const index = part.holes.length+offset;
-   return {...part.holes[0],id:part.partKey+':'+index,index,current:null,locked:false,unopened:true};
+   return {...part.holes[0],id:part.partKey+':'+index,index,current:null,locked:false,required:undefined,unopened:true};
   });
   const firstLocked = holes.findIndex(hole => locked[hole.id]);
   return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
@@ -193,9 +196,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const installed = new Map<string,number>();
  for (const card of equipped) if (card) installed.set(card.key,(installed.get(card.key) ?? 0)+1);
  for (const [key,count] of installed) available[key] = Math.max(available[key] ?? 0,count);
- const required = new Map<string,number>();
- for (const card of best?.cards ?? []) if (card) required.set(card.key,(required.get(card.key) ?? 0)+1);
- const missing = [...required].filter(([key,count]) => count > (available[key] ?? 0));
+ const planCounts = new Map<string,number>();
+ for (const card of best?.cards ?? []) if (card) planCounts.set(card.key,(planCounts.get(card.key) ?? 0)+1);
+ const missing = [...planCounts].filter(([key,count]) => count > (available[key] ?? 0));
  const fitTotal = best ? settings.mode === 'target' ? Number(settings.baseline) - (settings.baselineCardGs ?? 0) + best.gs : best.gs : 0;
  const update = <K extends keyof Settings>(key:K,value:Settings[K]) => {
   setSettings(previous => ({...previous,[key]:value}));
@@ -211,13 +214,23 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setKind('all');
  }
  const fitInput = {
-  slots:fitSlots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
+  slots:fitSlots,
+  candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
    cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
    (option.lap === null || (settings.source === 'owned' ? (available[option.key] ?? 0) > 0 : option.lap <= context.lap))),
   inventory:settings.source === 'owned' ? available : null,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
+ const forcedSlots = slots.filter(hole => hole.required);
+ const guidedCards = slots.map(hole => hole.required ?? hole.current);
+ const guidedTotals = totalMetrics(guidedCards);
+ const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const allowedKeys = new Set(fitInput.candidates.filter(card => card.gs !== null).map(card => card.key));
+ const forcingConflict = forcedSlots.find(hole => hole.required!.key !== hole.current?.key &&
+  (hole.locked || !allowedKeys.has(hole.required!.key)));
+ const canPick = !!picked && (picked.lap === null || picked.lap === pickerLap) &&
+  picked.plus <= pickerMaxPlus && picked.card.equipSlot === part?.type;
  function stopFit() {
   fitWorker.current?.terminate();
   fitWorker.current = null;
@@ -274,7 +287,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  function load(save:Save) {
   const data = save.draft;
-  setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);
+  setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);setDiagnostics(null);
   setNotice('已載入 '+save.name);
@@ -383,6 +396,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <label className="loadout-check"><input type="checkbox" checked={slot.locked}
      onChange={event => {setUndo(null);setLocked({...locked,[slot.id]:event.target.checked});}}/>鎖定插槽</label>
     {slot.locked && <small>自動配卡會保留這個孔位。</small>}
+    {slot.required && <small>指定試算：{slot.required.name}（{slot.required.version}）
+     <button onClick={() => setRequiredCards({...requiredCards,[slot.id]:undefined})}>取消指定</button>
+    </small>}
    </section>
    <div className="loadout-fields">
     <label>搜尋卡片<input value={query} onChange={event => setQuery(event.target.value)} placeholder="卡片名稱"/></label>
@@ -433,7 +449,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </div>
    <footer>
     <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
-    <button className="loadout-primary" disabled={!picked || (picked.lap !== null && picked.lap !== pickerLap) || picked.plus > pickerMaxPlus || picked.card.equipSlot !== part.type} onClick={() => {
+    <button disabled={!canPick || slot.locked || picked?.gs === null} onClick={() => {
+     setRequiredCards({...requiredCards,[slot.id]:pick});
+     setNotice('已指定 '+picked?.name+' 給自動配卡，目前裝備未變更。');
+     setActive(null);
+    }}>指定給自動配卡</button>
+    <button className="loadout-primary" disabled={!canPick} onClick={() => {
      setUndo(null);setSelected({...selected,[slot.id]:pick});setActive(null);
     }}>確認插卡</button>
    </footer>
@@ -510,6 +531,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。鎖定的停用孔位請手動開啟。預覽會列出要新開的孔，確認套用才會修改模擬配裝。</p>}
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入各版本持有張數，並計入已插的卡片。</p>}
+   <section aria-label="指定試算卡">
+    <h3>指定試算卡</h3>
+    <p className="loadout-effects">在選卡面板按「指定給自動配卡」，先指定要使用的卡，再搜尋其餘孔位。</p>
+    {forcedSlots.length > 0 && <>
+     <ul>{forcedSlots.map(hole => <li key={hole.id}>
+      {hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'} → {hole.required!.name}（{hole.required!.version}）
+      <button onClick={() => {setRequiredCards({...requiredCards,[hole.id]:undefined});setFit(null);}}>取消指定</button>
+     </li>)}</ul>
+     <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}
+      {settings.mode === 'target' && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
+     {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
+      <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
+       <dd>{formatValue(guidedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
+     {forcingConflict && <p role="alert">{forcingConflict.name} 第 {forcingConflict.index+1} 孔的指定卡不符合目前篩選，或孔位已鎖定。</p>}
+    </>}
+   </section>
    <h3>最低屬性要求</h3>
    {minimums.map((minimum,index) => <div className="loadout-fields" key={index}>
     <label>屬性<select aria-label="屬性" value={minimum.key} onChange={event => {
@@ -534,7 +571,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </details>}
    {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
    <button className="loadout-primary loadout-wide" onClick={() => runFit()}
-    disabled={unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
+    disabled={!!forcingConflict || unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
     計算配法
    </button>
    </fieldset>

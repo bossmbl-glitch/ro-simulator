@@ -77,7 +77,7 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; unopened?:boolean};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; unopened?:boolean; required?:CardOption};
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
@@ -108,8 +108,12 @@ function searchCards(input:FitInput, options:SearchOptions, startingPlan?:Soluti
  const priorityIndex = dimensions.indexOf(priority);
  const remaining = new Map(Object.entries(inventory ?? {}));
  const eligible = candidates.filter(card => card.gs !== null && (!inventory || (remaining.get(card.key) ?? 0) > 0));
+ const eligibleKeys = new Set(eligible.map(card => card.key));
+ if (slots.some(({required,current,locked,type}) => required && (
+  required.card.equipSlot !== type || (required.key !== current?.key && (locked || !eligibleKeys.has(required.key)))
+ ))) return {best:undefined,complete:true,excludedChanges:0};
  const pool = slots.map(slot => {
-  const options = slot.locked ? [slot.current] :
+  const options = slot.required ? [slot.required] : slot.locked ? [slot.current] :
    [slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
   const seen = new Set<string>();
   return options.map(card => {
@@ -130,7 +134,7 @@ function searchCards(input:FitInput, options:SearchOptions, startingPlan?:Soluti
  const interchangeable = slots.map((slot,index) => {
   const previous = slots[index-1];
   return mode === 'target' && previous && slot.type === previous.type &&
-   slot.current?.key === previous.current?.key && slot.locked === previous.locked &&
+   slot.current?.key === previous.current?.key && slot.required?.key === previous.required?.key && slot.locked === previous.locked &&
    !!slot.unopened === !!previous.unopened;
  });
  const upper = Array.from({length:slots.length + 1},() =>

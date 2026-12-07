@@ -104,3 +104,19 @@ test('an exact existing plan still yields to a plan with fewer changes using an 
  assert.equal(fit.best?.opened,1);
  assert.equal(fit.best?.gs,470);
 });
+
+test('specified replacements count as changes and remaining slots top up GS', () => {
+ const old = card('old','shoes',100);
+ const guaranteed = {...slot('shoes',old),required:pickup};
+ const fit = optimizeCards({...input,base:0,target:836,
+  slots:[guaranteed,{...slot('accessory'),required:double},slot('weapon')],
+  minimums:[{key:'pickupRadius',value:280},{key:'doubleChance',value:80}],
+ });
+ assert.equal(fit.complete,true);
+ assert.equal(fit.best?.gs,836);
+ assert.equal(fit.best?.changes,3);
+ assert.deepEqual(fit.best?.cards,[pickup,double,exact]);
+ const rejected = optimizeCards({...input,slots:[{...guaranteed,locked:true}]});
+ assert.equal(rejected.best,undefined);
+ assert.equal(rejected.complete,true);
+});
