@@ -133,6 +133,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
+ const [showInventory,setShowInventory] = useState(false);
+ const [inventoryQuery,setInventoryQuery] = useState('');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
@@ -401,7 +403,41 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    return a?.card?.key === b?.card?.key ? [] : [{id, name:(b ?? a)!.name+' 第 '+((b ?? a)!.index+1)+' 孔',
     from:a?.card?.name ?? '空孔', to:b?.card?.name ?? '空孔'}];
   }) : [];
+ if (showInventory) {
+  const inventory = Object.entries(owned).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
+   .map(([key,count]) => {
+    const option = byKey.get(key);
+    const lap = option?.lap;
+    const version = lap === null || lap === undefined ? option?.version ?? '待辨識'
+     : lap === 1 ? '原卡' : '改'+(lap-1);
+    return {key,count,name:option?.card.name ?? key,version};
+   }).sort((a,b) => b.count-a.count || a.name.localeCompare(b.name,'zh-TW') || a.key.localeCompare(b.key));
+  const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
+  const matches = inventory.filter(({name,version,key}) =>
+   [name,version,key].some(value => value.normalize('NFKC').toLowerCase().includes(search)));
+  const total = inventory.reduce((sum,item) => sum+item.count,0);
+  return <section className="loadout" aria-label="我的庫存">
+   <div className="loadout-summary">
+    <h2>我的庫存</h2>
+    <button onClick={() => setShowInventory(false)}>返回模擬插卡</button>
+   </div>
+   <p>共 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · {inventory.length.toLocaleString('zh-TW')} 個卡片版本</p>
+   {inventory.length ? <>
+    <div className="loadout-fields">
+     <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名或版本"
+      onChange={event => setInventoryQuery(event.target.value)}/></label>
+    </div>
+    {matches.length ? <table className="loadout-inventory">
+     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">持有張數</th></tr></thead>
+     <tbody>{matches.map(({key,name,version,count}) => <tr key={key}>
+      <td>{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td>
+     </tr>)}</tbody>
+    </table> : <p>找不到符合的卡片。</p>}
+   </> : <p>目前沒有庫存。可回模擬插卡帶入代碼，或在選卡時登記持有張數。</p>}
+  </section>;
+ }
  return <section className="loadout" aria-label="模擬插卡">
+  <div className="loadout-fields"><button onClick={() => setShowInventory(true)}>我的庫存</button></div>
   <details className="loadout-section">
    <summary>配裝存檔（4 格）</summary>
    <div className="loadout-fields">
