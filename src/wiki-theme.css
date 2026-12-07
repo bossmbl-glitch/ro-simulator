@@ -29,10 +29,15 @@
 .pending-note li{margin:5px 0}
 
 .catalog-card-tools>.plus-view{flex:1 1 100%;display:grid;gap:.4rem;margin:0}
-.plus-view .combat-field{grid-template-columns:auto 1fr;align-items:center;gap:.6rem}
+.plus-view .combat-field{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem}
 .plus-view .card-gs-note{margin:0}
-.plus-table .plus-row{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid rgba(128,128,128,.25);line-height:1.5}
+.plus-table .plus-row{display:grid;grid-template-columns:2.8em minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:7px 4px;border-top:1px solid rgba(128,128,128,.25);line-height:1.5}
 .plus-table .plus-row em{font-style:normal;white-space:nowrap}
 
-.catalog-card-tools>.missing-data{flex:1 1 100%}
+.catalog-card-tools>.combat-details.missing-data{flex:1 1 100%}
+.plus-tag{display:inline-block;margin-inline-start:.3rem;padding:0 6px;border:1px solid var(--wiki-pending-border);border-radius:999px;background:var(--wiki-pending-soft);color:var(--wiki-pending);font-size:.7rem;font-weight:700;vertical-align:middle}
+.loot-result .result-sub>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plus-table .plus-row.is-active{background:var(--wiki-field);border-radius:6px}
+.plus-table .plus-row{cursor:pointer}
 .missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}
+@media (max-width:420px){.plus-table .plus-row{grid-template-columns:auto minmax(0,1fr)}.plus-table .plus-row em{justify-self:end}.plus-table .plus-row span{grid-column:1/-1}}

@@ -119,6 +119,7 @@ function pathFor(v:View){
  if(v.lap!==1)q.set('lap',String(v.lap));
  if(v.gsJob!=='swordsman')q.set('gsjob',v.gsJob);
  if(v.showUnknown)q.set('unknown','1');
+ if(v.page==='cards'&&!v.detail&&v.plus)q.set('plus',String(v.plus));
  if(v.detail){q.set('detail',v.detail);if(v.plus)q.set('plus',String(v.plus));if(v.detail.startsWith('item:')&&v.gearPreview)q.set('gv',v.gearPreview);}
  if(v.stage)q.set('stage',v.stage);
  if(v.raid&&(v.page==='stages'||v.mode==='stages'))q.set('raid',v.raid);
@@ -342,9 +343,13 @@ function App(){
   matchesCardQuick(c,state)&&
   entryMatches(c,state.query,state.attr)),[cardVariants,state.slot,state.cardSources,state.query,state.attr,state.raidDifficulty,state.cardVersions,state.cardRank,stages]);
  // Score and fully sort the filtered cards before slicing into 40-card pages.
- const rankedCards=useMemo(()=>catalog&&state.page==='cards'&&state.mode==='gs'
-  ?rankCardsByGs(cardList,catalog.lapRules,state.lap,state.gsJob):[],
-  [catalog,cardList,state.page,state.mode,state.lap,state.gsJob]);
+ const rankedCards=useMemo(()=>{
+  if(!catalog||state.page!=='cards'||state.mode!=='gs')return [];
+  if(state.plus>0&&!allLaps){
+   return cardList.map(card=>{const p=state.plus<=cardPlusLimit(card,catalog.lapRules)?state.plus:0;const score=p?plusCardScore(card,catalog.lapRules,p,state.gsJob):cardGsContribution(card,catalog.lapRules,state.lap,state.gsJob);return score==null?null:{card,score}}).filter((x):x is {card:Card;score:number}=>x!==null).sort((a,b)=>b.score-a.score||a.card.id-b.card.id);
+  }
+  return rankCardsByGs(cardList,catalog.lapRules,state.lap,state.gsJob);
+ },[catalog,cardList,state.page,state.mode,state.lap,state.plus,allLaps,state.gsJob]);
  // "All laps" expands every card into one row per lap, keeping rows at or above the minimum GS.
  const lapRows=useMemo(()=>{
   if(!catalog||state.page!=='cards'||state.mode!=='gs'||!allLaps)return [];
@@ -387,7 +392,7 @@ function App(){
   ...(chapterOn?[{label:(state.stageChapter==='all'?'':stageChapterLabels[state.stageChapter]),clear:()=>navigate({stageChapter:'all',stage:null})}]:[]),
   ...(state.page==='items'&&state.showUnknown?[{label:'含取得方式未確認的裝備',clear:()=>navigate({showUnknown:false})}]:[])
  ];
- const clearSearchFilters=()=>navigate({query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,...defaultCardQuick(state.mode==='gs'?'gs':'list'),minGs:'',allLaps:false,includePlus:false});
+ const clearSearchFilters=()=>navigate({plus:0,query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,...defaultCardQuick(state.mode==='gs'?'gs':'list'),minGs:'',allLaps:false,includePlus:false});
 
  const [detailKind,...detailParts]=state.detail?.split(':')||[];
  const detailId=detailParts.join(':');
@@ -469,7 +474,7 @@ function App(){
         {!showCardSources&&<CatalogSelect label="團本卡難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty})}/>}
         <CatalogSelect label="鑲嵌部位" value={state.slot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={slot=>navigate({slot})}/>
         {state.mode!=='stages'&&<CatalogSelect label="特殊能力" value={state.attr==='special'||state.attr.startsWith('trigger:')?state.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>navigate({attr})}/>}
-        {state.mode!=='stages'&&<CatalogSelect label="週目" value={String(state.lap)} options={catalog.lapRules.labels.map((label,index)=>[String(index+1),label])} onChange={lap=>navigate({lap:Number(lap)})}/>}
+        {state.mode!=='stages'&&<CatalogSelect label="週目" value={String(state.lap)} options={catalog.lapRules.labels.map((label,index)=>[String(index+1),label])} onChange={lap=>navigate({lap:Number(lap),plus:0})}/>}
        </>}
       </div>}
       <div className="catalog-actions">
@@ -507,7 +512,7 @@ function App(){
      </section>
      {(state.page==='items'||state.page==='cards')&&<>
       {state.page==='cards'&&state.mode!=='stages'&&<div className="catalog-card-tools">
-       <div className="plus-view"><label className="combat-field">合成等級<select value={String(state.plus)} onChange={e=>navigate({plus:Number(e.target.value),lap:catalog.lapRules.max})}><option value="0">依週目</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{'改⁵＋'+n}</option>)}</select></label>{state.plus>0&&<p className="card-gs-note">列表每張卡顯示改⁵＋{state.plus}的效果。一般卡、小王卡最高＋3，不能合成到這級的卡維持原樣；副本卡依副本合成倍率試算（首領最高＋5、精英最高＋3），GS 未確認的不顯示。</p>}</div>
+       {!(state.mode==='gs'&&allLaps)&&<div className="plus-view"><label className="combat-field">合成等級<select value={String(state.plus)} onChange={e=>{const plus=Number(e.target.value);navigate(plus>0?{plus,lap:catalog.lapRules.max}:{plus:0})}}><option value="0">依週目</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{'改⁵＋'+n}</option>)}</select></label>{state.plus>0&&<p className="card-gs-note">列表每張卡顯示改⁵＋{state.plus}的效果。一般卡、小王卡最高＋3，不能合成到這級的卡維持原樣；副本卡依副本合成倍率試算（首領最高＋5、精英最高＋3），GS 未確認的不顯示。</p>}</div>}
        <details className="combat-details missing-data"><summary>還缺的資料・歡迎回報</summary><ul className="missing-list"><li>俄塞里斯（4144）改⁵＋2～＋5 的 GS：只有改⁵＋1（240 GS）有遊戲實測。</li><li>副本卡＋1～＋5 的效果倍率與 GS：倍率依伺服器合成設定（V0.18.8）試算，沒有逐張對遊戲驗證。</li><li>最大 HP 減幅放大後超過 100%（如賽依連改⁵＋5）：遊戲怎麼顯示、怎麼算 GS 不清楚。</li><li>卡片 GS 換算屬試算，還沒有和遊戲面板逐張比對。</li><li>卡片 4988：取得方式（玩家回報是第四章最後一關的隱藏王）、倍率與 GS 係數都還沒證實。</li></ul><p>手上有遊戲內截圖（卡片詳情的 GS 那行最有用）的話，歡迎用 <FeedbackLink href={reportHref}>回報資料</FeedbackLink> 告訴我們，感謝大家！</p></details>
        <details className="combat-details">
         <summary>GS 設定</summary>
@@ -1010,10 +1015,10 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   </div>
   </>}
   {raidOnly&&maxPlus>0&&<div className="lap-detail"><CatalogSelect label="副本合成等級" value={String(plus)} options={[['0','未合成'],...Array.from({length:maxPlus},(_,i)=>[String(i+1),'副本＋'+(i+1)] as const)]} onChange={value=>setPlus(Number(value))}/></div>}
-  <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':'此週目卡片效果'}</h3>
+  <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus>0?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率是依伺服器合成設定（V0.18.8）試算，沒有逐張對遊戲驗證；GS 沒有公式，這裡不顯示。</p>}
-  {maxPlus>0&&<details className="combat-details plus-table"><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className="plus-row" key={n}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}<p className="card-gs-note">哪一級的數字和遊戲對不上、或你有實測？歡迎回報，感謝。</p></details>}
+  {maxPlus>0&&<details className="combat-details plus-table" open={plus>0||undefined}><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className={'plus-row'+(plus===n?' is-active':'')} key={n} onClick={()=>setPlus(n)}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}<p className="card-gs-note">哪一級的數字和遊戲對不上、或你有實測？歡迎回報，感謝。</p></details>}
   {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：賽依連改⁵＋1 最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
   <div className="card-gs-section">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score==null?'尚未確認':'+'+score+' GS'}</strong></div>
