@@ -11,6 +11,9 @@ import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
 import './card-loadout.css';
 
+const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
+ ? `${value/10000} 萬` : value.toLocaleString('zh-TW');
+
 function Panel({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
  const dialog = useRef<HTMLDialogElement>(null);
  useEffect(() => { dialog.current?.showModal(); }, []);
@@ -258,6 +261,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const planCost = best ? best.cost ?? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
  },fitSlots)(best.cards) : null;
+ const fusionGroups = (planCost?.steps ?? []).reduce<NonNullable<typeof planCost>['steps'][]>((groups,step) => {
+  const group = groups.at(-1);
+  const prior = group?.at(-1);
+  if (group && prior?.output === step.source && prior.quantity === step.count*step.quantity) group.push(step);
+  else groups.push([step]);
+  return groups;
+ },[]);
  const forMaterials = new Set(planCost?.pulled.map(card => card.id));
  const fitTotal = best ? settings.mode === 'target' ? Number(settings.baseline) - (settings.baselineCardGs ?? 0) + best.gs : best.gs : 0;
  const update = <K extends keyof Settings>(key:K,value:Settings[K]) => {
@@ -811,30 +821,52 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
      <StatGrid totals={recommendedTotals} before={totals}/>
-     {planCost && <section aria-label="執行步驟">
-      <h3>執行步驟</h3>
-      <p>合成費 {planCost.points.toLocaleString('zh-TW')} 卡普拉點數 · 打孔 {planCost.medals} 遠征勳章</p>
-      {changes.length ? <ol>
-       {changes.some(hole => hole.current) && <li>拔下要更換的卡
+     {planCost && <section className="loadout-plan" aria-label="這套配法怎麼做">
+      <h3>這套配法怎麼做</h3>
+      <div className="loadout-plan-summary">
+       <div>
+        <h4>你還缺的卡</h4>
+        {planCost.missing.length ? <>
+         <ul>{planCost.missing.map(({key,count}) => <li key={key}>
+          {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
+         </li>)}</ul>
+         <small>下方費用未含取得這些卡的花費。</small>
+        </> : <p>手上的卡就夠了。</p>}
+       </div>
+       <div>
+        <h4>要花多少</h4>
+        <p>合成 <strong>{planAmount(planCost.points)} 卡普拉點數</strong></p>
+        <p>打孔 <strong>{planAmount(planCost.medals)} 遠征勳章</strong></p>
+        {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
+       </div>
+      </div>
+      {changes.length ? <ol className="loadout-plan-actions">
+       {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>
         <ul>{changes.filter(hole => hole.current).map(hole => <li key={hole.id}>
-         {hole.name} 第 {hole.index+1} 孔 · {hole.current?.name}{forMaterials.has(hole.id) && '（合成素材）'}
+         從 {hole.name} 第 {hole.index+1} 孔拔下 {hole.current?.name}{forMaterials.has(hole.id) && '，這張要拿去合成'}
         </li>)}</ul>
        </li>}
-       {planCost.missing.length > 0 && <li>取得缺少的卡片
-        <ul>{planCost.missing.map(({key,count}) => <li key={key}>
-         {byKey.get(key)?.name ?? key} ×{count}（市價未估）
-        </li>)}</ul>
+       {planCost.steps.length > 0 && <li><strong>再合成</strong>
+        {planCost.missing.length > 0 && <p>先補齊上面列出的缺卡，再照順序合。</p>}
+        <ul>{fusionGroups.map(group => {
+         const first = group[0];
+         const last = group[group.length-1];
+         const instructions = group.map(step => <li key={step.output}>
+          用 {step.count*step.quantity} 張 {byKey.get(step.source)?.name ?? step.source}，合出 <strong>{step.quantity} 張 {byKey.get(step.output)?.name ?? step.output}</strong>
+          <small className="loadout-plan-fee">{step.fee === null ? '費用未確認' : '花 '+planAmount(step.fee*step.quantity)+' 卡普拉點數'}</small>
+         </li>);
+         return group.length === 1 ? instructions[0] : <li key={last.output}><details>
+          <summary>用 {first.count*first.quantity} 張 {byKey.get(first.source)?.name ?? first.source}，一路合出 <strong>{last.quantity} 張 {byKey.get(last.output)?.name ?? last.output}</strong>（展開看每一步）</summary>
+          <ol>{instructions}</ol>
+         </details></li>;
+        })}</ul>
        </li>}
-       {planCost.steps.map(step => <li key={step.output}>
-        消耗 {byKey.get(step.source)?.name ?? step.source} ×{step.count*step.quantity}，合成 {byKey.get(step.output)?.name ?? step.output} ×{step.quantity}
-        {' · '}{step.fee === null ? '費用未填' : (step.fee*step.quantity).toLocaleString('zh-TW')+' 點'}
-       </li>)}
-       {openings.size > 0 && <li>打孔
-        <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name} · 加開 {count} 孔</li>)}</ul>
+       {openings.size > 0 && <li><strong>開孔</strong>
+        <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name}開 {count} 個新孔</li>)}</ul>
        </li>}
-       {changes.some(hole => hole.card) && <li>插入新配卡
+       {changes.some(hole => hole.card) && <li><strong>把卡插上</strong>
         <ul>{changes.filter(hole => hole.card).map(hole => <li key={hole.id}>
-         {hole.name} 第 {hole.index+1} 孔 · {hole.card?.name}
+         {hole.name} 第 {hole.index+1} 孔，插 {hole.card?.name}
         </li>)}</ul>
        </li>}
       </ol> : <p>目前配裝已符合方案。</p>}

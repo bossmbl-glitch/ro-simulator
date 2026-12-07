@@ -82,3 +82,13 @@
 .inventory-rank {font-weight:700}
 .inventory-rank-mini {color:#83c1ff}
 .inventory-rank-mvp {color:#ffda68}
+
+.loadout-plan-summary {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-block:8px}
+.loadout-plan-summary > div {padding:10px 12px;background:var(--wiki-raised);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control)}
+.loadout-plan-summary :is(h4,p,ul),.loadout-plan-actions p {margin:0}
+.loadout-plan-summary h4 {margin-bottom:6px}
+.loadout-plan-summary strong,.loadout-plan-actions > li > strong {color:var(--wiki-accent)}
+.loadout-plan-summary ul,.loadout-plan-actions :is(ol,ul) {padding-inline-start:1.3rem}
+.loadout-plan-actions {padding-inline-start:1.5rem}
+.loadout-plan-actions > li + li {margin-top:10px}
+.loadout-plan-fee {display:block}
