@@ -14,13 +14,20 @@ export const parts = [
  ['accessory-left','左飾品','accessory'], ['accessory-right','右飾品','accessory']
 ] as const;
 
-export const cardKey = (id:number, plus:number) => id + ':' + plus;
+export const cardKey = (id:number, plus:number, lap:number|null = null) =>
+ id + ':' + plus + (lap === null ? '' : ':' + lap);
 export const formatValue = (value:number) => Number(value.toFixed(2)).toString();
 
-export function cardOptions(cards:Card[], rules:LapRules, lap:number, job:string) {
+export function cardOptions(cards:Card[], rules:LapRules, job:string) {
  return cards.flatMap(card => {
   const levels = card.raidVariant ? 0 : plusLimit(card.id);
-  return Array.from({length:levels + 1}, (_, plus) => {
+  const versions = [
+   ...(card.raidVariant ? [{lap:rules.max, plus:0}] :
+    rules.labels.map((_,index) => ({lap:index+1, plus:0}))),
+   ...Array.from({length:levels},(_,index) => ({lap:rules.max, plus:index+1})),
+  ];
+  return versions.map(({lap,plus}) => {
+   const versionLap = card.raidVariant || plus ? null : lap;
    const lines = cardEffects(card,rules,lap,plus ? plusMultiplier(card.id,plus) : undefined);
    const metrics = new Map<string,number>();
    const special:string[] = [];
@@ -36,9 +43,9 @@ export function cardOptions(cards:Card[], rules:LapRules, lap:number, job:string
    });
    const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus));
    if (ability) special.push(ability);
-   const version = card.raidVariant ? (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : '一般卡';
+   const version = card.raidVariant ? (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardKey(card.id,plus), card, plus, version, lines, metrics, special,
+    key:cardKey(card.id,plus,versionLap), card, plus, lap:versionLap, version, lines, metrics, special,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
     gs:plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };

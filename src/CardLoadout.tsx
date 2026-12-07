@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardOptions, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules} from './types';
 import './card-loadout.css';
@@ -45,9 +45,28 @@ type Draft = {
 type Save = {name:string; draft:Draft};
 type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>};
 const storageKey = 'ro-simulator:card-loadout:v1';
-function readStorage():Storage {
- try { return JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {}; }
- catch { return {}; }
+function readStorage(cards:Card[]):Storage {
+ try {
+  const data:Storage = JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {};
+  const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
+  const versionKey = (key:string,lap:number) => {
+   const match = /^(\d+):0$/.exec(key);
+   return match && normalIds.has(Number(match[1])) ? cardKey(Number(match[1]),0,lap) : key;
+  };
+  function migrateDraft(draft:Draft):Draft {
+   const migrate = (items:Equipped) => Object.fromEntries(Object.entries(items).map(([hole,key]) =>
+    [hole,key ? versionKey(key,draft.lap) : key]));
+   const {baselineCards} = draft.settings;
+   return {...draft,selected:migrate(draft.selected),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
+    settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
+  }
+  return {
+   draft:data.draft && migrateDraft(data.draft),
+   saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
+   owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
+    [versionKey(key,data.draft?.lap ?? 1),count])),
+  };
+ } catch { return {}; }
 }
 function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
  return parts.flatMap(([id,label,baseType]) => {
@@ -63,7 +82,7 @@ function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
 export default function CardLoadout({cards,rules,lap,job,onContext}:{
  cards:Card[];rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
- const [stored] = useState(readStorage);
+ const [stored] = useState(() => readStorage(cards));
  const initial = stored.draft;
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
@@ -77,6 +96,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
  const [kind,setKind] = useState('all');
  const [sortGs,setSortGs] = useState(false);
  const [pickerMaxPlus,setPickerMaxPlus] = useState(defaultMaxPlus);
+ const [pickerLap,setPickerLap] = useState(initial?.lap ?? lap);
  const [saves,setSaves] = useState<(Save|null)[]>(() => Array.from({length:4},(_,i) => stored.saves?.[i] ?? null));
  const [saveIndex,setSaveIndex] = useState(0);
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
@@ -95,7 +115,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
  const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
- const options = useMemo(() => cardOptions(cards,rules,context.lap,context.job),[cards,rules,context.lap,context.job]);
+ const options = useMemo(() => cardOptions(cards,rules,context.job),[cards,rules,context.job]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
@@ -127,7 +147,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
  const matchesKind = (option:CardOption,filter:string) =>
   filter === 'all' || !!option.card.raidVariant === (filter === 'raid');
  const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
-  option.plus <= pickerMaxPlus && matchesKind(option,kind) && entryMatches(option.card,query,attr)) : [];
+  (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && matchesKind(option,kind) && entryMatches(option.card,query,attr)) : [];
  const byGs = (a:CardOption,b:CardOption) => (b.gs ?? -Infinity) - (a.gs ?? -Infinity);
  const groups = new Map<number,CardOption[]>();
  for (const option of filtered) {
@@ -156,12 +176,14 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
   setActive({part:partId,hole});
   setExpanded(null);setNotice('');
   setPick(list[hole].current?.key ?? '');
+  setPickerLap(list[hole].current?.lap ?? context.lap);
   setQuery('');
   setAttr('all');
   setKind('all');
  }
  const fitInput = {
-  slots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind)),
+  slots,candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
+   (option.lap === null || (settings.source === 'owned' ? (available[option.key] ?? 0) > 0 : option.lap <= context.lap))),
   inventory:settings.source === 'owned' ? available : null,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
@@ -202,7 +224,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
   const save = saves[index];
   if (!save) return null;
   const data = save.draft;
-  const variants = new Map(cardOptions(cards,rules,data.lap,data.job).map(option => [option.key,option]));
+  const variants = new Map(cardOptions(cards,rules,data.job).map(option => [option.key,option]));
   const byHole = activeHoles(data).map(hole => ({...hole,card:variants.get(data.selected[hole.id] ?? '')}));
   const equipped = byHole.map(hole => hole.card ?? null);
   return {name:save.name,byHole,totals:totalMetrics(equipped),
@@ -247,7 +269,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
   </div>
   {undo && <button onClick={() => {setSelected(undo);setUndo(null);setNotice('已還原套用前的插卡。');}}>還原上次配卡</button>}
   <div className="loadout-fields">
-   <label>週目<select value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
+   <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
    </select></label>
    <label>職業<select value={context.job} onChange={event => {setContext({...context,job:event.target.value});update('baselineCardGs',null);}}>
@@ -275,7 +297,8 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
      const hidden = part.holes.filter(hole => hole.current).length;
      if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
      setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
-     setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});setPick(selected['off:'+nextOff+':0'] ?? '');setQuery('');
+     setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});const nextKey = selected['off:'+nextOff+':0'] ?? '';
+     setPick(nextKey);setPickerLap(byKey.get(nextKey)?.lap ?? context.lap);setQuery('');
     }}><option value="weapon">武器</option><option value="shield">盾牌</option></select></label>}
     <label>額外打孔<select value={extra[part.partKey] ?? 0} onChange={event => {
      const count = Number(event.target.value);
@@ -303,7 +326,11 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
     <label>卡片類型<select value={kind} onChange={event => setKind(event.target.value)}>
      <option value="all">全部</option><option value="normal">一般卡</option><option value="raid">副本卡</option>
     </select></label>
-    <label>週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
+    <label>卡片週目<select aria-label="卡片週目" value={pickerLap} onChange={event => {
+     const value = Number(event.target.value);
+     setPickerLap(value);
+     if (picked?.lap != null && picked.lap !== value) setPick('');
+    }}>
      {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
     </select></label>
     <label>最高合成等級<select aria-label="選卡最高合成等級" value={pickerMaxPlus} onChange={event => {
@@ -339,7 +366,7 @@ export default function CardLoadout({cards,rules,lap,job,onContext}:{
    </div>
    <footer>
     <button disabled={!slot.current} onClick={() => {setUndo(null);setSelected({...selected,[slot.id]:undefined});setActive(null);}}>拔除卡片</button>
-    <button className="loadout-primary" disabled={!picked || picked.plus > pickerMaxPlus || picked.card.equipSlot !== part.type} onClick={() => {
+    <button className="loadout-primary" disabled={!picked || (picked.lap !== null && picked.lap !== pickerLap) || picked.plus > pickerMaxPlus || picked.card.equipSlot !== part.type} onClick={() => {
      setUndo(null);setSelected({...selected,[slot.id]:pick});setActive(null);
     }}>確認插卡</button>
    </footer>
