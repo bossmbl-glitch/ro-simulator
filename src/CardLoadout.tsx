@@ -559,7 +559,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <input type="checkbox" checked={costAware} onChange={event => update('costAware',event.target.checked)}/>優先節省新增成本
    </label>}
    {costAware && <p className="loadout-effects">先用持有卡與素材。需要支出時，依 ＋2 以上合成、打孔、＋1 合成、已知手續費的順序比較。
-    卡普拉點數與遠征勳章分開計算，缺卡市價未估。套用會更新模擬庫存，可用「還原上次配卡」復原。</p>}
+    一般卡以改⁵為成本起點；卡普拉點數與遠征勳章分開計算，缺卡市價未估。套用會更新模擬庫存，可用「還原上次配卡」復原。</p>}
    <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
     onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
    {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{settings.mode === 'target' && (costAware ? '會比較不打孔與打孔的達標方案。' : '確認現有孔位無法達標後，才搜尋打孔方案。')}鎖定的停用孔位請手動開啟。</p>}
@@ -658,6 +658,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <StatGrid totals={recommendedTotals} before={totals}/>
      {planCost && <section aria-label="成本明細">
       <h3>成本明細</h3>
+      <p className="loadout-effects">一般卡合成費從改⁵升＋1開始計算。</p>
       <p>已知合成費 {planCost.points.toLocaleString('zh-TW')} 卡普拉點數 · 打孔 {planCost.medals} 遠征勳章
        {planCost.unknownFees > 0 && ' · '+planCost.unknownFees+' 次合成的手續費未填'}</p>
       {planCost.steps.length > 0 && <>

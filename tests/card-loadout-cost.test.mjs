@@ -66,3 +66,15 @@ test('Wiki fees and counts use distinct currencies and ordinary and raid recipes
  assert.equal(fit.best?.cost.inventoryAfter[normal.key],0);
  assert.equal(fit.best?.cost.inventoryAfter[nightmare.key],1);
 });
+
+test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
+ const options = cardOptions(catalog.cards.filter(card => card.id === 4487),catalog.lapRules,'swordsman');
+ const recipes = loadoutRecipes(options,{});
+ assert.ok(recipes.every(recipe => recipe.level > 0));
+ const estimate = loadoutCostEstimator({stock:{},recipes,ownedOnly:false},[slot('main:0','weapon')]);
+ const plan = estimate([options.find(option => option.key === '4487:2')]);
+ assert.deepEqual(plan.missing,[{key:'4487:0:6',count:9}]);
+ assert.equal(plan.points,3400000);
+ const held = loadoutCostEstimator({stock:{'4487:1':3},recipes,ownedOnly:true},[slot('main:0','weapon')]);
+ assert.equal(held([options.find(option => option.key === '4487:2')]).points,1000000);
+});

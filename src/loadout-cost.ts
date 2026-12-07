@@ -8,7 +8,7 @@ export type CostRecipe = RaidRecipe & {output:string; level:number; raid?:boolea
 export function loadoutRecipes(options:CardOption[], raidRecipes:Record<string,RaidRecipe>):CostRecipe[] {
  const byKey = new Map(options.map(option => [option.key,option]));
  return options.flatMap<CostRecipe>(option => {
-  const {card,plus,lap,key} = option;
+  const {card,plus,key} = option;
   if (card.raidVariant) {
    const recipe = raidRecipes[key];
    // Raid difficulty promotion recipes are supplied by the player in the card picker.
@@ -18,9 +18,9 @@ export function loadoutRecipes(options:CardOption[], raidRecipes:Record<string,R
     (recipe.fee === null || (Number.isSafeInteger(recipe.fee) && recipe.fee >= 0))
     ? [{...recipe,output:key,level:0,raid:true}] : [];
   }
-  if (!canFuse(card) || (!plus && (lap ?? 1) <= 1)) return [];
-  const previous = plus === 1 ? card.id+':0:6' : plus ? card.id+':'+(plus-1) : card.id+':0:'+((lap ?? 1)-1);
-  const fee = plus ? FUSION_RULES.plus.fees[plus-1] : FUSION_RULES.fees[(lap ?? 1)-2];
+  if (!canFuse(card) || !plus) return [];
+  const previous = plus === 1 ? card.id+':0:6' : card.id+':'+(plus-1);
+  const fee = FUSION_RULES.plus.fees[plus-1];
   return byKey.has(previous) && fee !== undefined
    ? [{source:previous,output:key,count:FUSION_RULES.need[fusionTier(card)],fee,level:plus}] : [];
  });
