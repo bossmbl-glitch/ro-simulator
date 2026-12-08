@@ -1,6 +1,7 @@
 import CardLoadout from './CardLoadout';
 import {CardMarket} from './CardMarket';
 import {CardTradePrice} from './CardTradePrice';
+import {CardPriceReport} from './CardPriceReport';
 import {cardVersionKey} from './card-loadout';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -649,7 +650,7 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
 }){
  const item='slot'in entry?entry:null;
  const card='slot'in entry?null:entry;
- return <button type="button" className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id,plus,gearPreview)}>
+ const result=<button type="button" className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id,plus,gearPreview)}>
   <Artwork kind={item?'item':'card'} entity={entry} eager={eagerArt}/>
   <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
@@ -659,6 +660,11 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
   </span>
   {card?<CardGsBadge score={score??null}/>:<ChevronRight className="list-arrow" size={18}/>}
  </button>;
+ return card?<div className="card-result-report">{result}<ReportCardVersion card={card} rules={rules} lap={lap} plus={plus}/></div>:result;
+}
+function ReportCardVersion({card,rules,lap,plus}:{card:Card;rules:LapRules;lap:number;plus:number}){
+ const name=card.raidVariant&&card.raid?card.name+card.raid.suffix:cardName(card,rules,plus?rules.max:lap);
+ return <CardPriceReport tradeKey={cardVersionKey(card,lap,plus)} name={name+(plus?'＋'+plus:'')}/>;
 }
 function CardVersionPrice({card,rules,lap,plus}:{card:Card;rules:LapRules;lap:number;plus:number}){
  const regular=!card.raidVariant&&!plus;
@@ -1050,7 +1056,7 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   </div>
   </>}
   {raidOnly&&maxPlus>0&&<div className="lap-detail"><CatalogSelect label="副本合成等級" value={String(plus)} options={[['0','未合成'],...Array.from({length:maxPlus},(_,i)=>[String(i+1),'副本＋'+(i+1)] as const)]} onChange={value=>setPlus(Number(value))}/></div>}
-  <p><CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/></p>
+  <div className="card-detail-price"><CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/><ReportCardVersion card={card} rules={rules} lap={lap} plus={plus}/></div>
   <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus>0?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率取自公開客戶端的副本合成預設值；高難度卡能否合成＋N、倍率是否直接相乘，都沒有遊戲內佐證。GS 沒有公式，這裡不顯示。</p>}

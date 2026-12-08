@@ -4,6 +4,7 @@ import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
 import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
+import {CardPriceReport} from './CardPriceReport';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
@@ -21,13 +22,13 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   const earlier = estimateEarlierCardPrices(options,rules);
   const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
+  type PriceRow = {key:string;tradeKey:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card,plus,raidTier} = option;
    const rank = raidTier ?? card.bossRank;
    const rankLabel = rank === 'mini' ? '小王' : rank === 'mvp' ? 'MVP' : '';
    const level = card.raidVariant ? null : lap ?? rules.max+plus;
-   const row = {key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
+   const row = {key,tradeKey:key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
     searchText:[name,rankLabel,...(card.nameAliases ?? [])].join(' ')};
    const quote = observedCardPrice(key);
    if (quote) return [{...row,price:quote.value,listingOn:quote.kind === 'listing' ? quote.date : undefined,reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
@@ -84,6 +85,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
      {row.listingOn && <small><span className="card-market-estimate">最低掛價</span> · <time dateTime={row.listingOn}>{row.listingOn.slice(5).replace('-','/')}</time></small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
      {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}
+    <CardPriceReport tradeKey={row.tradeKey} name={row.name+' · '+row.version}/>
     </td>
    </tr>)}</tbody>
   </table> : <p>目前沒有符合的物價資料。</p>}

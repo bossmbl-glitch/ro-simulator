@@ -1,5 +1,6 @@
 import tradeAverageSnapshot from './data/hans-card-trade-averages.json' with {type:'json'};
 import listingSnapshot from './data/hans-card-listings-20261208.json' with {type:'json'};
+import approvedReports from './data/hans-card-price-reports.json' with {type:'json'};
 import {canFuse, fusionTier, FUSION_RULES} from './card-fusion.ts';
 import {cardKey} from './card-loadout.ts';
 import type {CardOption} from './card-loadout.ts';
@@ -23,9 +24,7 @@ export const LOWEST_VISIBLE_LISTINGS:ReadonlyMap<string,AuctionListing> = new Ma
   return [key,{value:Math.round(total/quantity*10)/10,total,quantity,date:LISTING_SNAPSHOT_DATE}] as const;
  }),
 ]);
-const reportedPrices:Readonly<Record<string,{value:number;date:string}>> = {
- '4399:0:6':{value:1500000,date:'2026-12-08'},
-};
+const reportedPrices:Readonly<Record<string,{value:number;date:string}>> = approvedReports;
 export const MARKET_QUOTES:Readonly<Record<string,number>> = {
  ...Object.fromEntries([...LOWEST_VISIBLE_LISTINGS].map(([key,{value}]) => [key,value])),...TRADE_AVERAGES,
  ...Object.fromEntries(Object.entries(reportedPrices).map(([key,{value}]) => [key,value])),
