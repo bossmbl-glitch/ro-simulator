@@ -6,7 +6,7 @@ import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
@@ -305,19 +305,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  const inventory = settings.source === 'owned' && !costAware ? available : null;
  const candidateRestriction = (option:CardOption,checkChapter=true) => {
-  if (option.plus > settings.maxPlus) return 'plus';
   if (!matchesKind(option,settings.kind)) return 'kind';
   if (checkChapter && !cardWithinChapter(option.card,stages,settings.maxChapter ?? 0)) return 'chapter';
   if (option.lap !== null && option.lap > context.lap &&
    (settings.source !== 'owned' || (available[option.key] ?? 0) === 0)) return 'lap';
   return null;
  };
- const specifiedSlots = slots.filter(hole => hole.required);
+ const specifiedSlots = slots.flatMap(hole => hole.required ? [{...hole,required:hole.required}] : []);
  const fitInput = {
   slots:fitSlots,maxOpenings:openingLimit,
-  candidates:options.filter(option => !candidateRestriction(option)),
-  requiredOnly:specifiedSlots.flatMap(hole => locked[hole.id] && candidateRestriction(hole.required!) === 'chapter'
-   && !candidateRestriction(hole.required!,false) ? [hole.id] : []),
+  candidates:options.filter(option => option.plus <= settings.maxPlus && !candidateRestriction(option)),
+  requiredOnly:specifiedSlots.flatMap(({id,required}) => {
+   const restriction = candidateRestriction(required);
+   const exceedsPlus = required.plus > settings.maxPlus;
+   const allowChapter = restriction === 'chapter' && locked[id] && !candidateRestriction(required,false);
+   return allowChapter || (exceedsPlus && !restriction) ? [id] : [];
+  }),
   inventory,
   cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
@@ -326,17 +329,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
  const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
- const forcingConflicts = specifiedSlots.flatMap<{hole:typeof slots[number];message:string;plus?:number}>(hole => {
+ const forcingConflicts = specifiedSlots.flatMap<{hole:typeof slots[number];message:string}>(hole => {
   const card = hole.required;
-  if (!card) return [];
   if (card.card.equipSlot !== hole.type) return [{hole,message:'這個卡片版本無法插在此部位。'}];
   if (card.key === hole.current?.key) return [];
   if (card.gs === null) return [{hole,message:'指定卡的 GS 未確認，請改選可計算的版本。'}];
   switch (candidateRestriction(card,!locked[hole.id])) {
-   case 'plus': {
-    const limit = settings.maxPlus === 0 ? '不使用＋1～＋5' : '最高＋'+settings.maxPlus;
-    return [{hole,plus:card.plus,message:`指定卡需要＋${card.plus}，目前合成等級設為「${limit}」。`}];
-   }
    case 'kind': return [{hole,message:'指定卡的類型不符合「卡片類型」，可改選「全部」。'}];
    case 'chapter': return [{hole,message:'指定卡在目前章節範圍內沒有已確認的取得來源，請調整「最遠可打到的章節」。'}];
    case 'lap': return [{hole,message:`指定版本需要第 ${card.lap} 週目，請調整模擬插卡的週目。`}];
@@ -807,7 +805,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不限章節</option>{['一','二','三','四'].map((label,index) =>
       <option key={label} value={index+1}>第{label}章</option>)}
     </select></label>
-    <label>最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
+    <label>自動推薦的最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
    </div>
@@ -837,20 +835,30 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <h3>指定試算卡</h3>
     <p className="loadout-effects">在選卡面板按「指定給自動配卡」，先指定要使用的卡，再搜尋其餘孔位。</p>
     {specifiedSlots.length > 0 && <>
-     <ul>{specifiedSlots.map(hole => <li key={hole.id}>
+     <ul>{specifiedSlots.map(hole => {
+      const exceedsPlus = hole.required.plus > settings.maxPlus;
+      const lower = exceedsPlus ? byKey.get(cardVersionKey(hole.required.card,context.lap,settings.maxPlus)) : undefined;
+      const canUseLower = lower && lower.gs !== null && (lower.key === hole.current?.key ||
+       (!candidateRestriction(lower,!locked[hole.id]) && (!inventory || (inventory[lower.key] ?? 0) > 0)));
+      return <li key={hole.id}>
       {hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'}
-      {' → '+hole.required!.name+'（'+hole.required!.version+'）'}
+      {' → '+hole.required.name+'（'+hole.required.version+'）'}
       {locked[hole.id] && ' · 已鎖定指定卡'}
       <button onClick={() => {setRequiredCards({...requiredCards,[hole.id]:undefined});setFit(null);}}>取消指定</button>
-     </li>)}</ul>
+      {exceedsPlus && <p className="loadout-effects">這張指定卡可照用，其餘孔位依自動推薦的合成上限搜尋。
+       {canUseLower && <button onClick={() => {
+        setRequiredCards(previous => ({...previous,[hole.id]:lower.key}));setFit(null);
+       }}>改用{settings.maxPlus ? '＋'+settings.maxPlus : ' '+lower.version}</button>}
+      </p>}
+     </li>;
+     })}</ul>
      <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}
       {settings.mode === 'target' && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
      {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(guidedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
-     {forcingConflicts.map(({hole,message,plus}) => <div key={hole.id}>
+     {forcingConflicts.map(({hole,message}) => <div key={hole.id}>
       <p role="alert">{hole.name} 第 {hole.index+1} 孔。{message}</p>
-      {plus !== undefined && <button onClick={() => update('maxPlus',plus)}>將最高合成等級改為＋{plus}</button>}
      </div>)}
     </>}
    </section>
