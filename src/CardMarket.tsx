@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {cardOptions} from './card-loadout';
 import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
-import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, LOWEST_VISIBLE_LISTINGS, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
 import type {Card,LapRules} from './types';
 import './card-market.css';
@@ -21,7 +21,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   const earlier = estimateEarlierCardPrices(options,rules);
   const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listing?:boolean;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
+  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card,plus,raidTier} = option;
    const rank = raidTier ?? card.bossRank;
@@ -30,7 +30,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    const row = {key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
     searchText:[name,rankLabel,...(card.nameAliases ?? [])].join(' ')};
    const quote = observedCardPrice(key);
-   if (quote) return [{...row,price:quote.value,listing:quote.kind === 'listing',reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
+   if (quote) return [{...row,price:quote.value,listingOn:quote.kind === 'listing' ? quote.date : undefined,reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
    const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
    const estimates = assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
     estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
@@ -50,7 +50,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    return sort === 'name' ? nameOrder : (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
   });
  return <section className="card-market" aria-label="卡片成交均價">
-  <p>成交均價取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 的交易截圖。<time dateTime={LISTING_SNAPSHOT_DATE}>{LISTING_SNAPSHOT_DATE}</time> 收錄的掛價按截圖最低單價另列。缺少成交均價時，採用可見的最低掛價作參考。</p>
+  <p>成交均價取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 的交易截圖。缺少成交均價時，採用截至 <time dateTime={LISTING_SNAPSHOT_DATE}>{LISTING_SNAPSHOT_DATE}</time> 已收錄截圖中的最低單張掛價。</p>
   <div className="loadout-fields">
    <label>搜尋卡片<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="卡名、版本或小王／MVP"/></label>
    <label>版本<select aria-label="物價版本" value={versionFilter} onChange={event => setVersionFilter(event.target.value)}>
@@ -77,22 +77,15 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   <p role="status">{results.length} 筆</p>
   {results.length ? <table className="card-market-table">
    <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">價格（點／張）</th></tr></thead>
-   <tbody>{results.map(row => {
-    const listing = LOWEST_VISIBLE_LISTINGS.get(row.key);
-    return <tr key={row.key}>
+   <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
     <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>
-     {listing && !row.listing && !row.reportedOn && <small>成交均價 · <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE.slice(5).replace('-','/')}</time></small>}
      {row.reportedOn && <small><span className="card-market-estimate">玩家回報</span> <time dateTime={row.reportedOn}>{row.reportedOn}</time></small>}
-     {listing && <small><span className="card-market-estimate">最低掛價</span>
-      {!row.listing && <> {formatPrice(listing.value)} 點／張</>} · <time dateTime={listing.date}>{listing.date.slice(5).replace('-','/')}</time>
-      {listing.quantity > 1 && <> · 整疊 {listing.quantity} 張 {formatPrice(listing.total)} 點</>}
-     </small>}
+     {row.listingOn && <small><span className="card-market-estimate">最低掛價</span> · <time dateTime={row.listingOn}>{row.listingOn.slice(5).replace('-','/')}</time></small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
      {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}
     </td>
-   </tr>;
-   })}</tbody>
+   </tr>)}</tbody>
   </table> : <p>目前沒有符合的物價資料。</p>}
  </section>;
 }

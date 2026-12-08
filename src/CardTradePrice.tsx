@@ -15,7 +15,6 @@ export function CardTradePrice({tradeKey,estimate=false,average,version,fifthTie
   {reference ? '改⁵參考 · ' : version && version+' · '}
   {value !== undefined ? <>{label} {formatPrice(value)} 點／張
    {average === undefined && <> · <time dateTime={date}>{date.slice(5).replace('-','/')}</time></>}
-   {average === undefined && quote?.kind === 'listing' && quote.quantity > 1 && <> · 整疊 {quote.quantity} 張 {formatPrice(quote.total)} 點</>}
   </> : estimate ? '推估 '+formatPrice(UNQUOTED_FIFTH_TIER_POINTS)+'以下／張' : '暫無成交資料'}
  </small>;
 }
