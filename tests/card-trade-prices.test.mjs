@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateEarlierCardPrices,estimateLaterCardPrices,observedCardPrice} from '../src/card-trade-prices.ts';
+import {estimateEarlierCardPrices,estimateLaterCardPrices,MARKET_QUOTES,observedCardPrice,TRADE_AVERAGES} from '../src/card-trade-prices.ts';
 import {formatPrice} from '../src/format-price.ts';
 import {cardOptions} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
@@ -18,6 +18,17 @@ test('observed prices preserve exact version and distinguish averages from listi
  assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'listing',value:3500000});
  assert.equal(observedCardPrice('4490:0:5'),undefined);
  assert.equal(formatPrice(1234.5),'1,234.5');
+});
+
+test('reported 改⁵ price overrides the snapshot for display and loadout costing', () => {
+ const key = '4399:0:6';
+ const card = catalog.cards.find(card => card.id === 4399);
+ assert.equal(card?.bossRank,'mvp');
+ assert.ok(cardOptions([card],rules,'swordsman').some(option => option.key === key));
+ assert.deepEqual(observedCardPrice(key),{kind:'reported',value:1500000,date:'2026-12-08'});
+ assert.equal(MARKET_QUOTES[key],1500000);
+ assert.equal(TRADE_AVERAGES[key],1511225.6);
+ assert.notEqual(MARKET_QUOTES['4399:1'],1500000);
 });
 
 test('works backwards through regular fusion and retains observed averages', () => {

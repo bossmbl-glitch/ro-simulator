@@ -919,7 +919,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
-      {costAware && planCost.missingCount > 0 && <small>站內均價與最低掛價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
+      {costAware && planCost.missingCount > 0 && <small>站內價格來自 {TRADE_SNAPSHOT_DATE} 的交易截圖及後續玩家回報，可填入新的最近成交均價。</small>}
       {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>

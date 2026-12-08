@@ -21,7 +21,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   const earlier = estimateEarlierCardPrices(options,rules);
   const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listing?:boolean;level:number|null;rank:string;rankLabel:string};
+  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listing?:boolean;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card,plus,raidTier} = option;
    const rank = raidTier ?? card.bossRank;
@@ -30,7 +30,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    const row = {key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
     searchText:[name,rankLabel,...(card.nameAliases ?? [])].join(' ')};
    const quote = observedCardPrice(key);
-   if (quote) return [{...row,price:quote.value,listing:quote.kind === 'listing'}];
+   if (quote) return [{...row,price:quote.value,listing:quote.kind === 'listing',reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
    const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
    const estimates = assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
     estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
@@ -50,7 +50,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    return sort === 'name' ? nameOrder : (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
   });
  return <section className="card-market" aria-label="卡片成交均價">
-  <p>資料取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 遊戲交易畫面。優先顯示最近成交均價，均價被截掉時採用截圖中可見的最低掛價。</p>
+  <p>價格來自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 的遊戲交易截圖及後續玩家回報。截圖優先採用成交均價，均價被截掉時採用可見的最低掛價。</p>
   <div className="loadout-fields">
    <label>搜尋卡片<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="卡名、版本或小王／MVP"/></label>
    <label>版本<select aria-label="物價版本" value={versionFilter} onChange={event => setVersionFilter(event.target.value)}>
@@ -80,6 +80,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
     <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>
+     {row.reportedOn && <small><span className="card-market-estimate">玩家回報</span> <time dateTime={row.reportedOn}>{row.reportedOn}</time></small>}
      {row.listing && <small><span className="card-market-estimate">最低掛價</span> 截圖可見價格</small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
      {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}
