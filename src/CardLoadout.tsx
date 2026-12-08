@@ -8,6 +8,7 @@ import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
 import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
+import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
 import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
@@ -401,7 +402,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setFitError('');
   setRound(null);
   try {
-   const worker = new Worker(new URL('./card-loadout-worker.ts',import.meta.url),{type:'module'});
+   // Keep the page and worker on the same version even if Pages deploys while the tab is open.
+   const worker = new CardLoadoutWorker();
    fitWorker.current = worker;
    setSearching(true);
    worker.onmessage = ({data}:MessageEvent<FitMessage>) => {
@@ -412,9 +414,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      if (data.type === 'result') stopFit();
     }
    };
-   worker.onerror = () => {
+   worker.onerror = event => {
+    if (fitWorker.current !== worker) return;
+    console.error('Card loadout worker failed',event.message);
     stopFit();
-    setFitError('配卡搜尋未能完成，請重新計算。');
+    setFitError('背景配卡搜尋中斷，已保留設定與收到的結果。重新整理頁面後可再試一次。');
    };
    worker.postMessage({input:fitInput,timeLimitMs:700});
   } catch {

@@ -8,7 +8,8 @@
       {"text":"選卡時可指定並鎖定要使用的新卡，自動配卡會在該孔固定使用指定卡。","href":"?page=card-loadout"},
       {"text":"卡片搜尋顯示各版本的近期交易價格，站內金額以萬、億表示，最多顯示一位小數。","href":"?page=cards"},
       {"text":"更新魔劍士 達納托斯的記憶卡片改⁵的玩家回報價為 150 萬。","href":"?page=card-market"},
-      {"text":"自動配卡可比較同一套配裝直接買成品與優先用庫存合成的費用。","href":"?page=card-loadout"}
+      {"text":"自動配卡可比較同一套配裝直接買成品與優先用庫存合成的費用。","href":"?page=card-loadout"},
+      {"text":"修正網站更新後，已開啟的自動配卡頁面可能無法啟動搜尋。","href":"?page=card-loadout"}
     ]
   },
   {

@@ -80,13 +80,14 @@ assert.ok(!existsSync(path.join(root,'520520520')),'Private ranking must not shi
 for (const page of [html]) {
  const policy=page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
  assert.ok(policy&&policy.index<page.indexOf('<script'),'CSP must precede scripts');
- for (const directive of ["default-src 'none'","script-src 'self'","style-src 'self'","base-uri 'none'","form-action 'none'"])
+ for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","base-uri 'none'","form-action 'none'"])
   assert.ok(policy[1].split('; ').includes(directive),'Missing CSP directive: '+directive);
  // connect-src may add exactly one reviewed origin: the anonymous usage counter.
  const connect=policy[1].split('; ').find(d=>d.startsWith('connect-src '));
  assert.ok(connect==="connect-src 'self'"||connect==="connect-src 'self' https://hans-wiki-usage.bn26910586.workers.dev",'Unexpected connect-src: '+connect);
  assert.match(page,/<meta name="referrer" content="no-referrer">/);
 }
+assert.ok(!shipped.some(file=>/card-loadout-worker[^/]*\.js$/.test(file)),'Card loadout worker must ship inside the page bundle');
 const publicEntry=html.match(/<script[^>]+src="([^"]+\.js)"/)?.[1];
 assert.ok(publicEntry,'Public wiki entry script missing');
 assert.doesNotMatch(html+readFileSync(path.join(root,publicEntry),'utf8'),/520520520/,'Ranking must stay outside the public wiki entry');

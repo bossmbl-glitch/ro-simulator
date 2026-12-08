@@ -8,7 +8,7 @@ const usageOrigin = (() => {
 const contentSecurityPolicy = [
   "default-src 'none'",
   "script-src 'self'",
-  "worker-src 'self'",
+  "worker-src 'self' blob:",
   "style-src 'self'",
   "img-src 'self' data: https://ro.hans-webgametw.com",
   `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}`,
