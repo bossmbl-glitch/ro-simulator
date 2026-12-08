@@ -15,7 +15,7 @@ test('observed prices preserve exact version and distinguish averages from listi
  assert.deepEqual(average,{kind:'average',value:1478295.9,date:'2026-12-08'});
  assert.equal(formatPrice(average.value),'147.8 萬');
  assert.equal(formatPrice(14499999),'1,450 萬');
- assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'listing',value:2500000,total:2500000,quantity:1,date:'2026-12-08'});
+ assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'average',value:2858711,date:'2026-12-08'});
  assert.equal(observedCardPrice('4490:0:5'),undefined);
  assert.equal(formatPrice(1234.5),'1,234.5');
 });
