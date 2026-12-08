@@ -28,4 +28,4 @@ node scripts/verify-public-dist.mjs
 node scripts/hans-v0221-smoke.mjs
 ```
 
-稽核指令第一個路徑是 V0.22.0 快照。第二個路徑可選填 V0.22.1 快照，預設為本工作樹的 `evidence/hans-v0221`。
+稽核指令第一個路徑是 V0.22.0 快照。第二個路徑可選填 V0.22.1 快照，預設為專案根目錄下的 `evidence/hans-v0221`。

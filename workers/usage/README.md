@@ -1,6 +1,6 @@
 # 維基使用量監控（私人）
 
-匿名的進站統計。前台不顯示任何統計；站長在「HANS 私人研究工具」（hans.gipo.cc）的「維基站況」頁查看，不需要密碼。
+匿名進站統計的彙總結果可在「HANS 私人研究工具」（hans.gipo.cc）的「維基站況」頁查看，無須密碼。維基前台不顯示統計。
 
 ## 記什麼
 - 前台 `src/usage-tracker.ts` 每個瀏覽器分頁每天送一次「進站」訊號：隨機工作階段 id、裝置類型（觸控／電腦）、來源網站類別（discord、google…，**不送網址**）、第一個進入的頁面，以及一個「這次進站用過哪些功能」的位元欄位（功能清單 `src/data/usage-features.json`，只能往後新增，最多 30 個）。
@@ -18,7 +18,7 @@
 ## 讀取
 `GET https://<worker>/api/stats?days=7|30|90`：只有彙總數字（每日進站數、時段、裝置、來源、入口頁、各功能用過的進站數），沒有密碼。研究站的 `/api/wikistats` 會代為讀取。舊的 `/stats` 網頁與 `STATS_KEY` 已不再使用。
 
-## 部署（在你的 Windows 電腦，需 Cloudflare 登入）
+## 部署（Windows，需登入 Cloudflare）
 1. **既有正式資料庫先套一次欄位升級**（只能執行一次，新增欄位不會改動舊資料）：
    `npx wrangler@4 d1 execute hans-wiki-usage --remote --file=migrations/0002_visit_details.sql`
 2. `npx wrangler@4 deploy`（在 `workers/usage`）。

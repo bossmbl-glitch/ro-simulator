@@ -1,8 +1,8 @@
 # HANS 漢斯服 — Complete Wiki Migration
 
-Date: 2026-11-19. Owner requests **full removal of Coffee game content** and a single HANS-only wiki, retaining fast mobile lookup.
+Date: 2026-11-19. The wiki now covers HANS only, with Coffee game content removed and fast mobile lookup retained.
 
-Original 2026-11-19 HANS release identity: **RO 倖存者｜漢斯服維基** at `lockgipo/ro-survivors-hans-wiki`. On 2026-11-19 the owner transferred and renamed the same repository to `hans-ro-fanwiki/hans-ro-fanwiki.github.io`, with nonofficial fan-facing branding **RO 倖存者｜HANS 粉絲維基** and canonical `https://hans-ro-fanwiki.github.io/`. Older Pages paths are not guaranteed to redirect.
+Original 2026-11-19 HANS release identity: **RO 倖存者｜漢斯服維基** at `lockgipo/ro-survivors-hans-wiki`. On 2026-11-19 the same repository was transferred and renamed to `hans-ro-fanwiki/hans-ro-fanwiki.github.io`, with nonofficial fan-facing branding **RO 倖存者｜HANS 粉絲維基** and canonical `https://hans-ro-fanwiki.github.io/`. Older Pages paths are not guaranteed to redirect.
 
 ## HANS release scope (2026-11-19)
 
@@ -21,8 +21,7 @@ Original 2026-11-19 HANS release identity: **RO 倖存者｜漢斯服維基** at
 2. Stage entry availability, seasonality, story-only levels, and Chapter 2 lap unlock requirements. Current `open` means 'listed in stage select', not unlocked on every account.
 3. Rare equipment and sources beyond `UA`: item registration does not imply obtainable. Hidden by default; do not invent source or item-specific Tier.
 4. HANS artwork: private preview uses HANS-hosted item/card images. Separate rights review before any public fan thumbnails; no old Coffee images. Monster sprite atlas extraction for private preview is incomplete.
-5. Verify HANS unusual stat formulas, alternative class/job restrictions, and source names against user running client; test iPhone Safari search, list, stage accordion, drawer and detail links.
-6. Owner explicitly approved the 2026-11-19 HANS release and asked to deploy future verified wiki changes directly to production.
+5. Verify HANS unusual stat formulas, alternative class/job restrictions, and source names against the live HANS game client; test iPhone Safari search, list, stage accordion, drawer and detail links.
 
 ## Verify
 
