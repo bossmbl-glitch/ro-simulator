@@ -90,7 +90,7 @@ export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
  minimums:Minimum[]; mode:'max'|'attribute'|'target'; priority:string;
- target:number; base:number; cost?:CostInput; maxOpenings?:number;
+ target:number; base:number; cost?:CostInput; maxOpenings?:number; requiredOnly?:string[];
 };
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; cost?:PlanCost};
@@ -255,9 +255,15 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const remaining = new Map(Object.entries(inventory ?? {}));
  const eligible = candidates.filter(card => card.gs !== null && (!inventory || (remaining.get(card.key) ?? 0) > 0));
  const eligibleKeys = new Set(eligible.map(card => card.key));
- if (slots.some(({required,current,locked,type}) => required && (
-  required.card.equipSlot !== type || (required.key !== current?.key && (locked || !eligibleKeys.has(required.key)))
- ))) return {best:undefined,complete:true,excludedChanges:0};
+ const requiredOnly = new Set(input.requiredOnly);
+ if (slots.some(({id,required,current,locked,type}) => {
+  if (!required) return false;
+  if (required.card.equipSlot !== type) return true;
+  if (required.key === current?.key) return false;
+  const canUseRequired = requiredOnly.has(id) && required.gs !== null &&
+   (!inventory || (remaining.get(required.key) ?? 0) > 0);
+  return locked || (!eligibleKeys.has(required.key) && !canUseRequired);
+ })) return {best:undefined,complete:true,excludedChanges:0};
  // Visit affordable single-card changes first. The complete loadout is still priced
  // against shared stock, so this ordering never eliminates a candidate.
  const isolatedEstimate = input.cost && loadoutCostEstimator(input.cost,[]);

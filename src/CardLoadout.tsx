@@ -205,9 +205,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
- const slots = activeHoles(draft).map(hole => ({
-  ...hole,current:byKey.get(selected[hole.id] ?? '') ?? null,locked:!!locked[hole.id],required:byKey.get(requiredCards[hole.id] ?? '')
- }));
+ const slots = activeHoles(draft).map(hole => {
+  const current = byKey.get(selected[hole.id] ?? '') ?? null;
+  const required = byKey.get(requiredCards[hole.id] ?? '');
+  // A locked, explicitly specified card is fixed by the solver's required assignment.
+  return {...hole,current,required,locked:!!locked[hole.id] && (!required || required.key === current?.key)};
+ });
  const layout = parts.map(([id]) => {
   const holes = slots.filter(hole => hole.part === id);
   const {name:label,type,partKey,base} = holes[0];
@@ -300,33 +303,35 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setKind('all');
  }
  const inventory = settings.source === 'owned' && !costAware ? available : null;
- const candidateRestriction = (option:CardOption) => {
+ const candidateRestriction = (option:CardOption,checkChapter=true) => {
   if (option.plus > settings.maxPlus) return 'plus';
   if (!matchesKind(option,settings.kind)) return 'kind';
-  if (!cardWithinChapter(option.card,stages,settings.maxChapter ?? 0)) return 'chapter';
+  if (checkChapter && !cardWithinChapter(option.card,stages,settings.maxChapter ?? 0)) return 'chapter';
   if (option.lap !== null && option.lap > context.lap &&
    (settings.source !== 'owned' || (available[option.key] ?? 0) === 0)) return 'lap';
   return null;
  };
+ const specifiedSlots = slots.filter(hole => hole.required);
  const fitInput = {
   slots:fitSlots,maxOpenings:openingLimit,
   candidates:options.filter(option => !candidateRestriction(option)),
+  requiredOnly:specifiedSlots.flatMap(hole => locked[hole.id] && candidateRestriction(hole.required!) === 'chapter'
+   && !candidateRestriction(hole.required!,false) ? [hole.id] : []),
   inventory,
   cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
- const forcedSlots = slots.filter(hole => hole.required);
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
  const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
- const forcingConflicts = forcedSlots.flatMap<{hole:typeof slots[number];message:string;plus?:number}>(hole => {
-  const card = hole.required!;
+ const forcingConflicts = specifiedSlots.flatMap<{hole:typeof slots[number];message:string;plus?:number}>(hole => {
+  const card = hole.required;
+  if (!card) return [];
   if (card.card.equipSlot !== hole.type) return [{hole,message:'這個卡片版本無法插在此部位。'}];
   if (card.key === hole.current?.key) return [];
-  if (hole.locked) return [{hole,message:'孔位已鎖定，請在該孔的選卡面板解除「鎖定插槽」。'}];
   if (card.gs === null) return [{hole,message:'指定卡的 GS 未確認，請改選可計算的版本。'}];
-  switch (candidateRestriction(card)) {
+  switch (candidateRestriction(card,!locked[hole.id])) {
    case 'plus': {
     const limit = settings.maxPlus === 0 ? '不使用＋1～＋5' : '最高＋'+settings.maxPlus;
     return [{hole,plus:card.plus,message:`指定卡需要＋${card.plus}，目前合成等級設為「${limit}」。`}];
@@ -341,6 +346,18 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  });
  const canPick = !!picked && (picked.lap === null || picked.lap === pickerLap) &&
   picked.plus <= pickerMaxPlus && picked.card.equipSlot === part?.type;
+ function changeSocketLock(id:string,value:boolean) {
+  setLocked(previous => ({...previous,[id]:value}));
+  setUndo(null);
+  setFit(null);
+ }
+ function specifyCard(id:string,lock:boolean) {
+  if (lock) changeSocketLock(id,true);
+  setRequiredCards(previous => ({...previous,[id]:pick}));
+  setNotice(lock ? '已指定並鎖定 '+picked?.name+'，套用配卡時才會換上。'
+   : '已指定 '+picked?.name+' 給自動配卡，目前裝備未變更。');
+  setActive(null);
+ }
  function replaceCard(hole:FitSlot,nextKey?:string) {
   const previousKey = hole.current?.key;
   if (previousKey !== nextKey) {
@@ -597,7 +614,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <button key={hole.id} className={'loadout-hole'+(hole.current ? ' filled' : '')+(index >= item.base ? ' extra' : '')}
       title={hole.current?.name} aria-label={item.label+' 第 '+(index+1)+' 孔'+(hole.current ? ' '+hole.current.name : '')}
       onClick={() => openHole(item.id,index,item.holes)}>
-      {hole.locked ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
+      {locked[hole.id] ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
      </button>)}</div>
     <small>{item.holes.filter(hole => hole.current).map(hole => hole.current!.name).join('、') || '選擇卡片'}</small>
    </section>)}</div>
@@ -625,7 +642,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div className="loadout-holes">{part.holes.map((hole,index) =>
     <button key={hole.id} className={'loadout-hole'+(index >= part.base ? ' extra' : '')} aria-pressed={index === active.hole}
      aria-label={'第 '+(index+1)+' 孔'} onClick={() => openHole(part.id,index,part.holes)}>
-     {hole.locked ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
+     {locked[hole.id] ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
     </button>)}</div>
    <section className="loadout-current" aria-label="目前插卡">
     <div>
@@ -633,9 +650,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
       : <strong>空孔</strong>}
     </div>
-    <label className="loadout-check"><input type="checkbox" checked={slot.locked}
-     onChange={event => {setUndo(null);setLocked({...locked,[slot.id]:event.target.checked});}}/>鎖定插槽</label>
-    {slot.locked && <small>自動配卡會保留這個孔位。</small>}
+    <label className="loadout-check"><input type="checkbox" checked={!!locked[slot.id]}
+     onChange={event => changeSocketLock(slot.id,event.target.checked)}/>{slot.required ? '鎖定指定卡' : '鎖定目前插卡'}</label>
+    {locked[slot.id] && <small>{slot.required ? '自動配卡會固定使用指定卡。' : '自動配卡會保留目前插卡或空孔。'}</small>}
     {slot.required && <small>指定試算：{slot.required.name}（{slot.required.version}）
      <button onClick={() => setRequiredCards({...requiredCards,[slot.id]:undefined})}>取消指定</button>
     </small>}
@@ -705,11 +722,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
    <footer>
     <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
-    <button disabled={!canPick || slot.locked || picked?.gs === null} onClick={() => {
-     setRequiredCards({...requiredCards,[slot.id]:pick});
-     setNotice('已指定 '+picked?.name+' 給自動配卡，目前裝備未變更。');
-     setActive(null);
-    }}>指定給自動配卡</button>
+    <button disabled={!canPick || picked?.gs === null} onClick={() => specifyCard(slot.id,!!locked[slot.id])}>指定給自動配卡</button>
+    <button disabled={!canPick || picked?.gs === null || !!locked[slot.id]} onClick={() => specifyCard(slot.id,true)}>指定並鎖定</button>
     <button className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>
    </footer>
   </Panel>}
@@ -813,14 +827,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </select></label>
    </div>
    <p className="loadout-effects">這是整套配裝的新開孔上限。每個部位最多額外開 2 孔。</p>
-   {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
+   {!!settings.maxChapter && <p className="loadout-effects">章節限制用於搜尋一般卡。已插的卡與鎖定的指定卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
     <h3>指定試算卡</h3>
     <p className="loadout-effects">在選卡面板按「指定給自動配卡」，先指定要使用的卡，再搜尋其餘孔位。</p>
-    {forcedSlots.length > 0 && <>
-     <ul>{forcedSlots.map(hole => <li key={hole.id}>
-      {hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'} → {hole.required!.name}（{hole.required!.version}）
+    {specifiedSlots.length > 0 && <>
+     <ul>{specifiedSlots.map(hole => <li key={hole.id}>
+      {hole.name} 第 {hole.index+1} 孔：{hole.current?.name ?? '空孔'}
+      {' → '+hole.required!.name+'（'+hole.required!.version+'）'}
+      {locked[hole.id] && ' · 已鎖定指定卡'}
       <button onClick={() => {setRequiredCards({...requiredCards,[hole.id]:undefined});setFit(null);}}>取消指定</button>
      </li>)}</ul>
      <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}

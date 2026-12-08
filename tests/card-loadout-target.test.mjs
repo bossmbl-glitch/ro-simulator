@@ -47,6 +47,17 @@ test('eligible candidates, locked sockets and inventory stay respected', () => {
  assert.ok(max.best.gs > 836);
 });
 
+test('a specified card outside the automatic candidate list stays in its designated socket only', () => {
+ const constrained = {...input,base:0,target:1200,candidates:[exact],
+  slots:[{...slot('weapon',exact),id:'first',required:high},{...slot('weapon'),id:'second'}],
+ };
+ assert.equal(optimizeCards(constrained).best,undefined);
+ const designated = {...constrained,requiredOnly:['first']};
+ assert.deepEqual(optimizeCards(designated).best?.cards,[high,exact]);
+ assert.equal(optimizeCards({...designated,target:1600}).best,undefined);
+ assert.equal(optimizeCards({...designated,inventory:{exact:2}}).best,undefined);
+});
+
 test('an unfinished target search returns no unrelated maximum-GS loadout', t => {
  let checks = 0;
  t.mock.method(performance,'now',() => checks++ === 0 ? 0 : 2000);
