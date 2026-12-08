@@ -1,6 +1,10 @@
 import CardLoadout from './CardLoadout';
 import {CardMarket} from './CardMarket';
 import {CardTradePrice} from './CardTradePrice';
+import {observedCardPrice} from './card-trade-prices';
+import {canFuse,fusionTier,levelCost} from './card-fusion';
+import {formatPrice} from './format-price';
+import './card-catalog.css';
 import {cardVersionKey} from './card-loadout';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -223,6 +227,9 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
  return s.stageRefs.some(ref=>ref.verified&&(!stageId||ref.stageId===stageId)&&
   (filter==='bossDrop'?ref.boss:filter==='monsterDrop'?!ref.boss:filter==='event'&&stages.get(ref.stageId)?.season));
 }
+const CARD_CATALOG_DESKTOP='(min-width: 1024px)';
+const isCardDetail=(detail:string|null)=>detail?.startsWith('card:')||detail?.startsWith('card-base:');
+
 function App(){
  const [catalog,setCatalog]=useState<Catalog|null>(null);
  const [error,setError]=useState('');
@@ -232,6 +239,16 @@ function App(){
  const detailTriggerRef=useRef<HTMLElement|null>(null);
  const detailCloseRef=useRef<HTMLButtonElement|null>(null);
  const focusedStage=state.stage;
+ const [desktopCards,setDesktopCards]=useState(()=>matchMedia(CARD_CATALOG_DESKTOP).matches);
+ const inspector=useRef<HTMLElement>(null);
+ const cardWorkspace=desktopCards&&state.page==='cards'&&state.mode!=='stages';
+ const modalDetail=cardWorkspace&&isCardDetail(state.detail)?null:state.detail;
+ useEffect(()=>{
+  const query=matchMedia(CARD_CATALOG_DESKTOP);
+  const sync=()=>setDesktopCards(query.matches);
+  query.addEventListener('change',sync);
+  return ()=>query.removeEventListener('change',sync);
+ },[]);
  useEffect(()=>{
   const ac=new AbortController();
   fetch(import.meta.env.BASE_URL+'data/catalog.json?schema=2',{signal:ac.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}).then(d=>{if(d.server!=='hans'||d.schemaVersion!==2||d.lapRules?.max!==6)throw Error('HANS 資料版本不相容');setCatalog(addRaidSources(d as Catalog))}).catch(e=>{if(e.name!=='AbortError')setError('資料載入失敗，請重新整理。')});
@@ -242,7 +259,7 @@ function App(){
   const pop=()=>{setState(readLocation());requestAnimationFrame(()=>scrollTo(0,history.state?.scroll||0));};
   window.addEventListener('popstate',pop);return ()=>window.removeEventListener('popstate',pop);
  },[]);
- useEffect(()=>{document.body.style.overflow=state.detail?'hidden':'';return ()=>{document.body.style.overflow='';};},[state.detail]);
+ useEffect(()=>{document.body.style.overflow=modalDetail?'hidden':'';return ()=>{document.body.style.overflow='';};},[modalDetail]);
  const usagePrev=useRef<View|null>(null);
  useEffect(()=>{trackUsage(usageEvents(usagePrev.current,state));usagePrev.current=state;},[state]);
  useEffect(()=>setShowFilters(false),[state.page]);
@@ -251,6 +268,11 @@ function App(){
  useEffect(()=>setVisibleCount(40),[minGs,allLaps,includePlus,state.page,state.slot,state.job,state.tier,state.source,state.cardSources,state.query,state.attr,state.mode,state.stageType,state.stageChapter,state.showUnknown,state.lap,state.gsJob,state.raidDifficulty,state.cardVersions,state.cardRank,state.cardUnique]);
  const navigate=useCallback((patch:Partial<View>,top=false,replace=false)=>{
   const next={...state,...patch};
+  if(cardWorkspace&&isCardDetail(next.detail)&&
+   (next.query!==state.query||next.slot!==state.slot||next.mode!==state.mode||next.attr!==state.attr||
+    next.cardVersions!==state.cardVersions||next.cardRank!==state.cardRank||next.cardSources!==state.cardSources||
+    next.raidDifficulty!==state.raidDifficulty||next.cardUnique!==state.cardUnique||next.minGs!==state.minGs||
+    next.allLaps!==state.allLaps||next.includePlus!==state.includePlus))next.detail=null;
   if(next.page==='cards'&&next.mode!=='stages'&&(state.page!==next.page||state.mode!==next.mode))Object.assign(next,loadCardQuick(next.mode));
   if(next.page==='cards'&&next.mode==='stages'&&state.mode!=='stages')next.raidDifficulty='all';
   if(next.page==='cards'&&next.mode!=='stages'&&state.page===next.page&&state.mode===next.mode&&('cardVersions' in patch||'cardRank' in patch||'cardUnique' in patch||'raidDifficulty' in patch))saveCardQuick(next.mode,next);
@@ -260,7 +282,7 @@ function App(){
   else history.pushState({scroll:top?0:scrollY,detailParent:!!next.detail},'',url);
   setState(next);
   if(top)scrollTo({top:0,behavior:'instant'});
- },[state]);
+ },[state,cardWorkspace]);
  useEffect(()=>{if(state.page==='cards'&&state.mode!=='stages'&&!new URLSearchParams(location.search).has('cv'))history.replaceState(history.state,'',pathFor(state));},[state]);
  const stages=useMemo(()=>new Map((catalog?.stages||[]).map(x=>[x.id,x])),[catalog]);
  const monsters=useMemo(()=>new Map((catalog?.monsters||[]).map(x=>[x.id,x])),[catalog]);
@@ -290,18 +312,18 @@ function App(){
   navigate({...EMPTY,page,lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown,detail:result.kind+':'+result.id},true);
  };
  const openDetail=(kind:Kind,id:string|number,plus=0,gearPreview='')=>{
-  if(kind!=='stage'&&document.activeElement instanceof HTMLElement&&!document.activeElement.closest('.sheet'))
+  if(kind!=='stage'&&document.activeElement instanceof HTMLElement&&!document.activeElement.closest('.sheet,.card-catalog-inspector'))
    detailTriggerRef.current=document.activeElement;
   if(kind==='stage'){
    navigate({...EMPTY,page:'stages',stage:String(id),stageChapter:String(stages.get(String(id))?.chapter||'all') as StageChapter,lap:state.lap,gsJob:state.gsJob},true);
    return;
   }
-  navigate({detail:(kind==='card'&&showRaids&&cards.get(Number(id))&&!cards.get(Number(id))?.raidVariant?'card-base':kind) +':'+id,plus,gearPreview,...(plus?{lap:catalog?.lapRules.max??6}:{})});
+  navigate({detail:(kind==='card'&&showRaids&&cards.get(Number(id))&&!cards.get(Number(id))?.raidVariant?'card-base':kind) +':'+id,plus,gearPreview,...(plus?{lap:catalog?.lapRules.max??6}:{})},false,cardWorkspace&&kind==='card'&&!!isCardDetail(state.detail));
  };
  const closeDetail=()=>navigate({detail:null},false,true);
  const backFromDetail=()=>{if(history.state?.detailParent)history.back();else closeDetail();};
  useEffect(()=>{
-  if(!state.detail||!catalog)return;
+  if(!modalDetail||!catalog)return;
   const sheet=document.querySelector<HTMLElement>('.sheet');
   if(!sheet)return;
   detailCloseRef.current?.focus({preventScroll:true});
@@ -325,7 +347,7 @@ function App(){
    if(!document.querySelector('.sheet')&&detailTriggerRef.current?.isConnected)
     detailTriggerRef.current.focus({preventScroll:true});
   };
- },[state.detail,catalog]);
+ },[modalDetail,state.detail,catalog]);
  useEffect(()=>{
   const oldStage=state.detail?.match(/^stage:(.+)$/);
   if(oldStage&&catalog){
@@ -407,6 +429,23 @@ function App(){
   ?(detailKind==='card'&&showRaids?cards.get(raidCardId(baseDetailId,catalog.lapRules)):undefined)
    ??cards.get(baseDetailId)??cards.get(raidCardId(baseDetailId,catalog.lapRules))
   :undefined;
+ const firstEntry=list[0];
+ const firstListCard=cardWorkspace&&firstEntry&&!('slot' in firstEntry)?firstEntry:undefined;
+ const firstRankedRow=state.mode==='gs'&&allLaps?lapRows[0]:undefined;
+ const inspectorCard=cardWorkspace&&!modalDetail?(selectedCard??firstListCard):undefined;
+ const inspectorPlus=selectedCard?state.plus:firstRankedRow?.plus??(firstListCard?rowPlus(firstListCard):0);
+ const inspectorLap=selectedCard?state.lap:firstRankedRow?.lap??state.lap;
+ useEffect(()=>{if(inspector.current)inspector.current.scrollTop=0},[inspectorCard?.id]);
+ const openCardRow=(card:Card,lap:number,plus:number)=>{
+  if(document.activeElement instanceof HTMLElement)detailTriggerRef.current=document.activeElement;
+  navigate({detail:'card:'+card.id,lap,plus,gearPreview:''},false,cardWorkspace&&!!isCardDetail(state.detail));
+ };
+ const renderCardDetail=(card:Card,lap:number,plus:number)=>catalog&&<CardDetail key={card.id} card={card}
+  allCards={cardVariants}
+  rules={catalog.lapRules} lap={lap} plus={plus} gsJob={state.gsJob}
+  setPlus={plus=>navigate({detail:state.detail??'card:'+card.id,plus,lap:catalog.lapRules.max},false,!!state.detail)}
+  setLap={lap=>navigate({detail:state.detail??'card:'+card.id,lap,plus:0},false,!!state.detail)}
+  setGsJob={gsJob=>navigate({gsJob},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>;
  const selectedMonster=detailKind==='monster'?monsters.get(detailId):undefined;
  const otherResults=!catalog?[]:state.page==='items'
   ?cardVariants.filter(card=>entryMatches(card,state.query,state.attr))
@@ -535,13 +574,15 @@ function App(){
        </details>
        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
       </div>}
-      {state.mode!=='stages'?<div className="cards-list">
+      {state.mode!=='stages'?<div className={cardWorkspace&&inspectorCard?'card-catalog-workspace':'catalog-list-frame'}><div className="cards-list">
        {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map((row,index)=><LootResult eagerArt={index<4} key={row.card.id+':'+row.lap+':'+row.plus} entry={row.card} rules={catalog.lapRules} lap={row.lap} plus={row.plus}
-        onOpen={openDetail} source={sourceLine(row.card)} score={row.score}/>)}
+        active={inspectorCard?.id===row.card.id&&inspectorLap===row.lap&&inspectorPlus===row.plus}
+        onOpen={()=>openCardRow(row.card,row.lap,row.plus)} source={sourceLine(row.card)} score={row.score}/>)}
        {!(state.mode==='gs'&&allLaps)&&list.slice(0,visibleCount).map((entry,index)=>{
         const versions='slot'in entry?listGearOptions(entry):[],chosen=versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
         return <LootResult eagerArt={index<4} key={entry.id} entry={entry} rules={catalog.lapRules} lap={rowPlus(entry)?catalog.lapRules.max:state.lap} plus={rowPlus(entry)}
+         active={inspectorCard?.id===entry.id&&inspectorPlus===rowPlus(entry)}
          onOpen={openDetail} gearPreview={filteredVersion&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} score={rowPlus(entry)?plusCardScore(entry as Card,catalog.lapRules,rowPlus(entry),state.gsJob):previewGsScores.get(entry.id)}
          tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
          nameSuffix={suffix}
@@ -555,7 +596,9 @@ function App(){
         <button type="button" className="search-more" onClick={clearSearchFilters}>清除搜尋與篩選</button>
          {state.mode==='gs'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'list'})}>回依卡片看</button>}
        </div>}
-      </div>:<StageBrowser key={state.page} data={catalog} initialKind={state.page==='cards'?'card':'item'} query={state.query} attr={state.attr} stageType={state.stageType} stageChapter={state.stageChapter} onChapterChange={stageChapter=>navigate({stageChapter,stage:null})} onStageTypeChange={stageType=>navigate({stageType,stage:null})} focusedStage={focusedStage} openDetail={openDetail} slot={state.slot} job={state.page==='items'?state.job:'all'} onGearChange={state.page==='items'?(slot,job)=>navigate({slot,job}):undefined} tierFilter={state.page==='items'?state.tier:'all'} source={state.source} showUnknown={state.showUnknown} gsJob={state.gsJob} lap={state.lap} setLap={lap=>navigate({lap})}/>}
+      </div>{inspectorCard&&<aside ref={inspector} className="card-catalog-inspector" aria-label="卡片詳情" tabIndex={0}>
+       {renderCardDetail(inspectorCard,inspectorLap,inspectorPlus)}
+      </aside>}</div>:<StageBrowser key={state.page} data={catalog} initialKind={state.page==='cards'?'card':'item'} query={state.query} attr={state.attr} stageType={state.stageType} stageChapter={state.stageChapter} onChapterChange={stageChapter=>navigate({stageChapter,stage:null})} onStageTypeChange={stageType=>navigate({stageType,stage:null})} focusedStage={focusedStage} openDetail={openDetail} slot={state.slot} job={state.page==='items'?state.job:'all'} onGearChange={state.page==='items'?(slot,job)=>navigate({slot,job}):undefined} tierFilter={state.page==='items'?state.tier:'all'} source={state.source} showUnknown={state.showUnknown} gsJob={state.gsJob} lap={state.lap} setLap={lap=>navigate({lap})}/>}
       {state.mode==='list'&&searchActive&&otherResults.length>0&&<details className="search-extra">
        <summary className="search-subtitle">其他{state.page==='items'?'卡片':'裝備'}結果（{otherResults.length}）</summary>
        <div className="cards-list">{otherResults.slice(0,40).map(entry=><LootResult key={entry.id} entry={entry} rules={catalog.lapRules}
@@ -572,12 +615,12 @@ function App(){
    </section>
   </main>
   <SiteFooter publicMode={PUBLIC_MODE}/>
-  {state.detail&&catalog&&<div className="sheet-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeDetail()}}>
+  {modalDetail&&catalog&&<div className="sheet-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)closeDetail()}}>
    <section className="sheet" role="dialog" aria-modal="true" aria-label="詳細資訊"><div className="sheet-grab"/>
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button><FeedbackLink href={feedbackUrl(location.href,selectedCard?.id)}>回報資料</FeedbackLink><button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
      {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
-     {selectedCard&&<CardDetail card={selectedCard} versions={cardVariants.filter(c=>baseCardId(c,catalog.lapRules)===baseCardId(selectedCard,catalog.lapRules))} rules={catalog.lapRules} lap={state.lap} plus={state.plus} setPlus={plus=>navigate({plus,lap:catalog.lapRules.max},false,true)} setLap={lap=>navigate({lap,plus:0},false,true)} gsJob={state.gsJob} setGsJob={gsJob=>navigate({gsJob},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedCard&&renderCardDetail(selectedCard,state.lap,state.plus)}
      {selectedMonster&&<MonsterDetail monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
     </div>
@@ -643,13 +686,13 @@ function GsClassPicker({rules,gsJob,onChange}:{rules:LapRules;gsJob:string;onCha
   {!selected&&<p className="gs-unknown">請重新選擇計算類型。</p>}
  </div>;
 }
-function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,eagerArt,onOpen}:{
- entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;eagerArt?:boolean;
+function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,eagerArt,active,onOpen}:{
+ entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;eagerArt?:boolean;active?:boolean;
  onOpen:(kind:'item'|'card',id:number,plus?:number,gearPreview?:string)=>void;
 }){
  const item='slot'in entry?entry:null;
  const card='slot'in entry?null:entry;
- return <button type="button" className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id,plus,gearPreview)}>
+ return <button type="button" aria-current={active||undefined} className={'result-card loot-result'+(card?' card-with-gs':'')} onClick={()=>onOpen(item?'item':'card',entry.id,plus,gearPreview)}>
   <Artwork kind={item?'item':'card'} entity={entry} eager={eagerArt}/>
   <span className="result-main"><strong>{card?cardName(card,rules,lap)+(plus?'+'+plus:''):entry.name+(nameSuffix||'')}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
@@ -1032,15 +1075,29 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
   <h3 className="sheet-section">取得方式</h3><DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail} equipment raidDifficulty={option?.raid?option.difficulty??0:undefined}/>
  </>;
 }
-function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gsJob,setGsJob,stages,monsters,openDetail}:{
- card:Card;versions:Card[];rules:LapRules;lap:number;plus:number;setPlus:(plus:number)=>void;setLap:(lap:number)=>void;gsJob:string;setGsJob:(job:string)=>void;
+function CardDetail({card,allCards,rules,lap,plus:selectedPlus,setPlus,setLap,gsJob,setGsJob,stages,monsters,openDetail}:{
+ card:Card;allCards:Card[];rules:LapRules;lap:number;plus:number;setPlus:(plus:number)=>void;setLap:(lap:number)=>void;gsJob:string;setGsJob:(job:string)=>void;
  stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void;
 }){
  const raidOnly=!!card.raidVariant;
  const maxPlus=cardPlusLimit(card,rules);
  const plus=selectedPlus<=maxPlus?selectedPlus:0;
- const score=plus?plusCardScore(card,rules,plus,gsJob):cardGsContribution(card,rules,lap,gsJob);
- const baseId=card.id%rules.cardStep;
+ const scoreFor=(job:string)=>plus?plusCardScore(card,rules,plus,job):cardGsContribution(card,rules,lap,job);
+ const score=scoreFor(gsJob);
+ const scoringClass=gsScalingForJob(rules,gsJob);
+ const fusionMaterial=canFuse(card)?observedCardPrice(cardVersionKey(card,rules.max,0)):undefined;
+ const baseId=baseCardId(card,rules);
+ const versions=allCards.filter(candidate=>baseCardId(candidate,rules)===baseId);
+ const slotRank=useMemo(()=>{
+  if(score===null||!card.equipSlot)return null;
+  const higher=new Set<number>();
+  for(const candidate of allCards){
+   if(candidate.equipSlot!==card.equipSlot||baseCardId(candidate,rules)===baseId)continue;
+   const value=plus?plusCardScore(candidate,rules,plus,gsJob):cardGsContribution(candidate,rules,lap,gsJob);
+   if(value!==null&&value>score)higher.add(baseCardId(candidate,rules));
+  }
+  return higher.size+1;
+ },[allCards,baseId,card.equipSlot,rules,plus,gsJob,lap,score]);
  const mult=plus?cardPlusMultiplier(card,rules,plus):cardMultiplier(card,rules,lap);
  return <><DetailHero kind="card" entry={card} title={(raidOnly&&card.raid?card.name+card.raid.suffix+(plus?'+'+plus:''):cardName(card,rules,lap)+(plus?'+'+plus:''))} sub={'鑲嵌部位：'+cardSlot(card)}/>
   {versions.length>1&&<div className="lap-detail"><CatalogSelect label="卡片版本" value={String(card.id)} options={versions.map(c=>[String(c.id),c.raidVariant?(RAID_DIFFICULTIES.find(d=>d.id===c.raidDifficulty)?.name??'普通')+'團本':'一般卡片'])} onChange={id=>openDetail('card',Number(id))}/></div>}
@@ -1055,20 +1112,61 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus>0?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率取自公開客戶端的副本合成預設值；高難度卡能否合成＋N、倍率是否直接相乘，都沒有遊戲內佐證。GS 沒有公式，這裡不顯示。</p>}
-  {maxPlus>0&&<details className="combat-details plus-table" open={plus>0||undefined}><summary>各級效果對照（{raidOnly?'副本':'改⁵'}～＋{maxPlus}）</summary>{Array.from({length:maxPlus+1},(_,n)=>{const m=n?cardPlusMultiplier(card,rules,n):raidOnly?card.raid!.mult:cardMultiplier(card,rules,rules.max);const gs=n?plusCardScore(card,rules,n,gsJob):cardGsContribution(card,rules,rules.max,gsJob);return <div className={'plus-row'+(plus===n?' is-active':'')} key={n} onClick={()=>setPlus(n)}><strong>{n?'＋'+n:raidOnly?'副本':'改⁵'}</strong><span>{cardEffects(card,rules,rules.max,m).join(' · ')}{hpPenaltyOverflow(card,m)&&<small className="plus-tag">待驗證</small>}</span><em>{gs==null?'—':'+'+gs+' GS'}</em></div>})}<p className="card-gs-note">哪一級的數字和遊戲對不上、或你有實測？歡迎回報，感謝。</p></details>}
   {hpPenaltyOverflow(card,mult)&&<p className="pending-note"><strong>待驗證</strong>負面效果和正面一樣會被放大（遊戲實測：闇●騎士領主 賽依連卡片 改⁵＋1 的最大 HP −34.6%）。放大後最大 HP 減幅超過 100%，遊戲怎麼顯示、怎麼算 GS 沒有實測，這裡的數字與 GS 僅供參考。</p>}
   <div className="card-gs-section">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score==null?'尚未確認':'+'+score+' GS'}</strong></div>
+   {slotRank!==null&&<p className="card-gs-note">同部位 GS 排名第 {slotRank} 名</p>}
    {baseId===4988&&<p className="pending-note"><strong>待驗證</strong>闇●神射手的庇護卡片的倍率與 GS 係數尚未證實，上面的 GS 只是試算；玩家截圖的 GS 是近戰職業的顯示值，遠程職業可能不同。取得方式為玩家回報掉在第四章最後一關，尚未經官方或實測確認。</p>}
    {card.id===4144&&plus>0&&<p className="card-gs-note">改⁵＋1 遊戲內實測為 240 GS；＋2～＋5 還沒有實測，不套用週目的 30% 公式。</p>}
    {card.id===4144&&!plus&&<p className="card-gs-note">此卡的復活次數隨週目增加；GS 依官方特殊公式，每提升一週目增加基礎 GS 的 30%。</p>}
    {raidOnly&&<p className="card-gs-note">副本卡片的 GS 為效果換算分數與該卡專屬保底兩者較高值，不受一般週目選擇影響。</p>}
-   <GsClassPicker rules={rules} gsJob={gsJob} onChange={setGsJob}/>
+   <div className="card-catalog-scores" role="group" aria-label="各職業卡片 GS">
+    {GS_SCALING_LABELS.map(({id,label})=>{
+     const job=gsRepresentativeJob(rules,id);
+     if(!job)return null;
+     const value=scoreFor(job);
+     return <button type="button" key={id} aria-pressed={id===scoringClass} onClick={()=>setGsJob(job)}>
+      {label}<strong>{value===null?'尚未確認':'+'+value+' GS'}</strong>
+     </button>;
+    })}
+   </div>
   </div>
   <CardAbilityPanel card={card} lap={lap} baseId={baseId} plus={plus}/>
   {card.fieldProvenance.name==='candidate'&&<p className="tier-note">卡名暫依 HANS 的怪物譯名顯示。卡片原圖待核對。</p>}
   <h3 className="sheet-section">取得方式</h3>
   <DropRoutes sources={card.sources} stages={stages} monsters={monsters} openDetail={openDetail} raidDifficulty={card.raidDifficulty}/>
+  {!raidOnly&&<details className="combat-details card-catalog-fusion">
+   <summary>各週目 GS</summary>
+   <div className="card-fusion-table-wrap" tabIndex={0} role="region" aria-label="各週目 GS 明細"><table>
+    <thead><tr><th>週目</th>{GS_SCALING_LABELS.map(({id,label})=><th key={id}>{label}</th>)}</tr></thead>
+    <tbody>{rules.labels.map((label,index)=><tr key={label} data-active={!plus&&lap===index+1||undefined}>
+     <td><button type="button" aria-pressed={!plus&&lap===index+1} onClick={()=>setLap(index+1)}>{label}</button></td>
+     {GS_SCALING_LABELS.map(({id})=>{
+      const job=gsRepresentativeJob(rules,id);
+      const value=job?cardGsContribution(card,rules,index+1,job):null;
+      return <td key={id}>{value===null?'—':'+'+value}</td>;
+     })}
+    </tr>)}</tbody>
+   </table></div>
+  </details>}
+  {maxPlus>0&&<details className="combat-details card-catalog-fusion" open={plus>0||undefined}>
+   <summary>合成各級效果與費用</summary>
+   {fusionMaterial&&<p className="card-gs-note">成本以改⁵單張 {formatPrice(fusionMaterial.value)} 點估算，含合成手續費。</p>}
+   <div className="card-fusion-table-wrap" tabIndex={0} role="region" aria-label="合成等級明細"><table>
+    <thead><tr><th>等級</th><th>效果</th><th>GS</th>{!raidOnly&&<><th>改⁵張數</th><th>手續費（點）</th>{fusionMaterial&&<th>估算成本（點）</th>}</>}</tr></thead>
+    <tbody>{Array.from({length:maxPlus+1},(_,level)=>{
+     const multiplier=level?cardPlusMultiplier(card,rules,level):cardMultiplier(card,rules,rules.max);
+     const gs=level?plusCardScore(card,rules,level,gsJob):cardGsContribution(card,rules,rules.max,gsJob);
+     const cost=levelCost(level,fusionTier(card));
+     return <tr key={level} data-active={level===plus||undefined}>
+      <td><button type="button" aria-pressed={level===plus} onClick={()=>setPlus(level)}>{level?'＋'+level:raidOnly?'副本':'改⁵'}</button></td>
+      <td className="card-fusion-effects">{cardEffects(card,rules,rules.max,multiplier).join(' · ')}{hpPenaltyOverflow(card,multiplier)&&<small className="plus-tag">待驗證</small>}</td>
+      <td>{gs===null?'—':'+'+gs}</td>
+      {!raidOnly&&<><td>{cost.cards}</td><td>{formatPrice(cost.fee)}</td>{fusionMaterial&&<td>{formatPrice(cost.fee+cost.cards*fusionMaterial.value)}</td>}</>}
+     </tr>;
+    })}</tbody>
+   </table></div>
+  </details>}
  </>;
 }
 function MonsterDetail({monster,data,lap,gsJob,stages,openDetail}:{monster:Monster;data:Catalog;lap:number;gsJob:string;stages:Map<string,Stage>;openDetail:(kind:Kind,id:string|number)=>void}){

@@ -1,0 +1,32 @@
+.catalog-list-frame,.card-catalog-workspace {display:contents}
+.card-catalog-scores {
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px
+}
+.card-catalog-scores button {
+ display:grid;gap:4px;min-width:0;padding:8px 4px;border:1px solid var(--wiki-border);
+ border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-text);font-size:.85rem
+}
+.card-catalog-scores [aria-pressed=true] {border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+.card-catalog-scores strong {color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+.card-catalog-fusion .card-fusion-table-wrap {overflow-x:auto}
+.card-catalog-fusion table {width:100%;border-collapse:collapse;font-size:.85rem;text-align:start}
+.card-catalog-fusion th,.card-catalog-fusion td {padding:.55rem .4rem;border-bottom:1px solid var(--wiki-border);text-align:start}
+.card-catalog-fusion td:not(:nth-child(2)),.card-catalog-fusion th:not(:nth-child(2)) {white-space:nowrap}
+.card-catalog-fusion .card-fusion-effects {min-width:9rem}
+.card-catalog-fusion tr[data-active] {background:var(--wiki-accent-soft)}
+.card-catalog-fusion td button {
+ min-height:36px;color:var(--wiki-accent);background:transparent;border:1px solid var(--wiki-border);
+ border-radius:var(--wiki-radius-control);padding:0 .5rem
+}
+@media (min-width:1024px) {
+ .card-catalog-workspace {display:grid;grid-template-columns:minmax(17rem,2fr) minmax(0,3fr);gap:16px;align-items:start}
+ .content-section .card-catalog-workspace > .cards-list {grid-template-columns:minmax(0,1fr)}
+ .card-catalog-workspace .result-card[aria-current=true] {background:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
+ .card-catalog-inspector {
+  position:sticky;top:105px;max-height:calc(100dvh - 122px);overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;
+  min-width:0;padding:16px 16px 20px;border:1px solid var(--wiki-border);border-top:2px solid var(--wiki-accent);
+  border-radius:var(--wiki-radius-panel);background:var(--wiki-surface)
+ }
+ .card-catalog-inspector .detail-hero {padding-bottom:12px}
+ .card-catalog-inspector .art.card.large {height:100px;width:76px;flex-basis:76px}
+}
