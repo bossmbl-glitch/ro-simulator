@@ -48,6 +48,8 @@
 .missing-report{display:inline-flex;align-items:center;min-height:44px;margin-bottom:.8rem;padding:0 1rem;border:1px solid var(--wiki-pending-border);border-radius:var(--wiki-radius-control);font-weight:700}
 .plus-tag{display:inline-block;margin-inline-start:.3rem;padding:0 6px;border:1px solid var(--wiki-pending-border);border-radius:999px;background:var(--wiki-pending-soft);color:var(--wiki-pending);font-size:.7rem;font-weight:700;vertical-align:middle}
 .loot-result .result-sub>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-trade-price{font-size:.75rem;color:var(--wiki-text);line-height:1.45;font-variant-numeric:tabular-nums}
+.card-trade-price time{color:var(--wiki-muted);white-space:nowrap}
 .plus-table .plus-row.is-active{background:var(--wiki-field);border-radius:6px}
 .plus-table .plus-row{cursor:pointer}
 .missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}

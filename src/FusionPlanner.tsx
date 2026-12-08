@@ -4,6 +4,7 @@ import type {FusionRow,FusionTier} from './card-fusion';
 import {cardAbilityText} from './card-abilities';
 import {cardAbilityLevel} from './raid-difficulties';
 import type {Card,LapRules} from './types';
+import {formatPrice} from './format-price';
 import './fusion.css';
 
 type TierFilter='all'|FusionTier;
@@ -13,7 +14,6 @@ const PRICE_KEY='ro-fusion-prices';
 const SLOT_KEY='ro-fusion-slot';
 const SLOTS:[string,string][]=[['weapon','武器'],['armor','盔甲'],['headgear','頭飾'],['garment','披肩'],['shoes','鞋子'],['accessory','飾品'],['shield','盾牌']];
 const TIER_FILTERS:[TierFilter,string][]=[['all','全部'],['mvp','王卡'],['hidden','隱藏王'],['mini','小王'],['normal','一般']];
-const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
 const updatedAt=import.meta.env.VITE_WIKI_UPDATED_AT as string;
 const updatedLabel=new Intl.DateTimeFormat('sv-SE',{
   timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',
@@ -24,9 +24,6 @@ function loadPrices():Record<string,number>{
 }
 function savePrices(prices:Record<string,number>){
   try{localStorage.setItem(PRICE_KEY,JSON.stringify(prices));}catch{/* storage is optional */}
-}
-function money(value:number):string{
-  return value>=1e4?formatFee(value):number.format(value);
 }
 
 export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapRules;attr:string;onAttr:(stat:string)=>void}){
@@ -204,7 +201,7 @@ function FusionCard({slotLabel,row,stat,rules,target,isBaseline,pinned,open,pric
             const total=price?cost.cards*price+cost.fee:0;
             return <tr key={level} className={isHit(value)?'hit':''}>
               <td>{FUSION_LEVELS[level]}</td><td>{formatValue(value,row.percent)}</td><td>{cost.cards}</td><td>{formatFee(cost.fee)}</td>
-              {price?<><td>{money(total)}</td><td>{value>0?money(Math.round(total/value)):'—'}</td></>:null}
+              {price?<><td>{formatPrice(total)}</td><td>{value>0?formatPrice(Math.round(total/value)):'—'}</td></>:null}
             </tr>;
           })}
         </tbody>

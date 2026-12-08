@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateEarlierCardPrices,estimateLaterCardPrices} from '../src/card-trade-prices.ts';
+import {estimateEarlierCardPrices,estimateLaterCardPrices,observedCardPrice} from '../src/card-trade-prices.ts';
+import {formatPrice} from '../src/format-price.ts';
 import {cardOptions} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -8,6 +9,15 @@ import catalog from '../public/data/catalog.json' with {type:'json'};
 const rules = catalog.lapRules;
 const cards = catalogCardVariants(catalog.cards.filter(card => [4143,4534].includes(card.id)),rules);
 const options = cardOptions(cards,rules,'swordsman');
+
+test('observed prices preserve exact version and distinguish averages from listings', () => {
+ const average = observedCardPrice('4143:1');
+ assert.deepEqual(average,{kind:'average',value:1456370.3});
+ assert.equal(formatPrice(average.value),'145.63703 萬');
+ assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'listing',value:3500000});
+ assert.equal(observedCardPrice('4490:0:5'),undefined);
+ assert.equal(formatPrice(1234.5),'1,234.5');
+});
 
 test('works backwards through regular fusion and retains observed averages', () => {
  const inferred = estimateEarlierCardPrices(options,rules,{'4143:1':4400000});

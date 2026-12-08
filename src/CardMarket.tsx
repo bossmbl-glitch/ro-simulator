@@ -2,11 +2,11 @@ import {useMemo,useState} from 'react';
 import {cardOptions} from './card-loadout';
 import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
-import {estimateEarlierCardPrices, estimateLaterCardPrices, LOWEST_VISIBLE_LISTINGS, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {formatPrice} from './format-price';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
-const pointFormat = new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
 const regularVersion = (rules:LapRules,lap:number) => lapSuffix(rules,lap).replace(/^[・·\s]+/,'') || '原卡';
 const normalize = (text:string) => text.trim().normalize('NFKC').toLowerCase();
 
@@ -29,10 +29,8 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    const level = card.raidVariant ? null : lap ?? rules.max+plus;
    const row = {key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
     searchText:[name,rankLabel,...(card.nameAliases ?? [])].join(' ')};
-   const average = TRADE_AVERAGES[key];
-   if (average !== undefined) return [{...row,price:average}];
-   const listing = LOWEST_VISIBLE_LISTINGS[key];
-   if (listing !== undefined) return [{...row,price:listing,listing:true}];
+   const quote = observedCardPrice(key);
+   if (quote) return [{...row,price:quote.value,listing:quote.kind === 'listing'}];
    const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
    const estimates = assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
     estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
@@ -81,7 +79,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">價格（點／張）</th></tr></thead>
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
-    <td><strong>{row.fallback ? '45 萬以下' : pointFormat.format(row.price)}</strong>
+    <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>
      {row.listing && <small><span className="card-market-estimate">最低掛價</span> 截圖可見價格</small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
      {row.estimate && <small><span className="card-market-estimate">推估</span> {row.estimate}{row.reference && ' · 參考 '+row.reference}</small>}

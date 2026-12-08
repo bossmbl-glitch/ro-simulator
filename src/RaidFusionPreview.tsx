@@ -4,6 +4,7 @@ import {RAID_FUSION_PREVIEW, RAID_FUSION_SOURCE, RAID_PLUS_FEES, RAID_FUSION_COU
 import type {RaidFusionKind} from './raid-fusion-preview';
 import {RaidDifficultyFusion} from './RaidDifficultyFusion';
 import './raid-fusion-preview.css';
+import {formatPrice} from './format-price';
 
 const number = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 4});
 
@@ -46,7 +47,7 @@ function RaidFusionPreview() {
       <div><dt>相對未強化副本卡</dt><dd>{number.format(values.unenhancedRatio)} 倍</dd></div>
       <div><dt>相對原卡效果</dt><dd>{number.format(values.baseMultiplier)} 倍</dd></div>
       <div><dt>前一級同名卡</dt><dd>{RAID_FUSION_COUNTS[kind]} 張</dd></div>
-      <div><dt>本次手續費</dt><dd>{number.format(RAID_PLUS_FEES[level-1])} 卡普拉點數</dd></div>
+      <div><dt>本次手續費</dt><dd>{formatPrice(RAID_PLUS_FEES[level-1])} 卡普拉點數</dd></div>
     </dl>}
     <RaidDifficultyFusion kind={kind}/>
     <p className="raid-fusion-caution">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準。</p>

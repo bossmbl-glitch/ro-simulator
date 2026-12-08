@@ -4,6 +4,7 @@ import {cardEffects,isRaidOnlyCard} from './laps.ts';
 import type {Card,LapRules} from './types';
 import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
 import {chapter4CardMultiplier} from './chapter4-live.ts';
+import {formatPrice} from './format-price.ts';
 export {BOSS_GROUP} from './boss-damage.ts';
 
 export type FusionTier='normal'|'mini'|'mvp'|'hidden';
@@ -123,16 +124,8 @@ export function formatValue(value:number,percent:boolean,digits=2):string{
   return (value<0?'-':'+')+text+(percent?'%':'');
 }
 
-function trim(value:number,digits:number):string{
-  return String(Number(value.toFixed(digits)));
-}
-
-/** 2,500,000 → 250萬；360,500,000 → 3.605億 */
 export function formatFee(value:number):string{
-  if(value<=0)return '—';
-  if(value>=1e8)return trim(value/1e8,4)+'億';
-  if(value>=1e4)return trim(value/1e4,2)+'萬';
-  return String(value);
+  return value>0?formatPrice(value):'—';
 }
 
 /** Effect lines of a fused card other than the chosen attribute. */

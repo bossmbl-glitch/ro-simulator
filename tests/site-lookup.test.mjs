@@ -13,6 +13,8 @@ test('site lookup ranks exact names before prefixes and handles HANS aliases and
  assert.equal(search('波利')[0].kind,'monster');
  assert.equal(search(' Ｐｏｒｉｎｇ　Ｃａｒｄ ','card')[0].id,'4001');
  assert.equal(search('獸人英雄地獄Ⅳ','card')[0].name,'獸人英雄卡片・地獄Ⅳ');
+ assert.equal(search('獸人英雄地獄Ⅳ','card')[0].tradeKey,search('獸人英雄地獄Ⅳ','card')[0].id+':0');
+ assert.equal(search('波利','card')[0].tradeKey,'4001:0:6');
  assert.equal(search('#1101','item')[0].name,'長劍');
  assert.deepEqual(search('  '),[]);
  assert.deepEqual(search('無此搜尋結果測試'),[]);

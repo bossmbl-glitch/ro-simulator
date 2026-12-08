@@ -1,5 +1,7 @@
 import CardLoadout from './CardLoadout';
 import {CardMarket} from './CardMarket';
+import {CardTradePrice} from './CardTradePrice';
+import {cardVersionKey} from './card-loadout';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowLeft,BookOpen,Check,ChevronDown,ChevronRight,Gem,Map as MapIcon,MessageSquarePlus,Search,Shield,SlidersHorizontal,Swords,Target,WandSparkles,X} from 'lucide-react';
@@ -653,9 +655,15 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
     <span>{effect||(card?cardEffects(card,rules,lap,plus&&card?cardPlusMultiplier(card,rules,plus):undefined).join(' · '):shortStats(entry,3))}</span></span>
    {source&&<small className="result-place">{source}</small>}
+   {card&&<CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>}
   </span>
   {card?<CardGsBadge score={score??null}/>:<ChevronRight className="list-arrow" size={18}/>}
  </button>;
+}
+function CardVersionPrice({card,rules,lap,plus}:{card:Card;rules:LapRules;lap:number;plus:number}){
+ const regular=!card.raidVariant&&!plus;
+ return <CardTradePrice tradeKey={cardVersionKey(card,lap,plus)} estimate={regular&&lap===rules.max}
+  fifthTierKey={regular&&lap<rules.max?cardVersionKey(card,rules.max,0):undefined}/>;
 }
 function FeedbackLink({href,children}:{href:string;children:React.ReactNode}){
  return <a className="feedback-link" href={href} target="_blank" rel="noopener noreferrer">
@@ -1042,6 +1050,7 @@ function CardDetail({card,versions,rules,lap,plus:selectedPlus,setPlus,setLap,gs
   </div>
   </>}
   {raidOnly&&maxPlus>0&&<div className="lap-detail"><CatalogSelect label="副本合成等級" value={String(plus)} options={[['0','未合成'],...Array.from({length:maxPlus},(_,i)=>[String(i+1),'副本＋'+(i+1)] as const)]} onChange={value=>setPlus(Number(value))}/></div>}
+  <p><CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/></p>
   <h3 className="sheet-section">{raidOnly?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus>0?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
   <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}</div>
   {raidOnly&&plus>0&&<p className="pending-note"><strong>待驗證</strong>副本卡＋N 的倍率取自公開客戶端的副本合成預設值；高難度卡能否合成＋N、倍率是否直接相乘，都沒有遊戲內佐證。GS 沒有公式，這裡不顯示。</p>}

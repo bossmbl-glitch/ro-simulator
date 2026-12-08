@@ -19,6 +19,8 @@ export const parts = [
 
 export const cardKey = (id:number, plus:number, lap:number|null = null) =>
  id + ':' + plus + (lap === null ? '' : ':' + lap);
+export const cardVersionKey = (card:Card,lap:number,plus:number) =>
+ cardKey(card.id,plus,card.raidVariant || plus ? null : lap);
 export const formatValue = (value:number) => Number(value.toFixed(2)).toString();
 
 export function cardOptions(cards:Card[], rules:LapRules, job:string) {
@@ -51,7 +53,7 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
    if (ability) special.push(ability);
    const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardKey(card.id,plus,versionLap), card, raidTier, plus, lap:versionLap, version, lines, metrics, special,
+    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
     gs:raidUpgrade ? cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };

@@ -35,7 +35,8 @@ html:has(.lookup-dialog[open]) {overflow:hidden}
 }
 .lookup-result {min-height:54px;border-bottom:1px solid var(--wiki-border)}
 .lookup-result svg,.lookup-shortcuts svg {flex:none;color:var(--wiki-accent)}
-.lookup-result strong {flex:1;min-width:0;overflow-wrap:anywhere;font-size:.9375rem}
+.lookup-result-copy {display:grid;gap:.2rem;flex:1;min-width:0;overflow-wrap:anywhere}
+.lookup-result strong {font-size:.9375rem}
 .lookup-result-meta {display:grid;justify-items:end;flex:none;color:var(--wiki-accent);font-size:.8125rem}
 .lookup-result-meta small {color:var(--wiki-muted);font-size:.75rem}
 .lookup-result:hover,.lookup-result:focus-visible,.lookup-shortcuts a:hover {background:var(--wiki-accent-soft)}

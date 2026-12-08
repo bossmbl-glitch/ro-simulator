@@ -2,6 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {BookOpen,ChevronRight,Compass,Map as MapIcon,Megaphone,Search,Shield,Swords,Target,X} from 'lucide-react';
 import {findLookupResults,LOOKUP_DIRECTORY,LOOKUP_LABELS,LOOKUP_SHORTCUTS} from './site-lookup';
 import type {LookupFilter,LookupResult} from './site-lookup';
+import {CardTradePrice} from './CardTradePrice';
 import './site-lookup.css';
 
 const icons={item:Shield,card:BookOpen,stage:MapIcon,monster:Target,raid:Swords,route:Compass};
@@ -122,7 +123,9 @@ export function SiteLookup({index,error,blocked,onSelect}:{
         event.preventDefault();
         select(result);
        }}>
-        <Icon size={18} aria-hidden="true"/><strong>{result.name}</strong>
+        <Icon size={18} aria-hidden="true"/><span className="lookup-result-copy"><strong>{result.name}</strong>
+         {result.kind==='card'&&<CardTradePrice tradeKey={result.tradeKey} version={result.tradeVersion} estimate={!!result.tradeVersion}/>}
+        </span>
         <span className="lookup-result-meta">{result.kind==='route'?'功能':<>{LOOKUP_LABELS[result.kind]}<small>{result.kind==='stage'?'第 '+result.chapter+' 章':'#'+result.id}{result.kind==='item'&&result.unconfirmed&&<> · 取得方式未確認</>}</small></>}</span>
         <ChevronRight size={16} aria-hidden="true"/>
        </a></li>;

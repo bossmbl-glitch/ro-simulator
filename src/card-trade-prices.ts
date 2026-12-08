@@ -16,6 +16,14 @@ export const MARKET_QUOTES:Readonly<Record<string,number>> = {...LOWEST_VISIBLE_
 export const TRADE_SNAPSHOT_DATE = '2026-12-07';
 export const UNQUOTED_FIFTH_TIER_POINTS = 450000;
 
+export function observedCardPrice(key:string) {
+ const average = TRADE_AVERAGES[key];
+ if (average !== undefined) return {kind:'average' as const,value:average};
+ const listing = LOWEST_VISIBLE_LISTINGS[key];
+ if (listing !== undefined) return {kind:'listing' as const,value:listing};
+ return undefined;
+}
+
 function tradeRecipes(options:CardOption[],rules:LapRules) {
  const recipes = new Map(loadoutRecipes(options,rules).map(recipe => [recipe.output,recipe]));
  for (const {card,key,lap} of options) {

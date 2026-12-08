@@ -9,11 +9,10 @@ import {cardKey, cardOptions, cardWithinChapter, formatValue, metricLabel, metri
 import type {FitMessage} from './card-loadout-worker';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
-import {MARKET_QUOTES, LOWEST_VISIBLE_LISTINGS, TRADE_AVERAGES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
-
-const planAmount = (value:number) => value >= 10000 && value % 10000 === 0
- ? `${value/10000} 萬` : value.toLocaleString('zh-TW');
+import {CardTradePrice} from './CardTradePrice';
+import {formatPrice} from './format-price';
 
 function Panel({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
  const dialog = useRef<HTMLDialogElement>(null);
@@ -673,12 +672,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setExpanded(expanded === id ? null : id);
       if (versions.length === 1) setPick(top.key);
      }}>
-      <span><strong>{top.card.name}</strong> <small>{versions.length} 個版本</small></span>
+      <span><strong>{top.card.name}</strong> <small>{versions.length} 個版本</small>
+       <br/><CardTradePrice tradeKey={top.key} average={cardPrices[top.key]} estimate={top.lap === rules.max}/>
+      </span>
       <span>{top.gs ?? '未確認'} GS · {top.version}</span>
      </button>
      {expanded === id && (sortGs ? versions.slice().sort(byGs) : versions).map(option =>
       <button key={option.key} className="loadout-option loadout-version" aria-pressed={pick === option.key} onClick={() => setPick(option.key)}>
-       <span>{option.name} <small>{option.version}</small></span><span>{option.gs ?? '未確認'} GS</span>
+       <span>{option.name} <small>{option.version}</small>
+        <br/><CardTradePrice tradeKey={option.key} average={cardPrices[option.key]} estimate={option.lap === rules.max}/>
+       </span><span>{option.gs ?? '未確認'} GS</span>
       </button>)}
     </div>) : <p>沒有符合條件的卡片。</p>}</div>
    {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
@@ -693,7 +696,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    {picked && <div className="loadout-fields">
     <label>這個版本的最近成交均價（點／張）
      <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
-      placeholder={MARKET_QUOTES[pick]?.toString() ?? '無成交資料'} onChange={event => changePrice(pick,event.target.value)}/>
+      placeholder="輸入點數" onChange={event => changePrice(pick,event.target.value)}/>
+     <CardTradePrice tradeKey={pick} average={cardPrices[pick]} estimate={picked.lap === rules.max}/>
     </label>
    </div>}
    {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
@@ -796,7 +800,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       }}/></label>
     </div>
     <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
-    {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
+    {budget !== undefined && <p className="loadout-effects">預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
    <div className="loadout-fields">
     <label>最多新開幾孔<select aria-label="最多新開幾孔" value={openingLimit}
@@ -867,7 +871,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      {[fit.best,fit.alternate].map((plan,index) => <button key={index} disabled={searching}
       aria-pressed={useAlternate === Boolean(index)} onClick={() => setUseAlternate(Boolean(index))}>
       {index === 0 ? '目前排第一' : '另一方案'} · {plan.opened ? '打孔' : '不打孔'} · {fitInput.base+plan.gs} GS
-      {' · 已知費用 '+planAmount(plan.cost!.points+plan.cost!.purchasePoints)+' 點 / '+plan.cost!.medals+' 勳章'}
+      {' · 已知費用 '+formatPrice(plan.cost!.points+plan.cost!.purchasePoints)+' 點 / '+plan.cost!.medals+' 勳章'}
       {plan.cost!.missingCount > 0 && ' · 缺 '+plan.cost!.missingCount+' 張'}
       {plan.cost!.unpricedCards > 0 && '（'+plan.cost!.unpricedCards+' 張未填價格）'}
       {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
@@ -894,30 +898,28 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missing.length ? <>
          <ul>{planCost.missing.map(({key,count}) => <li key={key}>
           {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
-          {!Object.hasOwn(cardPrices,key) && Object.hasOwn(LOWEST_VISIBLE_LISTINGS,key) && !Object.hasOwn(TRADE_AVERAGES,key) &&
-           <small> · 截圖最低掛價 {planAmount(LOWEST_VISIBLE_LISTINGS[key])} 點／張</small>}
-          {!Object.hasOwn(marketPrices,key) && Object.hasOwn(estimatedPrices,key) && <small> · 推估 45 萬以下／張</small>}
+          <small> · </small><CardTradePrice tradeKey={key} average={cardPrices[key]} estimate={Object.hasOwn(estimatedPrices,key)}/>
           {costAware && <label className="loadout-market-price">成交均價（點／張）
            <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}
             aria-label={(byKey.get(key)?.name ?? key)+' 最近成交均價'}
-            placeholder={MARKET_QUOTES[key]?.toString() ?? '無成交資料'} onChange={event => changePrice(key,event.target.value)}/>
+            placeholder="輸入點數" onChange={event => changePrice(key,event.target.value)}/>
           </label>}
          </li>)}</ul>
         </> : <p>手上的卡就夠了。</p>}
        </div>
        <div>
         <h4>要花多少</h4>
-        <p>合成 <strong>{planAmount(planCost.points)} 卡普拉點數</strong></p>
+        <p>合成 <strong>{formatPrice(planCost.points)} 卡普拉點數</strong></p>
         {planCost.missingCount > 0 && <p>補卡 <strong>{planCost.unpricedCards === planCost.missingCount
-         ? '尚無報價' : planAmount(planCost.purchasePoints)+' 卡普拉點數'}</strong>
+         ? '尚無報價' : formatPrice(planCost.purchasePoints)+' 卡普拉點數'}</strong>
          {planCost.unpricedCards > 0 && ' · '+planCost.unpricedCards+' 張價格未填'}</p>}
-        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前可算的費用' : planCost.estimatedCards > 0 ? '推估合計' : '合計'} <strong>{planAmount(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
-        <p>打孔 <strong>{planAmount(planCost.medals)} 遠征勳章</strong></p>
+        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前可算的費用' : planCost.estimatedCards > 0 ? '推估合計' : '合計'} <strong>{formatPrice(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
+        <p>打孔 <strong>{planCost.medals.toLocaleString('zh-TW')} 遠征勳章</strong></p>
         {planCost.estimatedCards > 0 && <small>含 {planCost.estimatedCards} 張按每張 45 萬推估的改⁵卡。</small>}
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
-      {costAware && planCost.missingCount > 0 && <small>預填的均價與最低掛價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
+      {costAware && planCost.missingCount > 0 && <small>站內均價與最低掛價來自 {TRADE_SNAPSHOT_DATE} 的交易截圖，可填入新的最近成交均價。</small>}
       {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>
@@ -932,7 +934,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
          const last = group[group.length-1];
          const instructions = group.map(step => <li key={step.output}>
           用 {step.count*step.quantity} 張 {byKey.get(step.source)?.name ?? step.source}，合出 <strong>{step.quantity} 張 {byKey.get(step.output)?.name ?? step.output}</strong>
-          <small className="loadout-plan-fee">{step.fee === null ? '費用未確認' : '花 '+planAmount(step.fee*step.quantity)+' 卡普拉點數'}</small>
+          <small className="loadout-plan-fee">{step.fee === null ? '費用未確認' : '花 '+formatPrice(step.fee*step.quantity)+' 卡普拉點數'}</small>
          </li>);
          return group.length === 1 ? instructions[0] : <li key={last.output}><details>
           <summary>用 {first.count*first.quantity} 張 {byKey.get(first.source)?.name ?? first.source}，一路合出 <strong>{last.quantity} 張 {byKey.get(last.output)?.name ?? last.output}</strong>（展開看每一步）</summary>

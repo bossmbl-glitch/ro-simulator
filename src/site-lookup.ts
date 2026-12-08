@@ -1,12 +1,13 @@
 import type {Card,Catalog,Kind} from './types';
 
 import {hasConfirmedAcquisition} from './acquisition.ts';
+import {cardVersionKey} from './card-loadout.ts';
 
 export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
 export type LookupFilter=LookupKind|'route'|'all';
 
-type LookupType={kind:'stage';chapter:1|2|3|4}|{kind:'item';unconfirmed:boolean}|{kind:Exclude<LookupKind,'stage'|'item'>};
+type LookupType={kind:'stage';chapter:1|2|3|4}|{kind:'item';unconfirmed:boolean}|{kind:'card';tradeKey:string;tradeVersion?:string}|{kind:'monster'|'raid'};
 export type LookupResult={id:string;name:string;href:string;terms:string[];idTerm:string}&LookupType;
 
 const normalize=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
@@ -55,7 +56,9 @@ const routes=[...LOOKUP_SHORTCUTS,...LOOKUP_DIRECTORY.flatMap(group=>group.route
 export function buildLookupIndex(catalog:Catalog,cards:readonly Card[]=catalog.cards,raids:readonly {id:string;name:string;href:string}[]=[]):LookupResult[]{
  return [
   ...catalog.items.map(item=>indexEntry({kind:'item',unconfirmed:!hasConfirmedAcquisition(item)},item,'')),
-  ...cards.map(card=>indexEntry({kind:'card'},{
+  ...cards.map(card=>indexEntry({
+   kind:'card',tradeKey:cardVersionKey(card,catalog.lapRules.max,0),tradeVersion:card.raidVariant?undefined:'改⁵',
+  },{
    id:card.id,
    name:card.name+(card.raidVariant?card.raid?.suffix??'':''),
    originalName:card.raidVariant?undefined:card.originalName,
