@@ -4,7 +4,8 @@
     "title": "自動配卡可設定打孔上限",
     "items": [
       {"text":"同步上游維基的卡片等級查詢、副本規則及 V0.23.1 公告。","href":"?page=cards"},
-      {"text":"可限制整套配裝最多新開幾孔。","href":"?page=card-loadout"}
+      {"text":"可限制整套配裝最多新開幾孔。","href":"?page=card-loadout"},
+      {"text":"自動配卡會指出指定卡無法計算的原因，並可直接調整合成上限。","href":"?page=card-loadout"}
     ]
   },
   {

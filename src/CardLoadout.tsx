@@ -298,12 +298,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setAttr('all');
   setKind('all');
  }
+ const inventory = settings.source === 'owned' && !costAware ? available : null;
+ const candidateRestriction = (option:CardOption) => {
+  if (option.plus > settings.maxPlus) return 'plus';
+  if (!matchesKind(option,settings.kind)) return 'kind';
+  if (!cardWithinChapter(option.card,stages,settings.maxChapter ?? 0)) return 'chapter';
+  if (option.lap !== null && option.lap > context.lap &&
+   (settings.source !== 'owned' || (available[option.key] ?? 0) === 0)) return 'lap';
+  return null;
+ };
  const fitInput = {
   slots:fitSlots,maxOpenings:openingLimit,
-  candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
-   cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
-   (option.lap === null || option.lap <= context.lap || (settings.source === 'owned' && (available[option.key] ?? 0) > 0))),
-  inventory:settings.source === 'owned' && !costAware ? available : null,
+  candidates:options.filter(option => !candidateRestriction(option)),
+  inventory,
   cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
@@ -312,9 +319,25 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
  const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
- const allowedKeys = new Set(fitInput.candidates.filter(card => card.gs !== null).map(card => card.key));
- const forcingConflict = forcedSlots.find(hole => hole.required!.key !== hole.current?.key &&
-  (hole.locked || !allowedKeys.has(hole.required!.key)));
+ const forcingConflicts = forcedSlots.flatMap<{hole:typeof slots[number];message:string;plus?:number}>(hole => {
+  const card = hole.required!;
+  if (card.card.equipSlot !== hole.type) return [{hole,message:'這個卡片版本無法插在此部位。'}];
+  if (card.key === hole.current?.key) return [];
+  if (hole.locked) return [{hole,message:'孔位已鎖定，請在該孔的選卡面板解除「鎖定插槽」。'}];
+  if (card.gs === null) return [{hole,message:'指定卡的 GS 未確認，請改選可計算的版本。'}];
+  switch (candidateRestriction(card)) {
+   case 'plus': {
+    const limit = settings.maxPlus === 0 ? '不使用＋1～＋5' : '最高＋'+settings.maxPlus;
+    return [{hole,plus:card.plus,message:`指定卡需要＋${card.plus}，目前合成等級設為「${limit}」。`}];
+   }
+   case 'kind': return [{hole,message:'指定卡的類型不符合「卡片類型」，可改選「全部」。'}];
+   case 'chapter': return [{hole,message:'指定卡在目前章節範圍內沒有已確認的取得來源，請調整「最遠可打到的章節」。'}];
+   case 'lap': return [{hole,message:`指定版本需要第 ${card.lap} 週目，請調整模擬插卡的週目。`}];
+  }
+  if (inventory && (inventory[card.key] ?? 0) === 0)
+   return [{hole,message:'「僅用持有卡」模式找不到這個版本，請登記卡冊張數或改用「全圖鑑」。'}];
+  return [];
+ });
  const canPick = !!picked && (picked.lap === null || picked.lap === pickerLap) &&
   picked.plus <= pickerMaxPlus && picked.card.equipSlot === part?.type;
  function replaceCard(hole:FitSlot,nextKey?:string) {
@@ -799,7 +822,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
        <dd>{formatValue(guidedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
-     {forcingConflict && <p role="alert">{forcingConflict.name} 第 {forcingConflict.index+1} 孔的指定卡不符合目前篩選，或孔位已鎖定。</p>}
+     {forcingConflicts.map(({hole,message,plus}) => <div key={hole.id}>
+      <p role="alert">{hole.name} 第 {hole.index+1} 孔。{message}</p>
+      {plus !== undefined && <button onClick={() => update('maxPlus',plus)}>將最高合成等級改為＋{plus}</button>}
+     </div>)}
     </>}
    </section>
    <h3>最低屬性要求</h3>
@@ -826,7 +852,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </details>}
    {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
    <button className="loadout-primary loadout-wide" onClick={() => runFit()}
-    disabled={!!forcingConflict || unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
+    disabled={forcingConflicts.length > 0 || unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
     計算配法
    </button>
    </fieldset>
