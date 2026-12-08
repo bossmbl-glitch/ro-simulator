@@ -52,12 +52,18 @@ export function observedCardPrice(key:string) {
  return undefined;
 }
 
-export function cardPriceTrend(key:string):'up'|'down'|undefined {
+export function cardPriceChangeRate(key:string):number|undefined {
  const quote = observedCardPrice(key);
  if (!quote || quote.kind === 'reported') return undefined;
  const previous = quote.kind === 'average' ? previousAverages[key] : previousListings.get(key)?.value;
- if (previous === undefined || previous === quote.value) return undefined;
- return quote.value > previous ? 'up' : 'down';
+ if (previous === undefined || previous <= 0) return undefined;
+ return (quote.value-previous)/previous;
+}
+
+export function cardPriceTrend(key:string):'up'|'down'|undefined {
+ const change = cardPriceChangeRate(key);
+ if (!change) return undefined;
+ return change > 0 ? 'up' : 'down';
 }
 
 function tradeRecipes(options:CardOption[],rules:LapRules) {

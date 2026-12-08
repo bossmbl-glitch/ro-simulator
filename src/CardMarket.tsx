@@ -2,13 +2,14 @@ import {useMemo,useState} from 'react';
 import {cardOptions} from './card-loadout';
 import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
-import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {cardPriceChangeRate, estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
 import {CardPriceTrend} from './CardTradePrice';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
 const regularVersion = (rules:LapRules,lap:number) => lapSuffix(rules,lap).replace(/^[・·\s]+/,'') || '原卡';
+const gainFormat = new Intl.NumberFormat('zh-TW',{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
 const normalize = (text:string) => text.trim().normalize('NFKC').toLowerCase();
 
 export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
@@ -22,7 +23,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   const earlier = estimateEarlierCardPrices(options,rules);
   const later = estimateLaterCardPrices(options,rules);
   const byKey = new Map(options.map(option => [option.key,option]));
-  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
+  type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;gain?:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
    const {lap,version,name,key,card,plus,raidTier} = option;
    const rank = raidTier ?? card.bossRank;
@@ -31,7 +32,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    const row = {key,name:card.name,version:lap === null ? version : regularVersion(rules,lap),level,rank,rankLabel,
     searchText:[name,rankLabel,...(card.nameAliases ?? [])].join(' ')};
    const quote = observedCardPrice(key);
-   if (quote) return [{...row,price:quote.value,listingOn:quote.kind === 'listing' ? quote.date : undefined,reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
+   if (quote) return [{...row,price:quote.value,gain:Math.max(0,cardPriceChangeRate(key)??0),listingOn:quote.kind === 'listing' ? quote.date : undefined,reportedOn:quote.kind === 'reported' ? quote.date : undefined}];
    const assumptions = [[earlier.get(key),'往前'],[later.get(key),'往後']] as const;
    const estimates = assumptions.flatMap(([estimate,direction]) => estimate ? [{...row,key:key+direction,price:estimate.value,
     estimate:direction,reference:byKey.get(estimate.reference)?.name}] : []);
@@ -48,7 +49,9 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
  const results = visible.filter(row => (!versionFilter || row.version === versionFilter) &&
   normalize(row.searchText+' '+row.version).includes(search)).sort((a,b) => {
    const nameOrder = a.name.localeCompare(b.name,'zh-TW') || a.version.localeCompare(b.version,'zh-TW',{numeric:true});
-   return sort === 'name' ? nameOrder : (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
+   if (sort === 'name') return nameOrder;
+   if (sort === 'rise') return (b.gain??0)-(a.gain??0) || b.price-a.price || nameOrder;
+   return (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
   });
  return <section className="card-market" aria-label="卡片成交均價">
   <p>成交均價取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 至 <time dateTime={LISTING_SNAPSHOT_DATE}>{LISTING_SNAPSHOT_DATE}</time> 的交易截圖。缺少均價時採用最近一批有收錄的最低單張掛價。箭頭比較同版本、同類型的前一次價格。</p>
@@ -68,6 +71,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <label>排序<select aria-label="物價排序" value={sort} onChange={event => setSort(event.target.value)}>
     <option value="high">價格高到低</option>
     <option value="low">價格低到高</option>
+    <option value="rise">漲幅高到低</option>
     <option value="name">卡名</option>
    </select></label>
   </div>
@@ -81,6 +85,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
     <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>{!row.estimate&&!row.fallback&&<CardPriceTrend tradeKey={row.key}/>}
+     {sort === 'rise' && row.gain ? <small>漲幅 {gainFormat.format(row.gain)}</small> : null}
      {row.reportedOn && <small><span className="card-market-estimate">玩家回報</span> <time dateTime={row.reportedOn}>{row.reportedOn}</time></small>}
      {row.listingOn && <small><span className="card-market-estimate">最低掛價</span> · <time dateTime={row.listingOn}>{row.listingOn.slice(5).replace('-','/')}</time></small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}

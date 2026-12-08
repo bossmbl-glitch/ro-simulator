@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cardPriceTrend,estimateEarlierCardPrices,estimateLaterCardPrices,LOWEST_VISIBLE_LISTINGS,MARKET_QUOTES,observedCardPrice,TRADE_AVERAGES} from '../src/card-trade-prices.ts';
+import {cardPriceChangeRate,cardPriceTrend,estimateEarlierCardPrices,estimateLaterCardPrices,LOWEST_VISIBLE_LISTINGS,MARKET_QUOTES,observedCardPrice,TRADE_AVERAGES} from '../src/card-trade-prices.ts';
 import {formatPrice} from '../src/format-price.ts';
 import {cardOptions} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
@@ -31,6 +31,9 @@ test('auction listings preserve stack quantities and fill gaps in confirmed aver
 
 test('price trends compare previous quotes for the exact version and price source', () => {
  assert.equal(cardPriceTrend('4276:0:6'),'up');
+ assert.equal(cardPriceChangeRate('4276:0:6'),(1559162.9-1540685.1)/1540685.1);
+ assert.equal(cardPriceChangeRate('4368:1'),0);
+ assert.equal(cardPriceChangeRate('4044:1'),undefined);
  assert.equal(cardPriceTrend('30004987:0'),'down');
  assert.equal(cardPriceTrend('4368:1'),undefined);
  assert.equal(cardPriceTrend('4269:1'),undefined);
