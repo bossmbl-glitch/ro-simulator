@@ -12,7 +12,7 @@ import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, LapRules, Stage} from './types';
-import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
@@ -984,7 +984,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
       </div>
-      {costAware && planCost.missingCount > 0 && <small>站內價格來自 {TRADE_SNAPSHOT_DATE} 的交易截圖及後續玩家回報，可填入新的最近成交均價。</small>}
+      {costAware && planCost.missingCount > 0 && <small>站內價格採用 {TRADE_SNAPSHOT_DATE} 的成交均價、截至 {LISTING_SNAPSHOT_DATE} 收錄的掛價及玩家回報，可填入新的成交均價。</small>}
       {pricesDirty && costAware && <p>價格已修改。<button disabled={searching} onClick={() => runFit()}>按新價格重算</button></p>}
       {changes.length ? <ol className="loadout-plan-actions">
        {changes.some(hole => hole.current) && <li><strong>先拔卡</strong>
