@@ -63,3 +63,27 @@ export function writeCardQuick(q:URLSearchParams,filters:CardQuickFilters){
 export function saveCardQuick(mode:CardQuickMode,filters:CardQuickFilters){
  try{const q=new URLSearchParams();writeCardQuick(q,filters);localStorage.setItem(storageKey(mode),q.toString())}catch{}
 }
+
+/** 卡片頁快速分類：全部／一般卡／副本卡（含高難度）。其餘組合（例如 GS 預設的一般＋普通副本）視為自訂。 */
+export type CardKind='all'|'normal'|'raid'|'custom';
+export const NORMAL_KIND_VERSIONS:readonly CardVersion[]=['normal'];
+export const RAID_KIND_VERSIONS:readonly CardVersion[]=['raid','hard'];
+export function cardKind(filters:Pick<CardQuickFilters,'cardVersions'>):CardKind{
+ const has=(v:CardVersion)=>filters.cardVersions.includes(v);
+ if(CARD_VERSIONS.every(has))return 'all';
+ if(has('normal'))return filters.cardVersions.length===1?'normal':'custom';
+ return has('raid')||has('hard')?'raid':'custom';
+}
+/** 副本卡的難度選單目前值：all＝全部難度，0＝普通，hard＝高難度全部，其餘為難度 id。 */
+export function raidChoice(filters:Pick<CardQuickFilters,'cardVersions'|'raidDifficulty'>):string{
+ const raid=filters.cardVersions.includes('raid'),hard=filters.cardVersions.includes('hard');
+ if(raid&&!hard)return '0';
+ if(hard&&!raid)return filters.raidDifficulty==='all'?'hard':filters.raidDifficulty;
+ return 'all';
+}
+export function raidChoicePatch(choice:string):Pick<CardQuickFilters,'cardVersions'|'raidDifficulty'>{
+ if(choice==='0')return {cardVersions:['raid'],raidDifficulty:'all'};
+ if(choice==='hard')return {cardVersions:['hard'],raidDifficulty:'all'};
+ if(choice==='all')return {cardVersions:RAID_KIND_VERSIONS,raidDifficulty:'all'};
+ return {cardVersions:['hard'],raidDifficulty:choice};
+}

@@ -1,6 +1,24 @@
 # Changelog
 
+## 2026-12-07 V0.23.1 公告
+
+- 登錄官方 12/7 V0.23.1 公告：副本今日剩餘次數恢復顯示（普通、惡夢、地獄分開）、第四章戰力門檻恢復、副本卡與俄塞里斯卡 +N 戰力分數修正。公告在伺服器 api/notice，不在客戶端程式檔內；客戶端程式檔版本與今早相同，新的戰力數值未驗證。
+- 官方預告本週更新「超級初心者職業」與「進階三轉」，尚無內容。
+
+## 2026-12-07 庇護卡片說明
+
+- 資料缺口面板拿掉闇●神射手的庇護卡片；卡片詳情的待驗證說明改註明 GS 為玩家截圖的近戰職業顯示值，取得方式為玩家回報（第四章最後一關），尚未確認。
+
 ## 2026-12-07 卡片 4988 補登
+- 文字修正：資料缺口與待驗證說明一律寫完整卡片名稱（俄塞里斯卡片、闇●騎士領主 賽依連卡片、闇●神射手的庇護卡片），不再只寫卡片編號；新系統說明頁的俄塞里斯舊說法改為已可合成。
+- 卡片頁：新增「全部／一般卡／副本卡」快速分類與副本難度選單，移除卡片頁的「查團隊副本」按鈕；「資料缺口」面板重做並加入社群／Discord 找「大M」。
+- 副本卡＋N 的特殊能力改讀副本＋N 等級；團本每日次數說明改為遊戲視窗的分開計算；GS 排行選合成等級時未確認的卡排在最後而非消失；4988、4144＋N、扣血超過 100% 與高難度副本卡＋N 補上待驗證；修正更新紀錄與副本合成頁的過時文字。
+- 卡片頁介面修正：合成等級保留在網址、切週目會歸零、GS 排序跟著合成等級、還缺的資料獨佔一排、對照表欄寬與目前等級標示、試算標籤樣式。
+- 卡片頁新增「還缺的資料・歡迎回報」說明，列出尚未證實的項目；對照表附回報提示。
+- 卡片查詢：列表新增「合成等級」選單（依週目／改⁵＋1～＋5），整張列表直接顯示該級效果；卡片詳情新增「各級效果對照」，改⁵～＋N 一次看完；副本卡也能查＋1～＋5（首領最高＋5、精英最高＋3，依伺服器合成設定試算，標待驗證，GS 不顯示）。
+- 卡片詳情：負面效果放大後最大 HP 減幅超過 100%（如賽依連改⁵＋5）加「待驗證」。遊戲實測負面效果會一起放大（賽依連改⁵＋1：傷害 +103.8%、最大 HP −34.6%，與 wiki 倍率 8.65 相符）。
+- 俄塞里斯（4144）改⁵＋1：遊戲內卡片詳情實測 GS 240（復活 8 次、重生之怒 8 倍傷害）；＋2～＋5 的 GS 沒有實測，仍標待驗證、不顯示。
+- 遊戲視窗核對（遠征副本管理員、卡片合成師、遠征隊長）：副本各難度王血、小怪血與傷害倍率、倒地上限、時限、每日次數（普通／惡夢／地獄分開計算）、首通免費；副本小王合成只到 +3；新增難度卡合成試算（惡夢→地獄Ⅳ，所需張數與手續費合計）；火靈拳刃（1258）職業改為盜賊，依遊戲資料；4988 標註玩家回報「第四章最後一關隱藏王」（未證實）。讀取方法見 `docs/HANS_LIVE_READ_METHODS.md`。
 
 - 對照 2026-12-07 遊戲客戶端（main hz8777eef7／soul hz850be868），補上圖鑑缺漏的闇●神射手的庇護卡片（4988）：最大 HP +8%、傷害減免 +6%、閃避 +6%，特殊能力【開場庇護】前 10 秒無敵（PVP、公會戰、主戰場、世界王不生效）與尋寶率 +3%，合成階層為 MVP。
 - 取得來源、副本倍率與 GS 係數尚未在客戶端找到對應，來源標為待確認（candidate），不寫成官方值。
@@ -18,7 +36,7 @@
 
 - 波利卡新增固定特殊能力、進場觸發與開場技能選擇搜尋；10 轉與卡片各 +1，最多 +2，不增加 GS 或王卡尋寶率。
 - 補充第四章節慶抽獎下修（機率未公開）、難度 ×1 建議與重連結算修正；聊天交易及跨大廳組隊、邀請權限。
-- 來源與交接：[V0.22.0 稽核](docs/HANS_V0220_AUDIT.md)。保留 V0.21.0 已核對的數值與未確認項目。
+- 來源與驗證：[V0.22.0 稽核](docs/HANS_V0220_AUDIT.md)。保留 V0.21.0 已核對的數值與未確認項目。
 
 
 ## 2026-12-05 — V0.21.0 第四章獎勵與 GS 修正
@@ -47,7 +65,7 @@
 
 - 新增四圖、41 種怪物、17 張卡片、七張特殊王卡能力與 210 件既有裝備的 224 筆掉落關聯。
 - 六週目基礎 T9、各週目 GS、雙頭目、闖入王及怪物數據皆由同版官方公開來源核對。實際開放及 T10 機率待確認；經驗為自選理論試算。
-- 補上來源版本、增量匯入器、圖書館/快取交接與回歸測試。
+- 補上來源版本、增量匯入器、圖書館與快取的查核紀錄，以及回歸測試。
 
 ## 2026-12-04 · 低分卡 GS 加分
 
@@ -87,11 +105,11 @@
 - 遊戲公告與職業平衡分開：「職業 → 職業平衡」只列有職業倍率／技能數值變動的版本（5 個）；各版本完整公告、待驗證與快照紀錄移到頂部右上角「公告」按鈕（每頁都看得到，20 個版本）。測試腳本同步更新（版本預設、導覽數量）。
 - 關卡頁拆分：「關卡｜經驗計算機｜活動與玩法」三個分頁；世界王、無限之塔、闖入 Boss、節慶說明從頁尾折疊區改成獨立分頁，經驗計算機入口從右上角按鈕改成分頁（網址不變）。
 - 裝備頁篩選收斂：主列只留部位、職業、裝備等級；章節移進「更多篩選」，已套用的條件顯示為可個別移除的標籤。
-- 版面調整第一步：頂部分頁由 7 個減為 5 個（裝備、卡片、關卡、職業、遊戲機制）；「職業」下分技能／天賦／職業平衡（原「平衡紀錄」更名，網址不變）；套裝搬到「裝備 → 套裝」，可搜套裝或裝備名並依 Tier 篩選，遊戲機制內留連結。
+- 版面調整：頂部分頁由 7 個減為 5 個（裝備、卡片、關卡、職業、遊戲機制）；「職業」下分技能／天賦／職業平衡（原「平衡紀錄」更名，網址不變）；套裝搬到「裝備 → 套裝」，可搜套裝或裝備名並依 Tier 篩選，遊戲機制內留連結。
 - 12/01 公告（V0.18.1）核對：裝備套裝由 5 套補到客戶端 16 套（新增 T8～T10 共 11 套，含取得方式與自選套裝箱兌換），`extract-hans-gear-sets.cjs` 改讀 hans-20261130c；裝備詳情新增「所屬套裝」。其餘公告項目（難度鎖頭、擲骰框排序、背包擴充、帳號受限範圍）不影響數據。
 - 11/30 夜間版（客戶端 main hz95c4c1a5／soul hze43c670f，遊戲內稱 V0.18.1）：卡片合成 ・改⁵＋1～＋5（倍率 3.64～4.2、張數 5／3、手續費 250～650 萬；原各級手續費改 8／20／40／80／100 萬）、個人副本「試煉洞窟」、打孔、補償卡 94441、卡片擲骰「需要」＋40 點，寫入遊戲機制「背包、上鎖與卡片合成」與副本頁；每日合成上限、各進度勳章數由伺服器決定，標待驗證。卡片 GS 頁可加列 ・改⁵＋1～＋5 試算（`plusCardScore`，倍率 3.5＋0.14×N 套進現有算法；排除特殊能力／逐周目表／閃避／副本卡；遊戲自述分數約乘同倍率，維基結果與之吻合但未逐張比對）。
 - 11/30 夜間再更新（main hzc35de934／soul hzdd1eb156，已釘選為最新快照）：背包／倉庫篩選與格子標記、雲端存檔衝突合併；與 22:00 版比對沒有數值或平衡變動。
-- 問題回報處理：別西卜卡（舊資料）、木奶一王 4144 改 4、俄塞里斯改 5 核對與遊戲一致；幽靈波利維持；風之刃與巴風特範圍遞減已補說明；暗之障壁停手原因待查。
+- 遊戲資料核對：別西卜卡（舊資料）、木奶一王 4144 改 4、俄塞里斯改 5 核對與遊戲一致；幽靈波利維持；風之刃與巴風特範圍遞減已補說明；暗之障壁停手原因待查。
 - 新增：首領卡／蛋掉落率計算機（六項難度滑桿平均）、卡片 GS 最低值與全週目列表、闖入 Boss 出現時間（客戶端關卡腳本）；拳刃分類提示與全域範圍遞減算例；速查海報補上急速與施法急速說明。
 - 維修後補充：副本入場費定案 2／2／5×3／8×3 萬、移除隊長分配、擺攤上架上限 30→100、背包可從角色頁擴充；裝備 GS 詞條速查圖（與計算機同一組權重）。
 
@@ -113,8 +131,7 @@
 
 ## 0.3.0 · 2026-11-29 HANS 資料校正（正式發布）
 
-- （使用者 11/29 授權發布）忍者、神槍手天賦上限 50→70（`pointsByJob`；V0.17.3 遊戲程式的 Job 上限）。
-- 使用者於 11/29 授權合入 main；部署結果以 GitHub Actions 與 Pages 為準。
+- 忍者、神槍手天賦上限 50→70（`pointsByJob`；V0.17.3 遊戲程式的 Job 上限）。
 
 - 依 SHA 釘選的 V0.17.3 客戶端靜態 AST 校正：蕭貪、12 個怪物名稱、8 個團隊副本、74 個三轉節點（另保存 11 段遊戲覆寫中文說明）、第二章周目倍率、21 筆聖誕裝備規則、4 個版本紀錄。
 - `check:source` 改比對最新複核快照 `mechanicsLatest`。
@@ -122,7 +139,7 @@
 - 平衡覆寫層複核（V0.17.3）；技能百科為 5 個 `RO_NOAREA` 技能加註範圍加成併入傷害。
 - 技能說明：匯入腳本改讀 `skillbal3` 的 `ST` 追加句；補反擊、阿修羅霸凰拳、睡魔陷阱、搖籃曲。
 - 天賦效果說明：新增 `scripts/import-hans-talent-effects.cjs`（靜態 AST，套用共用模板、`RO_TB` 平衡包裝與 `TT` 覆寫）。三轉 522 節點由效果類型改為完整說明＋滿級值；二轉 86 個終極更新（前次校對只核對階級與步驟數值，未涵蓋終極的後續平衡）。
-- 移除補師人數門檻與頁面上的矛盾並陳說明（使用者確認門檻已取消）。
+- 移除補師人數門檻及頁面上互相矛盾的說明。
 - 詞條相容清單的神格部分改對 V0.17.3：9 招法師技能換成現行專屬效果、隱匿一行措辭、對應逐能力列與冰凍術／火箭術的範圍詞條；神格區塊標示核對版本（整份戰鬥資料版本號維持 0.15.1）。
 - 詳見 [校正稽核](docs/HANS_DATA_AUDIT_20261129.md)。
 
@@ -130,7 +147,7 @@
 
 - 俄塞里斯卡詳情新增三項疊加規則及改 1＋改 5＝8 次的裝備面板例證；不調整 GS、原始能力或公式。
 
-- 依 Better Design UI/UX 改善資訊層級：遊戲機制三組導覽、重要數字摘要、詳細規則和王卡改造原文按需展開；回收試算選填保底收合，保留資料與計算公式。
+- 遊戲機制新增三組導覽與重要數字摘要，詳細規則和王卡改造原文可按需展開，回收試算收合選填保底欄位。
 
 ## 0.3.0-dev.29 · 2026-11-29
 
@@ -201,7 +218,7 @@
 
 ## 2026-11-23 副本卡搜尋與 GS
 
-- 一般卡與副本版使用各自的遊戲 ID、來源、效果與 GS。搜尋、排行、關卡掉落和詳情共用計分。獸人英雄一般版一週目為 30 GS，副本版為 92 GS，與使用者提供的遊戲畫面吻合。
+- 一般卡與副本版使用各自的遊戲 ID、來源、效果與 GS。搜尋、排行、關卡掉落和詳情共用計分。獸人英雄一般版一週目為 30 GS，副本版為 92 GS，與遊戲內顯示值一致。
 - 裝備、卡片、關卡和怪物掉落共用結果列。跨分類搜尋結果改為有結果時才顯示的摺疊區。
 
 ## 0.3.0-dev.26 — 2026-11-23（副本掉落查詢）
@@ -242,7 +259,7 @@
 
 - Keep the **selected desktop skill description panel visible beneath the fixed site header** as users scroll down long talent trees. Only the active inspector becomes sticky; an empty placeholder remains in normal document flow.
 - Remove the desktop-only talent page overflow clipping that prevented CSS sticky, reserve 76px under the real header and limit expanded detail height/scroll to preserve tree interaction. Do not change the existing mobile bottom inspector.
-- Preserve all 50/50/70 point budgets, skill ranks, prerequisites, mouse left/right-click allocation, compact share URLs and source data. Regression check the user's 50/50 Crusader link and browser scrolling at desktop 761/900/1280px plus mobile 320–430px.
+- Preserve all 50/50/70 point budgets, skill ranks, prerequisites, mouse left/right-click allocation, compact share URLs and source data. Regression check a 50/50 Crusader share link and browser scrolling at desktop 761/900/1280px plus mobile 320–430px.
 
 ## 0.3.0-dev.18 — 2026-11-21 (make all HANS Chapter 2 stages discoverable)
 
@@ -274,7 +291,7 @@
 - Show **no giant skill list on an initial visit** with no route; a direct skill name/description search instead searches globally (deduplicated), with optional job-name shortcuts and stage filters.
 - Remember the last selected path in local storage, while respecting explicit old `sj`/`sk` deep links and browser history. Class/path changes push history; typing changes replace URL to avoid cluttering history.
 - Extend unit/browser regressions for nine roots, sixteen routes, Ninja/Gunslinger, global search, empty start, legacy share links, last-used route recovery, keyboard focus, 320–430px mobile layouts and desktop navigation.
-- Keep unrelated existing GitHub Issue #11 (stage loot filters) and #12 (card GS occupation picker) deferred.
+- 關卡掉落篩選（GitHub Issue #11）與卡片 GS 職業選單（GitHub Issue #12）仍待改善。
 
 
 ## 0.3.0-dev.14 — 2026-11-21 (collapsible job picker and verified third-job Chinese names)
@@ -293,13 +310,13 @@
 - Make skill cards expandable with verified effect text, cooldown, tags, source notes, unavailable-description labels and shareable `?page=skills&sj=...&sk=...` links.
 - Improve five-item mobile/desktop navigation fit without changing existing four-page behavior; retain legacy card/stage/talent URLs.
 - Add new HANS skill catalog unit tests, published-asset safety checks, and Chrome responsive/real skill-icon/deep-link tests.
-- Track the deferred “依關卡看掉落搜尋與篩選” optimization in GitHub Issue #11 rather than changing that behavior with this feature.
+- 「依關卡看掉落搜尋與篩選」待改善項目見 GitHub Issue #11。
 
 
-## 0.3.0-dev.12 — 2026-11-20 (unified HANS dark theme and site UX review)
+## 0.3.0-dev.12 — 2026-11-20 (unified HANS dark theme and site usability)
 
 - Restyle all talent simulator surfaces against the site’s existing dark slate / mint tokens, retaining official HANS images, card status, tree paths, direct allocation and responsive split/stack behavior. Larger touch targets and accessible focus states are preserved.
-- Review all four pages with OpenChatX design-taste-review and apple-design skills; add a practical review document with delivered work and deferred usability priorities.
+- Document interface improvements and verification coverage for all four pages.
 - Display labels for active advanced filters even when the drawer is collapsed, and provide a one-click filter/search reset on empty results.
 - Improve equipment/card detail dialog accessibility: focus opens on its close control, Escape dismisses, keyboard Tab stays in the dialog, and focus returns to the originating card when available.
 - Extend Chrome smoke tests for cross-page visual consistency, empty-state recovery, keyboard dialog operation, existing HANS art and talent share links.
@@ -402,11 +419,11 @@
 - Added 50-point budgeting, prerequisite/tier enforcement, increment/decrement, reset, build serialization and revision-checked share links.
 - Added isolated AST-only HANS talent topology importer and source hash pinning, without redistributing game scripts or unlicensed images.
 - Added four talent tests and responsive Chrome smoke tests at 320/375/390/430px.
-- Second/third-job trees, individual talent effects and original artwork remain pending verification. Dev only; production unchanged.
+- Second/third-job trees, individual talent effects and original artwork remain pending verification. Available in the Dev preview.
 
 ## 0.2.1 — 2026-11-19 (HANS fan wiki organization migration)
 
-- Transferred original repository to the free `hans-ro-fanwiki` GitHub Organization while retaining repository ID, Git history, Issues, PRs, and branches.
+- Transferred original repository to the `hans-ro-fanwiki` GitHub Organization while retaining repository ID, Git history, Issues, PRs, and branches.
 - Renamed the same repository to `hans-ro-fanwiki.github.io` for a short GitHub Pages organization homepage URL.
 - Updated website name to **RO 倖存者｜HANS 粉絲維基** and emphasized independent, nonofficial fan production.
 - Updated canonical, attribution/footer, issue-reporting, and source-code links for the new organization URL.
@@ -421,5 +438,4 @@
 - Retained unknown-source filtering, card-source uncertainty, stage-based reverse lookup and HANS-only version checks.
 - Removed prior fan-thumbnail assets; public build explicitly blocks unreviewed image publication.
 - Rebuilt automated tests, public artifact safety check and change-detection origin.
-- Renamed website to「RO 倖存者｜漢斯服維基」, repository and Pages path to `ro-survivors-hans-wiki`, and published the HANS-only catalog with the owner's approval.
-- Owner approved directly deploying future wiki changes after verification.
+- Renamed website to「RO 倖存者｜漢斯服維基」, repository and Pages path to `ro-survivors-hans-wiki`, and published the HANS-only catalog.

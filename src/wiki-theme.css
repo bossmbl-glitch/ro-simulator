@@ -27,3 +27,28 @@
 .pending-note>strong{display:block;margin-bottom:4px;color:var(--wiki-pending)}
 .pending-note ul{margin:0;padding-inline-start:20px}
 .pending-note li{margin:5px 0}
+
+.catalog-card-tools>.plus-view{flex:1 1 100%;display:grid;gap:.4rem;margin:0}
+.plus-view .combat-field{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.6rem}
+.plus-view .card-gs-note{margin:0}
+.plus-table .plus-row{display:grid;grid-template-columns:2.8em minmax(0,1fr) auto;gap:4px 8px;align-items:baseline;padding:7px 4px;border-top:1px solid rgba(128,128,128,.25);line-height:1.5}
+.plus-table .plus-row em{font-style:normal;white-space:nowrap}
+
+.catalog-card-tools>.missing-panel{flex:1 1 100%}
+.card-kind-filter{display:grid;gap:.5rem;margin:0 0 .6rem;width:100%;flex:1 1 100%;min-width:0}
+.card-kind-tabs{width:100%}
+.card-kind-tabs button{flex:1}
+.missing-panel{border:1px solid var(--wiki-pending-border);border-radius:var(--wiki-radius-control);background:var(--wiki-pending-soft);padding:0 .9rem}
+.missing-panel summary{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:44px;cursor:pointer;font-weight:700}
+.missing-count{padding:1px 9px;border-radius:999px;background:var(--wiki-field);color:var(--wiki-pending);font-size:.78rem;font-weight:700}
+.missing-items{list-style:none;margin:0;padding:0}
+.missing-items li{display:grid;gap:2px;padding:.6rem 0;border-top:1px solid rgba(128,128,128,.25);line-height:1.55}
+.missing-items span{color:var(--wiki-muted)}
+.missing-help{margin:.2rem 0 .7rem;line-height:1.65}
+.missing-report{display:inline-flex;align-items:center;min-height:44px;margin-bottom:.8rem;padding:0 1rem;border:1px solid var(--wiki-pending-border);border-radius:var(--wiki-radius-control);font-weight:700}
+.plus-tag{display:inline-block;margin-inline-start:.3rem;padding:0 6px;border:1px solid var(--wiki-pending-border);border-radius:999px;background:var(--wiki-pending-soft);color:var(--wiki-pending);font-size:.7rem;font-weight:700;vertical-align:middle}
+.loot-result .result-sub>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plus-table .plus-row.is-active{background:var(--wiki-field);border-radius:6px}
+.plus-table .plus-row{cursor:pointer}
+.missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}
+@media (max-width:420px){.plus-table .plus-row{grid-template-columns:auto minmax(0,1fr)}.plus-table .plus-row em{justify-self:end}.plus-table .plus-row span{grid-column:1/-1}}

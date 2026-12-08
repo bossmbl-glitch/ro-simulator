@@ -1,6 +1,6 @@
 # HANS V0.22.0 全站增量稽核（2026-12-06）
 
-來源：同版官方首頁及客戶端公開 main / soul / manifest，見 [HANS_V0220_SOURCE.json](HANS_V0220_SOURCE.json)。原始快照在本機 Git ignored 目錄 C:/AI-Workspace/wiki-chapter4-live/evidence/hans-20261206；上一版在同工作樹 evidence/hans-live。只做 AST 靜態分析，不執行上游程式、不登入帳號、不發布原始 bundle。
+來源：同版官方首頁及客戶端公開 main / soul / manifest，見 [HANS_V0220_SOURCE.json](HANS_V0220_SOURCE.json)。原始快照在本機 Git ignored 目錄 evidence/hans-20261206；上一版快照目錄為 evidence/hans-live。只做 AST 靜態分析，不執行上游程式、不登入帳號、不發布原始 bundle。
 
 重現（從 repo 根目錄）：
 ```powershell

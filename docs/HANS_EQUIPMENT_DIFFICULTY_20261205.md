@@ -2,7 +2,7 @@
 
 ## 來源與重現
 
-使用同版官方公開快取 main/soul/manifest，SHA-256 由 [HANS_CHAPTER4_SOURCE.json](HANS_CHAPTER4_SOURCE.json) 固定。原始快取只在 gitignored evidence/hans-20261205（本次原始檔位於 wiki-chapter4 工作樹）；不得將原始 JS 或玩家資料加入 Git。只解析 AST，不執行上游 JS。
+使用同版官方公開快取 main/soul/manifest，SHA-256 由 [HANS_CHAPTER4_SOURCE.json](HANS_CHAPTER4_SOURCE.json) 固定。原始快取只在 gitignored evidence/hans-20261205；不得將原始 JS 或玩家資料加入 Git。只解析 AST，不執行上游 JS。
 
 - `node scripts/audit-hans-equipment-v0200.cjs --snapshot=<同版快取目錄>` 驗證投影與原始資料；加 `--write` 重新產生裝備難度投影及套裝來源補充。
 - `src/data/hans-equipment-difficulty.json` 保存此次來源、倍率、GS 權重、第四章規則及核對筆數。

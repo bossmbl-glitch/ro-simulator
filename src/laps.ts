@@ -1,6 +1,7 @@
 import {abilityGsEffects,cardCombatScore} from './card-combat-score.ts';
 import type {Card,LapRules,Stage} from './types';
-import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
+import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
+import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,OSIRIS_PLUS1_GS,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
 
 import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties.ts';
 import {chapter4CardMultiplier} from './chapter4-live.ts';
@@ -65,7 +66,9 @@ export function gsRepresentativeJob(rules:LapRules,scaling:string):string|null{
 }
 /** 依合成級別、對照參數和角色類型計算卡片貢獻。 */
 export function plusCardScore(card:Card,rules:LapRules,plus:number,jobId:string):number|null{
+ if(card.raidVariant)return null;
  if(!Number.isInteger(plus)||plus<1||plus>PLUS_LEVELS||plus>plusLimit(card.id))return null;
+ if(card.id===4144)return plus===1?OSIRIS_PLUS1_GS:null;
  if(isRaidOnlyCard(card)||rules.noScaleCardIds.includes(card.id))return null;
  const score=cardScore(card,rules,rules.max,jobId,plusMultiplier(card.id,plus),plus);
  if(score===null)return null;
@@ -102,7 +105,7 @@ function unliftedCardScore(card:Card,rules:LapRules,lap:number,jobId:string,mult
  // The special GS path uses base raw score, not the scaled revival effect.
  const multiplier=perLap?1:multiplierOverride??cardMultiplier(card,rules,lap);
  const baseId=card.raidVariant?card.id%rules.cardStep:card.id;
- const upgrade=cardAbilityLevel(card.raidVariant?7:level,card.raidDifficulty,plus);
+ const upgrade=cardAbilityLevel(card.raidVariant?7:level,card.raidDifficulty,plus,!!card.raidVariant);
  const scaled=card.effects.map(effect=>{
   const value=appliedValue(effect.stat,effect.value,multiplier);
   // HANS measures damageMult against its initial value of 1 after applying the
@@ -139,4 +142,28 @@ export function stageLapInfo(stage:Stage,lap:number):{tier:number;gs:number}|nul
 export function stageTierLabel(stage:Stage,lap:number):string{
  const info=stageLapInfo(stage,lap);
  return info?stage.chapter===1?'T'+info.tier:(stage.chapter===4?'四章 T':stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
+}
+
+/** 最大 HP 減幅放大後超過 100%：遊戲實測放大負面效果（賽依連改⁵＋1 = −34.6%，與正面同倍率），但超過 100% 時遊戲怎麼顯示、怎麼算 GS 沒有實測。 */
+export function hpPenaltyOverflow(card:Card,multiplier:number):boolean{
+ return card.effects.some(e=>e.stat==='maxHpPct'&&e.value*multiplier<=-1);
+}
+
+function raidFusionRank(card:Card,rules:LapRules):'mvp'|'mini'|null{
+ return RAID_GS_RULES[card.id%rules.cardStep]?.rank??null;
+}
+/** 該卡能查到的最高合成等級：一般卡依分級、副本卡依副本合成設定（首領 ＋5、精英 ＋3）。 */
+export function cardPlusLimit(card:Card,rules:LapRules):number{
+ if(card.raidVariant){const rank=raidFusionRank(card,rules);return rank?RAID_FUSION_PREVIEW[rank].levels.length:0}
+ return plusLimit(card.id);
+}
+/** 合成後效果倍率。副本卡＝該難度倍率 × 副本合成倍率相對基礎 4.2 的比例（試算）。 */
+export function cardPlusMultiplier(card:Card,rules:LapRules,plus:number):number{
+ if(card.raidVariant){
+  const rank=raidFusionRank(card,rules);
+  if(!rank)return card.raid!.mult;
+  const preview=RAID_FUSION_PREVIEW[rank];
+  return (preview.levels[plus-1]??preview.base)/preview.base*card.raid!.mult;
+ }
+ return plusMultiplier(card.id,plus);
 }

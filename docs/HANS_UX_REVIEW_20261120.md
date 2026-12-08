@@ -1,12 +1,11 @@
 # HANS 粉絲維基｜全站介面與操作體驗檢視
 
-日期：2026-11-20。根據 `AGENTS.md`、`PROJECT_CONTEXT.md`、實際 React/CSS 實作、HANS 專用資料及隔離 Chrome 操作進行，不是將其他維基直接套版。
+日期：2026-11-20。驗證依據為 React/CSS 實作、HANS 專用資料與 Chrome 互動測試。
 
-## 使用的 OpenChatX Skill
+## 檢視範圍
 
-- `skills.design-taste-review`：既有品牌一致性、資訊密度、可操作性、表單標籤與基本鍵盤無障礙。
-- `skills.apple-design`：直接回饋、觸控面積、操作可預測性與 reduced-motion。沒有為此加入動畫套件或大幅改造動態效果。
-- 檢視裝置／頁面：手機 Chrome 320、375、390、430px；桌面 Chrome 761、900、1280px；裝備、卡片、關卡、天賦四分頁，以及主要資料詳情視窗。iPhone Safari 真機仍由使用者驗收。現有 smoke 會載入 HANS 圖示／地圖縮圖，驗證不含不允許的本地遊戲素材。
+- 檢查品牌一致性、資訊密度、可操作性、表單標籤、鍵盤可及性、操作回饋、觸控面積及 reduced-motion。
+- 檢視裝置／頁面：手機 Chrome 320、375、390、430px；桌面 Chrome 761、900、1280px；裝備、卡片、關卡、天賦四分頁，以及主要資料詳情視窗。iPhone Safari 真機仍待驗證。現有 smoke 會載入 HANS 圖示／地圖縮圖，驗證不含不允許的本地遊戲素材。
 
 ## 本輪已改善（低風險、可驗證）
 

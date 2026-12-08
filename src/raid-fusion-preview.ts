@@ -1,4 +1,4 @@
-import {FUSION_RULES} from './card-fusion.ts';
+import fusion from './data/hans-card-fusion.json' with {type:'json'};
 
 /** Static fallback in the HANS 2026-12-07 public client, not live server fee/eligibility settings. */
 export const RAID_FUSION_SOURCE = {
@@ -15,7 +15,7 @@ export const RAID_FUSION_PREVIEW = {
 export type RaidFusionKind = keyof typeof RAID_FUSION_PREVIEW;
 
 // Per output card, as shown by the in-game card synthesis NPC.
-export const RAID_PLUS_FEES = FUSION_RULES.plus.fees;
+export const RAID_PLUS_FEES = fusion.plus.fees;
 export const RAID_DIFFICULTY_FEES = {2:100000,3:200000,4:400000,5:600000} as Readonly<Partial<Record<number,number>>>;
 export const RAID_FUSION_COUNTS = {mvp:3,mini:5} as const;
 

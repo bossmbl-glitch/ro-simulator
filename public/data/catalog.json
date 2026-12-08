@@ -4719,7 +4719,7 @@
       "originalName": "Katar of Raging Blaze",
       "slot": "weapon",
       "jobs": [
-        "assassin"
+        "thief"
       ],
       "gender": null,
       "bonuses": [],
@@ -63092,7 +63092,8 @@
             "hash": "73b3615396f38b10631fdc7cc0ed7f49e2cc0ae74a38790a609342be288fd948",
             "kind": "hans-static-registration",
             "key": "Me:4988"
-          }
+          },
+          "detail": "玩家回報：第四章最後一關（生體工學研究所・最深處）的隱藏王掉落；尚未由遊戲檔案或實測證實"
         }
       ],
       "image": {

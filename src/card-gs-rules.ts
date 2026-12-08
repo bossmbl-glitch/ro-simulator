@@ -16,6 +16,8 @@ export const RAID_GS_EXTRA_MULTIPLIER=1.2;
 // Osiris effect multiplier = lap; GS = rounded base raw GS × (1 + .3 × (lap-1)).
 export const CARD_PER_LAP_IDS:ReadonlySet<number>=new Set([4144]);
 export const PER_LAP_GS_INCREMENT=.3;
+/** 俄塞里斯 4144 改⁵＋1 的戰力：2026-12-07 遊戲內卡片詳情截圖實測 240 GS（8 次復活、單次傷害 8 倍）。＋2 以上沒有實測，不顯示。 */
+export const OSIRIS_PLUS1_GS=240;
 
 /** ・改⁵＋1～＋5 效果倍率（相對卡片原值）。依卡片分級不同：一般／小王／王卡／隱藏王；伺服器合成設定 V0.18.8（2026-12-01）。V0.19.2 客戶端將四張隱藏王卡歸入 MVP 倍率組。GS 換算屬試算，未與遊戲內分數逐張比對。 */
 export const PLUS_LEVELS=5;

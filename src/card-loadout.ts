@@ -47,7 +47,7 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
     const key = effect.stat + (number[2] ?? '');
     metrics.set(key, (metrics.get(key) ?? 0) + Number(number[1]));
    });
-   const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus));
+   const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus,!!card.raidVariant));
    if (ability) special.push(ability);
    const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {

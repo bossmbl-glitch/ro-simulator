@@ -1,9 +1,9 @@
 import {useEffect,useState} from 'react';
 import type {ReactNode} from 'react';
-import {RAID_FUSION_PREVIEW, RAID_FUSION_SOURCE, RAID_PLUS_FEES, RAID_FUSION_COUNTS, RAID_DIFFICULTY_FEES, getRaidFusionPreview} from './raid-fusion-preview';
+import {RAID_FUSION_PREVIEW, RAID_FUSION_SOURCE, RAID_PLUS_FEES, RAID_FUSION_COUNTS, getRaidFusionPreview} from './raid-fusion-preview';
 import type {RaidFusionKind} from './raid-fusion-preview';
+import {RaidDifficultyFusion} from './RaidDifficultyFusion';
 import './raid-fusion-preview.css';
-import {RAID_DIFFICULTIES} from './raid-difficulties';
 
 const number = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 4});
 
@@ -48,13 +48,12 @@ function RaidFusionPreview() {
       <div><dt>前一級同名卡</dt><dd>{RAID_FUSION_COUNTS[kind]} 張</dd></div>
       <div><dt>本次手續費</dt><dd>{number.format(RAID_PLUS_FEES[level-1])} 卡普拉點數</dd></div>
     </dl>}
-    <p>難度升階從惡夢起算，每次需同名、上一難度的 {RAID_FUSION_COUNTS[kind]} 張卡。</p>
-    <ul>{Object.entries(RAID_DIFFICULTY_FEES).map(([difficulty,fee]) => fee !== undefined &&
-      <li key={difficulty}>升到{RAID_DIFFICULTIES[Number(difficulty)].name}需 {number.format(fee)} 卡普拉點數</li>)}</ul>
-    <p className="raid-fusion-caution">效果倍率取自客戶端預設值，合成張數與費用取自遊戲內卡片合成師。</p>
+    <RaidDifficultyFusion kind={kind}/>
+    <p className="raid-fusion-caution">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準。</p>
+    <p className="pending-note"><strong>待驗證</strong>副本卡＋N 對戰力（GS）的實際影響，遊戲沒有給公式；上表只是效果倍率。</p>
     <details className="combat-details">
       <summary>適用範圍與來源</summary>
-      <p>副本＋值與難度升階各用自己的材料。裝備孔裡的卡片須先拔下，才能當材料。<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a></p>
+      <p>這裡只比較副本 +N，不套用一般卡的改⁵合成費，難度升階（惡夢→地獄…）的材料與費用在上方「難度卡合成」另外試算。若個別卡片有特殊規則，遊戲數值可能不同。<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a></p>
       <p>來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端。</p>
     </details>
   </section>;

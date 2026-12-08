@@ -156,6 +156,7 @@ export function FusionPlanner({cards,rules,attr,onAttr}:{cards:Card[];rules:LapR
       <p>每一級都用同一等級的卡合成，張數不分改¹～改⁵ 與 +N。</p>
     </details>
     <p className="fx-source">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。第四章分級、倍率與特殊能力已依 V0.21.0 客戶端更新，費用及合成資格沿用上次伺服器設定，尚待同版確認。</p>
+  <p className="pending-note"><strong>待驗證</strong>俄塞里斯卡片 改⁵＋N 的戰力（GS）算法，公告只給復活次數（每級多 2 次），沒有 GS 公式。改⁵＋1 在遊戲內卡片詳情實測為 240 GS；＋2 以上沒有實測，這裡不顯示。</p>
     <p className="fx-updated">最後更新 <time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</p>
   </div>;
 }
