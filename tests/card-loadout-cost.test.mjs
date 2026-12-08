@@ -227,3 +227,21 @@ test('live search publishes the affordable GS shortfall and never reports a disa
  assert.ok(updates.some(progress=>progress.best?.cards[0]?.key === priced.key && !progress.complete));
  assert.equal(found.best?.cost.purchasePoints,100);
 });
+
+test('opening limits are shared across equipment and do not count existing sockets', () => {
+ const owned = card('held','weapon',100);
+ const slots = [
+  slot('main:0','weapon',owned,{locked:true}),
+  slot('main:4','weapon',null,{unopened:true,partKey:'main',socketIndex:4}),
+  slot('off:4','weapon',null,{unopened:true,partKey:'off',socketIndex:4}),
+ ];
+ const input = {...fitInput,slots,candidates:[owned],target:300,
+  cost:{stock:{held:3},recipes:[],ownedOnly:true}};
+ for (const maxOpenings of [0,1,2]) {
+  const live = searchLiveTarget({...input,maxOpenings},()=>{});
+  const bounded = optimizeCards({...input,maxOpenings});
+  assert.equal(live.best?.opened,maxOpenings === 2 ? 2 : undefined);
+  assert.equal(bounded.best?.opened,maxOpenings === 2 ? 2 : undefined);
+  if (maxOpenings < 2) assert.equal(live.closestGs,(1+maxOpenings)*100);
+ }
+});

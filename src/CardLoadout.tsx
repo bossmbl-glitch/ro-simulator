@@ -37,7 +37,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
- maxPlus:number; maxChapter?:number; allowOpen?:boolean; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
+ maxPlus:number; maxChapter?:number; allowOpen?:boolean; maxOpenings?:number; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
@@ -83,6 +83,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
    (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
    (settings.maxPoints === undefined || countValue(settings.maxPoints)) &&
+   (settings.maxOpenings === undefined || (countValue(settings.maxOpenings) && Number(settings.maxOpenings) <= parts.length*2)) &&
    [settings.allowOpen,settings.costAware].every(entry => entry === undefined || typeof entry === 'boolean') &&
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue));
@@ -235,15 +236,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  const grouped = [...groups].map(([id,versions]) => ({id,versions,top:versions.slice().sort(byGs)[0]}));
  if (sortGs) grouped.sort((a,b) => byGs(a.top,b.top));
- const unopened = settings.allowOpen ? layout.flatMap(part => {
+ const availableOpenings = layout.flatMap(part => {
   const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
    const index = part.holes.length+offset;
    return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,required:undefined,unopened:true};
   });
   const firstLocked = holes.findIndex(hole => locked[hole.id]);
   return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
- }) : [];
- const fitSlots = [...slots,...unopened];
+ });
+ const openingLimit = Math.min(settings.maxOpenings ?? (settings.allowOpen ? availableOpenings.length : 0),availableOpenings.length);
+ const fitSlots = [...slots,...availableOpenings.filter(hole => hole.index < hole.socketIndex+openingLimit)];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
  const costAware = settings.mode === 'target';
  const budget = costAware ? settings.maxPoints : undefined;
@@ -297,7 +299,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   setKind('all');
  }
  const fitInput = {
-  slots:fitSlots,
+  slots:fitSlots,maxOpenings:openingLimit,
   candidates:options.filter(option => option.plus <= settings.maxPlus && matchesKind(option,settings.kind) &&
    cardWithinChapter(option.card,stages,settings.maxChapter ?? 0) &&
    (option.lap === null || option.lap <= context.lap || (settings.source === 'owned' && (available[option.key] ?? 0) > 0))),
@@ -773,9 +775,15 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
     {budget !== undefined && <p className="loadout-effects">預算上限 {planAmount(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
-   <label className="loadout-effect-toggle"><input type="checkbox" checked={settings.allowOpen ?? false}
-    onChange={event => update('allowOpen',event.target.checked)}/>允許額外打孔</label>
-   {settings.allowOpen && <p className="loadout-effects">每個部位最多額外 2 孔。{costAware && '會比較不打孔與打孔的達標方案。'}鎖定的停用孔位請手動開啟。</p>}
+   <div className="loadout-fields">
+    <label>最多新開幾孔<select aria-label="最多新開幾孔" value={openingLimit}
+     onChange={event => update('maxOpenings',Number(event.target.value))}>
+     <option value={0}>0 孔（不打孔）</option>
+     {Array.from({length:availableOpenings.length},(_,index) =>
+      <option key={index+1} value={index+1}>{index+1} 孔</option>)}
+    </select></label>
+   </div>
+   <p className="loadout-effects">這是整套配裝的新開孔上限。每個部位最多額外開 2 孔。</p>
    {!!settings.maxChapter && <p className="loadout-effects">新推薦的一般卡須有可打章節內的已確認來源。已插的卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">

@@ -88,7 +88,7 @@ export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
  minimums:Minimum[]; mode:'max'|'attribute'|'target'; priority:string;
- target:number; base:number; cost?:CostInput;
+ target:number; base:number; cost?:CostInput; maxOpenings?:number;
 };
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; cost?:PlanCost};
@@ -342,7 +342,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   return gs > best.gs || (gs === best.gs && (changes < best.changes || (changes === best.changes && opened < best.opened)));
  };
  function search(index:number, gs:number, changes:number, stats:number[], maxChanges:number, opened:number, previousChoice:number) {
-  if (!complete || exactTargetFound(maxChanges)) return;
+  if (opened > (input.maxOpenings ?? Infinity) || !complete || exactTargetFound(maxChanges)) return;
   if ((++visits & 255) === 0) {
    live?.pulse();
    if (performance.now() > deadline) {
