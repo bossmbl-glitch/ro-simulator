@@ -3,7 +3,7 @@
     "date": "2026-12-08",
     "title": "自動配卡可設定打孔上限",
     "items": [
-      {"text":"卡片搜尋及物價頁可回報指定版本的單張價格。","href":"?page=cards"},
+      {"text":"卡片搜尋及物價頁可整理指定版本的單張價格回報。","href":"?page=cards"},
       {"text":"同步上游維基的卡片等級查詢、副本規則及 V0.23.1 公告。","href":"?page=cards"},
       {"text":"可限制整套配裝最多新開幾孔。","href":"?page=card-loadout"},
       {"text":"選卡時可指定並鎖定要使用的新卡，自動配卡會在該孔固定使用指定卡。","href":"?page=card-loadout"},

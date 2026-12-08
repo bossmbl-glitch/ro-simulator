@@ -594,7 +594,7 @@ function CardKindFilter({filters,onChange}:{filters:CardQuickFilters;onChange:(p
   {kind==='raid'&&<CatalogSelect label="副本難度" value={raidChoice(filters)} options={[['all','全部難度'],['0',RAID_DIFFICULTIES[0].name],['hard','高難度（全部）'],...RAID_DIFFICULTIES.filter(d=>d.id>0).map(d=>[String(d.id),d.name] as const)]} onChange={choice=>onChange(raidChoicePatch(choice))}/>}
  </div>;
 }
-function MissingDataPanel({reportHref}:{reportHref:string}){
+function MissingDataPanel({reportHref}:{reportHref?:string}){
  const gaps:ReadonlyArray<readonly [string,string]>=[
   ['俄塞里斯卡片 改⁵＋2～＋5 的 GS','只有改⁵＋1（240 GS）有遊戲實測。'],
   ['副本卡＋1～＋5 的效果倍率與 GS','倍率取自公開客戶端預設值，高難度卡能否合成＋N 也未證實。'],
@@ -605,7 +605,7 @@ function MissingDataPanel({reportHref}:{reportHref:string}){
   <summary><span className="missing-title">資料缺口，歡迎補充</span><span className="missing-count">{gaps.length} 項</span></summary>
   <ul className="missing-items">{gaps.map(([title,note])=><li key={title}><strong>{title}</strong><span>{note}</span></li>)}</ul>
   <p className="missing-help">手上有遊戲內截圖（卡片詳情的 GS 那一行最有用）或實測數字嗎？按「回報資料」告訴我們，也可以到社群或 Discord 找「大M」。感謝大家一起把資料補齊。</p>
-  <a className="missing-report" href={reportHref} target="_blank" rel="noopener noreferrer">回報資料</a>
+  {reportHref&&<a className="missing-report" href={reportHref} target="_blank" rel="noopener noreferrer">回報資料</a>}
  </details>;
 }
 function CardQuickPanel({filters,gs,count,onChange}:{filters:CardQuickFilters;gs:boolean;count:number;onChange:(patch:Partial<CardQuickFilters>)=>void}){
@@ -671,7 +671,8 @@ function CardVersionPrice({card,rules,lap,plus}:{card:Card;rules:LapRules;lap:nu
  return <CardTradePrice tradeKey={cardVersionKey(card,lap,plus)} estimate={regular&&lap===rules.max}
   fifthTierKey={regular&&lap<rules.max?cardVersionKey(card,rules.max,0):undefined}/>;
 }
-function FeedbackLink({href,children}:{href:string;children:React.ReactNode}){
+function FeedbackLink({href,children}:{href?:string;children:React.ReactNode}){
+ if(!href)return null;
  return <a className="feedback-link" href={href} target="_blank" rel="noopener noreferrer">
   <MessageSquarePlus size={16} aria-hidden="true"/>{children}
  </a>;

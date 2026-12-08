@@ -49,11 +49,11 @@ const REPORT_URL='https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/i
 const USAGE_ON=!!(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined);
 const HANS_URL='https://ro.hans-webgametw.com/';
 
-export function SiteTopLinks({feedbackHref}:{feedbackHref:string}){
+export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
  return <nav className="site-top-links" aria-label="網站工具">
   <div className="site-top-links-inner">
    <WikiUpdates/>
-   <a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>
+   {feedbackHref&&<a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>}
    <a href={HANS_URL} target="_blank" rel="noopener noreferrer">HANS 漢斯服 <ExternalLink size={13} aria-hidden="true"/></a>
   </div>
  </nav>;
