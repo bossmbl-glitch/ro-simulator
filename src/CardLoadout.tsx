@@ -1,4 +1,4 @@
-import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes} from './loadout-cost';
+import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
@@ -268,6 +268,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   return hole.current?.key === card?.key ? [] : [{...hole,card,newHole:false}];
  }) : [];
  const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
+ const minimumResults = minimums.map(minimum => {
+  const value = recommendedTotals.get(minimum.key) ?? 0;
+  return {key:minimum.key,value,met:value+1e-8 >= minimum.value,minimum:minimum.value};
+ });
+ const meetsMinimums = minimumResults.every(result => result.met);
  const available = {...owned};
  const installed = new Map<string,number>();
  const lockedCopies = new Map<string,number>();
@@ -277,10 +282,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
  for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
- const costInput = {stock:available,recipes,prices:marketPrices,estimatedPrices,maxPoints:budget,ownedOnly:settings.source === 'owned'};
- const planCost = best ? best.cost ?? loadoutCostEstimator({
+ const costInput = {stock:available,recipes,prices:marketPrices,estimatedPrices,maxPoints:budget,ownedOnly:settings.source === 'owned',
+  medalPointEstimate:SOCKET_MEDAL_POINT_ESTIMATE};
+ const planCost = best ? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
- },fitSlots)(best.cards) : null;
+ },fitSlots)(best.cards,true) : null;
  const acquisition = costAware && best ? compareLoadoutAcquisition(costInput,fitSlots,best.cards) : null;
  const fusionGroups = (planCost?.steps ?? []).reduce<NonNullable<typeof planCost>['steps'][]>((groups,step) => {
   const group = groups.at(-1);
@@ -818,8 +824,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">符合目標 GS 和屬性後，優先選新增點數花費最低的配法。會先扣掉可用庫存，再加上補卡與合成費。均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估，遠征勳章另列。</p>
-    {budget !== undefined && <p className="loadout-effects">預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
+    <p className="loadout-effects">符合目標 GS 和屬性後，優先選折算總成本最低的配法。先扣可用庫存，再加補卡、合成費和打孔成本。打孔每枚遠征勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
+    <p className="loadout-effects">均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估。</p>
+    {budget !== undefined && <p className="loadout-effects">補卡與合成的點數預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
    <div className="loadout-fields">
     <label>最多新開幾孔<select aria-label="最多新開幾孔" value={openingLimit}
@@ -855,9 +862,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      })}</ul>
      <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}
       {settings.mode === 'target' && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
-     {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
-      <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
-       <dd>{formatValue(guidedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
+     {!!minimums.length && <>
+      <small>僅套用指定卡的屬性（搜尋前）</small>
+      <dl className="loadout-stats">{minimums.map((minimum,index) =>
+       <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
+        <dd>{formatValue(guidedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>
+     </>}
      {forcingConflicts.map(({hole,message}) => <div key={hole.id}>
       <p role="alert">{hole.name} 第 {hole.index+1} 孔。{message}</p>
      </div>)}
@@ -902,7 +912,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      {[fit.best,fit.alternate].map((plan,index) => <button key={index} disabled={searching}
       aria-pressed={useAlternate === Boolean(index)} onClick={() => setUseAlternate(Boolean(index))}>
       {index === 0 ? '目前排第一' : '另一方案'} · {plan.opened ? '打孔' : '不打孔'} · {fitInput.base+plan.gs} GS
-      {' · 已知費用 '+formatPrice(plan.cost!.points+plan.cost!.purchasePoints)+' 點 / '+plan.cost!.medals+' 勳章'}
+      {' · '+(plan.cost!.medals ? '已知折算' : '已知費用')+' '+formatPrice(plan.cost!.points+plan.cost!.purchasePoints+plan.cost!.medalPoints)+' 點 / '+plan.cost!.medals+' 勳章'}
       {plan.cost!.missingCount > 0 && ' · 缺 '+plan.cost!.missingCount+' 張'}
       {plan.cost!.unpricedCards > 0 && '（'+plan.cost!.unpricedCards+' 張未填價格）'}
       {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
@@ -917,9 +927,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
-     {!!minimums.length && <dl className="loadout-stats">{minimums.map((minimum,index) =>
-      <div key={index}><dt>{metricLabel(minimum.key)}（至少 {formatValue(minimum.value)}{metricUnit(minimum.key)}）</dt>
-       <dd>{formatValue(recommendedTotals.get(minimum.key) ?? 0)}{metricUnit(minimum.key)}</dd></div>)}</dl>}
+     {!!minimums.length && <section aria-label="完整配法的屬性條件">
+      <h4>完整配法的屬性條件</h4>
+      {minimumResults.map(({key,value,minimum,met},index) => {
+       const unit = metricUnit(key);
+       return <details key={index}><summary>
+        {metricLabel(key)} <strong>{formatValue(value)}{unit}</strong>／至少 {formatValue(minimum)}{unit}
+        {met ? ' · 達標' : ' · 未達標'}
+       </summary><ul>{best.cards.flatMap((card,index) => {
+        const contribution = card?.metrics.get(key) ?? 0;
+        return card && contribution !== 0 ? [<li key={index}>
+         <LoadoutCardEffects card={card} fallback={card.name}/> {contribution > 0 && '+'}{formatValue(contribution)}{unit}
+        </li>] : [];
+       })}</ul></details>;
+      })}
+      {!meetsMinimums && <p role="alert">這套配法有屬性未達標，請重新計算。</p>}
+     </section>}
      <StatGrid totals={recommendedTotals} before={totals}/>
      {planCost && <section className="loadout-plan" aria-label="這套配法怎麼做">
       <h3>這套配法怎麼做</h3>
@@ -938,6 +961,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
           </label>}
          </li>)}</ul>
         </> : <p>手上的卡就夠了。</p>}
+        {!!planCost.supply?.onHand.length && <>
+         <h4 className="loadout-stock-heading">這套會用到的現有卡</h4>
+         <ul>{planCost.supply.onHand.map(({key,count}) => <li key={key}>
+          <LoadoutCardEffects card={byKey.get(key)} fallback={key}/> <strong>{count} 張</strong>
+         </li>)}</ul>
+        </>}
        </div>
        <div>
         <h4>要花多少</h4>
@@ -945,8 +974,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         {planCost.missingCount > 0 && <p>補卡 <strong>{planCost.unpricedCards === planCost.missingCount
          ? '尚無報價' : formatPrice(planCost.purchasePoints)+' 卡普拉點數'}</strong>
          {planCost.unpricedCards > 0 && ' · '+planCost.unpricedCards+' 張價格未填'}</p>}
-        <p>{planCost.unpricedCards || planCost.unknownFees ? '目前可算的費用' : planCost.estimatedCards > 0 ? '推估合計' : '合計'} <strong>{formatPrice(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
+        <p>{planCost.unpricedCards || planCost.unknownFees ? '已知補卡與合成費' : planCost.estimatedCards > 0 ? '補卡與合成推估' : '補卡與合成合計'} <strong>{formatPrice(planCost.points+planCost.purchasePoints)} 卡普拉點數</strong></p>
         <p>打孔 <strong>{planCost.medals.toLocaleString('zh-TW')} 遠征勳章</strong></p>
+        {planCost.medals > 0 && <>
+         <p>打孔折算 <strong>約 {formatPrice(planCost.medalPoints)} 點</strong>（每枚 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點）</p>
+         <p>{planCost.unpricedCards || planCost.unknownFees ? '已知費用折算' : '折算總成本'} <strong>約 {formatPrice(planCost.points+planCost.purchasePoints+planCost.medalPoints)} 點</strong></p>
+        </>}
         {planCost.estimatedCards > 0 && <small>含 {planCost.estimatedCards} 張按每張 45 萬推估的改⁵卡。</small>}
         {planCost.unknownFees > 0 && <small>另有 {planCost.unknownFees} 次合成費用未確認。</small>}
        </div>
@@ -978,13 +1011,20 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         <ul>{[...openings].map(([key,{name,count}]) => <li key={key}>{name}開 {count} 個新孔</li>)}</ul>
        </li>}
        {changes.some(hole => hole.card) && <li><strong>把卡插上</strong>
-        <ul>{changes.filter(hole => hole.card).map(hole => <li key={hole.id}>
-         {hole.name} 第 {hole.index+1} 孔，插 {hole.card?.name}
-        </li>)}</ul>
+        <ul>{changes.flatMap(hole => {
+         if (!hole.card) return [];
+         const supply = planCost.supply?.sockets.get(hole.card.key);
+         const sources = [[supply?.stock,'現有卡'],[supply?.buy,'購買成品'],[supply?.fusion,'合成取得']] as const;
+         const used = sources.flatMap(([count,label]) => count ? [label+(count > 1 ? ' '+count+' 張' : '')] : []);
+         return [<li key={hole.id}>
+          {hole.name} 第 {hole.index+1} 孔，插 <LoadoutCardEffects card={hole.card} fallback={hole.card.name}/>
+          {!!used.length && <small>（{used.join('、')}）</small>}
+         </li>];
+        })}</ul>
        </li>}
       </ol> : <p>目前配裝已符合方案。</p>}
      </section>}
-     <button className="loadout-primary" disabled={costAware && pricesDirty} onClick={() => {
+     <button className="loadout-primary" disabled={!meetsMinimums || (costAware && pricesDirty)} onClick={() => {
       stopFit();
       setUndo({selected,extra,locked,owned});
       if (planCost) setOwned(planCost.inventoryAfter);

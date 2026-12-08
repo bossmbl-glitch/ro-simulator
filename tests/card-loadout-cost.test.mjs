@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes} from '../src/loadout-cost.ts';
-import {cardOptions,optimizeCards,searchLiveTarget} from '../src/card-loadout.ts';
+import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes,SOCKET_MEDAL_POINT_ESTIMATE} from '../src/loadout-cost.ts';
+import {cardOptions,optimizeCards,searchLiveTarget,totalMetrics} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import tradeAverages from '../src/data/hans-card-trade-averages.json' with {type:'json'};
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -37,6 +37,22 @@ test('opening with a held +1 is preferred over consuming three +1 cards to craft
  assert.equal(fit.alternate?.cost.inventoryAfter[plus1.key],0);
 });
 
+test('estimated socket cost ranks a cheaper fusion before a higher-value opening', () => {
+ const fit = optimizeCards({...fitInput,cost:{...fitInput.cost,medalPointEstimate:SOCKET_MEDAL_POINT_ESTIMATE}});
+ assert.equal(fit.best?.opened,0);
+ assert.equal(fit.best?.cost.points,1000000);
+ assert.equal(fit.alternate?.cost.medalPoints,8500000);
+});
+
+test('a Firebird contributes double casts while the new Rabbit contributes stun to existing cards', () => {
+ const ids = [4276,4386,4321,4431];
+ const byKey = new Map(cardOptions(catalog.cards.filter(card => ids.includes(card.id)),catalog.lapRules,'swordsman').map(card => [card.key,card]));
+ const cards = ['4276:1','4386:0:6','4431:1','4321:1'].map(key => byKey.get(key));
+ assert.equal(totalMetrics(cards.slice(0,3)).get('stunChance%'),77);
+ assert.equal(totalMetrics(cards).get('stunChance%'),112);
+ assert.equal(totalMetrics(cards).get('doubleChance%'),42);
+});
+
 test('a locked material remains reserved and cannot also be consumed', () => {
  const locked = slot('main:0','weapon',plus1,{locked:true});
  const estimate = loadoutCostEstimator(config,[locked,slot('main:1','weapon')]);
@@ -45,6 +61,21 @@ test('a locked material remains reserved and cannot also be consumed', () => {
  assert.deepEqual(plan.pulled,[]);
  const fit = optimizeCards({...fitInput,slots:[locked,slot('main:1','weapon')],target:300});
  assert.equal(fit.best,undefined);
+});
+
+test('purchase, fusion and on-hand explanations distinguish reserved copies and materials', () => {
+ const other = card('other','weapon',100);
+ const stock = {[plus1.key]:4,[other.key]:1};
+ const slots = [slot('main:0','weapon',plus1,{locked:true}),slot('main:1','weapon'),
+  slot('main:2','weapon'),slot('main:3','weapon')];
+ const estimate = loadoutCostEstimator({...config,stock,ownedOnly:false,prices:{[plus2.key]:2000000}},slots);
+ const plan = estimate([plus1,plus2,null,other],true);
+ assert.deepEqual(plan.supply.onHand,[{key:other.key,count:1},{key:plus1.key,count:3}]);
+ assert.deepEqual(plan.supply.sockets.get(plus1.key),{stock:0,buy:0,fusion:0});
+ const direct = loadoutCostEstimator({...config,stock,ownedOnly:false,prices:{[plus2.key]:900000}},slots);
+ assert.deepEqual(direct([plus1,plus2,null,other],true).supply.sockets.get(plus2.key),{stock:0,buy:1,fusion:0});
+ assert.deepEqual(plan.supply.sockets.get(plus2.key),{stock:0,buy:0,fusion:1});
+ assert.equal(estimate([plus1,plus2,null,other]).supply,undefined);
 });
 
 test('buy and fusion routes reserve the same equipped cards and compare complete point totals', () => {

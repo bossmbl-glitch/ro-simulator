@@ -13,7 +13,7 @@ export function LoadoutCostComparison({comparison,config,cards,cardPrices}:{
  const routes = [{label:'直接買成品',plan:buy},{label:'優先用庫存合成',plan:fuse}];
  return <section aria-label="補卡與合成費用比較">
   <h4>補卡與合成費用比較</h4>
-  <p>兩種做法使用同一套配裝，先保留要裝上的卡。優先合成時，需購買的材料也計入費用。</p>
+  <p>兩種做法使用同一套配裝，先保留要裝上的卡。優先合成時，需購買的材料也計入費用。{fuse.medals > 0 && '兩者的打孔成本相同。'}</p>
   <div className="loadout-plan-summary">{routes.map(({label,plan}) => {
    const complete = !plan.unpricedCards && !plan.unknownFees;
    const total = plan.points+plan.purchasePoints;

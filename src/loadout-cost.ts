@@ -5,6 +5,7 @@ import type {LapRules} from './types';
 import type {CardOption, FitSlot} from './card-loadout.ts';
 
 export const SOCKET_FEES = [50,100,200,350,500,800] as const;
+export const SOCKET_MEDAL_POINT_ESTIMATE = 17000;
 export type RaidRecipe = {source:string; count:number; fee:number|null};
 export type CostRecipe = RaidRecipe & {output:string; level:number; raid?:boolean};
 
@@ -35,14 +36,16 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
 }
 
 // The solver receives card-book copies plus equipped copies and reserves final slots before fusion.
-export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>; estimatedPrices?:Record<string,number>; maxPoints?:number};
+export type CostInput = {stock:Record<string,number>; recipes:CostRecipe[]; ownedOnly:boolean; prices?:Record<string,number>; estimatedPrices?:Record<string,number>; maxPoints?:number; medalPointEstimate?:number};
 type Material = {key:string; count:number};
 type Step = CostRecipe & {quantity:number};
+type SocketSupply = {stock:number;buy:number;fusion:number};
 export type PlanCost = {
- points:number; medals:number; unknownFees:number; missing:Material[];
+ points:number; medals:number; medalPoints:number; unknownFees:number; missing:Material[];
  purchasePoints:number; unpricedCards:number; estimatedCards:number; missingCount:number;
  steps:Step[]; pulled:{id:string;key:string}[]; inventoryAfter:Record<string,number>;
  order:number[];
+ supply?:{onHand:Material[];sockets:Map<string,SocketSupply>};
 };
 
 export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy:'auto'|'fuse-shortages' = 'auto') {
@@ -54,18 +57,23 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
   : Object.hasOwn(estimatedPrices,key) ? estimatedPrices[key] : undefined;
  const installed = new Map<string,number>();
  for (const slot of slots) if (slot.current) installed.set(slot.current.key,(installed.get(slot.current.key) ?? 0)+1);
- return (cards:(CardOption|null)[]):PlanCost => {
+ return (cards:(CardOption|null)[],explain=false):PlanCost => {
   const free = new Map(Object.entries(config.stock));
   const demand = new Map<string,number>();
   const missing = new Map<string,number>();
   const used = new Map<string,number>();
   const steps = new Map<string,Step>();
   const opened = new Map<string,{count:number;first:number}>();
+  const retained = explain ? new Map<string,number>() : undefined;
+  const sockets = explain ? new Map<string,SocketSupply>() : undefined;
+  const onHand = explain ? new Map<string,number>() : undefined;
   let points = 0, medals = 0, unknownFees = 0;
   cards.forEach((card,index) => {
    if (!card) return;
    demand.set(card.key,(demand.get(card.key) ?? 0)+1);
    const slot = slots[index];
+   if (retained && slot?.current?.key === card.key)
+    retained.set(card.key,(retained.get(card.key) ?? 0)+1);
    if (slot?.unopened) {
     const part = slot.partKey ?? slot.id;
     const group = opened.get(part) ?? {count:0,first:slot.socketIndex ?? 0};
@@ -81,6 +89,11 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
   const shortages = [...demand].flatMap(([key,count]) => {
    const have = Math.min(count,free.get(key) ?? 0);
    free.set(key,(free.get(key) ?? 0)-have);
+   if (sockets && onHand && retained) {
+    const stock = have-(retained.get(key) ?? 0);
+    sockets.set(key,{stock,buy:0,fusion:0});
+    if (stock > 0) onHand.set(key,stock);
+   }
    return count === have ? [] : [{key,count:count-have}];
   });
   function quotedPoints(key:string,count:number):number {
@@ -97,6 +110,7 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
    if (have) {
     free.set(key,(free.get(key) ?? 0)-have);
     used.set(key,(used.get(key) ?? 0)+have);
+    onHand?.set(key,(onHand.get(key) ?? 0)+have);
    }
    const needed = count-have;
    if (!needed) return;
@@ -106,9 +120,11 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
     (recipe.fee === null || price*needed <= recipe.fee*needed+quotedPoints(recipe.source,recipe.count*needed));
    if (!recipe || buy) {
     missing.set(key,(missing.get(key) ?? 0)+needed);
+    if (!material && sockets) sockets.get(key)!.buy += needed;
     return;
    }
    obtain(recipe.source,recipe.count*needed,true);
+   if (!material && sockets) sockets.get(key)!.fusion += needed;
    const step = steps.get(key) ?? {...recipe,quantity:0};
    step.quantity += needed;
    steps.set(key,step);
@@ -149,11 +165,13 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
   }
   purchasePoints = Math.round(purchasePoints*10)/10;
   const usedCopies = [...used.values()].reduce((sum,count) => sum+count,0);
+  const medalPoints = medals*(config.medalPointEstimate ?? 0);
   // Unknown prices cannot make a plan cheaper by counting its missing cards as free.
   const order = [Number(unpricedCards+unknownFees > 0),unpricedCards,unknownFees,
-   points+purchasePoints,medals,estimatedCards,missingCount,usedCopies];
-  return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,estimatedCards,missingCount,
-   steps:fees,pulled,inventoryAfter,order};
+   points+purchasePoints+medalPoints,medals,estimatedCards,missingCount,usedCopies];
+  return {points,medals,medalPoints,unknownFees,missing:purchases,purchasePoints,unpricedCards,estimatedCards,missingCount,
+   steps:fees,pulled,inventoryAfter,order,
+   ...(onHand && sockets ? {supply:{onHand:[...onHand].map(([key,count]) => ({key,count})),sockets}} : {})};
  };
 }
 
