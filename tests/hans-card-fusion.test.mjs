@@ -100,7 +100,7 @@ test('fees and values are formatted compactly',()=>{
   assert.equal(formatFee(1105000),'110.5 萬');
   assert.equal(formatFee(2500000),'250 萬');
   assert.equal(formatFee(11000000),'1,100 萬');
-  assert.equal(formatFee(360500000),'3.605 億');
+  assert.equal(formatFee(360500000),'3.6 億');
   assert.equal(formatFee(0),'—');
   assert.equal(formatValue(42,true),'+42%');
   assert.equal(formatValue(1.5,false),'+1.5');

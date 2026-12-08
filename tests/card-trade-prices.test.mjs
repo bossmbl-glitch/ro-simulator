@@ -13,7 +13,8 @@ const options = cardOptions(cards,rules,'swordsman');
 test('observed prices preserve exact version and distinguish averages from listings', () => {
  const average = observedCardPrice('4143:1');
  assert.deepEqual(average,{kind:'average',value:1456370.3});
- assert.equal(formatPrice(average.value),'145.63703 萬');
+ assert.equal(formatPrice(average.value),'145.6 萬');
+ assert.equal(formatPrice(14499999),'1,450 萬');
  assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'listing',value:3500000});
  assert.equal(observedCardPrice('4490:0:5'),undefined);
  assert.equal(formatPrice(1234.5),'1,234.5');
