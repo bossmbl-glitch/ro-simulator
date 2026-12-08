@@ -93,5 +93,17 @@
 .loadout-plan-actions > li + li {margin-top:10px}
 .loadout-plan-fee {display:block}
 
+.loadout-panel .loadout-card-effects-trigger {
+  min-height:0;padding:0;border:0;background:none;text-align:start;
+  text-decoration:underline dotted;text-underline-offset:.18em;overflow-wrap:anywhere;
+}
+.loadout-card-effects {
+  position:fixed;inset:auto;margin:0;width:min(21rem,calc(100vw - 20px));max-height:min(60dvh,22rem);
+  overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid var(--wiki-border);
+  border-radius:var(--wiki-radius-control);background:var(--wiki-raised);color:var(--wiki-text);
+  box-shadow:0 6px 20px #0006;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;
+}
+.loadout-card-effects > span {display:block;margin-top:4px}
+
 .loadout-market-price {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-block:4px;color:var(--wiki-muted);font-size:.88rem}
 .loadout-market-price input {width:8rem;max-width:100%;min-height:38px;padding:5px 8px;background:var(--wiki-field);color:var(--wiki-text);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font:inherit}

@@ -10,7 +10,8 @@
       {"text":"更新魔劍士 達納托斯的記憶卡片改⁵的玩家回報價為 150 萬。","href":"?page=card-market"},
       {"text":"自動配卡可比較同一套配裝直接買成品與優先用庫存合成的費用。","href":"?page=card-loadout"},
       {"text":"修正網站更新後，已開啟的自動配卡頁面可能無法啟動搜尋。","href":"?page=card-loadout"},
-      {"text":"合成上限套用於自動推薦的卡，玩家可保留指定版本或一鍵改用較低等級。","href":"?page=card-loadout"}
+      {"text":"合成上限套用於自動推薦的卡，玩家可保留指定版本或一鍵改用較低等級。","href":"?page=card-loadout"},
+      {"text":"配卡結果可透過滑鼠懸停或點選缺卡名稱查看該版本的效果。","href":"?page=card-loadout"}
     ]
   },
   {

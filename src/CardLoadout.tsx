@@ -1,5 +1,6 @@
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
+import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
@@ -928,7 +929,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
         <h4>你還缺的卡</h4>
         {planCost.missing.length ? <>
          <ul>{planCost.missing.map(({key,count}) => <li key={key}>
-          {byKey.get(key)?.name ?? key} <strong>{count} 張</strong>
+          <LoadoutCardEffects card={byKey.get(key)} fallback={key}/> <strong>{count} 張</strong>
           <small> · </small><CardTradePrice tradeKey={key} average={cardPrices[key]} estimate={Object.hasOwn(estimatedPrices,key)}/>
           {costAware && <label className="loadout-market-price">成交均價（點／張）
            <input type="number" min="0" step="0.1" value={cardPrices[key] ?? ''} disabled={searching}

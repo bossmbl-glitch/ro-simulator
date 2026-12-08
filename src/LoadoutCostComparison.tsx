@@ -1,4 +1,5 @@
 import {CardTradePrice} from './CardTradePrice';
+import {LoadoutCardEffects} from './LoadoutCardEffects';
 import {formatPrice} from './format-price';
 import type {CardOption} from './card-loadout';
 import type {compareLoadoutAcquisition,CostInput} from './loadout-cost';
@@ -28,7 +29,7 @@ export function LoadoutCostComparison({comparison,config,cards,cardPrices}:{
     {overBudget && <p>已知費用超出預算。</p>}
     {(plan.missing.length > 0 || plan.steps.length > 0) && <details><summary>查看用料與價格來源</summary>
      {!!plan.missing.length && <ul>{plan.missing.map(({key,count}) => <li key={key}>
-      購買 {name(key)} ×{count} · <CardTradePrice tradeKey={key} average={cardPrices[key]} estimate={Object.hasOwn(config.estimatedPrices ?? {},key)}/>
+      購買 <LoadoutCardEffects card={cards.get(key)} fallback={key}/> ×{count} · <CardTradePrice tradeKey={key} average={cardPrices[key]} estimate={Object.hasOwn(config.estimatedPrices ?? {},key)}/>
      </li>)}</ul>}
      {!!plan.steps.length && <ol>{plan.steps.map(step => <li key={step.output}>
       用 {name(step.source)} ×{step.count*step.quantity} 合成 {name(step.output)} ×{step.quantity}
