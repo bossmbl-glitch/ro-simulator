@@ -1,4 +1,5 @@
-import {loadoutCostEstimator, loadoutRecipes} from './loadout-cost';
+import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes} from './loadout-cost';
+import {LoadoutCostComparison} from './LoadoutCostComparison';
 import type {RaidRecipe} from './loadout-cost';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
@@ -275,6 +276,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const planCost = best ? best.cost ?? loadoutCostEstimator({
   ...costInput,recipes:costAware ? recipes : [],
  },fitSlots)(best.cards) : null;
+ const acquisition = costAware && best ? compareLoadoutAcquisition(costInput,fitSlots,best.cards) : null;
  const fusionGroups = (planCost?.steps ?? []).reduce<NonNullable<typeof planCost>['steps'][]>((groups,step) => {
   const group = groups.at(-1);
   const prior = group?.at(-1);
@@ -892,6 +894,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <StatGrid totals={recommendedTotals} before={totals}/>
      {planCost && <section className="loadout-plan" aria-label="這套配法怎麼做">
       <h3>這套配法怎麼做</h3>
+      {acquisition && <LoadoutCostComparison comparison={acquisition} config={costInput} cards={byKey} cardPrices={cardPrices}/>}
       <div className="loadout-plan-summary">
        <div>
         <h4>你還缺的卡</h4>

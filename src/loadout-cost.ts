@@ -45,7 +45,7 @@ export type PlanCost = {
  order:number[];
 };
 
-export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
+export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy:'auto'|'fuse-shortages' = 'auto') {
  const recipeByOutput = new Map(config.recipes.map(recipe => [recipe.output,recipe]));
  const prices = config.prices ?? {};
  const estimatedPrices = config.estimatedPrices ?? {};
@@ -102,7 +102,7 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
    if (!needed) return;
    const recipe = recipeByOutput.get(key);
    const price = config.ownedOnly ? undefined : unitPrice(key);
-   const buy = price !== undefined && recipe &&
+   const buy = (material || strategy === 'auto') && price !== undefined && recipe &&
     (recipe.fee === null || price*needed <= recipe.fee*needed+quotedPoints(recipe.source,recipe.count*needed));
    if (!recipe || buy) {
     missing.set(key,(missing.get(key) ?? 0)+needed);
@@ -155,6 +155,18 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[]) {
   return {points,medals,unknownFees,missing:purchases,purchasePoints,unpricedCards,estimatedCards,missingCount,
    steps:fees,pulled,inventoryAfter,order};
  };
+}
+
+export function compareLoadoutAcquisition(config:CostInput, slots:FitSlot[], cards:(CardOption|null)[]) {
+ // Compare the same loadout with the same stock reserved for its final sockets.
+ const market = {...config,ownedOnly:false};
+ const buy = loadoutCostEstimator({...market,recipes:[]},slots)(cards);
+ const fuse = loadoutCostEstimator(market,slots,'fuse-shortages')(cards);
+ if (!fuse.steps.length) return null;
+ const complete = (plan:PlanCost) => plan.unpricedCards === 0 && plan.unknownFees === 0;
+ const savings = complete(buy) && complete(fuse)
+  ? Math.round((buy.purchasePoints-fuse.purchasePoints-fuse.points)*10)/10 : null;
+ return {buy,fuse,savings};
 }
 
 export function fitsCostConditions(cost:PlanCost,input:CostInput) {

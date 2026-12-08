@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadoutCostEstimator,loadoutRecipes} from '../src/loadout-cost.ts';
+import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes} from '../src/loadout-cost.ts';
 import {cardOptions,optimizeCards,searchLiveTarget} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import tradeAverages from '../src/data/hans-card-trade-averages.json' with {type:'json'};
@@ -45,6 +45,22 @@ test('a locked material remains reserved and cannot also be consumed', () => {
  assert.deepEqual(plan.pulled,[]);
  const fit = optimizeCards({...fitInput,slots:[locked,slot('main:1','weapon')],target:300});
  assert.equal(fit.best,undefined);
+});
+
+test('buy and fusion routes reserve the same equipped cards and compare complete point totals', () => {
+ const slots = [slot('main:0','weapon',plus1,{locked:true}),slot('main:1','weapon')];
+ const quoted = {...config,prices:{[plus1.key]:300000,[plus2.key]:1500000}};
+ const comparison = compareLoadoutAcquisition(quoted,slots,[plus1,plus2]);
+ assert.deepEqual(comparison.buy.missing,[{key:plus2.key,count:1}]);
+ assert.deepEqual(comparison.fuse.missing,[{key:plus1.key,count:1}]);
+ assert.deepEqual(comparison.fuse.pulled,[]);
+ assert.equal(comparison.fuse.points,1000000);
+ assert.equal(comparison.savings,200000);
+ assert.equal(compareLoadoutAcquisition({...quoted,prices:{...quoted.prices,[plus2.key]:900000}},slots,[plus1,plus2]).savings,-400000);
+ const incomplete = compareLoadoutAcquisition(config,slots,[plus1,plus2]);
+ assert.equal(incomplete.buy.unpricedCards,1);
+ assert.equal(incomplete.savings,null);
+ assert.equal(compareLoadoutAcquisition(quoted,slots,[plus1,null]),null);
 });
 
 test('raid plus and difficulty recipes consume the correct materials and fees', () => {
