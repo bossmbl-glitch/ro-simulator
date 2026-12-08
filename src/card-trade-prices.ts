@@ -1,3 +1,4 @@
+import auctionUpdate from './data/hans-card-auction-20261208.json' with {type:'json'};
 import tradeAverageSnapshot from './data/hans-card-trade-averages.json' with {type:'json'};
 import listingSnapshot from './data/hans-card-listings-20261208.json' with {type:'json'};
 import approvedReports from './data/hans-card-price-reports.json' with {type:'json'};
@@ -7,7 +8,12 @@ import type {CardOption} from './card-loadout.ts';
 import {loadoutRecipes} from './loadout-cost.ts';
 import type {LapRules} from './types';
 
-export const TRADE_AVERAGES:Readonly<Record<string,number>> = tradeAverageSnapshot;
+type ListingSource = {total:number;quantity?:number};
+const previousAverages:Readonly<Record<string,number>> = tradeAverageSnapshot;
+const auctionEntries = Object.entries(auctionUpdate);
+const latestAverages:Readonly<Record<string,number>> = Object.fromEntries(auctionEntries.flatMap(([key,entry]) =>
+ 'average' in entry ? [[key,entry.average]] : []));
+export const TRADE_AVERAGES:Readonly<Record<string,number>> = {...previousAverages,...latestAverages};
 export const TRADE_SNAPSHOT_DATE = '2026-12-07';
 export const LISTING_SNAPSHOT_DATE = '2026-12-08';
 const initialListings:Readonly<Record<string,number>> = {
@@ -16,29 +22,42 @@ const initialListings:Readonly<Record<string,number>> = {
  '4487:0:6':9998788,
 };
 type AuctionListing = {value:number;total:number;quantity:number;date:string};
-export const LOWEST_VISIBLE_LISTINGS:ReadonlyMap<string,AuctionListing> = new Map<string,AuctionListing>([
+function listingOn(date:string, {total,quantity=1}:ListingSource):AuctionListing {
+ return {value:Math.round(total/quantity*10)/10,total,quantity,date};
+}
+const previousListings = new Map<string,AuctionListing>([
  ...Object.entries(initialListings).map(([key,total]) => [key,{value:total,total,quantity:1,date:TRADE_SNAPSHOT_DATE}] as const),
- ...Object.entries(listingSnapshot).map(([key,listing]) => {
-  const {total} = listing;
-  const quantity = 'quantity' in listing ? listing.quantity : 1;
-  return [key,{value:Math.round(total/quantity*10)/10,total,quantity,date:LISTING_SNAPSHOT_DATE}] as const;
- }),
+ ...Object.entries(listingSnapshot).map(([key,entry]) => [key,listingOn(LISTING_SNAPSHOT_DATE,entry)] as const),
+]);
+export const LOWEST_VISIBLE_LISTINGS:ReadonlyMap<string,AuctionListing> = new Map([
+ ...previousListings,
+ ...auctionEntries.map(([key,entry]) => [key,listingOn(LISTING_SNAPSHOT_DATE,entry)] as const),
 ]);
 const reportedPrices:Readonly<Record<string,{value:number;date:string}>> = approvedReports;
 export const MARKET_QUOTES:Readonly<Record<string,number>> = {
- ...Object.fromEntries([...LOWEST_VISIBLE_LISTINGS].map(([key,{value}]) => [key,value])),...TRADE_AVERAGES,
- ...Object.fromEntries(Object.entries(reportedPrices).map(([key,{value}]) => [key,value])),
+ ...Object.fromEntries([...LOWEST_VISIBLE_LISTINGS].map(([key,{value}]) => [key,value])),...previousAverages,
+ ...Object.fromEntries(Object.entries(reportedPrices).map(([key,{value}]) => [key,value])),...latestAverages,
 };
 export const UNQUOTED_FIFTH_TIER_POINTS = 450000;
 
 export function observedCardPrice(key:string) {
+ const latest = latestAverages[key];
+ if (latest !== undefined) return {kind:'average' as const,value:latest,date:LISTING_SNAPSHOT_DATE};
  const reported = reportedPrices[key];
  if (reported) return {kind:'reported' as const,...reported};
- const average = TRADE_AVERAGES[key];
- if (average !== undefined) return {kind:'average' as const,value:average};
+ const average = previousAverages[key];
+ if (average !== undefined) return {kind:'average' as const,value:average,date:TRADE_SNAPSHOT_DATE};
  const listing = LOWEST_VISIBLE_LISTINGS.get(key);
  if (listing) return {kind:'listing' as const,...listing};
  return undefined;
+}
+
+export function cardPriceTrend(key:string):'up'|'down'|undefined {
+ const quote = observedCardPrice(key);
+ if (!quote || quote.kind === 'reported') return undefined;
+ const previous = quote.kind === 'average' ? previousAverages[key] : previousListings.get(key)?.value;
+ if (previous === undefined || previous === quote.value) return undefined;
+ return quote.value > previous ? 'up' : 'down';
 }
 
 function tradeRecipes(options:CardOption[],rules:LapRules) {

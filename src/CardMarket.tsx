@@ -4,6 +4,7 @@ import {PLUS_LEVELS} from './card-gs-rules';
 import {lapSuffix} from './laps';
 import {estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
+import {CardPriceTrend} from './CardTradePrice';
 import type {Card,LapRules} from './types';
 import './card-market.css';
 
@@ -50,7 +51,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    return sort === 'name' ? nameOrder : (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
   });
  return <section className="card-market" aria-label="卡片成交均價">
-  <p>成交均價取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 的交易截圖。缺少成交均價時，採用截至 <time dateTime={LISTING_SNAPSHOT_DATE}>{LISTING_SNAPSHOT_DATE}</time> 已收錄截圖中的最低單張掛價。</p>
+  <p>成交均價取自 <time dateTime={TRADE_SNAPSHOT_DATE}>{TRADE_SNAPSHOT_DATE}</time> 至 <time dateTime={LISTING_SNAPSHOT_DATE}>{LISTING_SNAPSHOT_DATE}</time> 的交易截圖。缺少均價時採用最近一批有收錄的最低單張掛價。箭頭比較同版本、同類型的前一次價格。</p>
   <div className="loadout-fields">
    <label>搜尋卡片<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="卡名、版本或小王／MVP"/></label>
    <label>版本<select aria-label="物價版本" value={versionFilter} onChange={event => setVersionFilter(event.target.value)}>
@@ -79,7 +80,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">價格（點／張）</th></tr></thead>
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
-    <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>
+    <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>{!row.estimate&&!row.fallback&&<CardPriceTrend tradeKey={row.key}/>}
      {row.reportedOn && <small><span className="card-market-estimate">玩家回報</span> <time dateTime={row.reportedOn}>{row.reportedOn}</time></small>}
      {row.listingOn && <small><span className="card-market-estimate">最低掛價</span> · <time dateTime={row.listingOn}>{row.listingOn.slice(5).replace('-','/')}</time></small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}

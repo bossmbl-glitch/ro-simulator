@@ -50,6 +50,9 @@
 .loot-result .result-sub>span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card-trade-price{font-size:.75rem;color:var(--wiki-text);line-height:1.45;font-variant-numeric:tabular-nums}
 .card-trade-price time{color:var(--wiki-muted);white-space:nowrap}
+.card-price-trend{margin-inline-start:.35em;font-size:1.05em;font-weight:800}
+.card-price-trend-up{color:#ff8585}
+.card-price-trend-down{color:#83bfff}
 .plus-table .plus-row.is-active{background:var(--wiki-field);border-radius:6px}
 .plus-table .plus-row{cursor:pointer}
 .missing-list{margin:8px 0;padding-inline-start:20px;line-height:1.6}

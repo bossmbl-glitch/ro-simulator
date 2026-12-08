@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {estimateEarlierCardPrices,estimateLaterCardPrices,LOWEST_VISIBLE_LISTINGS,MARKET_QUOTES,observedCardPrice,TRADE_AVERAGES} from '../src/card-trade-prices.ts';
+import {cardPriceTrend,estimateEarlierCardPrices,estimateLaterCardPrices,LOWEST_VISIBLE_LISTINGS,MARKET_QUOTES,observedCardPrice,TRADE_AVERAGES} from '../src/card-trade-prices.ts';
 import {formatPrice} from '../src/format-price.ts';
 import {cardOptions} from '../src/card-loadout.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
@@ -12,8 +12,8 @@ const options = cardOptions(cards,rules,'swordsman');
 
 test('observed prices preserve exact version and distinguish averages from listings', () => {
  const average = observedCardPrice('4143:1');
- assert.deepEqual(average,{kind:'average',value:1456370.3});
- assert.equal(formatPrice(average.value),'145.6 萬');
+ assert.deepEqual(average,{kind:'average',value:1478295.9,date:'2026-12-08'});
+ assert.equal(formatPrice(average.value),'147.8 萬');
  assert.equal(formatPrice(14499999),'1,450 萬');
  assert.deepEqual(observedCardPrice('4490:0:6'),{kind:'listing',value:2500000,total:2500000,quantity:1,date:'2026-12-08'});
  assert.equal(observedCardPrice('4490:0:5'),undefined);
@@ -22,21 +22,34 @@ test('observed prices preserve exact version and distinguish averages from listi
 
 test('auction listings preserve stack quantities and fill gaps in confirmed averages', () => {
  const keys = new Set(cardOptions(catalogCardVariants(catalog.cards,rules),rules,'swordsman').map(card => card.key));
- assert.ok([...LOWEST_VISIBLE_LISTINGS.keys()].every(key => keys.has(key)));
+ assert.ok([...LOWEST_VISIBLE_LISTINGS.keys(),...Object.keys(TRADE_AVERAGES)].every(key => keys.has(key)));
  assert.deepEqual(LOWEST_VISIBLE_LISTINGS.get('4366:0:6'),{value:60000,total:2160000,quantity:36,date:'2026-12-08'});
  assert.equal(observedCardPrice('4366:0:6').kind,'average');
  assert.deepEqual(observedCardPrice('4396:0:6'),{kind:'listing',value:120000,total:960000,quantity:8,date:'2026-12-08'});
  assert.equal(MARKET_QUOTES['4396:0:6'],120000);
 });
 
-test('reported 改⁵ price overrides the snapshot for display and loadout costing', () => {
+test('price trends compare previous quotes for the exact version and price source', () => {
+ assert.equal(cardPriceTrend('4276:0:6'),'up');
+ assert.equal(cardPriceTrend('30004987:0'),'down');
+ assert.equal(cardPriceTrend('4368:1'),undefined);
+ assert.equal(cardPriceTrend('4269:1'),undefined);
+ assert.equal(cardPriceTrend('4399:0:6'),'down');
+ assert.equal(observedCardPrice('4269:1').kind,'listing');
+ assert.equal(observedCardPrice('4269:1').value,666666);
+ assert.equal(observedCardPrice('30004986:0').date,'2026-12-07');
+ assert.equal(observedCardPrice('6004984:0').value,81783.2);
+ assert.equal(LOWEST_VISIBLE_LISTINGS.get('6004984:0').quantity,2);
+});
+
+test('new confirmed 改⁵ average supersedes the previous manual quote for display and planning', () => {
  const key = '4399:0:6';
  const card = catalog.cards.find(card => card.id === 4399);
  assert.equal(card?.bossRank,'mvp');
  assert.ok(cardOptions([card],rules,'swordsman').some(option => option.key === key));
- assert.deepEqual(observedCardPrice(key),{kind:'reported',value:1500000,date:'2026-12-08'});
- assert.equal(MARKET_QUOTES[key],1500000);
- assert.equal(TRADE_AVERAGES[key],1511225.6);
+ assert.deepEqual(observedCardPrice(key),{kind:'average',value:1380796.2,date:'2026-12-08'});
+ assert.equal(MARKET_QUOTES[key],1380796.2);
+ assert.equal(TRADE_AVERAGES[key],1380796.2);
  assert.notEqual(MARKET_QUOTES['4399:1'],1500000);
 });
 
