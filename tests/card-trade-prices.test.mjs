@@ -30,8 +30,12 @@ test('auction listings preserve stack quantities and fill gaps in confirmed aver
 });
 
 test('price trends compare previous quotes for the exact version and price source', () => {
- assert.equal(cardPriceTrend('4276:0:6'),'up');
- assert.equal(cardPriceChangeRate('4276:0:6'),(1559162.9-1540685.1)/1540685.1);
+ assert.deepEqual(observedCardPrice('4276:0:6'),{kind:'average',value:1289962.9,date:'2026-12-09'});
+ assert.equal(MARKET_QUOTES['4276:0:6'],1289962.9);
+ assert.equal(cardPriceTrend('4276:0:6'),'down');
+ assert.equal(cardPriceChangeRate('4276:0:6'),(1289962.9-1559162.9)/1559162.9);
+ assert.equal(cardPriceTrend('4143:1'),'up');
+ assert.deepEqual(LOWEST_VISIBLE_LISTINGS.get('4276:0:6'),{value:1350000,total:1350000,quantity:1,date:'2026-12-09'});
  assert.equal(cardPriceChangeRate('4368:1'),0);
  assert.equal(cardPriceChangeRate('4044:1'),undefined);
  assert.equal(cardPriceTrend('30004987:0'),'down');
