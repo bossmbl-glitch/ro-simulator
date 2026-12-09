@@ -3,6 +3,7 @@
     "date": "2026-12-09",
     "title": "王卡掉落率計算機與卡片物價排序",
     "items": [
+      {"text":"我的庫存可直接新增卡片或修改卡冊張數。","href":"?page=card-loadout"},
       {"text":"更新死靈騎士與墮落大神官 悉潘改⁵的成交均價與最低掛價。","href":"?page=card-market"},
       "瀏覽器分頁名稱改為私人維基。",
       {"text":"遊戲機制新增王卡掉落率計算機，可調整六項難度及基礎掉率。","href":"?page=combat#boss-card-drop"},

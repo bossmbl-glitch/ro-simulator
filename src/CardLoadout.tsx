@@ -60,6 +60,45 @@ const isRecord = (value:unknown):value is Record<string,unknown> =>
 const stringValue = (value:unknown) => typeof value === 'string';
 const finiteNumber = (value:unknown) => typeof value === 'number' && Number.isFinite(value);
 const countValue = (value:unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const inventoryVersion = (option?:CardOption) =>
+ option?.lap == null ? option?.version ?? '待辨識' : option.lap === 1 ? '原卡' : '改'+(option.lap-1);
+
+function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
+ initialKey:string;options:CardOption[];owned:Record<string,number>;
+ onSave:(key:string,count:number)=>void;onClose:()=>void;
+}) {
+ const [query,setQuery] = useState('');
+ const [key,setKey] = useState(initialKey);
+ const [amount,setAmount] = useState(initialKey ? String(owned[initialKey] ?? 0) : '1');
+ const matches = query.trim() ? options.filter(option => entryMatches(option.card,query.trim(),'all')) : [];
+ const current = initialKey ? options.find(option=>option.key===initialKey) : undefined;
+ const count = Number(amount);
+ const valid = !!key && amount.trim() !== '' && countValue(count);
+ return <Panel title={initialKey ? '修改卡片庫存' : '新增卡片庫存'} onClose={onClose}>
+  <form onSubmit={event=>{event.preventDefault();if(valid)onSave(key,count);}}>
+   {initialKey ? <p><strong>{current?.card.name ?? initialKey}</strong>・{inventoryVersion(current)}</p> :
+    <div className="loadout-fields">
+     <label>搜尋卡片<input type="search" value={query} placeholder="輸入卡片名稱"
+      onChange={event=>{setQuery(event.target.value);setKey('');setAmount('1');}}/></label>
+     <label>卡片版本<select value={key} disabled={!matches.length} onChange={event=>{
+      const nextKey=event.target.value;
+      setKey(nextKey);setAmount(String(owned[nextKey] ?? 1));
+     }}>
+      <option value="">{query.trim()&&!matches.length ? '找不到符合的卡片' : '請選擇卡片與版本'}</option>
+      {matches.map(option=><option value={option.key} key={option.key}>{option.card.name}・{inventoryVersion(option)}</option>)}
+     </select></label>
+    </div>}
+   <div className="loadout-fields">
+    <label>卡冊張數<input type="number" min="0" step="1" inputMode="numeric" required value={amount}
+     onChange={event=>setAmount(event.target.value)}/></label>
+   </div>
+   <p className="loadout-effects">輸入目前卡冊的總張數，可填 0 清除庫存。</p>
+   <footer><button type="button" onClick={onClose}>取消</button>
+    <button type="submit" className="loadout-primary" disabled={!valid}>儲存張數</button></footer>
+  </form>
+ </Panel>;
+}
+
 const priceValue = (value:unknown) => typeof value === 'number' && value >= 0 &&
  Number.isSafeInteger(Math.round(value*10)) && Math.round(value*10)/10 === value;
 const recordOf = (value:unknown, valid:(entry:unknown)=>boolean) =>
@@ -148,6 +187,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [showInventory,setShowInventory] = useState(false);
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
+ const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
+ const [inventoryNotice,setInventoryNotice] = useState('');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
  const [cardPrices,setCardPrices] = useState<Record<string,number>>(stored.cardPrices ?? {});
  const marketPrices = useMemo(() => ({...MARKET_QUOTES,...cardPrices}),[cardPrices]);
@@ -378,6 +419,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   }
   setActive(null);
  }
+ function changeOwnedCount(key:string,count:number) {
+  if (!countValue(count) || count === (owned[key] ?? 0)) return;
+  setOwned(previous => {
+   const next = {...previous};
+   if (count === 0) delete next[key];
+   else next[key] = count;
+   return next;
+  });
+  stopFit();
+  setFit(null);setDiagnostics(null);setUndo(null);
+ }
  function changePrice(key:string,value:string) {
   const price = Number(value);
   if (!priceValue(price)) return;
@@ -520,8 +572,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     const usable = stock-(lockedCopies.get(key) ?? 0);
     const option = byKey.get(key);
     const lap = option?.lap;
-    const version = lap === null || lap === undefined ? option?.version ?? '待辨識'
-     : lap === 1 ? '原卡' : '改'+(lap-1);
+    const version = inventoryVersion(option);
     const rank = option?.raidTier ?? option?.card.bossRank;
     const rankLabel = rank === 'mini' ? '小王' : rank === 'mvp' ? 'MVP' : '';
     const rankOrder = rank === 'mvp' ? 3 : rank === 'mini' ? 2 : rank === 'normal' ? 1 : 0;
@@ -555,6 +606,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </div>
    <p>卡冊 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · 已插 {equippedTotal.toLocaleString('zh-TW')} 張 · 可用 {usableTotal.toLocaleString('zh-TW')} 張</p>
    <small>已插張數依目前配裝。可用張數包含未鎖定、可拔下的已插卡。</small>
+   <div className="loadout-fields"><button type="button" className="loadout-primary"
+    onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button></div>
+   {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
+    inventoryNotice && <p role="status">{inventoryNotice}</p>}
+   {inventoryEdit!==null&&<InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
+    onClose={()=>setInventoryEdit(null)} onSave={(key,count)=>{
+     changeOwnedCount(key,count);
+     setInventoryNotice('已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。');
+     if (!inventoryEdit) setInventoryQuery('');
+     setInventoryEdit(null);
+    }}/>}
    {inventory.length ? <>
     <div className="loadout-fields">
      <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
@@ -570,10 +632,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
      <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
-      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td>{count.toLocaleString('zh-TW')}</td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
+      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
+       onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button></td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
      </tr>)}</tbody>
     </table> : <p>找不到符合的卡片。</p>}
-   </> : <p>目前沒有庫存。可回模擬插卡帶入代碼，或在選卡時登記卡冊張數。</p>}
+   </> : <p>目前沒有庫存。可用「新增卡片」登記卡冊張數。</p>}
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">
@@ -717,8 +780,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {picked && <label>該版本卡冊張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
      onChange={event => {
       const count = Number(event.target.value);
-      if (!countValue(count)) return;
-      setOwned({...owned,[pick]:count});setUndo(null);
+      changeOwnedCount(pick,count);
      }}/></label>}
    </div>
    {picked && <div className="loadout-fields">
@@ -838,7 +900,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </div>
    <p className="loadout-effects">這是整套配裝的新開孔上限。每個部位最多額外開 2 孔。</p>
    {!!settings.maxChapter && <p className="loadout-effects">章節限制用於搜尋一般卡。已插的卡與鎖定的指定卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
-   {settings.source === 'owned' && <p className="loadout-effects">請在選卡面板填入卡冊張數。已插卡由目前配裝帶入。</p>}
+   {settings.source === 'owned' && <p className="loadout-effects">可在「我的庫存」或選卡面板修改卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
     <h3>指定試算卡</h3>
     <p className="loadout-effects">在選卡面板按「指定給自動配卡」，先指定要使用的卡，再搜尋其餘孔位。</p>

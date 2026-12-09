@@ -78,6 +78,8 @@
 .loadout-inventory :is(th,td) {padding:8px;border-bottom:1px solid var(--wiki-border);text-align:start}
 .loadout-inventory :is(th,td):nth-child(n+3) {text-align:end;white-space:nowrap}
 .loadout-inventory th {background:var(--wiki-raised)}
+.loadout .loadout-stock-edit {min-height:44px;padding:4px 7px;font-variant-numeric:tabular-nums}
+.loadout-stock-edit span {display:block;color:var(--wiki-accent);font-size:.72rem}
 
 .inventory-rank {font-weight:700}
 .inventory-rank-mini {color:#83c1ff}
