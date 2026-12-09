@@ -18,6 +18,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
  const [versionLimit,setVersionLimit] = useState(0);
  const [sort,setSort] = useState('high');
  const [includeEstimates,setIncludeEstimates] = useState(false);
+ const sortByGain = sort === 'rise' || sort === 'rise-asc';
  const data = useMemo(() => {
   const options = cardOptions(cards,rules,rules.jobs[0].id);
   const earlier = estimateEarlierCardPrices(options,rules);
@@ -50,7 +51,12 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
   normalize(row.searchText+' '+row.version).includes(search)).sort((a,b) => {
    const nameOrder = a.name.localeCompare(b.name,'zh-TW') || a.version.localeCompare(b.version,'zh-TW',{numeric:true});
    if (sort === 'name') return nameOrder;
-   if (sort === 'rise') return (b.gain??0)-(a.gain??0) || b.price-a.price || nameOrder;
+   if (sortByGain) {
+    const gainA = a.gain ?? 0;
+    const gainB = b.gain ?? 0;
+    const gainOrder = sort === 'rise-asc' && gainA && gainB ? gainA-gainB : gainB-gainA;
+    return gainOrder || b.price-a.price || nameOrder;
+   }
    return (sort === 'low' ? a.price-b.price : b.price-a.price) || nameOrder;
   });
  return <section className="card-market" aria-label="卡片成交均價">
@@ -72,6 +78,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
     <option value="high">價格高到低</option>
     <option value="low">價格低到高</option>
     <option value="rise">漲幅高到低</option>
+    <option value="rise-asc">漲幅低到高</option>
     <option value="name">卡名</option>
    </select></label>
   </div>
@@ -85,7 +92,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    <tbody>{results.map(row => <tr key={row.key}>
     <th scope="row">{row.rankLabel && <><span className={`inventory-rank inventory-rank-${row.rank}`}>{row.rankLabel}</span>{' '}</>}{row.name}</th><td>{row.version}</td>
     <td><strong>{formatPrice(row.price)}{row.fallback && '以下'}</strong>{!row.estimate&&!row.fallback&&<CardPriceTrend tradeKey={row.key}/>}
-     {sort === 'rise' && row.gain ? <small>漲幅 {gainFormat.format(row.gain)}</small> : null}
+     {sortByGain && row.gain ? <small>漲幅 {gainFormat.format(row.gain)}</small> : null}
      {row.reportedOn && <small><span className="card-market-estimate">玩家回報</span> <time dateTime={row.reportedOn}>{row.reportedOn}</time></small>}
      {row.listingOn && <small><span className="card-market-estimate">最低掛價</span> · <time dateTime={row.listingOn}>{row.listingOn.slice(5).replace('-','/')}</time></small>}
      {row.fallback && <small><span className="card-market-estimate">推估</span> 無成交均價</small>}
