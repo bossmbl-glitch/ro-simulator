@@ -40,6 +40,7 @@ export const LOOKUP_DIRECTORY=[
  ]},
  {label:'計算與攻略',routes:[
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
+  route('王卡掉落率計算機','?page=combat#boss-card-drop','王卡掉率','王卡掉寶','王卡倍率'),
   route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
   route('卡片合成','?page=fusion','合成計算','合卡','改5'),
   route('卡片物價','?page=card-market','成交均價','物價','卡價'),

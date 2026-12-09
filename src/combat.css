@@ -194,3 +194,10 @@
 .combat-topic-catalog summary small {color:var(--wiki-muted);font-weight:500;margin-inline-start:.45rem}
 .combat-topic-catalog-list {padding:.2rem .65rem .65rem;align-items:start}
 @media(max-width:760px){.combat-topic-catalog-list{grid-template-columns:1fr}.combat-quick-topics button{padding-inline:.15rem}}
+
+.boss-card-drop .combat-tool-results {grid-template-columns:repeat(2,minmax(0,1fr))}
+.boss-drop-field {display:grid;gap:.25rem;min-width:0}
+.boss-drop-field input[type=range] {width:100%;height:28px;margin:0;accent-color:var(--wiki-accent)}
+.boss-drop-table {overflow-x:auto}
+.boss-drop-table table {width:100%;border-collapse:collapse;font-size:.83rem}
+.boss-drop-table :is(th,td) {padding:.45rem .5rem;border-bottom:1px solid var(--wiki-border);text-align:start;white-space:nowrap}

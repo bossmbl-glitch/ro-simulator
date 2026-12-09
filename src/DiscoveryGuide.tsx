@@ -55,6 +55,7 @@ export function DiscoveryGuide(){
    <details className="combat-tool-advanced"><summary>公式、效益遞減及適用範圍</summary><p>首領最低品質、難度保底、傳說降級與高章節／週目修正可能改變裝備最終品質。此處使用共用品質抽選。</p><p>尋寶率 d = 額外尋寶率百分比 ÷ 100；第 n 階（普通為 0、傳說為 4）的權重乘以 (1 + d ÷ (1 + d)) 的 n 次方，再除以所有可選品質權重的總和。</p><p>原始權重依序為 55、25、13、6.6、1.5。尋寶率越高，每增加同樣百分點帶來的收益越少。</p></details>
   </div>
   <BossDropCalculator/>
+  <div className="combat-jump"><a href="?page=combat#boss-card-drop">王卡掉落率計算機</a></div>
   <details className="combat-details"><summary>卡片與寵物蛋的掉落率</summary>
    <p>一般遠征王卡原始機率 0.1%，另乘六項難度的獨立掉落倍率；所有難度都設相同時，基礎算例如下。</p>
    <dl className="discovery-faq">{[[100,'0.1%'],[500,'2%'],[1000,'5%'],[2000,'7.5%']].map(([n,p])=><div key={n}><dt>六項難度皆 {n}%</dt><dd>{p}</dd></div>)}</dl>
