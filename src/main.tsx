@@ -38,7 +38,8 @@ import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,difficultyA
 import type {DifficultyAffix} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {intruderLabel} from './stage-intruder';
-import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype,jobFamily} from './weapon-filters';
+import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype} from './weapon-filters';
+import {EquipmentJobPicker} from './EquipmentJobPicker';
 import {cardPlusLimit,cardPlusMultiplier,hpPenaltyOverflow,cardEffects,cardId,cardMultiplier,cardName,clampLap,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,stageLapInfo,stageTierLabel} from './laps';
 import type {LapRules} from './types';
 import {plusCardScore} from './laps.ts';
@@ -48,7 +49,7 @@ import {FestivalNotes,GameNotes,gameSite} from './game-notes';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT,V0221} from './v0220';
 import {addRaidSources,parseRaid,raidFeeNote,raids,raidUrl} from './raids';
 import {RaidEntryFee} from './RaidEntryFee';
-import {TraitChips,raidFeeText} from './RaidTraits';
+import {TraitChips} from './RaidTraits';
 import {RaidDifficultyRules} from './RaidDifficultyRules';
 import {feedbackUrl} from './feedback';
 import gearSets from './data/hans-gear-sets.json';
@@ -75,16 +76,6 @@ const SLOTS:Record<string,string>={weapon:'武器',head_top:'頭飾（上）',he
 const CARD_SLOTS:Record<string,string>={weapon:'武器',armor:'盔甲',shield:'盾牌',garment:'披肩',shoes:'鞋子',accessory:'飾品',headgear:'頭飾'};
 const cardSlot=(card:Card)=>CARD_SLOTS[card.equipSlot||'']||card.equipSlot||'部位未確認';
 const STAGE_TYPES:[StageType,string][]=[['all','全部'],['normal','一般遠征'],['event','活動關卡'],['story','劇情關卡']];
-function EquipmentJobSelect({label,data,value,onChange}:{label:string;data:Catalog;value:string;onChange:(job:string)=>void}){
- const groups=useMemo(()=>{
-  const jobs=data.lapRules.jobs;
-  return jobs.filter(job=>jobFamily(job.id)===job.id).map(root=>({root,jobs:jobs.filter(job=>jobFamily(job.id)===root.id).sort((a,b)=>a.rank-b.rank)}));
- },[data]);
- return <label className="catalog-select"><span>{label}</span><select aria-label={label} value={value} onChange={e=>onChange(e.target.value)}>
-  <option value="all">全部職業</option>
-  {groups.map(({root,jobs})=><optgroup key={root.id} label={root.name+'系'}>{jobs.map(job=><option key={job.id} value={job.id}>{job.name}</option>)}</optgroup>)}
- </select><ChevronDown aria-hidden="true" size={16}/></label>;
-}
 const SOURCES:Record<string,string>={monsterDrop:'怪物掉落',bossDrop:'Boss 掉落',story:'劇情',event:'活動',reward:'獎勵',starter:'初始裝備',raid:'團隊遠征副本'};
 const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills',experience:'stages',fusion:'cards','card-loadout':'cards','card-market':'cards'};
 const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['experience','經驗計算機'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['fusion','合成計算'],['card-loadout','模擬插卡'],['card-market','卡片物價']]};
@@ -506,37 +497,44 @@ function App(){
      <section className="search-panel" aria-label="本頁搜尋與篩選">
       <div className="search-field">
        <Search size={20} aria-hidden="true"/>
-       <input aria-label={state.page==='stages'?'搜尋關卡或掉落':'搜尋裝備、卡片或屬性'} placeholder={state.page==='stages'?'篩選關卡、怪物或掉落物':'篩選名稱或屬性'} value={state.query} onChange={event=>navigate({query:event.target.value,stage:null},false,true)}/>
+       <input aria-label={state.page==='stages'?'搜尋關卡或掉落':'搜尋裝備、卡片或屬性'} placeholder={state.page==='stages'?'篩選關卡、怪物或掉落物':state.page==='cards'?'搜尋卡名、別名或屬性':'搜尋裝備名稱或屬性'} value={state.query} onChange={event=>navigate({query:event.target.value,stage:null},false,true)}/>
        {state.query&&<button type="button" className="search-clear" aria-label="清除搜尋" onClick={()=>navigate({query:'',stage:null},false,true)}><X size={18}/></button>}
       </div>
-      {state.page!=='stages'&&<div className="primary-filters catalog-filters">
-       {state.page==='items'?<>
+      {state.page==='items'&&<div className="primary-filters catalog-filters">
+        <EquipmentJobPicker label="職業" jobs={catalog.lapRules.jobs} value={state.job} onChange={job=>navigate({job,slot:normalizeEquipmentSlot(state.slot,job,catalog.items)})}/>
         <EquipmentSlotSelect label="裝備部位" items={catalog.items} job={state.job} value={state.slot} onChange={slot=>navigate({slot})}/>
-        <EquipmentJobSelect label="職業" data={catalog} value={state.job} onChange={job=>navigate({job,slot:normalizeEquipmentSlot(state.slot,job,catalog.items)})}/>
         <CatalogSelect label="裝備等級" value={state.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>navigate({tier})}/>
         {state.mode==='list'&&<CatalogSelect label="副本裝備難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty,...(raidDifficulty==='all'?{source:state.source==='raid'?'all':state.source}:{source:'raid',stageChapter:'all',raid:null})})}/>}
-       </>:<>
-        {!showCardSources&&<CatalogSelect label="團本卡難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty})}/>}
-        <CatalogSelect label="鑲嵌部位" value={state.slot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={slot=>navigate({slot})}/>
-        {state.mode!=='stages'&&<CatalogSelect label="特殊能力" value={state.attr==='special'||state.attr.startsWith('trigger:')?state.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>navigate({attr})}/>}
-        {state.mode!=='stages'&&<CatalogSelect label="週目" value={String(state.lap)} options={catalog.lapRules.labels.map((label,index)=>[String(index+1),label])} onChange={lap=>navigate({lap:Number(lap),plus:0})}/>}
-       </>}
       </div>}
       <div className="catalog-actions">
        {(state.page==='items'||state.page==='cards')&&<div className={'segment'+(state.page==='cards'?' card-view-tabs':'')} role="group" aria-label="瀏覽方式">
-        <button type="button" aria-pressed={state.mode==='list'} className={state.mode==='list'?'on':''} onClick={()=>navigate({mode:'list',...(state.page==='cards'?{source:'all'}:{})})}>依{state.page==='items'?'裝備':'卡片'}看</button>
+        <button type="button" aria-pressed={state.mode==='list'} className={state.mode==='list'?'on':''} onClick={()=>navigate({mode:'list',...(state.page==='cards'?{source:'all'}:{})})}>{state.page==='items'?'依裝備看':'查卡片'}</button>
         <button type="button" aria-pressed={state.mode==='stages'} className={state.mode==='stages'?'on':''} onClick={()=>navigate({mode:'stages'})}>依關卡看</button>
-        {state.page==='cards'&&<button type="button" aria-pressed={state.mode==='gs'} className={state.mode==='gs'?'on':''} onClick={()=>navigate({mode:'gs',source:'all'})}>GS 高→低</button>}
+        {state.page==='cards'&&<button type="button" aria-pressed={state.mode==='gs'} className={state.mode==='gs'?'on':''} onClick={()=>navigate({mode:'gs',source:'all'})}>GS 排行</button>}
        </div>}
-       {state.page==='cards'&&state.mode!=='stages'&&<CardKindFilter filters={state} onChange={patch=>navigate(patch)}/>}
        <div className="search-filter-row">
+        {state.page==='cards'&&<button type="button" className="search-more" onClick={()=>navigate({...EMPTY,page:'fusion',lap:state.lap,gsJob:state.gsJob,attr:state.attr},true)}>合成計算</button>}
         <button className="search-more filter-trigger" type="button" aria-expanded={showFilters} aria-controls="advanced-filters" onClick={()=>setShowFilters(value=>!value)}><SlidersHorizontal size={16} aria-hidden="true"/>更多篩選{advancedCount>0?'（'+advancedCount+'）':''}<ChevronDown size={15} aria-hidden="true"/></button>
         {state.page==='items'&&state.mode!=='stages'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'stages',raid:'all',stage:null},true)}>查團隊副本</button>}
        </div>
       </div>
-      {showCardSources&&<CardQuickPanel key={state.mode} filters={state} gs={state.mode==='gs'} count={list.length} onChange={patch=>navigate(patch)} />}
+      {state.page==='cards'&&<div className="card-catalog-controls">
+       {showCardSources&&<CardKindFilter filters={state} onChange={patch=>navigate(patch)}/>}
+       <div className="chips card-catalog-slots" role="group" aria-label="鑲嵌部位">
+        {[['all','全部部位'],...Object.entries(CARD_SLOTS)].map(([slot,label])=>
+         <Chip key={slot} active={state.slot===slot} onClick={()=>navigate({slot})}>{label}</Chip>)}
+       </div>
+       <div className="card-catalog-context">
+        <CatalogSelect label="週目" value={String(state.lap)} options={catalog.lapRules.labels.map((label,index)=>[String(index+1),label])} onChange={lap=>navigate({lap:Number(lap),plus:0})}/>
+        <GsClassPicker rules={catalog.lapRules} gsJob={state.gsJob} onChange={gsJob=>navigate({gsJob})}/>
+       </div>
+       {showCardSources&&<div className="card-quick-status" role="status"><strong>{list.length.toLocaleString('zh-TW')} 筆結果</strong></div>}
+      </div>}
       {advancedCount>0&&<div className="search-filter-row applied-row"><span className="applied-filters" id="applied-label">已套用：</span><ul className="applied-chips" aria-labelledby="applied-label">{appliedChips.map(chip=><li key={chip.label}><button type="button" className="chip selected applied-chip" onClick={chip.clear} aria-label={'移除篩選：'+chip.label}>{chip.label}<X size={14} aria-hidden="true"/></button></li>)}</ul><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:'all',cardSources:CARD_SOURCES,showUnknown:false,stageChapter:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>清除進階條件</button></div>}
       <div className="filter-panel" id="advanced-filters" hidden={!showFilters}>
+       {showCardSources&&<CardQuickPanel key={state.mode} filters={state} gs={state.mode==='gs'} onChange={patch=>navigate(patch)}/>}
+       {showCardSources&&<CatalogSelect label="特殊能力" value={state.attr==='special'||state.attr.startsWith('trigger:')?state.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>navigate({attr})}/>}
+       {state.page==='cards'&&!showCardSources&&<CatalogSelect label="團本卡難度" value={state.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>navigate({raidDifficulty})}/>}
        {showCardSources&&<div className="card-source-filters filter-block" role="group" aria-labelledby="card-source-label">
         <div className="card-source-heading"><span id="card-source-label" className="filter-label">取得方式</span>
          <button className="search-more" type="button" onClick={()=>navigate({cardSources:state.cardSources.length===CARD_SOURCES.length?[]:CARD_SOURCES})}>{state.cardSources.length===CARD_SOURCES.length?'取消全選':'全選'}</button>
@@ -553,27 +551,19 @@ function App(){
        {state.page==='cards'&&<div className="filter-block"><div className="filter-label">卡片特殊效果</div><div className="chips">{Object.values(abilityTags).map(label=><Chip key={label} active={state.attr===label} onClick={()=>navigate({attr:state.attr===label?'all':label})}>{label}</Chip>)}</div></div>}
        {!showCardSources&&<div className="filter-block"><div className="filter-label">取得方式</div><div className="chips"><Chip active={state.source==='all'} onClick={()=>navigate({source:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>全部</Chip>{Object.entries(SOURCES).filter(([v])=>state.page==='items'||['monsterDrop','bossDrop','event','raid'].includes(v)).map(([v,name])=><Chip key={v} active={state.source===v} onClick={()=>navigate({source:v,...(state.page==='items'&&v!=='raid'?{raidDifficulty:'all'}:{})})}>{name}</Chip>)}</div></div>}
        {state.page==='items'&&<div className="source-visibility"><label className="toggle"><input type="checkbox" checked={state.showUnknown} onChange={event=>navigate({showUnknown:event.target.checked})}/>顯示取得方式未確認的裝備</label>{!state.showUnknown&&hiddenEquipCount>0&&<small>已隱藏 {hiddenEquipCount} 件未核實裝備</small>}</div>}
-       <button className="search-more" type="button" onClick={()=>{clearSearchFilters();setShowFilters(false)}}>清除所有篩選</button>
-      </div>
-     </section>
-     {(state.page==='items'||state.page==='cards')&&<>
-      {state.page==='cards'&&state.mode!=='stages'&&<div className="catalog-card-tools">
+       {showCardSources&&<>
        {!(state.mode==='gs'&&allLaps)&&<div className="plus-view"><label className="combat-field">合成等級<select value={String(state.plus)} onChange={e=>{const plus=Number(e.target.value);navigate(plus>0?{plus,lap:catalog.lapRules.max}:{plus:0})}}><option value="0">依週目</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{'改⁵＋'+n}</option>)}</select></label>{state.plus>0&&<p className="card-gs-note">列表每張卡顯示改⁵＋{state.plus}的效果。一般卡、小王卡最高＋3，不能合成到這級的卡維持原樣；副本卡依副本合成倍率試算（首領最高＋5、精英最高＋3），GS 還未確認的卡不顯示分數，排序時放在最後。</p>}</div>}
-       <MissingDataPanel reportHref={reportHref}/>
-       <details className="combat-details">
-        <summary>GS 設定</summary>
-        <div className="gs-ranking-panel">
-         <GsClassPicker rules={catalog.lapRules} gsJob={state.gsJob} onChange={gsJob=>navigate({gsJob})}/>
          {state.mode==='gs'&&<div className="gs-filter-row">
           <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={minGs} placeholder="不限" onChange={e=>navigate({minGs:e.target.value},false,true)}/></label>
           <label className="gs-all-laps"><input type="checkbox" checked={allLaps} onChange={e=>navigate({allLaps:e.target.checked,includePlus:e.target.checked&&includePlus})}/> 同時列出所有週目（一般～改5）</label>
           {allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={includePlus} onChange={e=>navigate({includePlus:e.target.checked})}/> 加列 ・改⁵＋1～＋5（試算）</label>}
           {allLaps&&includePlus&&<p className="card-gs-note">依 V0.19.2 客戶端試算。一般卡、小王卡最高 ＋3，MVP、隱藏王最高 ＋5。點卡片可看該級效果，遊戲面板分數仍待逐張驗證。</p>}
          </div>}
-        </div>
-       </details>
-       <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
-      </div>}
+       </>}
+       <button className="search-more" type="button" onClick={()=>{clearSearchFilters();setShowFilters(false)}}>清除所有篩選</button>
+      </div>
+     </section>
+     {(state.page==='items'||state.page==='cards')&&<>
       {state.mode!=='stages'?<div className={cardWorkspace&&inspectorCard?'card-catalog-workspace':'catalog-list-frame'}><div className="cards-list">
        {state.mode==='gs'&&allLaps&&lapRows.slice(0,visibleCount).map((row,index)=><LootResult eagerArt={index<4} key={row.card.id+':'+row.lap+':'+row.plus} entry={row.card} rules={catalog.lapRules} lap={row.lap} plus={row.plus}
         active={inspectorCard?.id===row.card.id&&inspectorLap===row.lap&&inspectorPlus===row.plus}
@@ -595,6 +585,10 @@ function App(){
         {hiddenEquipCount>0&&state.page==='items'&&<button type="button" className="search-more" onClick={()=>navigate({showUnknown:true})}>顯示未確認裝備</button>}
         <button type="button" className="search-more" onClick={clearSearchFilters}>清除搜尋與篩選</button>
          {state.mode==='gs'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'list'})}>回依卡片看</button>}
+       </div>}
+       {showCardSources&&<div className="card-catalog-support">
+        <MissingDataPanel reportHref={reportHref}/>
+        <CardSetPreview cards={cards} lap={state.lap} openDetail={openDetail}/>
        </div>}
       </div>{inspectorCard&&<aside ref={inspector} className="card-catalog-inspector" aria-label="卡片詳情" tabIndex={0}>
        {renderCardDetail(inspectorCard,inspectorLap,inspectorPlus)}
@@ -650,7 +644,7 @@ function MissingDataPanel({reportHref}:{reportHref?:string}){
   {reportHref&&<a className="missing-report" href={reportHref} target="_blank" rel="noopener noreferrer">回報資料</a>}
  </details>;
 }
-function CardQuickPanel({filters,gs,count,onChange}:{filters:CardQuickFilters;gs:boolean;count:number;onChange:(patch:Partial<CardQuickFilters>)=>void}){
+function CardQuickPanel({filters,gs,onChange}:{filters:CardQuickFilters;gs:boolean;onChange:(patch:Partial<CardQuickFilters>)=>void}){
  const labels:Record<CardVersion,string>={normal:'一般卡片',raid:'普通團本',hard:'惡夢以上'};
  const ranks:ReadonlyArray<readonly [CardRank,string]>=[['all','全部'],['normal','小怪'],['mini','小王'],['mvp','MVP']];
  const all=CARD_VERSIONS.every(v=>filters.cardVersions.includes(v));
@@ -670,7 +664,6 @@ function CardQuickPanel({filters,gs,count,onChange}:{filters:CardQuickFilters;gs
     {gs&&<label className="gs-all-laps card-quick-unique"><input type="checkbox" checked={filters.cardUnique} onChange={e=>onChange({cardUnique:e.target.checked})}/>同卡片僅顯示最高 GS 版本</label>}
    </div>
   </details>
-  <div className="card-quick-status" role="status"><strong>{count.toLocaleString('zh-TW')} 筆結果</strong></div>
  </section>;
 }
 function GsClassPicker({rules,gsJob,onChange}:{rules:LapRules;gsJob:string;onChange:(job:string)=>void}){
@@ -747,16 +740,30 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
   </div>}
   <div className="stage-controls raid-controls">
    {filterOptions}
-   <CatalogSelect label="副本難度" value={view.raidDifficulty} options={raidDifficultyOptions} onChange={raidDifficulty=>onChange({raidDifficulty})}/>
-   {kind==='item'&&<EquipmentJobSelect label="副本職業" data={data} value={view.job} onChange={job=>onChange({job,slot:normalizeEquipmentSlot(selectedSlot,job,data.items)})}/>}
+   {kind==='item'&&<EquipmentJobPicker label="副本職業" jobs={data.lapRules.jobs} value={view.job} onChange={job=>onChange({job,slot:normalizeEquipmentSlot(selectedSlot,job,data.items)})}/>}
    {kind!=='card'&&<label>裝備等級<select aria-label="副本裝備等級" value={view.tier} onChange={e=>onChange({tier:e.target.value})}>{TIER_FILTER_OPTIONS.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
    <label>屬性<select value={view.attr} onChange={event=>onChange({attr:event.target.value})}>
     <option value="all">全部屬性</option>{ATTRIBUTE_GROUPS.map(group=><optgroup key={group.label} label={group.label}>{group.options.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}
    </select></label>
    {filtered&&<button type="button" className="search-more" onClick={()=>onChange({query:'',slot:'all',job:'all',tier:'all',attr:'all',raidDifficulty:'all'})}>清除篩選</button>}
   </div>
-  <div className="stage-lap-note">
-   <strong>團隊副本規則</strong>
+  <div className="chips raid-difficulty-strip" role="group" aria-label="副本難度">
+   {raidDifficultyOptions.map(([difficulty,label])=><Chip key={difficulty} active={view.raidDifficulty===difficulty} onClick={()=>onChange({raidDifficulty:difficulty})}>{label}</Chip>)}
+  </div>
+  <div className="raid-catalog-layout">
+  <div className="raid-chooser" role="group" aria-label="選擇副本">
+   {results.map(({raid:entry,gear,lootCards})=><button type="button" key={entry.id} className="raid-choice" aria-pressed={entry.id===result?.raid.id} onClick={()=>{
+    onSelect(entry.id);
+    if(!matchMedia(CARD_CATALOG_DESKTOP).matches)requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}));
+   }}>
+    <StageArtwork name={entry.name} path={'maps/'+entry.map+'/minimap.png'}/>
+    <span className="raid-choice-copy"><strong>{entry.name}</strong><small>T{entry.tier} · GS {entry.gs.toLocaleString('zh-TW')}</small>
+     {filtered&&<small>{[gear.length?gear.length+' 件裝備':'',lootCards.length?lootCards.length+' 張卡片':''].filter(Boolean).join(' · ')}</small>}</span>
+   </button>)}
+  </div>
+  <div className="raid-catalog-content">
+  <details className="stage-lap-note raid-catalog-rules">
+   <summary>團隊副本規則</summary>
    <p>到廣場找「遠征副本管理員」。每團 6～30 人，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
    <p>補師（服事、祭司、大主教）有 ×1.3 加成。</p>
    <p>一般怪裝備拾取上限為 {V0221.gearPickupCap.raid} 件 × 隊伍人數，首領裝備與卡片另計。{V0221.raidDamageHint}</p>
@@ -782,16 +789,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
     </ul>
     <a href={gameSite}>漢斯服最新消息</a>
    </details>
-  </div>
-  <div className="raid-chooser" role="group" aria-label="選擇副本">
-   {results.map(({raid:entry,gear,lootCards})=><button type="button" key={entry.id} className="raid-choice" aria-pressed={entry.id===result?.raid.id} onClick={()=>{
-    onSelect(entry.id);
-    requestAnimationFrame(()=>resultsRef.current?.scrollIntoView({block:'start'}));
-   }}>
-    <StageArtwork name={entry.name} path={'maps/'+entry.map+'/minimap.png'}/>
-    <span className="raid-choice-copy"><strong>{entry.name}</strong><small>T{entry.tier} · GS {entry.gs.toLocaleString('zh-TW')} · 入場費 {raidFeeText(entry.entryFee.announced)} · {entry.minutes} 分鐘</small><TraitChips traits={entry.traits}/><span className="raid-choice-loot"><span className="raid-tag raid-tag-boss">首領 {entry.boss}</span>{entry.cards.map(id=>cards.get(raidCardId(id,data.lapRules,RAID_DIFFICULTIES[0].id))).filter((card):card is Card=>!!card).map(card=><span key={card.id} className="raid-tag raid-tag-card">{card.name}</span>)}</span>{filtered&&<small>{[gear.length?gear.length+' 件裝備':'',lootCards.length?lootCards.length+' 張卡片':''].filter(Boolean).join(' · ')}</small>}</span>
-   </button>)}
-  </div>
+  </details>
   {!result&&<EmptyState>沒有符合條件的副本掉落</EmptyState>}
   {result&&<article ref={resultsRef} className="raid-details" key={raid.id}>
    <h2>{raid.name}</h2>
@@ -822,6 +820,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <p><strong>首通</strong>　{raid.firstClear}</p>
    <FeedbackLink href={feedbackUrl(location.origin+location.pathname+raidUrl(raid.id))}>回報此副本資料</FeedbackLink>
   </article>}
+  </div></div>
  </section>;
 }
 function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,onChapterChange,focusedStage,openDetail,gsJob,lap,setLap,slot='all',job='all',tierFilter='all',source='all',showUnknown=false,initialKind='all',onGearChange}:{
@@ -926,7 +925,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
      <div className="stage-controls">
        {kind==='card'?<label>鑲嵌部位<select aria-label="關卡卡片部位" value={localCardSlot} onChange={e=>setLocalCardSlot(e.target.value)}><option value="all">全部部位</option>{Object.entries(CARD_SLOTS).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>:
         <><EquipmentSlotSelect label="關卡部位" items={data.items} job={localJob} value={effectiveSlot} onChange={slot=>changeGear(slot,localJob)}/>
-        <EquipmentJobSelect label="關卡職業" data={data} value={localJob} onChange={job=>changeGear(normalizeEquipmentSlot(effectiveSlot,job,data.items),job)}/></>}
+        <EquipmentJobPicker label="關卡職業" jobs={data.lapRules.jobs} value={localJob} onChange={job=>changeGear(normalizeEquipmentSlot(effectiveSlot,job,data.items),job)}/></>}
       <label>屬性<select aria-label="關卡屬性" value={localAttr} onChange={e=>setLocalAttr(e.target.value)}><option value="all">全部屬性</option>{ATTRIBUTE_GROUPS.map(group=><optgroup key={group.label} label={group.label}>{group.options.map(([key,label])=><option key={key} value={key}>{label}</option>)}</optgroup>)}</select></label>
      </div>
      {rows.length?<div className="compact-results">{rows.map((row,i)=><LootResult key={row.kind+'-'+row.item.id+'-'+i}

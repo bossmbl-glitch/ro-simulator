@@ -47,3 +47,19 @@
 .raid-tag-boss{background:#2f4246}
 .raid-tag-card{background:#1d2a2e}
 .raid-traits-detail .raid-trait{font-size:.88rem}
+
+.raid-difficulty-strip {display:flex;flex-wrap:wrap;gap:.45rem}
+.raid-catalog-layout,.raid-catalog-content {display:grid;gap:12px;min-width:0;align-content:start}
+.raid-catalog-rules {margin:0}
+.raid-catalog-rules > summary {cursor:pointer;min-height:44px;align-content:center}
+@media (min-width:1024px) {
+ .raid-catalog-layout {grid-template-columns:minmax(14rem,1fr) minmax(0,2.6fr);align-items:start}
+ .raid-catalog-layout .raid-chooser {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px) {
+ .raid-catalog-layout .raid-chooser {
+  grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(73%,15rem);
+  overflow-x:auto;padding:2px 2px 5px;scroll-snap-type:x proximity
+ }
+ .raid-catalog-layout .raid-choice {scroll-snap-align:start}
+}
