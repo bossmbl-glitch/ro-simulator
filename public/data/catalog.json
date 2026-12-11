@@ -1012,10 +1012,7 @@
         "swordsman"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "HP +30"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -1276,7 +1273,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +10%",
-        "急速 +5%"
+        "急速 +5"
       ],
       "sources": [],
       "image": {
@@ -2201,10 +2198,7 @@
         "swordsman"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +12%",
-        "範圍 +6%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -3693,10 +3687,7 @@
         "ninja"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +8%",
-        "暴擊率 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -4637,10 +4628,7 @@
         "assassin"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "雙倍投擲 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -4692,7 +4680,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +10%",
-        "急速 +4%"
+        "急速 +4"
       ],
       "sources": [],
       "image": {
@@ -4893,10 +4881,7 @@
         "thief"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +12%",
-        "雙倍投擲 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -4946,10 +4931,7 @@
         "assassin"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +15%",
-        "暴擊率 +6%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -7456,10 +7438,7 @@
         "merchant"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +16%",
-        "移動速度 -4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -7663,10 +7642,7 @@
         "merchant"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "範圍 +8%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -9221,10 +9197,7 @@
         "swordsman"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +16%",
-        "範圍 +10%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -10324,10 +10297,7 @@
         "merchant"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +8%",
-        "暴擊率 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -10436,10 +10406,7 @@
         "merchant"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +7%",
-        "暈眩機率 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -11463,7 +11430,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +6%",
-        "急速 +4%"
+        "急速 +4"
       ],
       "sources": [],
       "image": {
@@ -11635,7 +11602,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +8%",
-        "施法急速 +5%"
+        "詠唱速度 +5"
       ],
       "sources": [],
       "image": {
@@ -11725,10 +11692,7 @@
         "priest"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +8%",
-        "範圍 +6%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -11838,10 +11802,7 @@
         "priest"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +14%",
-        "急速 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -15025,10 +14986,7 @@
         "archer"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "投射物飛行速度 +6%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -15711,10 +15669,7 @@
         "archer"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +12%",
-        "暴擊率 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -16296,10 +16251,7 @@
         "taekwon"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +7%",
-        "暴擊率 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -16408,7 +16360,7 @@
       "gender": null,
       "bonuses": [
         "傷害 +7%",
-        "急速 +3%"
+        "急速 +3"
       ],
       "sources": [],
       "image": {
@@ -16740,10 +16692,7 @@
         "monk"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "雙倍投擲 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -16960,10 +16909,7 @@
         "monk"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +16%",
-        "低 HP 時傷害 +10%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -19068,7 +19014,7 @@
       "gender": "m",
       "bonuses": [
         "傷害 +6%",
-        "急速 +4%"
+        "急速 +4"
       ],
       "sources": [],
       "image": {
@@ -19265,10 +19211,7 @@
         "bard"
       ],
       "gender": "m",
-      "bonuses": [
-        "傷害 +10%",
-        "急速 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -19396,10 +19339,7 @@
         "bard"
       ],
       "gender": "m",
-      "bonuses": [
-        "傷害 +14%",
-        "暴擊率 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -20618,10 +20558,7 @@
         "bard"
       ],
       "gender": "f",
-      "bonuses": [
-        "傷害 +10%",
-        "範圍 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -20785,10 +20722,7 @@
         "bard"
       ],
       "gender": "f",
-      "bonuses": [
-        "傷害 +14%",
-        "急速 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -22768,10 +22702,7 @@
       "slot": "shield",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "對頭目與不死系傷害 +8%",
-        "護甲 +1"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -22872,10 +22803,7 @@
       "slot": "shield",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +2",
-        "移動速度 -2%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -23060,10 +22988,7 @@
       "slot": "shield",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +1",
-        "傷害 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -24439,7 +24364,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "急速 +4%",
+        "急速 +4",
         "暴擊率 +2%"
       ],
       "sources": [],
@@ -24468,10 +24393,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "EXP 獲得 +6%",
-        "傷害 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -24942,7 +24864,7 @@
       "jobs": [],
       "gender": null,
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "範圍 +5%"
       ],
       "sources": [],
@@ -25123,10 +25045,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "傷害 +10%",
-        "對頭目與不死系傷害 +8%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26393,10 +26312,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "暴擊率 +4%",
-        "投射物飛行速度 +8%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26450,10 +26366,7 @@
       "slot": "head_mid",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "閃避 +3%",
-        "移動速度 +2%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26507,10 +26420,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "Zeny 獲得 +15%",
-        "傷害 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26558,9 +26468,7 @@
       "slot": "head_low",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "暈眩機率 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26744,9 +26652,7 @@
       "slot": "head_low",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "傷害減免 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -26916,10 +26822,7 @@
       "slot": "head_low",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "HP +25",
-        "護甲 +1"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -27020,10 +26923,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +2",
-        "HP +30"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -27609,10 +27509,7 @@
       "slot": "armor",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +2",
-        "HP +30"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -27733,10 +27630,7 @@
       "slot": "armor",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +4",
-        "移動速度 -3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -28014,10 +27908,7 @@
       "slot": "armor",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "急速 +5%",
-        "HP +20"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -28262,10 +28153,7 @@
       "slot": "armor",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "暴擊率 +3%",
-        "投射物飛行速度 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -29948,10 +29836,7 @@
       "slot": "shoes",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +1",
-        "HP +25"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -30142,10 +30027,7 @@
       "slot": "shoes",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "護甲 +2",
-        "移動速度 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -30406,10 +30288,7 @@
       "slot": "shoes",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "HP 回復 +0.5 HP/s",
-        "移動速度 +3%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -31298,10 +31177,7 @@
       "slot": "garment",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "傷害 +6%",
-        "暴擊率 +2%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -31422,10 +31298,7 @@
       "slot": "garment",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "HP +40",
-        "HP 回復 +0.3 HP/s"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -31473,10 +31346,7 @@
       "slot": "garment",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "閃避 +5%",
-        "對頭目與不死系傷害 +4%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -32683,9 +32553,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "持續傷害 +15%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33480,9 +33348,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "傷害減免 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33530,9 +33396,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "暴擊率 +5%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33580,10 +33444,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "急速 +4%",
-        "肉類回復量 +15%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33684,10 +33545,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "投射物飛行速度 +10%",
-        "暴擊率 +2%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33735,10 +33593,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "Zeny 獲得 +15%",
-        "閃避 +2%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -33879,10 +33734,7 @@
       "slot": "acc",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "HP +20",
-        "護甲 +1"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -34799,7 +34651,7 @@
       "gender": null,
       "bonuses": [
         "HP +50",
-        "急速 +4%"
+        "急速 +4"
       ],
       "sources": [],
       "image": {
@@ -36619,10 +36471,7 @@
       "slot": "head_top",
       "jobs": [],
       "gender": null,
-      "bonuses": [
-        "EXP 獲得 +8%",
-        "Zeny 獲得 +10%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -44288,10 +44137,7 @@
         "gunslinger"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +12%",
-        "範圍 +8%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -45633,10 +45479,7 @@
         "ninja"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +8%",
-        "範圍 +6%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -45743,10 +45586,7 @@
         "ninja"
       ],
       "gender": null,
-      "bonuses": [
-        "傷害 +13%",
-        "投射物飛行速度 +8%"
-      ],
+      "bonuses": [],
       "sources": [
         {
           "sourceType": "monsterDrop",
@@ -48073,7 +47913,7 @@
       "monsterId": "willow",
       "equipSlot": "headgear",
       "bonuses": [
-        "急速 +5%"
+        "急速 +5"
       ],
       "effects": [
         {
@@ -48594,7 +48434,7 @@
       "monsterId": "baby_desert_wolf",
       "equipSlot": "weapon",
       "bonuses": [
-        "急速 +3%"
+        "急速 +3"
       ],
       "effects": [
         {
@@ -50228,7 +50068,7 @@
       "monsterId": "phen",
       "equipSlot": "accessory",
       "bonuses": [
-        "急速 +4%"
+        "急速 +4"
       ],
       "effects": [
         {
@@ -50874,7 +50714,7 @@
       "monsterId": "sohee",
       "equipSlot": "shoes",
       "bonuses": [
-        "急速 +4%",
+        "急速 +4",
         "HP +15"
       ],
       "effects": [
@@ -52034,7 +51874,7 @@
       "monsterId": "baphomet_jr",
       "equipSlot": "garment",
       "bonuses": [
-        "急速 +3%",
+        "急速 +3",
         "暴擊率 +2%"
       ],
       "effects": [
@@ -52555,7 +52395,7 @@
       "monsterId": "doppelganger",
       "equipSlot": "weapon",
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "傷害 +4%"
       ],
       "effects": [
@@ -52745,8 +52585,8 @@
       "monsterId": "beelzebub",
       "equipSlot": "accessory",
       "bonuses": [
-        "施法急速 +6%",
-        "急速 +8%",
+        "詠唱速度 +6",
+        "急速 +8",
         "傷害 +5%"
       ],
       "effects": [
@@ -53106,7 +52946,7 @@
         }
       ],
       "bonuses": [
-        "急速 +3%",
+        "急速 +3",
         "暈眩機率 +5%"
       ],
       "tags": [],
@@ -53153,7 +52993,7 @@
       "bonuses": [
         "傷害減免 +8%",
         "範圍 +12%",
-        "急速 +2%"
+        "急速 +2"
       ],
       "effects": [
         {
@@ -53211,8 +53051,8 @@
       "monsterId": "dark_illusion",
       "equipSlot": "headgear",
       "bonuses": [
-        "急速 +6%",
-        "施法急速 +12%",
+        "急速 +6",
+        "詠唱速度 +12",
         "最大 HP -2%"
       ],
       "effects": [
@@ -53938,7 +53778,7 @@
       "monsterId": "rideword",
       "equipSlot": "headgear",
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "INT +1"
       ],
       "effects": [
@@ -54730,7 +54570,7 @@
         }
       ],
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "INT +3"
       ],
       "tags": [],
@@ -55447,8 +55287,8 @@
       "monsterId": "clock_tower_manager",
       "equipSlot": "headgear",
       "bonuses": [
-        "施法急速 +12%",
-        "急速 +5%"
+        "詠唱速度 +12",
+        "急速 +5"
       ],
       "effects": [
         {
@@ -55673,7 +55513,7 @@
       "bonuses": [
         "對頭目與菁英怪傷害 +15%",
         "傷害 +8%",
-        "急速 +3%"
+        "急速 +3"
       ],
       "effects": [
         {
@@ -56244,7 +56084,7 @@
         }
       ],
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "HP 回復 +0.5 HP/s"
       ],
       "tags": [],
@@ -56357,7 +56197,7 @@
       ],
       "bonuses": [
         "雙倍投擲 +6%",
-        "急速 +4%"
+        "急速 +4"
       ],
       "tags": [],
       "sources": [
@@ -56422,7 +56262,7 @@
         "傷害 +12%",
         "穿透率 +25%",
         "HP 回復 -1 HP/s",
-        "急速 +2%"
+        "急速 +2"
       ],
       "tags": [],
       "sources": [
@@ -56649,7 +56489,7 @@
       ],
       "bonuses": [
         "最大 HP +5%",
-        "急速 +3%"
+        "急速 +3"
       ],
       "tags": [],
       "sources": [
@@ -58388,7 +58228,7 @@
         }
       ],
       "bonuses": [
-        "施法急速 +10%",
+        "詠唱速度 +10",
         "持續傷害 +10%"
       ],
       "tags": [],
@@ -58488,7 +58328,7 @@
       "monsterId": "evil_snake_lord",
       "equipSlot": "headgear",
       "bonuses": [
-        "施法急速 +12%",
+        "詠唱速度 +12",
         "傷害減免 +8%",
         "INT +3"
       ],
@@ -59066,7 +58906,7 @@
       "monsterId": "high_wizard_kathryne",
       "equipSlot": "headgear",
       "bonuses": [
-        "施法急速 +12%",
+        "詠唱速度 +12",
         "傷害 +10%",
         "範圍 +10%"
       ],
@@ -59127,7 +58967,7 @@
       "monsterId": "kathryne_keyron",
       "equipSlot": "headgear",
       "bonuses": [
-        "施法急速 +12%",
+        "詠唱速度 +12",
         "傷害 +4%"
       ],
       "effects": [
@@ -59245,7 +59085,7 @@
       "equipSlot": "weapon",
       "bonuses": [
         "暴擊率 +5%",
-        "急速 +3%"
+        "急速 +3"
       ],
       "effects": [
         {
@@ -59413,7 +59253,7 @@
       "equipSlot": "armor",
       "bonuses": [
         "傷害 +6%",
-        "施法急速 -3%"
+        "詠唱速度 -3"
       ],
       "effects": [
         {
@@ -59646,7 +59486,7 @@
       "monsterId": "acidus",
       "equipSlot": "shoes",
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "最大 HP +6%"
       ],
       "effects": [
@@ -59704,7 +59544,7 @@
       "monsterId": "acidus_acidus",
       "equipSlot": "headgear",
       "bonuses": [
-        "急速 +5%",
+        "急速 +5",
         "閃避 +2%"
       ],
       "effects": [
@@ -60660,8 +60500,8 @@
       "monsterId": "kiel_d01",
       "equipSlot": "headgear",
       "bonuses": [
-        "急速 +10%",
-        "施法急速 +8%",
+        "急速 +10",
+        "詠唱速度 +8",
         "傷害 +6%"
       ],
       "effects": [
@@ -60796,7 +60636,7 @@
       ],
       "bonuses": [
         "傷害 +4%",
-        "急速 +3%",
+        "急速 +3",
         "護甲 -1"
       ],
       "tags": [],
@@ -60961,7 +60801,7 @@
         }
       ],
       "bonuses": [
-        "施法急速 +12%",
+        "詠唱速度 +12",
         "閃避 +4%"
       ],
       "tags": [],
@@ -61172,7 +61012,7 @@
       "equipSlot": "accessory",
       "bonuses": [
         "傷害 +4%",
-        "施法急速 +8%"
+        "詠唱速度 +8"
       ],
       "effects": [
         {
@@ -61695,7 +61535,7 @@
       ],
       "bonuses": [
         "範圍 +6%",
-        "施法急速 +14%"
+        "詠唱速度 +14"
       ],
       "tags": [],
       "sources": [
@@ -61809,7 +61649,7 @@
       ],
       "bonuses": [
         "傷害 +5%",
-        "急速 +2%",
+        "急速 +2",
         "HP -15"
       ],
       "tags": [],
@@ -61911,7 +61751,7 @@
       "bonuses": [
         "傷害 +11%",
         "對頭目與菁英怪傷害 +19%",
-        "急速 -4%",
+        "急速 -4",
         "暴擊率 +2%"
       ],
       "effects": [
@@ -62235,7 +62075,7 @@
       ],
       "bonuses": [
         "移動速度 +8%",
-        "急速 +10%",
+        "急速 +10",
         "閃避 +8%"
       ],
       "tags": [],

@@ -1,0 +1,290 @@
+{
+  "date": "2026-12-10",
+  "source": {
+    "main": {
+      "file": "main-BNOcv2PN.hz2ada5932.js",
+      "sha256": "a7a36d7b52b37bf73df7091bb2c13792a5add7c6614c6fe4c22a66194c1b2620"
+    }
+  },
+  "bossKillRequirement": 200,
+  "bossAchievements": [
+    {
+      "monsterId": "mastering",
+      "monsterName": "波利之王",
+      "itemId": 5318,
+      "itemName": "波利派對帽"
+    },
+    {
+      "monsterId": "eclipse",
+      "monsterName": "月蝕兔",
+      "itemId": 5457,
+      "itemName": "玉兔頭飾"
+    },
+    {
+      "monsterId": "toad",
+      "monsterName": "蛙王",
+      "itemId": 5447,
+      "itemName": "青蛙帽"
+    },
+    {
+      "monsterId": "vocal",
+      "monsterName": "蟋蟀王",
+      "itemId": 5151,
+      "itemName": "音符耳機"
+    },
+    {
+      "monsterId": "golden_thief_bug",
+      "monsterName": "黃金蟲",
+      "itemId": 5666,
+      "itemName": "黃金王冠"
+    },
+    {
+      "monsterId": "drake",
+      "monsterName": "海盜之王",
+      "itemId": 5184,
+      "itemName": "船長帽"
+    },
+    {
+      "monsterId": "ghostring",
+      "monsterName": "幽靈波利",
+      "itemId": 5257,
+      "itemName": "靈魂光環"
+    },
+    {
+      "monsterId": "kraken",
+      "monsterName": "魔鬼大烏賊",
+      "itemId": 5554,
+      "itemName": "章魚帽"
+    },
+    {
+      "monsterId": "angeling",
+      "monsterName": "天使波利",
+      "itemId": 5153,
+      "itemName": "天使波利髮飾"
+    },
+    {
+      "monsterId": "deviling",
+      "monsterName": "惡魔波利",
+      "itemId": 5068,
+      "itemName": "惡魔翅膀耳飾"
+    },
+    {
+      "monsterId": "vagabond_wolf",
+      "monsterName": "流浪之狼",
+      "itemId": 5498,
+      "itemName": "流浪狼王頭盔"
+    },
+    {
+      "monsterId": "eddga",
+      "monsterName": "虎王",
+      "itemId": 5497,
+      "itemName": "虎王娃娃帽"
+    },
+    {
+      "monsterId": "moonlight",
+      "monsterName": "月夜貓",
+      "itemId": 5069,
+      "itemName": "狐狸面具"
+    },
+    {
+      "monsterId": "cat_o_nine_tail",
+      "monsterName": "狂暴月夜貓",
+      "itemId": 18536,
+      "itemName": "狐尾草"
+    },
+    {
+      "monsterId": "skeleton_general",
+      "monsterName": "邪骸戰士長",
+      "itemId": 5162,
+      "itemName": "骨製頭盔"
+    },
+    {
+      "monsterId": "high_orc",
+      "monsterName": "獸人戰士長",
+      "itemId": 5157,
+      "itemName": "獸人頭盔"
+    },
+    {
+      "monsterId": "orc_hero",
+      "monsterName": "獸人英雄",
+      "itemId": 5094,
+      "itemName": "獸人英雄頭盔"
+    },
+    {
+      "monsterId": "goblin_leader",
+      "monsterName": "哥布靈首領",
+      "itemId": 5090,
+      "itemName": "哥布靈首領面具"
+    },
+    {
+      "monsterId": "osiris",
+      "monsterName": "俄塞里斯",
+      "itemId": 5022,
+      "itemName": "太陽神頭盔"
+    },
+    {
+      "monsterId": "baphomet",
+      "monsterName": "巴風特",
+      "itemId": 5160,
+      "itemName": "山羊頭盔"
+    },
+    {
+      "monsterId": "antonio",
+      "monsterName": "安東尼奧",
+      "itemId": 18671,
+      "itemName": "聖誕麋鹿髮飾"
+    },
+    {
+      "monsterId": "white_lady",
+      "monsterName": "白衣女士",
+      "itemId": 5464,
+      "itemName": "素貞娃娃頭飾"
+    },
+    {
+      "monsterId": "dracula",
+      "monsterName": "德古拉男爵",
+      "itemId": 5044,
+      "itemName": "惡魔之翼"
+    },
+    {
+      "monsterId": "owl_baron",
+      "monsterName": "鴞裊男爵",
+      "itemId": 2239,
+      "itemName": "單眼眼鏡"
+    },
+    {
+      "monsterId": "detardeurus",
+      "monsterName": "迪塔勒泰晤勒斯",
+      "itemId": 5467,
+      "itemName": "龍騎士頭盔"
+    },
+    {
+      "monsterId": "dark_lord",
+      "monsterName": "黑暗之王",
+      "itemId": 5529,
+      "itemName": "暗靈王子的憤怒"
+    },
+    {
+      "monsterId": "lord_of_the_dead",
+      "monsterName": "死靈騎士",
+      "itemId": 18574,
+      "itemName": "亡者頭盔"
+    },
+    {
+      "monsterId": "samurai_specter",
+      "monsterName": "元靈武士",
+      "itemId": 5567,
+      "itemName": "光輝之怒"
+    },
+    {
+      "monsterId": "valkyrie_randgris",
+      "monsterName": "巴基力 蘭特克力斯",
+      "itemId": 5207,
+      "itemName": "天使的祝福"
+    },
+    {
+      "monsterId": "ifrit",
+      "monsterName": "伊夫利特",
+      "itemId": 5754,
+      "itemName": "熾燒之魂"
+    },
+    {
+      "monsterId": "memory_of_thanatos",
+      "monsterName": "魔劍士 達納托斯的記憶",
+      "itemId": 5363,
+      "itemName": "深淵之頭盔"
+    },
+    {
+      "monsterId": "vesper",
+      "monsterName": "威斯普",
+      "itemId": 5325,
+      "itemName": "機械電眼"
+    },
+    {
+      "monsterId": "kiel_d01",
+      "monsterName": "齊爾-D-01",
+      "itemId": 5333,
+      "itemName": "電波天線"
+    },
+    {
+      "monsterId": "assassin_cross_eremes",
+      "monsterName": "闇●十字刺客 艾勒梅斯",
+      "itemId": 5755,
+      "itemName": "沉默正法"
+    },
+    {
+      "monsterId": "high_wizard_kathryne",
+      "monsterName": "闇●超魔導師 凱特莉娜",
+      "itemId": 5753,
+      "itemName": "魔力石帽"
+    }
+  ],
+  "towerRewards": [
+    {
+      "floor": 20,
+      "itemId": 5018,
+      "itemName": "羽毛帽",
+      "exclusive": false
+    },
+    {
+      "floor": 50,
+      "itemId": 5286,
+      "itemName": "大嘴鳥髮圈",
+      "exclusive": false
+    },
+    {
+      "floor": 100,
+      "itemId": 5208,
+      "itemName": "飛行魔書帽",
+      "exclusive": false
+    },
+    {
+      "floor": 150,
+      "itemId": 5256,
+      "itemName": "女武神羽毛髮圈",
+      "exclusive": false
+    },
+    {
+      "floor": 200,
+      "itemId": 5664,
+      "itemName": "飛里樂之羽翼",
+      "exclusive": false
+    },
+    {
+      "floor": 300,
+      "itemId": 5185,
+      "itemName": "月桂樹頭冠",
+      "exclusive": false
+    },
+    {
+      "floor": 400,
+      "itemId": 5181,
+      "itemName": "黑暗頭盔",
+      "exclusive": false
+    },
+    {
+      "floor": 500,
+      "itemId": 5357,
+      "itemName": "勝利之翼",
+      "exclusive": false
+    },
+    {
+      "floor": 700,
+      "itemId": 5205,
+      "itemName": "皇帝的月桂冠",
+      "exclusive": false
+    },
+    {
+      "floor": 800,
+      "itemId": 19507,
+      "itemName": "燦爛太陽",
+      "exclusive": true
+    },
+    {
+      "floor": 1000,
+      "itemId": 5165,
+      "itemName": "王者之冠",
+      "exclusive": false
+    }
+  ]
+}

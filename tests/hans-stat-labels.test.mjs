@@ -28,5 +28,5 @@ test('range, melee reach, pickup radius, haste and cast haste do not cross-match
  assert.ok(!entryMatches(pickup,'攻擊範圍','all'));
  assert.ok(entryMatches(pickup,'拾取範圍','all'));
  const cast=catalog.cards.find(c=>c.effects.some(e=>e.stat==='castHaste')&&!c.effects.some(e=>e.stat==='haste'));
- assert.ok(cast&&!entryMatches(cast,'急速','all')&&entryMatches(cast,'施法急速','all'));
+ assert.ok(cast&&!entryMatches(cast,'急速','all')&&entryMatches(cast,'詠唱速度','all')&&entryMatches(cast,'施法急速','all'));
 });

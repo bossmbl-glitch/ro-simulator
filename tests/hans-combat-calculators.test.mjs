@@ -35,13 +35,15 @@ test('overflow critical damage and combined flee are mode-specific',()=>{
 test('catalog haste and cast haste labels agree with stat IDs; legacy cooldown searches still work',()=>{
  const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url)));
  for(const c of catalog.cards)for(const [i,e] of c.effects.entries()){
-  if(e.stat==='haste')assert.match(c.bonuses[i],/^急速 [+-]/);
-  if(e.stat==='castHaste')assert.match(c.bonuses[i],/^施法急速 [+-]/);
+  if(e.stat==='haste')assert.match(c.bonuses[i],/^急速 [+-]\d+(?:\.\d+)?$/);
+  if(e.stat==='castHaste')assert.match(c.bonuses[i],/^詠唱速度 [+-]\d+(?:\.\d+)?$/);
  }
  const haste=catalog.cards.find(c=>c.effects.some(e=>e.stat==='haste'));
  const cast=catalog.cards.find(c=>c.effects.some(e=>e.stat==='castHaste')&&!c.effects.some(e=>e.stat==='haste'));
  assert.ok(haste&&cast);assert.ok(attributeMatches(haste,'cooldown'));assert.ok(queryMatches(haste,'冷卻縮減'));
  assert.ok(queryMatches(haste,'急速'));assert.ok(!attributeMatches(cast,'cooldown'));assert.ok(!queryMatches(cast,'急速'));
- assert.ok(queryMatches(cast,'施法急速'));assert.match(matchedEffect(cast,'施法急速','all'),/^施法急速/);
+ assert.ok(queryMatches(cast,'詠唱速度'));assert.match(matchedEffect(cast,'詠唱速度','all'),/^詠唱速度 /);
+ assert.ok(queryMatches(cast,'施法急速'));assert.match(matchedEffect(cast,'施法急速','all'),/^詠唱速度 /);
  assert.ok(!JSON.stringify(catalog).includes('冷卻縮減'));
+ assert.ok(!JSON.stringify(catalog).includes('施法急速'));
 });

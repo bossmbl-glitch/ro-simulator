@@ -27,7 +27,9 @@ function plusTier(cardId:number):PlusTier{
 }
 /** 該卡最高能合成到的 ＋N（一般／小王 ＋3，王卡／隱藏王 ＋5）。 */
 export function plusLimit(cardId:number):number{
- return fusion.notFusable.includes(cardId)?0:fusion.plus.maxBy[plusTier(cardId)];
+ if(fusion.notFusable.includes(cardId))return 0;
+ const overrides:Readonly<Record<string,number>>=fusion.plus.maxId;
+ return overrides[cardId]??fusion.plus.maxBy[plusTier(cardId)];
 }
 export function plusMultiplier(cardId:number,plus:number):number{
  // 歐西里斯：客戶端 PL 表，改⁵＋N 的效果倍率為 6+2N（每升一級多 2 次滿血復活，12/6 公告已確認可合成）。

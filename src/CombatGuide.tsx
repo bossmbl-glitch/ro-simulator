@@ -1,4 +1,7 @@
 import {PetGuide} from './PetGuide';
+import {CosmeticsGuide,LibraryTablesGuide} from './LibraryReferenceGuide';
+import {ReforgeAffixGuide} from './SkillAffixGuide';
+import {OverflowDamageGuide} from './OverflowDamageGuide';
 import {EquipmentGsTool} from './EquipmentGsTool';
 import {useEffect, useId, useRef, useState} from 'react';
 import compatibility from './combat-compatibility.json';
@@ -11,7 +14,7 @@ import {TradingGuide} from './TradingGuide';
 import {NewSystemsGuide} from './NewSystemsGuide';
 import {PendingBadge} from './PendingBadge';
 import {cardAbilityDetails,cardSets} from './card-abilities';
-import {groupLayers} from './monster-merge';
+import {groupLayers,mergeThresholds} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
 import {DamageGuide} from './DamageGuide';
 import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT,openingSkillPicks,V0220,V0221} from './v0220';
@@ -143,8 +146,9 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
 
 const combatSections = [
   ['formula', '傷害公式'],
+  ['overflow', '溢出轉傷害'],
   ['timing', '急速與冷卻'],
-  ['cast', '施法急速'],
+  ['cast', '詠唱速度'],
   ['geometry', '範圍與距離'],
   ['defense', '承傷與減傷'],
   ['terms', '詞條說明'],
@@ -159,6 +163,9 @@ const combatSections = [
   ['abilities', '卡片特殊能力'],
   ['gs', '裝備 GS 試算'],
   ['pets', '寵物圖鑑'],
+  ['cosmetics', '外觀與成就'],
+  ['reforge', '三轉洗鍊詞綴'],
+  ['library', '圖書館速查'],
 ] as const;
 type CombatSection = typeof combatSections[number][0];
 function readCombatSection(): CombatSection {
@@ -193,7 +200,7 @@ export function CombatGuide() {
       <details className="combat-topic-catalog" ref={catalogRef}>
        <summary>全部主題 <small>{currentLabel}</small></summary>
        <div className="combat-topic-catalog-list">
-        {([['戰鬥', ['formula','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','boss-card-drop','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets']]] as const).map(([group, ids]) =>
+        {([['戰鬥', ['formula','overflow','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','boss-card-drop','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets','cosmetics','reforge','library']]] as const).map(([group, ids]) =>
          <div key={group} className="combat-nav-group">
           <span className="combat-nav-label">{group}</span>
           <div className="combat-nav-items">{combatSections.filter(([id])=>(ids as readonly CombatSection[]).includes(id)&&!(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
@@ -206,17 +213,17 @@ export function CombatGuide() {
       </details>
     </nav>
     <section id="timing" hidden={active !== 'timing'} aria-label="急速與冷卻"><CooldownTool renderCompatibility={skill=><SkillCompatibility skillId={skill.id} skillName={skill.name}/>}/></section>
-    <section id="cast" hidden={active !== 'cast'} aria-label="施法急速"><CastTool/></section>
+    <section id="cast" hidden={active !== 'cast'} aria-label="詠唱速度"><CastTool/></section>
     <section id="merge" hidden={active !== 'merge'} aria-label="怪物合體">
       <h2>怪物合體</h2><p className="combat-lead">單人遠征效能改善，經驗與掉落不因合體少算。</p>
       <dl className="combat-defenses combat-facts">
-        <div><dt>一般模式<strong>300 隻</strong></dt></div>
-        <div><dt>效能模式<strong>150 隻</strong></dt></div>
+        <div><dt>一般模式<strong>{mergeThresholds.default.normal} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.normal} 隻</dd></div>
+        <div><dt>效能模式<strong>{mergeThresholds.default.perf} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.perf} 隻</dd></div>
         <div><dt>經驗與掉落<strong>逐隻結算</strong></dt></div>
       </dl>
       <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。</p><p>菁英、小王、首領不合體；副本、世界王與塔不適用。V0.18.0 起組隊遠征也有怪物合體，組隊的門檻與層級公告沒寫，尚未確認是否與單人相同。<PendingBadge/></p></details>
       <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。</p></details>
-      <p className="combat-note">來源：HANS V0.17.3、V0.18.0 公告與客戶端靜態規則。</p>
+      <p className="combat-note">來源：HANS V0.17.3、V0.18.0 與 2026-12-10 公告及客戶端靜態規則（第四章含冬至／新年門檻 120／80 隻）。</p>
     </section>
     <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
       <h2>組隊與掉落</h2>
@@ -267,6 +274,7 @@ export function CombatGuide() {
         <p>一般遠征職業倍率、開場技能選擇與副本減傷提示取自客戶端靜態比對。實戰 DPS、伺服器結算與遊戲內操作仍待實測。</p>
       </details>
     </section>
+    <section id="overflow" hidden={active !== 'overflow'} aria-labelledby="overflow-title"><OverflowDamageGuide/></section>
     <section id="terms" hidden={active !== 'terms'} aria-label="詞條說明"><TermsGuide/></section>
     <section id="geometry" hidden={active !== 'geometry'} aria-labelledby="combat-geometry-title">
       <h2 id="combat-geometry-title">範圍與近戰距離</h2>
@@ -304,6 +312,9 @@ export function CombatGuide() {
     <section id="sets" hidden={active !== 'sets'} aria-label="裝備套裝"><div className="combat-guide"><h2>裝備套裝</h2><p className="combat-lead">套裝已移到裝備頁。<a href="?page=sets">前往「裝備 → 套裝」</a></p></div></section>
     <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
+    <section id="cosmetics" hidden={active !== 'cosmetics'} aria-labelledby="cosmetics-title"><CosmeticsGuide/></section>
+    <section id="reforge" hidden={active !== 'reforge'} aria-labelledby="reforge-title"><ReforgeAffixGuide/></section>
+    <section id="library" hidden={active !== 'library'} aria-labelledby="library-title"><LibraryTablesGuide/></section>
     <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與暴擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
   </div>;

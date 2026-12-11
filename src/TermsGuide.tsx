@@ -1,4 +1,4 @@
-// Plain-language notes on stats players asked about. Every line follows the V0.19.1 client code
+// Plain-language notes on common stats. Every line follows the V0.19.1 client code
 // (static reading, not in-game testing); add a term only after finding where the game uses it.
 const terms:[string,string][]=[
  ['穿透率','只影響射出去的投射物技能。投射物打中敵人後，有機率穿過去繼續打下一個；成功就再判定一次，失敗就停。單次機率最高算 75%，這樣的額外穿透最多 8 次。本身就會穿透的技能另有保證穿透，實際個數以遊戲內為準；原本就能無限貫穿的技能不受影響。'],
@@ -16,6 +16,6 @@ export function TermsGuide(){
   <h2>詞條說明</h2>
   <p className="combat-lead">常見詞條與技能在戰鬥裡實際做什麼。依 V0.19.1 遊戲程式整理，未逐項實測。</p>
   <dl className="combat-defenses">{terms.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
-  <p className="combat-note">急速、施法急速、範圍的換算請看<a href="?page=combat#timing">急速與冷卻</a>、<a href="?page=combat#cast">施法急速</a>、<a href="?page=combat#geometry">範圍與距離</a>。</p>
+  <p className="combat-note">急速、詠唱速度、範圍的換算請看<a href="?page=combat#timing">急速與冷卻</a>、<a href="?page=combat#cast">詠唱速度</a>、<a href="?page=combat#geometry">範圍與距離</a>。</p>
  </div>;
 }

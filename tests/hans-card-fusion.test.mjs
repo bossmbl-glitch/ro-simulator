@@ -22,20 +22,22 @@ test('cumulative cost from 改⁵ follows the V0.18.8 per-tier card counts and f
 });
 
 test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
-  assert.deepEqual(['normal','mini','mvp','hidden'].map(plusMax),[3,3,5,5]);
+  assert.deepEqual(['normal','mini','mvp','hidden'].map(tier=>plusMax(tier)),[3,3,5,5]);
   assert.deepEqual(levelCost(5,'normal'),levelCost(3,'normal'));
   assert.deepEqual(levelCost(5,'mini'),levelCost(3,'mini'));
+  assert.equal(plusMax('mini',4324),5);
+  assert.equal(levelCost(5,'mini',4324).cards,3125);
   const poring=card(4001);
   assert.equal(fusionRow(poring,'critChance').max,3);
   assert.equal(topValue(fusionRow(poring,'critChance')),22.4);
 });
 
-test('audited fusion tiers retain the prior entries and include Chapter 4 client classifications',()=>{
-  assert.equal(fusion.tiers.mini.length,69);
-  assert.equal(fusion.tiers.mvp.length,38);
-  assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361].includes(id)),[4358,4360,4361]);
-  assert.deepEqual(fusion.tiers.mvp.filter(id=>[4357,4359,4363,4365,4367,4374,4403].includes(id)),[4357,4359,4363,4365,4374,4403]);
-  assert.deepEqual(fusion.tiers.hidden,[4367,4485,4487,4488,4490]);
+test('audited fusion tiers retain the prior entries and include Chapter 4 & 5 client classifications',()=>{
+  assert.equal(fusion.tiers.mini.length,72);
+  assert.equal(fusion.tiers.mvp.length,46);
+  assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361,4138,4198,4203].includes(id)),[4138,4198,4203,4358,4360,4361]);
+  assert.deepEqual(fusion.tiers.mvp.filter(id=>[4121,4146,4148,4236,4357,4359,4363,4365,4367,4374,4403,4989,4990,4992,4994].includes(id)),[4121,4146,4148,4236,4357,4359,4363,4365,4374,4403,4989,4990,4992,4994]);
+  assert.deepEqual(fusion.tiers.hidden,[4367,4485,4487,4488,4490,4991,4993,4995]);
   const all=[...fusion.tiers.mini,...fusion.tiers.mvp,...fusion.tiers.hidden];
   assert.equal(new Set(all).size,all.length);
   assert.deepEqual(fusion.need,{normal:6,mini:5,mvp:3,hidden:3});
@@ -75,6 +77,13 @@ test('scaled values multiply the base effect and respect percent units',()=>{
   assert.equal(fusionRow(poring,'haste'),null);
   const flat=catalog.cards.find(item=>canFuse(item)&&item.effects.some((effect,index)=>effect.stat==='maxHp'&&!item.bonuses[index].trim().endsWith('%')));
   if(flat)assert.equal(fusionRow(flat,'maxHp').percent,false);
+  const snake=fusionRow(card(4330),'castHaste');
+  assert.equal(snake.percent,false);
+  assert.equal(snake.levels[0],42);
+  assert.equal(formatValue(snake.levels[0],snake.percent),'+42');
+  const elder=fusionRow(card(4010),'haste');
+  assert.equal(elder.percent,false);
+  assert.equal(elder.levels[0],17.5);
 });
 
 test('attribute list and ranking helpers work on the real catalog',()=>{

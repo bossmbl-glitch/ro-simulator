@@ -39,6 +39,11 @@ export const LOOKUP_DIRECTORY=[
   route('職業平衡','?page=balance','職業倍率','職業調整'),
  ]},
  {label:'計算與攻略',routes:[
+  route('溢出轉傷害','?page=combat#overflow','溢出','命中','穿透','暴擊溢出'),
+  route('三轉洗鍊詞綴','?page=combat#reforge','三轉','洗鍊','詞綴','傳說洗鍊'),
+  route('寵物圖鑑','?page=combat#pets','寵物','寵物蛋'),
+  route('外觀與成就','?page=combat#cosmetics','外觀','造型','時裝','成就'),
+  route('圖書館速查','?page=combat#library','圖書館','規則','速查'),
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
   route('王卡掉落率計算機','?page=combat#boss-card-drop','王卡掉率','王卡掉寶','王卡倍率'),
   route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),

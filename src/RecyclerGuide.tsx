@@ -41,7 +41,13 @@ export function RecyclerGuide(){
       {pity!==''&&!validPity&&<p className="combat-note" role="alert">保底抽數必須是正整數。</p>}
       <details className="combat-tool-advanced"><summary>試算模型與限制</summary><p>未提供保底時，至少中一次的理論機率為 1 − (1 − p)^n；平均首次中獎抽數為 1/p。輸入保底後，僅模擬「到第 N 抽必定取得指定目標卡」這種假設；若遊戲保底是保證稀有度、卡池類別或每日歸零，結果不適用。</p><p>一至六週目的卡池、團隊副本卡池與各自保底互不混算。第三章的同階卡片權重及不同章節、週目卡池內容不應憑空推斷。</p></details>
     </div>
-    <details className="combat-details"><summary>回收數量與副本卡規則</summary><p>依 V0.17.1 客戶端流程，副本卡回收獨立計算，首領卡與其他卡的回收價值有不同權重；抽取費用、機率、保底和每日上限的完整設定由伺服器提供，尚無法單靠靜態客戶端保證實際數字。</p></details>
-    <p className="combat-note">資料依據：HANS V0.17.1–V0.17.3 公告與靜態客戶端；所有自行輸入機率的結果均為假設性試算。</p>
+    <details className="combat-details"><summary>回收數量、四章卡權重與副本卡規則</summary>
+     <ul className="combat-key-points">
+      <li><strong>回收點數</strong>：MVP 卡 10 點、小王卡 2 點、一般卡 1 點；每 100 點抽 1 張（單次最多 10 抽），依週目各自累計點數、各自每日 20 抽與各自保底（連續 50 抽未中 MVP 卡時保底）。</li>
+      <li><strong>各章節單張權重（2026-12-10 更新）</strong>：第一、二章同等級卡片為基準（1×）；第三章卡片單張機率為一、二章同級卡的 <strong>1/2（0.5×）</strong>；2026-12-10 起第四章卡片也加入卡池，單張機率為一、二章同級卡的 <strong>1/4（0.25×）</strong>。保底抽出 MVP 卡亦依同比例加權。</li>
+      <li><strong>限制</strong>：節慶卡可回收換點數但不可抽中；「・改⁵+N」與「・副本+N」合成卡不可回收；・副本卡與難度卡回收換「副本點數」，僅抽副本卡池。實際卡池與即時機率以伺服器設定為準。</li>
+     </ul>
+    </details>
+    <p className="combat-note">資料依據：HANS 圖書館與 2026-12-10 靜態客戶端（RO_CR）；自行輸入機率的試算區塊僅供參考。</p>
   </div>;
 }

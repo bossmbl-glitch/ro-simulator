@@ -31,8 +31,12 @@ export function fusionTier(card:Card):FusionTier{
   return hiddenIds.has(card.id)?'hidden':mvpIds.has(card.id)?'mvp':miniIds.has(card.id)?'mini':'normal';
 }
 
-/** Highest +N the server allows for this tier (一般／小王 +3，王卡／隱藏王 +5). */
-export function plusMax(tier:FusionTier):number{
+/** Highest +N the server allows for this tier or card-specific override (一般／小王 +3，王卡／隱藏王 +5；卡崙 4324 例外 +5). */
+export function plusMax(tier:FusionTier,cardId?:number):number{
+  if(cardId!==undefined){
+    const overrides:Readonly<Record<string,number>>=fusion.plus.maxId;
+    return overrides[cardId]??fusion.plus.maxBy[tier];
+  }
   return fusion.plus.maxBy[tier];
 }
 
@@ -53,11 +57,11 @@ export function levelMultiplier(tier:FusionTier,level:number,cardId?:number):num
 }
 
 /** Cards of 改⁵ and fee points needed to reach one card at the given level; every step takes `need[tier]` cards. */
-export function levelCost(level:number,tier:FusionTier):{cards:number;fee:number}{
+export function levelCost(level:number,tier:FusionTier,cardId?:number):{cards:number;fee:number}{
   const need=fusion.need[tier];
   let cards=1;
   let fee=0;
-  for(let step=1;step<=Math.min(level,plusMax(tier));step++){
+  for(let step=1;step<=Math.min(level,plusMax(tier,cardId));step++){
     cards*=need;
     fee=fee*need+fusion.plus.fees[step-1];
   }
@@ -73,18 +77,20 @@ function statIndex(card:Card,stat:string):number{
   return card.effects.findIndex(effect=>group?effect.stat in group.members:effect.stat===stat);
 }
 
+const pointStats=new Set(['haste','castHaste']);
 export function fusionRow(card:Card,stat:string):FusionRow|null{
   const index=statIndex(card,stat);
   if(index===-1||!canFuse(card))return null;
   const tier=fusionTier(card);
-  const percent=card.bonuses[index]?.trim().endsWith('%')??true;
-  const base=card.effects[index].value*(percent?100:1);
+  const isPoint=pointStats.has(card.effects[index].stat);
+  const percent=isPoint?false:(card.bonuses[index]?.trim().endsWith('%')??true);
+  const base=card.effects[index].value*(percent||isPoint?100:1);
   const levels=FUSION_LEVELS.map((_,level)=>{
     const scaled=base*levelMultiplier(tier,level,card.id);
     return round(roundedStats.has(stat)?Math.round(scaled):scaled);
   });
   const group=GROUPS[stat];
-  return {card,tier,percent,levels,max:plusMax(tier),note:group?group.members[card.effects[index].stat]:undefined};
+  return {card,tier,percent,levels,max:plusMax(tier,card.id),note:group?group.members[card.effects[index].stat]:undefined};
 }
 
 export function fusionRows(cards:Card[],stat:string):FusionRow[]{

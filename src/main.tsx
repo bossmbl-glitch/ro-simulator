@@ -1156,7 +1156,7 @@ function CardDetail({card,allCards,rules,lap,plus:selectedPlus,setPlus,setLap,gs
     <tbody>{Array.from({length:maxPlus+1},(_,level)=>{
      const multiplier=level?cardPlusMultiplier(card,rules,level):cardMultiplier(card,rules,rules.max);
      const gs=level?plusCardScore(card,rules,level,gsJob):cardGsContribution(card,rules,rules.max,gsJob);
-     const cost=levelCost(level,fusionTier(card));
+     const cost=levelCost(level,fusionTier(card),card.id);
      return <tr key={level} data-active={level===plus||undefined}>
       <td><button type="button" aria-pressed={level===plus} onClick={()=>setPlus(level)}>{level?'＋'+level:raidOnly?'副本':'改⁵'}</button></td>
       <td className="card-fusion-effects">{cardEffects(card,rules,rules.max,multiplier).join(' · ')}{hpPenaltyOverflow(card,multiplier)&&<small className="plus-tag">待驗證</small>}</td>

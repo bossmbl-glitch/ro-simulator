@@ -1,0 +1,26 @@
+{
+  "source": {
+    "date": "2026-12-10",
+    "version": "0.24.0",
+    "main": {
+      "file": "main-BNOcv2PN.hz82523077.js",
+      "sha256": "45bc2f6e79a7699a7239db68f6393f9f602bdce8b0bcc094051d01069e150aee"
+    }
+  },
+  "critX": 5,
+  "critPvp": 0.5,
+  "defaults": {
+    "doubleK": 1,
+    "pierceK": 1,
+    "castHasteK": 0.4,
+    "capPct": 0
+  },
+  "pvpFactor": 0.5,
+  "pierceCap": 0.75,
+  "archerBowBonus": 0.2,
+  "dexThreshold": {
+    "single": 100,
+    "area": 150
+  },
+  "maxK": 10
+}

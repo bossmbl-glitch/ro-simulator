@@ -1,1 +1,1413 @@
-{"lapMultipliers":[1,1.25,1.5,1.75,2,2.25],"intimacy":[{"min":0,"mult":0.5},{"min":750,"mult":0.75},{"min":910,"mult":1}],"accessoryMultiplier":1.5,"upgradeEligibility":0.1,"pets":[{"id":"poring","name":"波利","egg":9001,"accessory":10013,"from":null,"effects":[{"stat":"luk","value":3},{"stat":"critChance","value":0.01}]},{"id":"lunatic","name":"瘋兔","egg":9004,"accessory":10007,"from":null,"effects":[{"stat":"critChance","value":0.02},{"stat":"damageMult","value":0.02}]},{"id":"drops","name":"土波利","egg":9002,"accessory":10013,"from":null,"effects":[{"stat":"damageMult","value":0.04}]},{"id":"picky","name":"小雞","egg":9005,"accessory":10012,"from":null,"effects":[{"stat":"str","value":2},{"stat":"damageMult","value":0.02}]},{"id":"savage_babe","name":"小野豬","egg":9009,"accessory":10015,"from":null,"effects":[{"stat":"vit","value":2},{"stat":"maxHp","value":40}]},{"id":"baby_desert_wolf","name":"沙漠幼狼","egg":9010,"accessory":10003,"from":null,"effects":[{"stat":"int","value":2},{"stat":"haste","value":0.02}]},{"id":"rocker","name":"搖滾蝗蟲","egg":9011,"accessory":10014,"from":null,"effects":[{"stat":"regen","value":0.5},{"stat":"maxHp","value":25}]},{"id":"familiar","name":"吸血蝙蝠","egg":9138,"accessory":10031,"from":null,"effects":[{"stat":"int","value":3}]},{"id":"mastering","name":"波利之王","egg":9069,"accessory":null,"from":"poring","effects":[{"stat":"luk","value":4},{"stat":"critChance","value":0.02},{"stat":"flee","value":0.02}]},{"id":"whisper","name":"白幽靈","egg":9045,"accessory":10027,"from":null,"effects":[{"stat":"flee","value":0.05}]},{"id":"spore","name":"魔菇","egg":9012,"accessory":10017,"from":null,"effects":[{"stat":"dex","value":3}]},{"id":"poison_spore","name":"毒魔菇","egg":9013,"accessory":10017,"from":null,"effects":[{"stat":"str","value":2},{"stat":"int","value":2}]},{"id":"poporing","name":"波波利","egg":9003,"accessory":10013,"from":null,"effects":[{"stat":"luk","value":2},{"stat":"damageReduction","value":0.03}]},{"id":"smokie","name":"浣熊","egg":9015,"accessory":10019,"from":null,"effects":[{"stat":"agi","value":2},{"stat":"flee","value":0.02}]},{"id":"dokebi","name":"土人","egg":9019,"accessory":10005,"from":null,"effects":[{"stat":"int","value":2},{"stat":"castHaste","value":0.03}]},{"id":"nine_tail","name":"九尾狐","egg":9095,"accessory":10040,"from":null,"effects":[{"stat":"critChance","value":0.02},{"stat":"dex","value":2}]},{"id":"willow","name":"樹精","egg":9103,"accessory":10023,"from":null,"effects":[{"stat":"int","value":3}]},{"id":"angeling","name":"天使波利","egg":9088,"accessory":null,"from":"mastering","effects":[{"stat":"maxHpPct","value":0.05},{"stat":"potionMult","value":0.15}]},{"id":"munak","name":"殭屍","egg":9018,"accessory":10008,"from":null,"effects":[{"stat":"armor","value":2},{"stat":"int","value":2}]},{"id":"bon_gun","name":"妖道","egg":9025,"accessory":10020,"from":null,"effects":[{"stat":"vit","value":3},{"stat":"maxHp","value":20}]},{"id":"sohee","name":"鬼女","egg":9020,"accessory":10016,"from":null,"effects":[{"stat":"str","value":2},{"stat":"dex","value":2}]},{"id":"hyegun","name":"妖君","egg":9093,"accessory":null,"from":"bon_gun","effects":[{"stat":"vit","value":4},{"stat":"damageReduction","value":0.04}]},{"id":"cat_o_nine_tail","name":"狂暴月夜貓","egg":9096,"accessory":null,"from":"nine_tail","effects":[{"stat":"critChance","value":0.04},{"stat":"regen","value":0.6}]},{"id":"moonlight","name":"月夜貓","egg":9112,"accessory":null,"from":null,"effects":[{"stat":"critChance","value":0.04},{"stat":"regenMoving","value":0.6},{"stat":"speedMult","value":0.03}]},{"id":"miyabi_doll","name":"米雅畢","egg":9048,"accessory":10030,"from":null,"effects":[{"stat":"haste","value":0.03},{"stat":"castHaste","value":0.05},{"stat":"int","value":2}]},{"id":"shinobi","name":"火忍西怒畢","egg":9044,"accessory":10026,"from":null,"effects":[{"stat":"agi","value":3},{"stat":"flee","value":0.04}]},{"id":"evil_nymph","name":"妖仙女","egg":9047,"accessory":10029,"from":null,"effects":[{"stat":"haste","value":0.03},{"stat":"regen","value":0.5}]},{"id":"mao_guai","name":"狐仙","egg":9040,"accessory":10022,"from":null,"effects":[{"stat":"damageMult","value":0.03},{"stat":"luk","value":3}]},{"id":"incubus","name":"惡魔侍者","egg":9052,"accessory":10034,"from":null,"effects":[{"stat":"maxHpPct","value":0.05},{"stat":"str","value":3}]},{"id":"succubus","name":"惡魔女僕","egg":9055,"accessory":10037,"from":null,"effects":[{"stat":"regen","value":0.6},{"stat":"damageMult","value":0.02}]},{"id":"nightmare_terror","name":"七彩夢魘","egg":9054,"accessory":10036,"from":null,"effects":[{"stat":"damageReduction","value":0.04},{"stat":"int","value":2}]},{"id":"medusa","name":"米杜沙","egg":9050,"accessory":10032,"from":null,"effects":[{"stat":"damageReduction","value":0.03},{"stat":"vit","value":3}]},{"id":"fire_imp","name":"炙燄魔","egg":9056,"accessory":10038,"from":null,"effects":[{"stat":"damageMult","value":0.02},{"stat":"damageReduction","value":0.02},{"stat":"castHaste","value":0.05}]},{"id":"golem","name":"巨石怪","egg":9053,"accessory":10035,"from":null,"effects":[{"stat":"maxHpPct","value":0.05},{"stat":"armor","value":1}]},{"id":"diabolic","name":"赤焰小惡魔","egg":9036,"accessory":null,"from":null,"effects":[{"stat":"damageMult","value":0.03},{"stat":"critChance","value":0.02}]},{"id":"deleter","name":"七彩地龍","egg":9035,"accessory":null,"from":null,"effects":[{"stat":"damageMult","value":0.02},{"stat":"armor","value":2}]},{"id":"karakasa","name":"傘妖","egg":9901,"accessory":null,"from":null,"effects":[{"stat":"flee","value":0.05},{"stat":"speedMult","value":0.04}]},{"id":"alice","name":"愛麗絲女僕","egg":9027,"accessory":null,"from":null,"effects":[{"stat":"haste","value":0.04},{"stat":"regen","value":0.5},{"stat":"potionMult","value":0.1}]},{"id":"bomb_poring","name":"炸彈波利","egg":9902,"accessory":null,"from":null,"effects":[{"stat":"damageMult","value":0.04},{"stat":"critChance","value":0.03},{"stat":"luk","value":3}]},{"id":"seeker","name":"紅惡魔之眼","egg":9903,"accessory":null,"from":null,"effects":[{"stat":"castHaste","value":0.1},{"stat":"critChance","value":0.04},{"stat":"dex","value":3}]}]}
+{
+  "lapMultipliers": [
+    1,
+    1.25,
+    1.5,
+    1.75,
+    2,
+    2.25
+  ],
+  "intimacy": [
+    {
+      "min": 0,
+      "mult": 0.5
+    },
+    {
+      "min": 750,
+      "mult": 0.75
+    },
+    {
+      "min": 910,
+      "mult": 1
+    }
+  ],
+  "accessoryMultiplier": 1.5,
+  "upgradeEligibility": 0.1,
+  "pets": [
+    {
+      "id": "poring",
+      "name": "波利",
+      "egg": 9001,
+      "accessory": 10013,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "luk",
+          "value": 3
+        },
+        {
+          "stat": "critChance",
+          "value": 0.01
+        }
+      ]
+    },
+    {
+      "id": "lunatic",
+      "name": "瘋兔",
+      "egg": 9004,
+      "accessory": 10007,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "critChance",
+          "value": 0.02
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "drops",
+      "name": "土波利",
+      "egg": 9002,
+      "accessory": 10013,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "picky",
+      "name": "小雞",
+      "egg": 9005,
+      "accessory": 10012,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "str",
+          "value": 2
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "savage_babe",
+      "name": "小野豬",
+      "egg": 9009,
+      "accessory": 10015,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "vit",
+          "value": 2
+        },
+        {
+          "stat": "maxHp",
+          "value": 40
+        }
+      ]
+    },
+    {
+      "id": "baby_desert_wolf",
+      "name": "沙漠幼狼",
+      "egg": 9010,
+      "accessory": 10003,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "int",
+          "value": 2
+        },
+        {
+          "stat": "haste",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "rocker",
+      "name": "搖滾蝗蟲",
+      "egg": 9011,
+      "accessory": 10014,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "prontera",
+          "name": "普隆德拉原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "regen",
+          "value": 0.5
+        },
+        {
+          "stat": "maxHp",
+          "value": 25
+        }
+      ]
+    },
+    {
+      "id": "familiar",
+      "name": "吸血蝙蝠",
+      "egg": 9138,
+      "accessory": 10031,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "sewer",
+          "name": "普隆德拉地下水道"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "int",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "mastering",
+      "name": "波利之王",
+      "egg": 9069,
+      "accessory": null,
+      "from": "poring",
+      "rare": false,
+      "stages": [],
+      "effects": [
+        {
+          "stat": "luk",
+          "value": 4
+        },
+        {
+          "stat": "critChance",
+          "value": 0.02
+        },
+        {
+          "stat": "flee",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "whisper",
+      "name": "白幽靈",
+      "egg": 9045,
+      "accessory": 10027,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "sunken",
+          "name": "失事輪"
+        },
+        {
+          "id": "c2_gef",
+          "name": "吉芬地下迷宮"
+        },
+        {
+          "id": "c2_nif",
+          "name": "尼芙菲姆原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "id": "spore",
+      "name": "魔菇",
+      "egg": 9012,
+      "accessory": 10017,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "dex",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "poison_spore",
+      "name": "毒魔菇",
+      "egg": 9013,
+      "accessory": 10017,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "str",
+          "value": 2
+        },
+        {
+          "stat": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "poporing",
+      "name": "波波利",
+      "egg": 9003,
+      "accessory": 10013,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        },
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "luk",
+          "value": 2
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "smokie",
+      "name": "浣熊",
+      "egg": 9015,
+      "accessory": 10019,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "agi",
+          "value": 2
+        },
+        {
+          "stat": "flee",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "dokebi",
+      "name": "土人",
+      "egg": 9019,
+      "accessory": 10005,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "int",
+          "value": 2
+        },
+        {
+          "stat": "castHaste",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "nine_tail",
+      "name": "九尾狐",
+      "egg": 9095,
+      "accessory": 10040,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        },
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "critChance",
+          "value": 0.02
+        },
+        {
+          "stat": "dex",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "willow",
+      "name": "樹精",
+      "egg": 9103,
+      "accessory": 10023,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon",
+          "name": "斐揚森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "int",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "angeling",
+      "name": "天使波利",
+      "egg": 9088,
+      "accessory": null,
+      "from": "mastering",
+      "rare": false,
+      "stages": [],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.05
+        },
+        {
+          "stat": "potionMult",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "munak",
+      "name": "殭屍",
+      "egg": 9018,
+      "accessory": 10008,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "armor",
+          "value": 2
+        },
+        {
+          "stat": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "bon_gun",
+      "name": "妖道",
+      "egg": 9025,
+      "accessory": 10020,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "vit",
+          "value": 3
+        },
+        {
+          "stat": "maxHp",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "sohee",
+      "name": "鬼女",
+      "egg": 9020,
+      "accessory": 10016,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "str",
+          "value": 2
+        },
+        {
+          "stat": "dex",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "hyegun",
+      "name": "妖君",
+      "egg": 9093,
+      "accessory": null,
+      "from": "bon_gun",
+      "rare": false,
+      "stages": [],
+      "effects": [
+        {
+          "stat": "vit",
+          "value": 4
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "cat_o_nine_tail",
+      "name": "狂暴月夜貓",
+      "egg": 9096,
+      "accessory": null,
+      "from": "nine_tail",
+      "rare": false,
+      "stages": [],
+      "effects": [
+        {
+          "stat": "critChance",
+          "value": 0.04
+        },
+        {
+          "stat": "regen",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "moonlight",
+      "name": "月夜貓",
+      "egg": 9112,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "payon_cave",
+          "name": "斐揚洞穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "critChance",
+          "value": 0.04
+        },
+        {
+          "stat": "regenMoving",
+          "value": 0.6
+        },
+        {
+          "stat": "speedMult",
+          "value": 0.03
+        }
+      ]
+    },
+    {
+      "id": "miyabi_doll",
+      "name": "米雅畢",
+      "egg": 9048,
+      "accessory": 10030,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_amatsu",
+          "name": "天津・百鬼夜行祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.03
+        },
+        {
+          "stat": "castHaste",
+          "value": 0.05
+        },
+        {
+          "stat": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "shinobi",
+      "name": "火忍西怒畢",
+      "egg": 9044,
+      "accessory": 10026,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_amatsu",
+          "name": "天津・百鬼夜行祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "agi",
+          "value": 3
+        },
+        {
+          "stat": "flee",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "evil_nymph",
+      "name": "妖仙女",
+      "egg": 9047,
+      "accessory": 10029,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_amatsu",
+          "name": "天津・百鬼夜行祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.03
+        },
+        {
+          "stat": "regen",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "mao_guai",
+      "name": "狐仙",
+      "egg": 9040,
+      "accessory": 10022,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_amatsu",
+          "name": "天津・百鬼夜行祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "incubus",
+      "name": "惡魔侍者",
+      "egg": 9052,
+      "accessory": 10034,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.05
+        },
+        {
+          "stat": "str",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "succubus",
+      "name": "惡魔女僕",
+      "egg": 9055,
+      "accessory": 10037,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "regen",
+          "value": 0.6
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "nightmare_terror",
+      "name": "七彩夢魘",
+      "egg": 9054,
+      "accessory": 10036,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.04
+        },
+        {
+          "stat": "int",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "medusa",
+      "name": "米杜沙",
+      "egg": 9050,
+      "accessory": 10032,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        },
+        {
+          "stat": "vit",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "fire_imp",
+      "name": "炙燄魔",
+      "egg": 9056,
+      "accessory": 10038,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_thor",
+          "name": "托爾火山・跨年煙火祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.02
+        },
+        {
+          "stat": "castHaste",
+          "value": 0.05
+        }
+      ]
+    },
+    {
+      "id": "golem",
+      "name": "巨石怪",
+      "egg": 9053,
+      "accessory": 10035,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_thor",
+          "name": "托爾火山・跨年煙火祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.05
+        },
+        {
+          "stat": "armor",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "diabolic",
+      "name": "赤焰小惡魔",
+      "egg": 9036,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        },
+        {
+          "stat": "critChance",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "deleter",
+      "name": "七彩地龍",
+      "egg": 9035,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "karakasa",
+      "name": "傘妖",
+      "egg": 9901,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_amatsu",
+          "name": "天津・百鬼夜行祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.05
+        },
+        {
+          "stat": "speedMult",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "alice",
+      "name": "愛麗絲女僕",
+      "egg": 9027,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_gefenia",
+          "name": "吉芬尼亞・魔界假面舞會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.04
+        },
+        {
+          "stat": "regen",
+          "value": 0.5
+        },
+        {
+          "stat": "potionMult",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "bomb_poring",
+      "name": "炸彈波利",
+      "egg": 9902,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_thor",
+          "name": "托爾火山・跨年煙火祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "seeker",
+      "name": "紅惡魔之眼",
+      "egg": 9903,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c3_thanatos",
+          "name": "達納托斯之塔・中元鬼門祭"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "castHaste",
+          "value": 0.1
+        },
+        {
+          "stat": "critChance",
+          "value": 0.04
+        },
+        {
+          "stat": "dex",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "venatu",
+      "name": "維納圖",
+      "egg": 9904,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c4_juperos",
+          "name": "朱諾遺跡・過載核心"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        },
+        {
+          "stat": "str",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "constant",
+      "name": "康斯坦特",
+      "egg": 9905,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c4_kiel",
+          "name": "齊爾的機械工廠"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.04
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        },
+        {
+          "stat": "vit",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "laurell_weinder",
+      "name": "闇●魔法師",
+      "egg": 9906,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c4_biolab",
+          "name": "生體工學研究所"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "castHaste",
+          "value": 0.08
+        },
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "regen",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "kathryne_keyron",
+      "name": "凱特莉娜",
+      "egg": 9907,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c4_biolab3",
+          "name": "生體工學研究所・最深處"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "castHaste",
+          "value": 0.1
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        },
+        {
+          "stat": "int",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "sandman",
+      "name": "泥人",
+      "egg": 9908,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c5_sograt",
+          "name": "索格拉特沙漠・沙暴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.04
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        },
+        {
+          "stat": "vit",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "vitata",
+      "name": "黑蟻",
+      "egg": 9909,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c5_anthell",
+          "name": "螞蟻地獄・女王巢穴"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "regen",
+          "value": 0.6
+        },
+        {
+          "stat": "maxHpPct",
+          "value": 0.03
+        },
+        {
+          "stat": "vit",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "pasana",
+      "name": "帕莎納",
+      "egg": 9910,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c5_sphinx",
+          "name": "人面獅身像・王之試煉"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        },
+        {
+          "stat": "str",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "mutant_dragonoid",
+      "name": "半龍人",
+      "egg": 9911,
+      "accessory": null,
+      "from": null,
+      "rare": false,
+      "stages": [
+        {
+          "id": "c5_rift",
+          "name": "次元裂縫・魔王甦醒"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "castHaste",
+          "value": 0.1
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        },
+        {
+          "stat": "int",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "baphomet_jr",
+      "name": "小巴風特",
+      "egg": 9024,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "maze",
+          "name": "迷宮森林"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.02
+        },
+        {
+          "stat": "critChance",
+          "value": 0.02
+        }
+      ]
+    },
+    {
+      "id": "isis",
+      "name": "伊希斯",
+      "egg": 9021,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "pyramid",
+          "name": "夢羅克金字塔"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.02
+        },
+        {
+          "stat": "regen",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "christmas_goblin",
+      "name": "聖誕哥布靈",
+      "egg": 9029,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "xmas",
+          "name": "聖誕節"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "speedMult",
+          "value": 0.04
+        },
+        {
+          "stat": "luk",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "green_maiden",
+      "name": "小青",
+      "egg": 9030,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "louyang",
+          "name": "元宵燈會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.03
+        },
+        {
+          "stat": "regen",
+          "value": 0.3
+        }
+      ]
+    },
+    {
+      "id": "wanderer",
+      "name": "邪骸浪人",
+      "egg": 9037,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "louyang",
+          "name": "元宵燈會"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.02
+        },
+        {
+          "stat": "agi",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "deviruchi",
+      "name": "小惡魔",
+      "egg": 9023,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "c2_gef",
+          "name": "吉芬地下迷宮"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        },
+        {
+          "stat": "dex",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "marionette",
+      "name": "傀儡娃娃",
+      "egg": 9043,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "c2_gef",
+          "name": "吉芬地下迷宮"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "castHaste",
+          "value": 0.08
+        },
+        {
+          "stat": "int",
+          "value": 3
+        },
+        {
+          "stat": "regen",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "loli_ruri",
+      "name": "銀月魔女",
+      "egg": 9042,
+      "accessory": null,
+      "from": null,
+      "rare": true,
+      "stages": [
+        {
+          "id": "c2_nif",
+          "name": "尼芙菲姆原野"
+        }
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.04
+        },
+        {
+          "stat": "regen",
+          "value": 0.3
+        }
+      ]
+    }
+  ],
+  "rareEggMultiplier": 0.1
+}

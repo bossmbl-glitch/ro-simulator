@@ -13,7 +13,7 @@ export const EQUIPMENT_RULES_VERSION=GEAR_DIFFICULTY_SOURCE.version;
 export const EQUIPMENT_QUALITIES=['普通','優良','稀有','史詩','傳說'] as const;
 const labels:Record<string,[string,string?]>={
  str:['STR'],agi:['AGI'],vit:['VIT'],int:['INT'],dex:['DEX'],luk:['LUK'],
- crit:['暴擊率','%'],flee:['閃避','%'],cd:['急速','%'],spd:['移動速度','%'],area:['攻擊範圍','%'],cast:['施法急速','%'],
+ crit:['暴擊率','%'],flee:['閃避','%'],cd:['急速'],spd:['移動速度','%'],area:['攻擊範圍','%'],cast:['詠唱速度'],
  hp:['HP'],armor:['護甲'],dr:['減傷','%'],regen:['HP 回復',' HP/s'],critDmg:['暴擊傷害','%'],stun:['命中暈眩率','%'],
  boss:['Boss／不死系傷害','%'],dot:['持續傷害','%'],reach:['近戰距離','%'],proj:['投射物速度','%'],
  zeny:['Zeny 獲得','%'],pickup:['拾取範圍','%'],potion:['藥水回復','%'],lowHp:['低 HP 時傷害','%'],pierce:['穿透率','%']
@@ -34,9 +34,10 @@ function scaleBonus(text:string,mult:number):string{
 function statName(key:string):string{
  return (statLabels as Record<string,{label:string}>)[equipmentStatId(key)]?.label??labels[key]?.[0]??key;
 }
+const pointKeys=new Set(['cd','cast']);
 function formatEffectValue(key:string,value:number):string{
  const unit=labels[key]?.[1]??'';
- return '+'+number(unit==='%'?value*100:value)+unit;
+ return '+'+number(unit==='%'||pointKeys.has(key)?value*100:value)+unit;
 }
 function effect(key:string,value?:number):string{
  return value===undefined?statName(key):statName(key)+' '+formatEffectValue(key,value);

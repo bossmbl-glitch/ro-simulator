@@ -8,6 +8,7 @@ const ts = require('typescript');
 
 const root = path.resolve(__dirname, '..');
 const statLabels = require('../src/data/hans-stat-labels.json');
+const equipmentRules = require('../src/data/hans-equipment-rules.json');
 const audit = JSON.parse(fs.readFileSync(path.join(root, 'docs/HANS_SOURCE_AUDIT.json'), 'utf8'));
 const directory = path.resolve(process.argv[2] || path.join(root, audit.snapshotDirectory));
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
@@ -39,11 +40,11 @@ const evidence = (file, key) => ({file, hash: (file===audit.hans.main.file?audit
 const artRecord = (id, source) => source ? ({assetId:String(id),officialPath:source,rights:'not-cleared',renderAllowed:false}) : null;
 // HANS custom modifiers are the gameplay truth; manifest descriptions are classic RO flavor text.
 const modifiers={
- Y:['傷害','%'],aa:['急速','%'],ga:['移動速度','%'],Ue:['HP','flat'],la:['護甲','flat'],
+ Y:['傷害','%'],aa:['急速','points'],ga:['移動速度','%'],Ue:['HP','flat'],la:['護甲','flat'],
  ca:['減傷','%'],Ee:['爆擊率','%'],ua:['迴避','%'],ja:['攻擊範圍','%'],ro:['投射物速度','%'],
  mt:['HP 回復','hpsec'],Lt:['Boss／不死系傷害','%'],Js:['命中暈眩率','%'],mn:['Zeny 獲得','%'],
  zt:['雙重施法率','%'],ls:['Boss／菁英傷害','%'],Fn:['EXP 獲得','%'],Dd:['藥水回復','%'],
- rl:['拾取範圍','%'],Ls:['最大 HP','%'],Ks:['施法急速','%'],za:['爆擊傷害','%'],
+ rl:['拾取範圍','%'],Ls:['最大 HP','%'],Ks:['詠唱速度','points'],za:['爆擊傷害','%'],
  _u:['AGI','flat'],qd:['STR','flat'],Oy:['VIT','flat'],Sp:['INT','flat'],Uy:['DEX','flat'],
  jA:['額外投射物','flat'],ON:['穿透率','%'],HA:['每局復活次數','flat'],bu:['移動中 HP 回復','hpsec'],
  Zr:['低 HP 時傷害','%'],IA:['持續傷害','%']
@@ -54,7 +55,7 @@ function actualBonuses(row){
   if(!effect || !modifiers[effect.fn] || typeof effect.value!=='number') return [];
   const [fallback,unit]=modifiers[effect.fn];
   const label=statLabels[scoringStats[effect.fn]]?.label??fallback;
-  const n=unit==='%'?effect.value*100:effect.value;
+  const n=unit==='%'||unit==='points'?effect.value*100:effect.value;
   return [label+' '+(n>=0?'+':'')+display(n)+(unit==='%'?'%':unit==='hpsec'?' HP/s':'')];
  });
 }
@@ -205,6 +206,7 @@ for (const [monsterId, drops] of Object.entries(dropTables)) {
   for (const drop of drops) {
     const item = equipment.get(drop.id);
     if (!item) continue;
+    if (equipmentRules.records[String(item.id)]) item.bonuses = [];
     const refs = dropStageRefs(monsterId);
     item.sources.push({sourceType:'monsterDrop',monsterId,stageRefs:refs,
       rawRate:typeof drop.rate==='number'?drop.rate:null,
@@ -285,6 +287,7 @@ if(audit.dropFix){
     if(!fixed.length||fixed.some(s=>s.evidence.hash!==audit.dropFix.soul.sha256))throw Error('Drop fix missing from published catalog: '+id);
     const item=catalog.items.find(i=>i.id===id);
     item.sources=[...item.sources.filter(s=>s.sourceType!=='monsterDrop'),...fixed];
+    if (equipmentRules.records[String(item.id)]) item.bonuses=[];
   }
 }
 fs.writeFileSync(path.join(root,'public/data/catalog.json'),JSON.stringify(catalog,null,2)+'\n');

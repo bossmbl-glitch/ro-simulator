@@ -1,0 +1,411 @@
+{
+  "date": "2026-12-10",
+  "noticeId": "done-1210",
+  "source": {
+    "main": {
+      "file": "main-BNOcv2PN.hz2ada5932.js",
+      "sha256": "a7a36d7b52b37bf73df7091bb2c13792a5add7c6614c6fe4c22a66194c1b2620"
+    },
+    "soul": {
+      "file": "soul_linker-DllBVIRO.hzc43929f2.js",
+      "sha256": "6460d329dfa7b5c3007ea62ae7b5618b138a8c734175a6a291cad3626cd2cf08"
+    },
+    "manifest": {
+      "file": "manifest.json",
+      "sha256": "822b2b3ef3cfce62a38738e9e25f965b3d6e2327b4ae04c79655c71ca7e03953"
+    }
+  },
+  "advancedThirdJob": {
+    "rebirthRequired": 3,
+    "lookRebirthRequired": 3,
+    "excludedModes": [
+      "PvP"
+    ],
+    "transcendentLooks": [
+      {
+        "id": "lord_knight",
+        "zh": "騎士領主",
+        "en": "Lord Knight"
+      },
+      {
+        "id": "paladin",
+        "zh": "聖殿十字軍",
+        "en": "Paladin"
+      },
+      {
+        "id": "high_wizard",
+        "zh": "超魔導士",
+        "en": "High Wizard"
+      },
+      {
+        "id": "professor",
+        "zh": "智者",
+        "en": "Professor"
+      },
+      {
+        "id": "sniper",
+        "zh": "神射手",
+        "en": "Sniper"
+      },
+      {
+        "id": "clown",
+        "zh": "搞笑藝人",
+        "en": "Clown"
+      },
+      {
+        "id": "gypsy",
+        "zh": "冷豔舞姬",
+        "en": "Gypsy"
+      },
+      {
+        "id": "high_priest",
+        "zh": "神官",
+        "en": "High Priest"
+      },
+      {
+        "id": "champion",
+        "zh": "武術宗師",
+        "en": "Champion"
+      },
+      {
+        "id": "assassin_cross",
+        "zh": "十字刺客",
+        "en": "Assassin Cross"
+      },
+      {
+        "id": "stalker",
+        "zh": "神行太保",
+        "en": "Stalker"
+      },
+      {
+        "id": "whitesmith",
+        "zh": "神工匠",
+        "en": "Whitesmith"
+      },
+      {
+        "id": "creator",
+        "zh": "創造者",
+        "en": "Creator"
+      },
+      {
+        "id": "star_gladiator_union",
+        "zh": "拳皇・聖鬥",
+        "en": "Star Emperor (Union)"
+      },
+      {
+        "id": "soul_reaper_adv",
+        "zh": "獵靈士・冥紫",
+        "en": "Soul Reaper (Dusk)"
+      },
+      {
+        "id": "kagerou_adv",
+        "zh": "影狼・赤",
+        "en": "Kagerou (Crimson)"
+      },
+      {
+        "id": "oboro_adv",
+        "zh": "朧・赤",
+        "en": "Oboro (Crimson)"
+      },
+      {
+        "id": "rebellion_adv",
+        "zh": "叛亂者・黑",
+        "en": "Rebellion (Black)"
+      },
+      {
+        "id": "super_novice_adv",
+        "zh": "超級初心者・金",
+        "en": "Super Novice (Gold)"
+      }
+    ],
+    "entries": [
+      {
+        "jobId": "rune_knight",
+        "sourceJobId": "rune_knight",
+        "jobName": "盧恩騎士",
+        "transcendentName": "騎士領主",
+        "transcendentNameEn": "Lord Knight",
+        "skills": [
+          {
+            "id": "bowling_bash",
+            "name": "怪物互擊",
+            "raid": 1.4,
+            "expedition": 1.6
+          }
+        ]
+      },
+      {
+        "jobId": "royal_guard",
+        "sourceJobId": "royal_guard",
+        "jobName": "皇家禁衛隊",
+        "transcendentName": "聖殿十字軍",
+        "transcendentNameEn": "Paladin",
+        "skills": [
+          {
+            "id": "grand_cross",
+            "name": "聖十字審判",
+            "raid": 1.4,
+            "expedition": 1.6
+          }
+        ]
+      },
+      {
+        "jobId": "warlock",
+        "sourceJobId": "warlock",
+        "jobName": "咒術士",
+        "transcendentName": "超魔導士",
+        "transcendentNameEn": "High Wizard",
+        "skills": [
+          {
+            "id": "storm_gust",
+            "name": "暴風雪",
+            "raid": 1.4,
+            "expedition": 1.6
+          }
+        ]
+      },
+      {
+        "jobId": "sorcerer",
+        "sourceJobId": "sorcerer",
+        "jobName": "元素使",
+        "transcendentName": "智者",
+        "transcendentNameEn": "Professor",
+        "skills": [
+          {
+            "id": "firebolt",
+            "name": "火箭術",
+            "raid": 1.15,
+            "expedition": 1.25
+          },
+          {
+            "id": "coldbolt",
+            "name": "冰箭術",
+            "raid": 1.15,
+            "expedition": 1.25
+          },
+          {
+            "id": "lightning",
+            "name": "雷擊術",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "ranger",
+        "sourceJobId": "ranger",
+        "jobName": "遊俠",
+        "transcendentName": "神射手",
+        "transcendentNameEn": "Sniper",
+        "skills": [
+          {
+            "id": "blitz_beat",
+            "name": "閃電衝擊",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "minstrel",
+        "sourceJobId": "minstrel",
+        "jobName": "宮廷樂師／浪姬舞者",
+        "transcendentName": "搞笑藝人",
+        "transcendentNameEn": "Clown",
+        "skills": [
+          {
+            "id": "arrow_vulcan",
+            "name": "奧義箭亂舞",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "arch_bishop",
+        "sourceJobId": "arch_bishop",
+        "jobName": "大主教",
+        "transcendentName": "神官",
+        "transcendentNameEn": "High Priest",
+        "skills": [
+          {
+            "id": "magnus_exorcismus",
+            "name": "十字驅魔攻擊",
+            "raid": 1.4,
+            "expedition": 1.6
+          }
+        ]
+      },
+      {
+        "jobId": "sura",
+        "sourceJobId": "sura",
+        "jobName": "修羅",
+        "transcendentName": "武術宗師",
+        "transcendentNameEn": "Champion",
+        "skills": [
+          {
+            "id": "asura_strike",
+            "name": "阿修羅霸凰拳",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "shadow_chaser",
+        "sourceJobId": "shadow_chaser",
+        "jobName": "魅影追蹤者",
+        "transcendentName": "神行太保",
+        "transcendentNameEn": "Stalker",
+        "skills": [
+          {
+            "id": "back_stab",
+            "name": "背刺",
+            "raid": 1.05,
+            "expedition": 1.1
+          }
+        ]
+      },
+      {
+        "jobId": "mechanic",
+        "sourceJobId": "mechanic",
+        "jobName": "機械工匠",
+        "transcendentName": "神工匠",
+        "transcendentNameEn": "Whitesmith",
+        "skills": [
+          {
+            "id": "cart_revolution",
+            "name": "手推車攻擊",
+            "raid": 1.05,
+            "expedition": 1.1
+          }
+        ]
+      },
+      {
+        "jobId": "genetic",
+        "sourceJobId": "genetic",
+        "jobName": "基因學者",
+        "transcendentName": "創造者",
+        "transcendentNameEn": "Creator",
+        "skills": [
+          {
+            "id": "acid_demonstration",
+            "name": "強酸火煙瓶",
+            "raid": 1.05,
+            "expedition": 1.1
+          }
+        ]
+      },
+      {
+        "jobId": "star_emperor",
+        "sourceJobId": "star_emperor",
+        "jobName": "拳皇",
+        "transcendentName": "進階三轉",
+        "transcendentNameEn": "Advanced 3rd Job",
+        "skills": [
+          {
+            "id": "full_moon_kick",
+            "name": "滿月腳",
+            "raid": 1.05,
+            "expedition": 1.1
+          }
+        ]
+      },
+      {
+        "jobId": "soul_reaper",
+        "sourceJobId": "soul_reaper",
+        "jobName": "獵靈士",
+        "transcendentName": "進階三轉",
+        "transcendentNameEn": "Advanced 3rd Job",
+        "skills": [
+          {
+            "id": "estin",
+            "name": "艾斯提",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "kagerou_rank3",
+        "sourceJobId": "kagerou",
+        "jobName": "影狼／朧（三轉）",
+        "transcendentName": "進階三轉",
+        "transcendentNameEn": "Advanced 3rd Job",
+        "skills": [
+          {
+            "id": "huuma",
+            "name": "投擲風魔飛鏢",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      },
+      {
+        "jobId": "rebellion_rank3",
+        "sourceJobId": "rebellion",
+        "jobName": "叛亂者",
+        "transcendentName": "進階三轉",
+        "transcendentNameEn": "Advanced 3rd Job",
+        "skills": [
+          {
+            "id": "desperado",
+            "name": "亡命之徒",
+            "raid": 1.15,
+            "expedition": 1.25
+          }
+        ]
+      }
+    ],
+    "excludedThirdJobs": [
+      "guillotine_cross"
+    ]
+  },
+  "superNovice": {
+    "hpByStage": [
+      110,
+      270,
+      340
+    ],
+    "stageThresholds": [
+      40,
+      70
+    ],
+    "extraSlotAtStage3": 1,
+    "firstJobActiveUpgradeDmg": 0.25,
+    "firstJobPassiveLocked": true,
+    "growthMultipliers": [
+      0.7,
+      1.72,
+      3.14
+    ],
+    "growthBlendLevels": [
+      [
+        35,
+        45
+      ],
+      [
+        65,
+        75
+      ]
+    ],
+    "soulBonusPerFirstJob": 0.05,
+    "soulMaxJobs": 6,
+    "breakthroughBonusPerFirstJob": 0.08,
+    "allowedWeaponTypes": [
+      "단검",
+      "검",
+      "도끼",
+      "클럽",
+      "롯드"
+    ],
+    "jobCap": 70,
+    "mount": "波利"
+  },
+  "monsterMerge": {
+    "chapter4Threshold": 120,
+    "chapter4PerfThreshold": 80,
+    "defaultThreshold": 300,
+    "defaultPerfThreshold": 150
+  }
+}

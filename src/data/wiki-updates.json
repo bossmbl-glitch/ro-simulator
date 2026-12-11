@@ -1,5 +1,14 @@
 [
   {
+    "date": "2026-12-11",
+    "title": "同步粉絲維基的遊戲機制",
+    "items": [
+      {"text":"新增溢出轉傷害試算與三轉洗鍊詞綴查詢。","href":"?page=combat#overflow"},
+      {"text":"新增外觀與成就、圖書館速查，並更新寵物圖鑑。","href":"?page=combat#library"},
+      {"text":"更新王卡掉落公式、第四章怪物合體門檻與卡片合成說明。","href":"?page=combat#discovery"}
+    ]
+  },
+  {
     "date": "2026-12-10",
     "title": "卡片與裝備介面調整",
     "items": [

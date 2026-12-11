@@ -255,7 +255,12 @@ test('HANS raid cards use their own multiplier and never appear as ordinary stag
  assert.equal(raid.filter(isRaidOnlyCard).length,14);
  const card=raid.find(card=>card.id===4145);
  assert.equal(cardName(card,catalog.lapRules,6),'別西卜卡片・副本');
- assert.ok(cardEffects(card,catalog.lapRules,6).includes('急速 +33.6%'));
+ assert.ok(cardEffects(card,catalog.lapRules,6).includes('急速 +33.6'));
+ assert.ok(cardEffects(card,catalog.lapRules,6).includes('詠唱速度 +25.2'));
+ const snake=catalog.cards.find(c=>c.id===4330);
+ assert.ok(cardEffects(snake,catalog.lapRules,6).includes('詠唱速度 +42'));
+ const agav=catalog.cards.find(c=>c.id===4371);
+ assert.ok(cardEffects(agav,catalog.lapRules,6).includes('詠唱速度 -14.55'));
  assert.deepEqual(card.sources[0].stageRefs,[]);
 });
 test('all equipment restriction IDs have a Chinese job label',()=>{

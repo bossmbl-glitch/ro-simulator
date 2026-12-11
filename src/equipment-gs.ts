@@ -21,10 +21,11 @@ const PRIMARY=new Set(['str','agi','vit','int','dex','luk']);
 const LABEL_STAT:Record<string,string>={'傷害':'damageMult','爆擊率':'critChance','暴擊率':'critChance','護甲':'armor','HP':'maxHp','急速':'haste','範圍':'areaMult',
  '對頭目與不死系傷害':'bossUndeadMult','移動速度':'speedMult','投射物飛行速度':'projSpeedMult','Flee（迴避）':'flee','閃避':'flee','HP 回復':'regen','傷害減免':'damageReduction',
  'EXP 獲得':'expMult','Zeny 獲得':'zenyMult','雙倍投擲':'doubleChance','暈眩機率':'stunChance','額外投射物':'extraProjectiles','低 HP 時傷害':'lowHpDamage',
- '肉類回復量':'potionMult','施法急速':'castHaste','持續傷害':'dotDmg','最大 HP':'maxHpPct','拾取範圍':'pickupRadius','暴擊傷害':'critMult','對頭目與菁英怪傷害':'bossEliteMult','近戰距離':'reachMult','穿透率':'pierceChance','STR':'str','AGI':'agi','VIT':'vit','INT':'int','DEX':'dex','LUK':'luk'};
+ '肉類回復量':'potionMult','詠唱速度':'castHaste','施法急速':'castHaste','持續傷害':'dotDmg','最大 HP':'maxHpPct','拾取範圍':'pickupRadius','暴擊傷害':'critMult','對頭目與菁英怪傷害':'bossEliteMult','近戰距離':'reachMult','穿透率':'pierceChance','STR':'str','AGI':'agi','VIT':'vit','INT':'int','DEX':'dex','LUK':'luk'};
+const POINT_STATS=new Set(['haste','castHaste']);
 const weight=(cls:GsClass,stat:string)=>({...BASE,...CLASS[cls]})[stat]??0;
-/** 詞條速查用：每 +1 點（百分比詞條為每 +1%）的 GS 分數。 */
-export const gsPerUnit=(cls:GsClass,stat:string)=>{const option=GS_EFFECT_OPTIONS.find(x=>x.id===stat);return weight(cls,stat)/(option?.unit==='pct'?100:1);};
+/** 詞條速查用：每 +1 點（百分比與點數曲線詞條皆對齊每 +1 顯示單位）的 GS 分數。 */
+export const gsPerUnit=(cls:GsClass,stat:string)=>{const option=GS_EFFECT_OPTIONS.find(x=>x.id===stat);return weight(cls,stat)/(option?.unit==='pct'||option?.unit==='points'?100:1);};
 
 export interface EquipmentBaseGs{values:Record<GsClass,number>;partial:boolean}
 export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number}):EquipmentBaseGs|null{
@@ -37,7 +38,7 @@ export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,e
   const m=/^(.+?) ([+-])([\d.]+)(%| HP\/s)?$/.exec(text);
   const stat=m&&LABEL_STAT[m[1]];
   if(!m||!stat){partial=true;continue;}
-  deltas.push([stat,(m[2]==='-'?-1:1)*Number(m[3])/(m[4]==='%'?100:1)]);
+  deltas.push([stat,(m[2]==='-'?-1:1)*Number(m[3])/(m[4]==='%'||POINT_STATS.has(stat)?100:1)]);
  }
  for(const key of record.fixed)deltas.push([equipmentStatId(key),fixedValues[key]*factor]);
  if(extra&&option.raid&&option.difficulty&&Number.isFinite(extra.value)&&extra.value>0)deltas.push([extra.stat,extra.value]);
@@ -52,13 +53,13 @@ export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,e
  return {values,partial};
 }
 
-export interface GsEffectOption{id:string;label:string;unit:'flat'|'pct'}
+export interface GsEffectOption{id:string;label:string;unit:'flat'|'pct'|'points'}
 export const GS_EFFECT_OPTIONS:ReadonlyArray<GsEffectOption>=[
  {id:'str',label:'STR',unit:'flat'},{id:'agi',label:'AGI',unit:'flat'},{id:'vit',label:'VIT',unit:'flat'},
  {id:'int',label:'INT',unit:'flat'},{id:'dex',label:'DEX',unit:'flat'},{id:'luk',label:'LUK',unit:'flat'},
  {id:'damageMult',label:'傷害',unit:'pct'},{id:'critChance',label:'暴擊率',unit:'pct'},{id:'critMult',label:'暴擊傷害',unit:'pct'},
- {id:'pierceChance',label:'穿透率',unit:'pct'},{id:'areaMult',label:'範圍',unit:'pct'},{id:'haste',label:'急速',unit:'pct'},
- {id:'castHaste',label:'施法急速',unit:'pct'},{id:'reachMult',label:'近戰距離',unit:'pct'},{id:'doubleChance',label:'雙倍投擲',unit:'pct'},
+ {id:'pierceChance',label:'穿透率',unit:'pct'},{id:'areaMult',label:'範圍',unit:'pct'},{id:'haste',label:'急速',unit:'points'},
+ {id:'castHaste',label:'詠唱速度',unit:'points'},{id:'reachMult',label:'近戰距離',unit:'pct'},{id:'doubleChance',label:'雙倍投擲',unit:'pct'},
  {id:'bossUndeadMult',label:'對頭目與不死系傷害',unit:'pct'},{id:'bossEliteMult',label:'對頭目與菁英怪傷害',unit:'pct'},{id:'pickupRadius',label:'拾取範圍',unit:'pct'},{id:'dotDmg',label:'持續傷害',unit:'pct'},{id:'lowHpDamage',label:'低 HP 時傷害',unit:'pct'},
  {id:'stunChance',label:'暈眩機率',unit:'pct'},{id:'maxHp',label:'最大 HP',unit:'flat'},{id:'maxHpPct',label:'最大 HP %',unit:'pct'},
  {id:'armor',label:'護甲',unit:'flat'},{id:'flee',label:'閃避',unit:'pct'},{id:'damageReduction',label:'傷害減免',unit:'pct'},
@@ -78,7 +79,7 @@ export function estimateGs(input:GsEstimateInput):GsEstimate{
  for(const {stat,value} of input.effects){
   const option=GS_EFFECT_OPTIONS.find(x=>x.id===stat);
   if(!option||!value)continue;
-  const amount=option.unit==='pct'?value/100:value;
+  const amount=option.unit==='pct'||option.unit==='points'?value/100:value;
   parts.push({label:option.label+' '+(value>0?'+':'')+value+(option.unit==='pct'?'%':''),value:(stat==='skill'?SKILL_AFFIX_WEIGHT:weight(input.cls,stat))*amount});
  }
  return {total:Math.max(0,Math.round(parts.reduce((sum,x)=>sum+x.value,0))),parts};

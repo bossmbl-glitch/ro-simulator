@@ -21,9 +21,9 @@
     ]
   },
   "castHaste": {
-    "label": "施法急速",
+    "label": "詠唱速度",
     "aliases": [
-      "詠唱速度",
+      "施法急速",
       "cast haste",
       "casting speed"
     ]

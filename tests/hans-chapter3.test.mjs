@@ -50,7 +50,7 @@ test('42 special ability tables, trigger and effect searches, and all five pair 
 });
 
 test('pet modifiers multiply and evolved entries reference a registered parent',()=>{
- assert.equal(petData.pets.length,40);
+ assert.equal(petData.pets.length,56);
  assert.deepEqual(petData.lapMultipliers,[1,1.25,1.5,1.75,2,2.25]);
  assert.equal(petMultiplier(6,910,true),3.375);
  assert.equal(petMultiplier(2,750,false),.9375);

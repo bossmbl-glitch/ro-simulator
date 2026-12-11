@@ -12,6 +12,8 @@ const PARENT:Record<string,string>={
  kagerou:'ninja',rebellion:'gunslinger',kagerou_rank3:'kagerou',rebellion_rank3:'rebellion'
 };
 const SECOND=['knight','crusader','wizard','sage','hunter','bard','priest','monk','assassin','rogue','blacksmith','alchemist','star_gladiator','soul_linker'];
+const SN_FIRST=['swordsman','mage','archer','acolyte','thief','merchant'];
+const SN_WEAPONS=new Set(['단검','검','도끼','클럽','롯드']);
 const EXTRA:Record<string,string[]>={'활':['rogue'],'롯드':['soul_linker'],'책':['priest']};
 const REMOVE:Record<string,string[]>={'활':['assassin']};
 export const WEAPON_TYPES=[
@@ -42,6 +44,7 @@ export function equipmentUsableBy(item:Equipment,job:string):boolean{
  if(job==='all'||!item.jobs.length)return true;
  const type=gearRecord(item)?.weaponType??'';
  const allowed=new Set(item.jobs);
+ if(item.jobs.some(j=>SN_FIRST.includes(j))&&(item.slot!=='weapon'||SN_WEAPONS.has(type)))allowed.add('super_novice');
  for(const j of SECOND)if(item.jobs.includes(PARENT[j]))allowed.add(j);
  for(const j of EXTRA[type]??[])allowed.add(j);
  for(const j of REMOVE[type]??[])allowed.delete(j);

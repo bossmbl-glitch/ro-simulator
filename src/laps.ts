@@ -39,11 +39,12 @@ function displayValue(value:number):string{
  const v=Math.round((value+Number.EPSILON)*100)/100;
  return String(Object.is(v,-0)?0:v);
 }
+const pointStats=new Set(['haste','castHaste']);
 export function cardEffects(card:Card,rules:LapRules,lap:number,mult=isRaidOnlyCard(card)?card.raid!.mult:cardMultiplier(card,rules,lap)):string[]{
  return card.bonuses.map((original,index)=>{
   const effect=card.effects[index];
   if(!effect||mult===1)return original;
-  const signValue=appliedValue(effect.stat,effect.value,mult)*(original.trim().endsWith('%')?100:1);
+  const signValue=appliedValue(effect.stat,effect.value,mult)*(original.trim().endsWith('%')||pointStats.has(effect.stat)?100:1);
   const scaled=displayValue(Math.abs(signValue));
   return original.replace(/[-+]\d+(?:\.\d+)?(?=%| HP\/s|$)/, (signValue<0?'-':'+')+scaled);
  });

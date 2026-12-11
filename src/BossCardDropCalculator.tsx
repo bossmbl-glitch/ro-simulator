@@ -70,12 +70,12 @@ export function BossCardDropCalculator() {
    <summary>王卡倍率分段公式</summary>
    <ul>
     <li>G ≤ 5，沿用一般掉寶倍率。</li>
-    <li>5 &lt; G ≤ 10，20 + 30 × log₂(G ÷ 5)。</li>
-    <li>10 &lt; G ≤ 20，50 + 25 × log₂(G ÷ 10)。</li>
+    <li>5 &lt; G ≤ 10，取一般掉寶倍率與 20 + 30 × log₂(G ÷ 5) 的較大值。</li>
+    <li>10 &lt; G ≤ 20，取一般掉寶倍率與 50 + 25 × log₂(G ÷ 10) 的較大值，王卡倍率最高 ×75。</li>
    </ul>
    {result.band===1&&<p>六項難度乘積還需超過目前的 {((5/result.geometricMean)**6).toFixed(2)} 倍，才會進入王卡專用倍率區間。</p>}
    <p>最終掉率 = 基礎掉率 × 王卡倍率，最高 100%。</p>
   </details>
-  <p className="combat-note">依附件公式試算。附件範例標示的 ×4.81 與內建公式結果有出入，此處以公式重新計算。實際伺服器結算仍待核對。<a href="?page=combat#discovery">尋寶率與掉落</a></p>
+  <p className="combat-note">依 HANS 客戶端 RO_LCF.Bc 公式試算，實際掉落以遊戲伺服器為準。<a href="#discovery">尋寶率與掉落</a></p>
  </div>;
 }

@@ -55,14 +55,22 @@
 .combat-tool-nav button {overflow-wrap:anywhere;hyphens:auto}
 .combat-guide > section > .combat-guide {max-width:none;gap:1rem}
 .combat-guide > section > .combat-guide > .combat-tool {width:100%;box-sizing:border-box}
-.discovery-faq{display:grid;gap:0;margin:.75rem 0}
-.discovery-faq>div{display:grid;gap:.3rem;padding:.7rem 0;border-bottom:1px solid var(--wiki-border)}
-.discovery-faq dt{font-weight:700;color:var(--wiki-accent)}
-.discovery-faq dd{margin:0;line-height:1.65}
-.discovery-quality-list{display:grid;gap:.7rem}
-.discovery-quality-label{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;font-size:.9rem;font-variant-numeric:tabular-nums;margin-bottom:.35rem}
-.discovery-quality-label span{color:var(--wiki-muted)}
-.discovery-quality-label b{font-weight:700}
+.discovery-quality {display:grid;gap:.75rem;padding:.75rem;background:var(--wiki-field);border-radius:var(--wiki-radius-control)}
+.discovery-quality .visual-legend {border-bottom:1px solid var(--wiki-border);padding-bottom:.5rem;font-variant-numeric:tabular-nums}
+.discovery-curve figcaption {font-size:1rem}
+.discovery-curve svg {max-height:300px}
+.discovery-curve text {font-size:14px}
+.discovery-anchors {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin:.75rem 0}
+.discovery-anchors > div {min-width:0;padding:.4rem .25rem;text-align:center;background:var(--wiki-field);border-radius:var(--wiki-radius-control)}
+.discovery-anchors dt,.discovery-cap {font-size:.875rem;color:var(--wiki-muted)}
+.discovery-anchors dd {margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.discovery-cap {margin:0;line-height:1.5}
+.discovery-gear summary {margin-block:-.25rem}
+.discovery-gear[open] summary {margin-bottom:.5rem}
+.discovery-gear-caps {grid-template-columns:repeat(2,minmax(0,1fr))}
+#discovery .combat-tool-advanced summary {min-height:44px}
+#discovery :is(summary,a):focus-visible {outline:2px solid var(--wiki-focus);outline-offset:2px}
+#discovery .combat-note a {display:inline-flex;align-items:center;min-height:44px}
 .combat-tool-advanced summary,.combat-details summary{min-height:44px;align-content:center}
 .combat-tool-nav button {display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;text-align:center;border:1px solid var(--wiki-border);background:var(--wiki-surface);color:var(--wiki-accent);border-radius:var(--wiki-radius-control);padding:.5rem;font:inherit;font-weight:650;font-size:.87rem;cursor:pointer}
 .combat-tool-nav button[aria-pressed="true"] {background:var(--wiki-accent-soft);border-color:var(--wiki-accent);box-shadow:inset 0 0 0 1px var(--wiki-accent)}
@@ -88,11 +96,6 @@
 .combat-bar-track {height:10px;background:var(--wiki-border);border-radius:5px;overflow:hidden}
 .combat-bar-track span {display:block;height:100%;background:var(--wiki-muted);border-radius:5px}
 .combat-bar-track span.is-result {background:var(--wiki-accent)}
-.combat-curve {margin:0;padding:.7rem .75rem;border:1px solid var(--wiki-border);border-radius:8px}
-.combat-curve figcaption {font-size:.85rem;font-weight:650}
-.combat-curve svg {display:block;width:100%;max-height:235px;overflow:visible}
-.combat-curve text {fill:var(--wiki-muted);font-size:10px}
-.combat-curve-grid {stroke:var(--wiki-border);stroke-width:.7}
 .combat-curve-key {display:flex;gap:1rem;flex-wrap:wrap;font-size:.8rem;color:var(--wiki-muted)}
 .combat-curve-key span:last-child {color:var(--wiki-accent)}
 .combat-tool-advanced {border-top:1px solid var(--wiki-border);padding-top:.7rem;min-width:0}
@@ -125,8 +128,21 @@
 .discovery-examples dt {color:var(--wiki-muted);font-size:.8rem;line-height:1.4}
 .discovery-examples dd {color:var(--wiki-accent);margin:.18rem 0 0;font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
 #discovery .combat-tool-results {grid-template-columns:1fr}
+#discovery .discovery-boss-results {grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:.6rem}
+.combat-jump button[aria-pressed="true"] {background:var(--wiki-accent-soft);border-color:var(--wiki-accent);color:var(--wiki-accent);font-weight:700}
+.discovery-diff-list {display:grid;gap:.45rem;margin:.6rem 0}
+.discovery-diff-row {display:grid;grid-template-columns:5.2rem minmax(0,1fr) 7.4rem;align-items:center;gap:.6rem;padding:.35rem .65rem;border:1px solid var(--wiki-border);border-radius:10px;background:var(--wiki-surface)}
+.discovery-diff-name {font-size:.92rem;font-weight:600;white-space:nowrap}
+.discovery-diff-range {width:100%;min-width:0;accent-color:var(--wiki-accent);cursor:pointer;min-height:44px}
+.discovery-diff-num {display:flex;align-items:center;justify-content:flex-end;gap:.25rem;min-width:0}
+.discovery-diff-num input {box-sizing:border-box;width:5rem;min-width:0;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;background:var(--wiki-field);border:1px solid var(--wiki-border);border-radius:8px;padding:.35rem .5rem;color:var(--wiki-accent);min-height:40px}
+.discovery-diff-unit {color:var(--wiki-accent);font-weight:700;font-size:.9rem;white-space:nowrap}
 @media (max-width:480px) {
  .discovery-examples > div {padding:.45rem}
+ #discovery .discovery-boss-results {grid-template-columns:1fr}
+ .discovery-diff-row {grid-template-columns:minmax(0,1fr) auto;row-gap:.15rem;padding:.5rem .65rem}
+ .discovery-diff-name {grid-column:1/-1}
+ .discovery-diff-num input {width:4.6rem}
 }
 
 .equipment-gs-rows{display:grid;gap:.5rem}.equipment-gs-row{display:grid;grid-template-columns:minmax(0,1fr) 6.5rem auto 2.75rem;gap:.4rem;align-items:center}.equipment-gs-row select,.equipment-gs-row input{min-height:44px;min-width:0;box-sizing:border-box}.equipment-gs-row button{min-height:44px}.equipment-gs-actions{display:flex;flex-wrap:wrap;gap:.5rem}.equipment-gs-parts{list-style:none;margin:0;padding:0;display:grid;gap:.25rem}.equipment-gs-parts li{display:flex;justify-content:space-between;gap:1rem}
@@ -201,3 +217,74 @@
 .boss-drop-table {overflow-x:auto}
 .boss-drop-table table {width:100%;border-collapse:collapse;font-size:.83rem}
 .boss-drop-table :is(th,td) {padding:.45rem .5rem;border-bottom:1px solid var(--wiki-border);text-align:start;white-space:nowrap}
+.cosmetic-cell{display:inline-flex;align-items:center;gap:.45rem}
+.combat-tool-controls{display:grid;gap:.65rem}
+.cosmetic-icon{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}
+.cosmetic-fallback{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 .25rem;border:1px solid var(--wiki-border);border-radius:6px;font-size:.7rem;color:var(--wiki-muted)}
+.cosmetic-tag{display:inline-block;margin-inline-start:.4rem;padding:.05rem .35rem;border-radius:999px;background:var(--wiki-accent-soft);color:var(--wiki-accent);font-size:.72rem;font-weight:600}
+.skill-affix-box{display:grid;gap:.55rem;margin-top:.35rem;padding:.65rem .75rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface)}
+.skill-affix-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem .75rem}
+.skill-affix-badge{display:inline-flex;align-items:center;padding:.15rem .55rem;border-radius:999px;border:1px solid var(--wiki-border);font-size:.78rem;font-weight:700;color:var(--wiki-muted)}
+.skill-affix-badge.is-high{border-color:var(--wiki-accent);background:var(--wiki-accent-soft);color:var(--wiki-accent)}
+.skill-affix-meta{font-size:.82rem;color:var(--wiki-muted)}
+.skill-affix-picker{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.skill-affix-label{font-size:.82rem;color:var(--wiki-muted);font-weight:600}
+.skill-affix-select{display:grid;gap:.25rem;font-size:.84rem;color:var(--wiki-muted)}
+.skill-affix-select select{min-height:40px;padding:.35rem .65rem;border:1px solid var(--wiki-border);border-radius:10px;background:var(--wiki-field,var(--wiki-surface));color:inherit;font:inherit;max-width:100%}
+.skill-affix-groups{display:grid;gap:.55rem}
+.skill-affix-tier{display:grid;gap:.35rem}
+.skill-affix-tier-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .6rem;font-size:.85rem}
+.skill-affix-tier-title small{color:var(--wiki-muted);font-size:.78rem}
+.skill-affix-pills{display:flex;flex-wrap:wrap;gap:.35rem}
+.skill-affix-pill,.combat-guide a.skill-affix-pill{display:inline-flex;align-items:center;min-height:32px;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--wiki-border);background:transparent;color:inherit;text-decoration:none;font-size:.82rem;line-height:1.25}
+.skill-affix-pill:hover,.skill-affix-pill:focus-visible,.combat-guide a.skill-affix-pill:hover,.combat-guide a.skill-affix-pill:focus-visible{border-color:var(--wiki-accent);color:var(--wiki-accent);text-decoration:none}
+.skill-affix-pill.is-third,.combat-guide a.skill-affix-pill.is-third{border-color:var(--wiki-accent);background:var(--wiki-accent-soft);color:var(--wiki-accent);font-weight:700}
+.skill-affix-more summary{font-size:.84rem}
+.skill-affix-notes{margin:0;padding-inline-start:1.15rem;font-size:.8rem;color:var(--wiki-muted);display:grid;gap:.2rem}
+.reforge-job-grid,.reforge-kind-row{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.55rem}
+.reforge-result{display:grid;gap:.75rem;margin-top:.85rem;padding:.85rem .95rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface)}
+.reforge-overview-search{margin:.6rem 0 .75rem}
+.reforge-overview-search input{width:100%;min-height:42px;padding:.45rem .8rem;border:1px solid var(--wiki-border);border-radius:10px;background:var(--wiki-field,var(--wiki-surface));color:inherit;font:inherit;box-sizing:border-box}
+.reforge-overview-list{list-style:none;margin:0;padding:0;display:grid;gap:.55rem}
+.reforge-overview-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"job count" "skills skills";align-items:center;gap:.45rem .6rem;padding:.7rem .8rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface)}
+.reforge-overview-job{grid-area:job;font-size:.96rem;line-height:1.3;min-width:0}
+.reforge-overview-count{grid-area:count;justify-self:end;white-space:nowrap;padding:.15rem .55rem;border-radius:999px;border:1px solid var(--wiki-border);font-size:.76rem;font-weight:600;color:var(--wiki-muted);font-variant-numeric:tabular-nums}
+.reforge-overview-skills{grid-area:skills;min-width:0}
+.reforge-overview-status:empty{display:none}
+@media(min-width:701px){
+ .reforge-overview-card{grid-template-columns:minmax(9.5rem,11rem) minmax(0,1fr) auto;grid-template-areas:"job skills count";gap:.5rem .9rem;padding:.65rem .85rem}
+}
+@media(max-width:340px){
+ .reforge-overview-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"job" "count" "skills"}
+ .reforge-overview-count{justify-self:start}
+}
+
+.overflow-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem .8rem;margin-bottom:.75rem}
+.overflow-header h3{margin:0}
+.overflow-mode{display:flex;flex-wrap:wrap;gap:.4rem}
+.overflow-result{display:grid;gap:.55rem;padding:.85rem .95rem;margin-bottom:.9rem;border:1px solid var(--wiki-accent);border-radius:var(--wiki-radius-control);background:var(--wiki-accent-soft)}
+.overflow-result-main{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.35rem .8rem}
+.overflow-result-main span{font-size:.88rem;color:var(--wiki-muted);font-weight:600}
+.overflow-result-main strong{font-size:1.55rem;line-height:1.15;color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+.overflow-result-sub{margin:0;font-size:.86rem;line-height:1.45;font-variant-numeric:tabular-nums}
+.overflow-breakdown{display:flex;flex-wrap:wrap;gap:.4rem;font-variant-numeric:tabular-nums}
+.overflow-breakdown span{display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .55rem;border-radius:999px;border:1px solid var(--wiki-border);background:var(--wiki-surface);font-size:.8rem;color:var(--wiki-muted)}
+.overflow-breakdown span.is-active{border-color:var(--wiki-accent);color:inherit}
+.overflow-breakdown span.is-active b{color:var(--wiki-accent)}
+.overflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.overflow-group{margin:0;min-width:0;padding:.75rem .85rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface);display:grid;gap:.55rem;align-content:start}
+.overflow-group legend{padding:0 .3rem;font-size:.86rem;font-weight:700}
+.overflow-inline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.overflow-group .combat-field{min-width:0}
+.overflow-group .combat-field input{width:100%;min-width:0;box-sizing:border-box}
+.overflow-check{display:flex;align-items:center;gap:.5rem;font-size:.84rem;line-height:1.35;cursor:pointer;min-height:40px;padding:.15rem 0}
+.overflow-check input{flex:none;width:18px;height:18px}
+.overflow-cast-chips{display:flex;flex-wrap:wrap;gap:.35rem}
+.overflow-rule-cards{list-style:none;margin:.6rem 0 .75rem;padding:0;display:grid;gap:.55rem}
+.overflow-rule-cards li{padding:.7rem .85rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface);display:grid;gap:.3rem}
+.overflow-rule-cards li p{margin:0;font-size:.86rem;line-height:1.5;color:var(--wiki-muted)}
+.overflow-rule-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem .6rem}
+.overflow-rule-head strong{font-size:.94rem}
+.overflow-rule-head span{font-size:.78rem;font-weight:600;color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+@media(max-width:860px){.overflow-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.overflow-inline{grid-template-columns:minmax(0,1fr)}}

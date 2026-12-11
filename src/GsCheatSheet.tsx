@@ -44,8 +44,8 @@ export function GsCheatSheet(){
    <p>護甲 +1 = {fmt(gsPerUnit('melee','armor'))} 分　·　HP 回復每秒 +1 = {fmt(gsPerUnit('melee','regen'))} 分　·　最大 HP +1 = {fmt(gsPerUnit('melee','maxHp'))} 分　·　AGI／VIT／LUK +1 = {fmt(gsPerUnit('melee','agi'))} 分</p>
   </div>
   <div className="gs-flat">
-   <strong>「急速」和「施法急速」是兩個詞條</strong>
-   <p>急速 %（縮短技能冷卻）三系每 +1% 都是 {fmt(gsPerUnit('magic','haste'))} 分；施法急速 % 只有魔法系每 +1% 是 {fmt(gsPerUnit('magic','castHaste'))} 分。例：魔法系 DEX +10 = {fmt(gsPerUnit('magic','dex')*10)} 分，急速 +10% = {fmt(gsPerUnit('magic','haste')*10)} 分（打平），施法急速 +10% = {fmt(gsPerUnit('magic','castHaste')*10)} 分。</p>
+   <strong>「急速」和「詠唱速度」是兩個詞條（皆為點數）</strong>
+   <p>急速（縮短技能冷卻）三系每 +1 點都是 {fmt(gsPerUnit('magic','haste'))} 分；詠唱速度只有魔法系每 +1 點是 {fmt(gsPerUnit('magic','castHaste'))} 分。例：魔法系 DEX +10 = {fmt(gsPerUnit('magic','dex')*10)} 分，急速 +10 = {fmt(gsPerUnit('magic','haste')*10)} 分（打平），詠唱速度 +10 = {fmt(gsPerUnit('magic','castHaste')*10)} 分。</p>
   </div>
  </details>;
 }

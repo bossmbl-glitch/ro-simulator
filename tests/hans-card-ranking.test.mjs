@@ -85,7 +85,7 @@ test('the audited V0.16.0 registry keeps all 258 card modifiers and socket ident
    const text=card.bonuses[i],effect=card.effects[i];
    const value=text.match(/[-+]\d+(?:\.\d+)?(?=%| HP\/s|$)/);
    assert.ok(value,'Missing displayed numeric modifier: '+card.id);
-   const sourceValue=Number((effect.value*(text.endsWith('%')?100:1)).toFixed(2));
+   const sourceValue=Number((effect.value*(text.endsWith('%')||effect.stat==='haste'||effect.stat==='castHaste'?100:1)).toFixed(2));
    assert.ok(Math.abs(Number(value[0])-sourceValue)<1e-7,
     'Source modifier differs from displayed effect: '+card.id);
    effectsChecked++;

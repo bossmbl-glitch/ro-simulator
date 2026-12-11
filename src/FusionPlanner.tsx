@@ -164,7 +164,7 @@ function FusionCard({slotLabel,row,stat,rules,target,isBaseline,pinned,open,pric
   const [selectedLevel,setSelectedLevel]=useState<number|null>(null);
   const planLevel=Math.min(selectedLevel??(reach>=0?reach:1),row.max);
   const isHit=(value:number)=>hasTarget&&value>=target-0.005;
-  const planCost=levelCost(planLevel,row.tier);
+  const planCost=levelCost(planLevel,row.tier,row.card.id);
   const others=open?otherEffects(row.card,stat,rules,row.tier,0):[];
   return <li className={'fx-card'+(open?' open':'')+(isBaseline?' is-baseline':'')}>
     <button type="button" className="fx-head" aria-expanded={open} onClick={onToggle}>
@@ -197,7 +197,7 @@ function FusionCard({slotLabel,row,stat,rules,target,isBaseline,pinned,open,pric
         <thead><tr><th>等級</th><th>{statLabel(stat)}</th><th>改⁵ 張數</th><th>手續費</th>{price?<><th>總成本</th><th>每{row.percent?'1%':'1點'}</th></>:null}</tr></thead>
         <tbody>
           {row.levels.slice(0,row.max+1).map((value,level)=>{
-            const cost=levelCost(level,row.tier);
+            const cost=levelCost(level,row.tier,row.card.id);
             const total=price?cost.cards*price+cost.fee:0;
             return <tr key={level} className={isHit(value)?'hit':''}>
               <td>{FUSION_LEVELS[level]}</td><td>{formatValue(value,row.percent)}</td><td>{cost.cards}</td><td>{formatFee(cost.fee)}</td>

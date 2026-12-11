@@ -46,7 +46,8 @@ test('equipment stats use real HANS formulas rather than manifest flavor numbers
  const dagger=item(1202),starter=item(1101);
  assert.deepEqual(equipmentBaseStats(dagger,normal(1),0),['ATK +25']);
  assert.deepEqual(equipmentBaseStats(dagger,normal(8),4),['ATK +58']);
- assert.deepEqual(fixedEquipmentEffects(dagger,normal(8)),['急速 +8%']);
+ assert.deepEqual(fixedEquipmentEffects(dagger,normal(8)),['急速 +8']);
+ assert.deepEqual(fixedEquipmentEffects(item(2617),normal(8)),['詠唱速度 +8']);
  assert.deepEqual(equipmentBaseStats(starter,normal(1),4),[]);
  assert.equal(equipmentAffixPools(starter,normal(1)),null);
  assert.equal(equipmentSearchEffects(starter).length,0);
@@ -56,8 +57,22 @@ test('ordinary random affixes reflect tier and eligible equipment category only'
  const pool=equipmentAffixPools(shoe,normal(8));
  assert.equal(pool.attributes.length,6);
  assert.ok(pool.attributes.includes('INT +8'));
- assert.deepEqual(pool.offensive,['暴擊率 +8%','急速 +8%','範圍 +8%']);
+ assert.deepEqual(pool.offensive,['暴擊率 +8%','急速 +8','範圍 +8%']);
  assert.deepEqual(pool.defensive,['HP +40','護甲 +3.2','移動速度 +8%','閃避 +8%']);
  assert.ok(equipmentAffixPools(catalog.items.find(x=>x.slot==='armor'&&!gearRecord(x).starter),normal(8)).offensive.includes('穿透率 +8%'));
- assert.deepEqual(equipmentAffixPools(shoe,{tier:8,raid:true}).offensive,['暴擊率 +9%','急速 +9%','範圍 +9%']);
+ assert.deepEqual(equipmentAffixPools(shoe,{tier:8,raid:true}).offensive,['暴擊率 +9%','急速 +9','範圍 +9%']);
+});
+test('monster-drop equipment clears legacy bonuses and uses only HANS fixed affixes',()=>{
+ const manteau=item(2511);
+ assert.deepEqual(manteau.bonuses,[]);
+ assert.deepEqual(fixedEquipmentEffects(manteau,normal(8)),['傷害減免 +8%']);
+ assert.equal(attributeMatches(manteau,'bossUndeadMult'),false);
+ assert.equal(attributeMatches(manteau,'flee'),false);
+ assert.equal(attributeMatches(manteau,'reduction'),true);
+ for(const gear of catalog.items){
+  if(gear.sources.some(s=>s.sourceType==='monsterDrop')){
+   assert.deepEqual(gear.bonuses,[],'Monster-drop gear must not keep legacy bonuses: '+gear.id);
+   assert.ok(gearRecord(gear),'Monster-drop gear must have an equipment rule record: '+gear.id);
+  }
+ }
 });
