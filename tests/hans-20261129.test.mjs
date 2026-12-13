@@ -33,15 +33,16 @@ test('trading fee derives only from player supplied rate, integer-ceil',()=>{
  assert.throws(()=>tradeFeeEstimate(10000,-.1),RangeError);
 });
 test('new balance records cover the official releases with no fake skill diffs',()=>{
- assert.deepEqual(balance.releases.slice(0,6).map(r=>r.version),['0.28.0','0.27.1','0.27.0','0.26.0','0.25.1','0.25.0']);
- assert.equal(balance.releases[6].version,'0.24.0');
- assert.equal(balance.releases[7].version,'0.23.1');
- assert.equal(balance.releases[8].version,'0.22.1');
- assert.equal(balance.releases[9].version,'0.22.0');
- assert.equal(balance.releases[10].version,'0.21.0');
- assert.deepEqual(balance.releases.slice(11,26).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
- assert.ok(balance.releases.slice(9,24).every(r=>r.changes.length===0&&r.families.length===0));
- assert.ok(balance.releases.slice(25,29).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.deepEqual(balance.releases.slice(0,8).map(r=>r.version),['0.28.2','0.28.1','0.28.0','0.27.1','0.27.0','0.26.0','0.25.1','0.25.0']);
+ assert.equal(balance.releases[8].version,'0.24.0');
+ assert.equal(balance.releases[9].version,'0.23.1');
+ assert.equal(balance.releases[10].version,'0.22.1');
+ assert.equal(balance.releases[11].version,'0.22.0');
+ assert.equal(balance.releases[12].version,'0.21.0');
+ assert.deepEqual(balance.releases.slice(13,28).map(r=>r.version),['0.20.0','0.19.2','0.19.1','0.19.0','0.18.9','0.18.8','0.18.7','0.18.6','0.18.5','0.18.4','0.18.3','0.18.2','0.18.1','0.18.0','0.17.4']);
+ assert.ok(balance.releases.slice(0,2).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.ok(balance.releases.slice(11,26).every(r=>r.changes.length===0&&r.families.length===0));
+ assert.ok(balance.releases.slice(27,31).every(r=>r.changes.length===0&&r.families.length===0));
  const latest=balance.releases.find(r=>r.version==='0.18.0');
  assert.ok(latest.pending.length>=1&&latest.pending.every(item=>typeof item==='string'&&item.length>10));
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);

@@ -10,8 +10,8 @@ const balance=read('../public/data/balance.json');
 const item=id=>catalog.items.find(x=>x.id===id);
 const CLASSES=['melee','ranged','magic'];
 
-test('shield and one-hand parameters follow the V0.28.0 client RO_SHB table',()=>{
-  assert.deepEqual(rules.shield,{affixMultiplier:1.5,skillAffixMultiplier:1.5,cardMultiplier:1.5,gsMultiplier:1.11});
+test('shield and one-hand parameters follow the client RO_SHB table (shield card ×1.3 since V0.28.1)',()=>{
+  assert.deepEqual(rules.shield,{affixMultiplier:1.5,skillAffixMultiplier:1.5,cardMultiplier:1.3,gsMultiplier:1.11});
   assert.deepEqual(rules.oneHandWithShield,{affixMultiplier:1,skillAffixMultiplier:1,cardMultiplier:1.3,gsMultiplier:1.11});
   assert.deepEqual(rules.oneHandWithoutShield,{affixMultiplier:1.5,skillAffixMultiplier:1.5,cardMultiplier:1.3,gsMultiplier:1});
   assert.equal(rules.shieldCardSlots,5);
@@ -60,7 +60,7 @@ test('difficulty affix table shows ×1.5 for shields and bare one-hand weapons',
 });
 
 test('V0.28.0 release entry and Chapter 4/5 drop links use the V0.28.0 soul snapshot',()=>{
-  assert.equal(balance.releases[0].version,'0.28.0');
+  assert.ok(balance.releases.some(r=>r.version==='0.28.0'&&r.date==='2026-12-12'));
   const src=read('../docs/HANS_V0280_SOURCE.json');
   const links=catalog.items.flatMap(i=>i.sources.filter(s=>s.sourceType==='monsterDrop'&&s.evidence?.file===src.soul.file).map(s=>[s.monsterId,i.id,s.rawRate]));
   assert.equal(links.length,478);

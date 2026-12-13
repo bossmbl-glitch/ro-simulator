@@ -31,6 +31,7 @@ import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,difficultyA
 import type {DifficultyAffix} from './equipment-stats';
 import {hasConfirmedAcquisition} from './acquisition';
 import {intruderLabel} from './stage-intruder';
+import {thornsStageNote} from './thorns-bosses';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype} from './weapon-filters';
 import {canonicalEquipmentJob,equipmentJobLabel,loadSavedEquipmentJob,pauseAutoEquipmentJob,shouldAutoRestoreEquipmentJob} from './equipment-jobs';
 import {EquipmentJobPicker,EquipmentSlotPills} from './components/EquipmentJobPicker';
@@ -226,7 +227,7 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
 }
 const CARD_DESKTOP='(min-width: 1024px)';
 const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
-const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0280'];
+const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0282','#v0280'];
 const pageHash=(page:Page)=>{
  const hash=location.hash;
  return (page==='cards'&&hash==='#card-sets')||(page==='events'&&EVENT_ANCHORS.includes(hash))?hash:'';
@@ -944,6 +945,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
      {stage.chapter===4&&<p className="stage-lap-note">{chapter4LapLootText(lap,stage.id)}{!isChapter4FestivalStage(stage.id)&&lap>=5?' '+CHAPTER4_ENHANCED_TEXT:''} 客戶端未登錄固定通關裝備。</p>}
      {stage.chapter===5&&<p className="stage-lap-note">{isChapter5Festival(stage.id)?CHAPTER5_FESTIVAL_T10_TEXT:chapter5LapLootText(lap,stage.id)} 客戶端未登錄固定通關裝備。</p>}
      {stage.chapter===5&&chapter5StageMechanics(stage.id).map((line,idx)=><p className="stage-lap-note" key={idx}>{line}</p>)}
+     {thornsStageNote(stage.id)&&<p className="stage-lap-note"><strong>反傷小王（V0.28.2）</strong>：{thornsStageNote(stage.id)}</p>}
      {stage.runLengthSeconds!==undefined&&<p className="stage-lap-note">局內設定時間：{Math.floor(stage.runLengthSeconds/60)} 分 {stage.runLengthSeconds%60} 秒。{stage.unlockAfterStageId&&<>前置條件：{stage.id==='c5_sograt'&&lap>1?'通過第五章上一週目的「次元裂縫・魔王甦醒」（組隊時每位隊員皆須解鎖）':stage.id==='c5_sograt'?'通過第四章六週目「'+(stageMap.get(stage.unlockAfterStageId)?.name??stage.unlockAfterStageId)+'」且戰力達 13,000 以上（組隊時每位隊員皆須解鎖第五章）':isChapter4FestivalStage(stage.id)?'與第四章最後一關（'+(stageMap.get('c4_biolab3')?.name??'生體工學研究所・最深處')+'）相同：擊敗同週目 '+(stageMap.get(stage.unlockAfterStageId)?.name??stage.unlockAfterStageId)+' 的 MVP（冬至與新年不互鎖）':isChapter5Festival(stage.id)?'可打的週目與第五章最後一關相同（兩個節慶關卡不互鎖）':'擊敗 '+(stageMap.get(stage.unlockAfterStageId)?.name??stage.unlockAfterStageId)+' 的 MVP'}。</>}</p>}
      {stage.duoBossIds&&<p className="stage-lap-note"><strong>雙頭目・{stage.duoName}</strong>：{stage.duoBossIds.map(id=>monsterMap.get(id)?.name??id).join(' ＋ ')} 同時登場。</p>}
      <FestivalNotes id={stage.id}/>
@@ -1113,7 +1115,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     <div className="card-gs-title"><h3>{extra?'基礎＋難度詞綴 GS':'基礎 GS'}（試算）</h3></div>
     <dl className="equipment-gs-list">{GS_CLASSES.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{baseGs.values[key]}</dd></div>)}</dl>
     <p className="card-gs-note">依 V0.21.0 客戶端公式換算：基礎 ATK／MATK／DEF、固定效果、所選難度詞綴與 Tier、品質加分。副本品級按 Tier+1 計固定分；整件難度倍率不重複乘固定分。不含其他隨機詞綴、精煉、升星、卡片與刻印。T8 近戰樣本曾與實物核對，高難度實物仍待驗證。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
-    {bonus&&<p className="card-gs-note">{shield?'盾牌':grip==='bare'?'單手武器・左手空著':'單手武器・拿盾牌'}（V0.28.0）：{bonus.affixMultiplier!==1?`詞綴 ×${bonus.affixMultiplier}（技能詞綴也算；一般詞綴表與難度詞綴下拉選單已顯示加成後的數值，技能詞綴表仍是基礎值）、`:'詞綴不加成、'}鑲在上面的卡片效果 ×{bonus.cardMultiplier}{bonus.gsMultiplier!==1?`、戰力 ×${bonus.gsMultiplier}`:''}；戰力取更新前與更新後較大者，不會比更新前低。{shield?'雙手武器時盾牌不加成。':oneHand?'左手拿武器（雙刀）不算拿盾牌，也沒有這項加成。':''}係數取自用戶端程式，與遊戲面板尚未逐件核對。<PendingBadge/> 隨機詞綴與卡片未計。</p>}
+    {bonus&&<p className="card-gs-note">{shield?'盾牌':grip==='bare'?'單手武器・左手空著':'單手武器・拿盾牌'}（V0.28.0／V0.28.1）：{bonus.affixMultiplier!==1?`詞綴 ×${bonus.affixMultiplier}（技能詞綴也算；一般詞綴表與難度詞綴下拉選單已顯示加成後的數值，技能詞綴表仍是基礎值）、`:'詞綴不加成、'}鑲在上面的卡片效果 ×{bonus.cardMultiplier}{bonus.gsMultiplier!==1?`、戰力 ×${bonus.gsMultiplier}`:''}；戰力取更新前與更新後較大者，不會比更新前低。{shield?`V0.28.1 起盾牌卡片效果由 ×1.5 調為 ×${bonus.cardMultiplier}；雙手武器時盾牌不加成。`:oneHand?'左手拿武器（雙刀）不算拿盾牌，也不適用單手武器的補強。':''}隨機詞綴與卡片未計。</p>}
     {isTwoHandedGear(item)&&<p className="card-gs-note">雙手武器（V0.27.0）：額外難度詞綴 ×2（詞綴表與下拉選單已顯示 ×2 後的數值）；樂器、鞭子的基本攻擊提高到與弓相同；戰力取「更新前 ×1.75」與「更新後 ×1.3」較大者，不會比更新前低。戰力係數取自用戶端程式，與遊戲面板尚未逐把核對。<PendingBadge/> 隨機詞綴與卡片未計，雙手武器的隨機詞綴也是 ×2。</p>}
     <p className="card-gs-note"><a href="?page=combat#gs">{isTwoHandedGear(item)||bonus?'裝備有詞綴？用「裝備 GS 試算」輸入詞條（獨立試算器不含雙手武器、盾牌與單手武器加成，請以上方試算為準）':'裝備有詞綴？用「裝備 GS 試算」輸入詞條，算出實際分數'}</a></p>
    </div>}

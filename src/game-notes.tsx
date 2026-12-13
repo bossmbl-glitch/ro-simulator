@@ -7,6 +7,9 @@ import v0270 from './data/hans-v0270.json';
 import twoHanded from './data/hans-two-handed.json';
 import shieldRules from './data/hans-shield-onehand.json';
 import fusionRules from './data/hans-card-fusion.json';
+import v0282 from './data/hans-v0282.json';
+import {mergeThresholds} from './monster-merge';
+import {THORNS} from './thorns-bosses';
 import {PendingBadge} from './PendingBadge';
 
 export const gameSite='https://ro.hans-webgametw.com/';
@@ -67,10 +70,21 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
    </ul>
    <p className="combat-note"><PendingBadge reason="announcement"/> 各獎品機率、保底點數怎麼累積、各來源給幾枚代幣，公告沒寫，以轉蛋機內顯示為準。</p>
   </section>
+  <section aria-labelledby="v0282">
+   <h3 id="v0282">V0.28.1／V0.28.2 更新（12/13）</h3>
+   <ul>
+    <li><strong>打孔器</strong>：打孔改用道具「{v0282.holePunch.name}」，在背包點裝備按「打孔」，每打 1 孔消耗 {v0282.holePunch.perHole} 個（第 1～{v0282.holePunch.maxSlots.twoHand} 孔都一樣，一定成功）。在遠征副本管理員「兌換」分頁購買，每個 {v0282.holePunch.medalPrice} 枚遠征勳章，不限每週次數（一次 {v0282.holePunch.perPurchase.join('～')} 個，直接入帳）。可以面對面交易、上拍賣所、擺攤，不能存公會倉庫。跟以前的勳章價格比，第 1～4 孔變貴、第 5 孔相同、第 6 孔以後變便宜；已打好的孔不受影響，品質自帶的孔不用打。孔數上限不變：一般裝備 {v0282.holePunch.maxSlots.other} 孔、盾牌 {v0282.holePunch.maxSlots.shield} 孔、單手武器 {v0282.holePunch.maxSlots.oneHand} 孔、雙手武器 {v0282.holePunch.maxSlots.twoHand} 孔。<a href="?page=combat#newsys">看打孔新舊價格對照</a></li>
+    <li><strong>盾牌卡片（V0.28.1）</strong>：盾牌的卡片效果由 ×{shieldRules.shieldCardMultiplierBefore} 調為 ×{shieldRules.shield.cardMultiplier}（盾牌詞綴 ×{shieldRules.shield.affixMultiplier} 不變）。換裝搬卡會檢查部位，只有單手劍／短劍適用副手盾牌卡，不合的卡留在原裝備上；左手拿武器（雙刀）不適用單手武器的補強。</li>
+    <li><strong>能力點上限</strong>：STR／AGI／INT／DEX 單項分配上限由 {v0282.statCap.before} 提高到 {v0282.statCap.after}；自己分配超過 99 的點數對 ATK／MATK 貢獻減半的規則不變。AGI 冷卻縮短參考：{v0282.statCap.agiCooldownCut.map(x=>x.agi+' 點約 −'+x.percent+'%').join('、')}。<a href="?page=combat">看戰鬥機制</a></li>
+    <li><strong>第五章怪物合體</strong>：第五章（含節慶關卡與英雄模式）的合體門檻改成跟第四章一樣，一般模式 {mergeThresholds.chapter5.normal} 隻、效能模式 {mergeThresholds.chapter5.perf} 隻（其他章節維持 {mergeThresholds.default.normal}／{mergeThresholds.default.perf} 隻）。擊殺數、經驗、掉落總量不變；合體怪單隻血量改為無條件捨去，總血量不會超過原本各隻加總。</li>
+    <li><strong>反傷小王</strong>：{THORNS.bosses.map(b=>`「${b.name}」（${b.stageName}）`).join('、')}及對應英雄模式於 {THORNS.spawnAt} 出場，每次被打中反彈 {THORNS.damage} 點真實傷害（無視防禦，可能致死），同一隻怪觸發後冷卻 {THORNS.cooldownSeconds} 秒；{THORNS.excludedModes.join('、')}不觸發。<a href="?page=stages&amp;ch=4">第四章關卡</a> · <a href="?page=stages&amp;ch=5">第五章關卡</a></li>
+    <li><strong>技能說明</strong>：八方苦無改為「向八個方向射出 16 把苦無（每個方向 2 把），每把都會貫穿一個敵人」。<a href="?page=skills&amp;sk=kunai_splash">查看八方苦無</a></li>
+   </ul>
+  </section>
   <section aria-labelledby="v0280">
    <h3 id="v0280">V0.28.0 更新（12/12）</h3>
    <ul>
-    <li><strong>盾牌與單手武器</strong>：拿盾牌時，盾牌的詞綴（含技能詞綴）和卡片效果 ×{shieldRules.shield.cardMultiplier}；單手武器的卡片效果 ×{shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算）；單手武器不拿盾牌時，武器詞綴 ×{shieldRules.oneHandWithoutShield.affixMultiplier}。盾牌最多 {shieldRules.shieldCardSlots} 孔（第 5 孔 {shieldRules.shieldFifthHolePrice} 枚遠征勳章）。戰力重新計算，只升不降；用戶端程式另把盾牌與拿盾牌的單手武器戰力 ×{shieldRules.shield.gsMultiplier}。<PendingBadge/> <a href="?page=items&amp;slot=shield">查看盾牌</a></li>
+    <li><strong>盾牌與單手武器</strong>：拿盾牌時，盾牌的詞綴（含技能詞綴）×{shieldRules.shield.affixMultiplier}，盾牌的卡片效果原為 ×{shieldRules.shieldCardMultiplierBefore}，<strong>V0.28.1 調為 ×{shieldRules.shield.cardMultiplier}</strong>；單手武器的卡片效果 ×{shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算）；單手武器不拿盾牌時，武器詞綴 ×{shieldRules.oneHandWithoutShield.affixMultiplier}；左手拿武器（雙刀）不適用單手武器的補強。盾牌最多 {shieldRules.shieldCardSlots} 孔（V0.28.2 起改用打孔器，見上方）。戰力重新計算，只升不降；盾牌與拿盾牌的單手武器戰力另 ×{shieldRules.shield.gsMultiplier}。V0.28.1 起換裝搬卡會檢查部位（只有單手劍／短劍適用副手盾牌卡），不合的卡留在原裝備上。<a href="?page=items&amp;slot=shield">查看盾牌</a></li>
     <li><strong>掉落</strong>：公告寫「第四～六章的小怪，全部部位的裝備都會掉」（目前開放到第五章）。用戶端掉落表同時調整了第四章 4 關、第五章 4 關與第五章節慶 2 關的首領與小怪裝備掉落，維基已依新表更新。<a href="?page=stages&amp;ch=5">查看關卡掉落</a></li>
     <li><strong>幸運商人</strong>：普隆德拉南邊大路、轉生師右邊。猜拳每天一場，押 1 萬～10 萬卡普拉點，贏了彩金翻倍，最多連勝 10 場（最高 1,024 倍），平手重猜，每局結束可驗證商人的出拳。樂透從 1～52 選 6 個號碼，一張 1,000 卡普拉點，每人每天最多 50 張，20:30 停售、21:00 開獎；彩池是當天銷售額的 90%，頭獎每天另有起始獎金 1,000 萬，沒開出就累積，獎金寄到信箱。參加資格：角色 Base Lv 30 以上、帳號建立滿 3 天，交易鎖定中不能參加。</li>
     <li><strong>公會</strong>：會長、副會長可以設定置頂公告（最多 5 行、200 字）；團長可以把副本招募卡「分享到公會」，公會成員一鍵加入。</li>

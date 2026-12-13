@@ -109,10 +109,10 @@ test('HANS balance releases distinguish announcements from verified snapshot del
  assert.deepEqual(changes(newest,'call_spirits').baseDamage,[16,54]);
  assert.equal(newest.changes.length,93);
  const hotfix=history.releases.find(r=>r.version==='0.15.2');
- assert.deepEqual(history.releases.slice(0,6).map(r=>r.version),['0.28.0','0.27.1','0.27.0','0.26.0','0.25.1','0.25.0']);
- assert.equal(history.releases[6].version,'0.24.0');
- assert.equal(history.releases[7].version,'0.23.1');
- assert.equal(history.releases[8].version,'0.22.1');
+ assert.deepEqual(history.releases.slice(0,8).map(r=>r.version),['0.28.2','0.28.1','0.28.0','0.27.1','0.27.0','0.26.0','0.25.1','0.25.0']);
+ assert.equal(history.releases[8].version,'0.24.0');
+ assert.equal(history.releases[9].version,'0.23.1');
+ assert.equal(history.releases[10].version,'0.22.1');
  assert.ok(history.releases.some(release=>release.version==='0.16.0'));
  assert.equal(hotfix.version,'0.15.2');
  assert.equal(hotfix.date,'2026-11-25');
@@ -152,6 +152,7 @@ test('level-1 skill descriptions keep the sentences the client appends after reg
  assert.ok(text('auto_counter').endsWith('會套用反擊天賦的命中效果。'));
  assert.ok(text('asura_strike').endsWith('近戰距離的強化對它沒有作用。'));
  for(const id of ['sandman','lullaby'])assert.ok(text(id).includes('這裡的「睡眠」就是暈眩'));
+ assert.equal(text('kunai_splash'),'向八個方向射出 16 把苦無（每個方向 2 把），每把都會貫穿一個敵人。');
 });
 
 test('mage deity entries follow the V0.17.3 per-skill effects',async()=>{

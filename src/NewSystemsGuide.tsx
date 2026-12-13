@@ -5,6 +5,8 @@ import {RAID_FUSION_PREVIEW,RAID_FUSION_SOURCE,getRaidFusionPreview} from './rai
 import type {RaidFusionKind} from './raid-fusion-preview';
 import twoHanded from './data/hans-two-handed.json';
 import shieldRules from './data/hans-shield-onehand.json';
+import v0282 from './data/hans-v0282.json';
+import {mergeThresholds} from './monster-merge';
 
 // 卡片合成師：數字取自遊戲內公告 V0.18.2／V0.18.3／V0.18.7／V0.18.8 與伺服器合成設定 V0.18.8（2026-12-01）；打孔、個人副本取自客戶端與更新說明（V0.18.1）。公告沒寫的標待驗證。
 // 原價（王卡／隱藏王）；V0.27.0 起一般卡 ×0.1、小王卡 ×0.2（待驗證），倍率來自 hans-card-fusion.json 的 feeMul。
@@ -12,16 +14,23 @@ const synthFees = [['・改', 50000], ['・改²', 100000], ['・改³', 200000]
 // 一般卡與小王卡預設最高到 ・改⁵+3；卡崙卡片（4324）為小王卡特例，2026-12-10 開放至 ・改⁵+5（×17.5／×21）。
 const plusMult = [['・改⁵', '3.5', '3.5', '3.5'], ['・改⁵+1', '7', '7', '7'], ['・改⁵+2', '9.1', '10.5', '11.9'], ['・改⁵+3', '11.2', '14', '17.85'], ['・改⁵+4', '—', '17.5（僅卡崙）', '23.205'], ['・改⁵+5', '—', '21（僅卡崙）', '27.86']] as const;
 const showMult = (value: string) => (value === '—' ? '—' : '×' + value);
+// V0.28.2 前的勳章打孔價格（第 1～8 孔），只做新舊對照。
 const holePrice = twoHanded.holePrice;
+const punch = v0282.holePunch;
 const RAID_KINDS = Object.keys(RAID_FUSION_PREVIEW) as RaidFusionKind[];
 const ratio = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 4});
 
-// 從卡片詳情或舊合成計算頁的連結（?page=combat&fusion=1#newsys）進來時，直接展開卡片合成師。
+// 從卡片詳情或更新紀錄連結（?page=combat&fusion=1#newsys / &punch=1#newsys）進來時，直接展開對應區塊。
 const fusionLink = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('fusion');
+const punchLink = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('punch');
 
 export function NewSystemsGuide() {
  const fusionRef = useRef<HTMLDetailsElement>(null);
- useEffect(() => {if (fusionLink()) requestAnimationFrame(() => fusionRef.current?.scrollIntoView({block: 'start'}));}, []);
+ const punchRef = useRef<HTMLDetailsElement>(null);
+ useEffect(() => {
+  if (fusionLink()) requestAnimationFrame(() => fusionRef.current?.scrollIntoView({block: 'start'}));
+  else if (punchLink()) requestAnimationFrame(() => punchRef.current?.scrollIntoView({block: 'start'}));
+ }, []);
  return <div className="combat-guide">
   <h2>背包、上鎖與卡片合成</h2>
   <p className="combat-lead">V0.18.0（11/30）新增的整理與養成功能。<PendingBadge/> 標記的是公告沒寫、只能從客戶端推讀的部分。</p>
@@ -75,9 +84,18 @@ export function NewSystemsGuide() {
    </table>
    <p className="combat-note">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準；若個別卡片有特殊規則，遊戲數值可能不同。來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端；<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a>。</p>
   </details>
-  <details className="combat-details"><summary>打孔（多一個卡孔）</summary>
-   <p>在背包點裝備的詳細資料按「打孔」，用遠征勳章付費，一定成功。第 1～6 孔依序花 {holePrice.slice(0, 6).join('／')} 枚；一般裝備最多 {twoHanded.cardSlots.other} 孔、單手武器最多 {twoHanded.cardSlots.oneHand} 孔。<strong>V0.28.0 起盾牌最多 {shieldRules.shieldCardSlots} 孔</strong>（第 5 孔花 {shieldRules.shieldFifthHolePrice} 枚遠征勳章）。<strong>V0.27.0 起雙手武器最多 {twoHanded.cardSlots.twoHand} 孔</strong>（第 7、8 孔花 {holePrice.slice(6).join('／')} 枚遠征勳章）。雙手武器指雙手劍／槍／斧、弓、手槍、步槍、霰彈槍、手裏劍、拳刃、樂器與鞭子。打出來的孔是空的，用卡片鑲嵌。</p>
-   <p>V0.18.7 起打孔不再綁定帳號，可以交易、拍賣、擺攤、存公會倉庫，孔和鑲著的卡跟著裝備走；精煉失敗裝備消失時，打的孔一起消失；初始裝備不能打孔。遊戲內更新說明與客戶端數字一致；遠征副本關閉時不能打孔。</p>
+  <details className="combat-details" id="puncher" open={punchLink() || undefined} ref={punchRef}><summary>打孔（多一個卡孔）</summary>
+   <p><strong>V0.28.2 起打孔改用「{punch.name}」</strong>：在背包點裝備的詳細資料按「打孔」，每打 1 孔消耗 {punch.perHole} 個{punch.name}，第 1～{punch.maxSlots.twoHand} 孔價格相同，一定成功。已打好的孔不受影響，品質自帶的孔不用打。</p>
+   <ul>
+    <li><strong>取得</strong>：遠征副本管理員「兌換」分頁，每個 {punch.medalPrice} 枚遠征勳章，不限每週次數；一次可買 {punch.perPurchase.join('～')} 個，直接放進背包，不用收信。</li>
+    <li><strong>流通</strong>：可以面對面交易、上拍賣所、擺攤；不能存公會倉庫。</li>
+    <li><strong>孔數上限</strong>（不變）：一般裝備 {punch.maxSlots.other} 孔、盾牌 {shieldRules.shieldCardSlots} 孔（V0.28.0 起）、單手武器 {twoHanded.cardSlots.oneHand} 孔、雙手武器 {twoHanded.cardSlots.twoHand} 孔（V0.27.0 起）。雙手武器指雙手劍／槍／斧、弓、手槍、步槍、霰彈槍、手裏劍、拳刃、樂器與鞭子。打出來的孔是空的，用卡片鑲嵌。</li>
+   </ul>
+   <table className="combat-table" aria-label="打孔新舊價格對照">
+    <thead><tr><th scope="col">第幾孔</th><th scope="col">V0.28.2 前（遠征勳章）</th><th scope="col">現在（{punch.name} 1 個 = {punch.medalPrice} 枚）</th></tr></thead>
+    <tbody>{holePrice.map((price,i)=><tr key={i}><th scope="row">第 {i+1} 孔</th><td>{price.toLocaleString('en-US')}</td><td>{punch.medalPrice.toLocaleString('en-US')}（{price<punch.medalPrice?'比以前貴':price===punch.medalPrice?'相同':'比以前便宜'}）</td></tr>)}</tbody>
+   </table>
+   <p>V0.18.7 起已打孔的裝備不會綁定帳號，可以交易、拍賣、擺攤、存公會倉庫，孔和鑲著的卡跟著裝備走；精煉失敗裝備消失時，打的孔一起消失；初始裝備不能打孔。遊戲內更新說明與客戶端數字一致；遠征副本關閉時不能打孔。</p>
   </details>
   <details className="combat-details"><summary>個人副本「試煉洞窟」</summary>
    <p>NPC「遠征副本管理員」的「個人副本」分頁。單人限定（組隊中不能進）、固定地圖、每日 3 次，入場費依你帳號打過的最高章節周目分三檔：第一章 1 萬、第二章 3 萬、第三章 5 萬（V0.18.7 調降）（卡普拉點數，開打時扣，失敗不退）。獎勵是遠征勳章（V0.18.2 起提高為 1.5 倍，每場勝利 3～12 個），和遠征副本共用每週上限；不算關卡周目進度。</p>
@@ -96,7 +114,7 @@ export function NewSystemsGuide() {
    <p>卡片擲骰選「需要」多 40 點，與選「蕭貪」的人一起比，點數最高者得（需要不再一定贏蕭貪）；能選「需要」的條件不變。裝備照舊：需要優先於蕭貪。</p>
   </details>
   <details className="combat-details"><summary>組隊遠征的怪物合體</summary>
-   <p>公告：組隊遠征也有怪物合體，不再是「組隊不合體」。第四章（含冬至／新年）一般模式門檻為 120 隻、效能模式 80 隻；其餘章節維持 300／150 隻。組隊層級是否與單人完全相同公告未另寫。<PendingBadge/></p>
+   <p>公告：組隊遠征也有怪物合體，不再是「組隊不合體」。第四章（含冬至／新年）與第五章（含節慶關卡與英雄模式，V0.28.2 起）一般模式門檻為 {mergeThresholds.chapter5.normal} 隻、效能模式 {mergeThresholds.chapter5.perf} 隻；其餘章節維持 {mergeThresholds.default.normal}／{mergeThresholds.default.perf} 隻。擊殺數、經驗、掉落總量不變；V0.28.2 起合體怪單隻血量無條件捨去，總血量不會超過原本各隻加總。組隊層級是否與單人完全相同公告未另寫。<PendingBadge/></p>
   </details>
   <details className="combat-details"><summary>2026-12-10 裝備洗鍊、裝備商人與插卡介面</summary>
    <ul>

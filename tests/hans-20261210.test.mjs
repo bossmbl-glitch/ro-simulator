@@ -159,7 +159,7 @@ test('Cosmetics (35 boss + 11 tower), Ch.4 monster merge thresholds, and lookup 
  assert.equal(cosmetics.towerRewards.length,11);
  const sun=cosmetics.towerRewards.find(r=>r.floor===800);
  assert.deepEqual(sun,{floor:800,itemId:19507,itemName:'燦爛太陽',exclusive:true});
- assert.deepEqual(mergeThresholds,{default:{normal:300,perf:150},chapter4:{normal:120,perf:80}});
+ assert.deepEqual(mergeThresholds,{default:{normal:300,perf:150},chapter4:{normal:120,perf:80},chapter5:{normal:120,perf:80}});
  assert.equal(findLookupResults([],'燦爛太陽','route')[0]?.href,'?page=combat#cosmetics');
  assert.equal(findLookupResults([],'無限之塔詛咒','route')[0]?.href,'?page=combat#library');
  assert.equal(findLookupResults([],'稀有寵物','route')[0]?.href,'?page=combat#pets');

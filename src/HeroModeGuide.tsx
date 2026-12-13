@@ -1,6 +1,7 @@
 import hero from './data/hans-hero.json';
 import v0260 from './data/hans-v0260.json';
 import {PendingBadge} from './PendingBadge';
+import {thornsStageNote} from './thorns-bosses';
 
 const power=(n:number)=>n.toLocaleString('en-US');
 const strength=[['王 HP','bossHp'],['小怪 HP','mobHp'],['王傷害','bossDamage'],['小怪傷害','mobDamage'],['怪物數量','count'],['王招冷卻','skillCooldown'],['王招傷害（再乘王傷害）','skillDamage']] as const;
@@ -47,6 +48,7 @@ export function HeroModeGuide(){
     <li><strong>英雄模式追加</strong>：{s.heroExtra}</li>
     {s.twinHealPct!==null&&<li>雙王靠近時每秒各回 {s.twinHealPct}% HP，需要拉開打。</li>}
     {s.bosses.map(b=><li key={b.id}><strong>{b.name}</strong>：{b.skills.join(' ')}</li>)}
+    {thornsStageNote(s.id)&&<li><strong>反傷小王（V0.28.2，一般與英雄模式）</strong>：{thornsStageNote(s.id)}</li>}
    </ul>
   </details>)}
   <p><a href="?page=stages&ch=4">查看第四章關卡及掉落圖鑑</a></p>
@@ -64,6 +66,7 @@ export function HeroModeGuide(){
    <li><strong>英雄限定招式</strong>：每關多一招，公告依序列出{v0260.heroChapter5.heroMoves.map(m=>'「'+m+'」').join('、')}。</li>
    <li><strong>保底</strong>：每天保底一件「T10・英雄」裝備，帶「英雄詞綴」，而且算進<a href="?page=sets">沙之王朝套裝</a>。V0.28.0 起保底傳說品質。</li>
    <li><strong>通關獎勵</strong>：同一級四關全通送稱號和上表時裝，並有通關時間排行榜。</li>
+   {thornsStageNote('c5h1_sograt')&&<li><strong>反傷小王（V0.28.2，索格拉特沙漠・沙暴）</strong>：{thornsStageNote('c5h1_sograt')}</li>}
   </ul>
   <p className="combat-note"><PendingBadge reason="announcement"/> 各關戰力門檻（公告只給最低值）、強度倍率、復活次數與英雄詞綴內容待用戶端核對。</p>
 

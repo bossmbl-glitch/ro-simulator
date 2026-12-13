@@ -215,13 +215,13 @@ export function CombatGuide() {
     <section id="merge" hidden={active !== 'merge'} aria-label="怪物合體">
       <h2>怪物合體</h2><p className="combat-lead">單人遠征效能改善，經驗與掉落不因合體少算。</p>
       <dl className="combat-defenses combat-facts">
-        <div><dt>一般模式<strong>{mergeThresholds.default.normal} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.normal} 隻</dd></div>
-        <div><dt>效能模式<strong>{mergeThresholds.default.perf} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.perf} 隻</dd></div>
+        <div><dt>一般模式<strong>{mergeThresholds.default.normal} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.normal} 隻；第五章（含節慶關卡與英雄模式）{mergeThresholds.chapter5.normal} 隻</dd></div>
+        <div><dt>效能模式<strong>{mergeThresholds.default.perf} 隻</strong></dt><dd>第四章（含冬至／新年）{mergeThresholds.chapter4.perf} 隻；第五章（含節慶關卡與英雄模式）{mergeThresholds.chapter5.perf} 隻</dd></div>
         <div><dt>經驗與掉落<strong>逐隻結算</strong></dt></div>
       </dl>
-      <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。</p><p>菁英、小王、首領不合體；副本、世界王與塔不適用。V0.18.0 起組隊遠征也有怪物合體，組隊的門檻與層級公告沒寫，尚未確認是否與單人相同。<PendingBadge/></p></details>
+      <details className="combat-details"><summary>觸發、結算與限制</summary><p>超過模式門檻時，畫面外同種普通怪可合體；是否啟用由伺服器控制。經驗、擊殺、卡片、寵物蛋與裝備按代表隻數結算，寶石、金幣、肉合併發放。V0.28.2 起合體怪的單隻血量無條件捨去，合體後總血量不會超過原本各隻加總。</p><p>菁英、小王、首領不合體；副本、世界王與塔不適用。V0.18.0 起組隊遠征也有怪物合體，組隊的門檻與層級公告沒寫，尚未確認是否與單人相同。<PendingBadge/></p></details>
       <details className="combat-details"><summary>合體階段與攻擊方式</summary><dl className="combat-defenses">{groupLayers.map(({name,threshold,attackMultiplier})=><div key={name}><dt>{name}<strong>{threshold.toLocaleString()} 隻門檻</strong></dt><dd>體型與攻擊倍率 ×{attackMultiplier}。</dd></div>)}</dl><p>範圍攻擊可傷害合體群，單體攻擊依序處理前方怪物。</p></details>
-      <p className="combat-note">來源：HANS V0.17.3、V0.18.0 與 2026-12-10 公告及客戶端靜態規則（第四章含冬至／新年門檻 120／80 隻）。</p>
+      <p className="combat-note">來源：HANS V0.17.3、V0.18.0、2026-12-10 與 V0.28.2 公告及客戶端靜態規則（第四章含冬至／新年、第五章含節慶關卡與英雄模式，門檻皆為 120／80 隻）。</p>
     </section>
     <section id="party" hidden={active !== 'party'} aria-label="組隊與掉落">
       <h2>組隊與掉落</h2>
@@ -312,7 +312,7 @@ export function CombatGuide() {
     <section id="cosmetics" hidden={active !== 'cosmetics'} aria-labelledby="cosmetics-title"><CosmeticsGuide/></section>
     <section id="reforge" hidden={active !== 'reforge'} aria-labelledby="reforge-title"><ReforgeAffixGuide/></section>
     <section id="library" hidden={active !== 'library'} aria-labelledby="library-title"><LibraryTablesGuide/></section>
-    <details className="combat-details"><summary>11/25 平衡更新：能力點、閃避與暴擊</summary><ul><li>單項能力分配上限 150；自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
+    <details className="combat-details"><summary>11/25 平衡更新：能力點（V0.28.2 上限 300）、閃避與暴擊</summary><ul><li>單項能力分配上限 300（STR／AGI／INT／DEX；11/25 時為 150，V0.28.2 調升至 300）；AGI 冷卻縮短參考：99 點約 −40%、150 點約 −50%、300 點約 −67%。自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
   </div>;
 }

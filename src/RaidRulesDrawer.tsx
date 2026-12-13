@@ -5,6 +5,7 @@ import {raidFeeNote,raids} from './raids';
 import {V0221} from './v0220';
 import {gameSite} from './game-notes';
 import {PendingBadge} from './PendingBadge';
+import v0282 from './data/hans-v0282.json';
 import './raid-rules.css';
 
 const R = rulesData.difficultyRules;
@@ -79,6 +80,7 @@ export function RaidRulesDrawer({detailsRef}: {detailsRef?: RefObject<HTMLDetail
      <li>另有單人的「個人副本（試煉洞窟）」與裝備「打孔」，見遊戲機制「背包、上鎖與卡片合成」。</li>
      <li>對王傷害達 5% 或攻擊時間足夠，其中一項達標才能選「需要」，否則只能選「蕭貪」（V0.17.2 起；舊版需兩項都達標）。攻擊時間的分鐘數官方未公開，補師的現行條件也未再公告。</li>
      <li>遠征勳章可兌換材料、刻印、副本品級裝備箱及卡片。卡片須首通對應副本。裝備箱須首通任一副本，依最高首通副本決定 Tier，可自選部位。</li>
+     <li>V0.28.2 起「兌換」分頁有「{v0282.holePunch.name}」：每個 {v0282.holePunch.medalPrice} 枚遠征勳章，不限每週次數（一次 {v0282.holePunch.perPurchase.join('～')} 個，直接入帳），打 1 孔用 1 個。</li>
      <li>通關可獲遠征刻印（第 1～3 關每次 1 顆，後面的副本較多），第 4 關起首通另有加發。傳說裝備可二選一追加職業適用詞條，之後可重洗，刻印後裝備綁定帳號（V0.18.9：刻印裝無法交易，解除刻印且沒有其他綁定原因才解除）。副本首通拿到的裝備永久綁定。</li>
      <li>隊長分配已在 11/30 維修後移除，改回一般擲骰分配（公告、客戶端設定已關閉）。</li>
      <li>解除刻印：花 12 顆遠征刻印可拿掉裝備上的刻印詞綴（公告）。</li>
