@@ -1,5 +1,5 @@
 import {
- attributes,attributeCap,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,planStart,pointsPerRebirth,
+ attributes,attributeCap,attributeChangeCost,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,planStart,pointsPerRebirth,
  rebirthMaximum,remainingAttributePoints,
 } from './loadout-attributes';
 import type {Attribute,StatPlan} from './loadout-attributes';
@@ -13,12 +13,6 @@ const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => 
 export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
  const remaining = remainingAttributePoints(plan);
  const baseLevel = plan.baseLevel ?? 1;
- function step(key:Attribute,amount:-1|1) {
-  const value = plan.planned[key];
-  if(amount===1 && (value>=attributeCap(key)||remaining<nextAttributeCost(value))) return;
-  if(amount===-1 && value<=1) return;
-  onChange({...plan,planned:{...plan.planned,[key]:value+amount}});
- }
  return <section className="loadout-attributes" aria-label="素質配點">
   <div className="loadout-fields">
    <label>配點起點<select value={plan.mode} onChange={event=>{
@@ -49,10 +43,24 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
     const value = plan.planned[key];
     const cost = nextAttributeCost(value);
     const label = key.toUpperCase();
+    const stepButton = (amount:-10|-1|1|10)=>{
+     const next = value+amount;
+     const withinRange = next>=1 && next<=attributeCap(key);
+     const changeCost = withinRange ? attributeChangeCost(value,next) : 0;
+     const increasing = amount>0;
+     const ten = Math.abs(amount)===10;
+     return <button type="button" data-step={ten?'bulk':undefined}
+      aria-label={label+' '+(increasing?'加':'減')+(ten?'十點':'一點')}
+      title={withinRange ? (increasing?'花費 ':'退回 ')+Math.abs(changeCost)+' 點' : undefined}
+      disabled={!withinRange || (increasing && remaining<changeCost)}
+      onClick={()=>onChange({...plan,planned:{...plan.planned,[key]:next}})}>
+      {increasing?'＋':'−'}{ten?'10':''}
+     </button>;
+    };
     return <tr key={key}><th scope="row">{label}</th><td><div className="loadout-attribute-step">
-     <button type="button" aria-label={label+' 減一點'} onClick={()=>step(key,-1)} disabled={value<=1}>−</button>
+     {stepButton(-10)}{stepButton(-1)}
      <b>{value}</b>
-     <button type="button" aria-label={label+' 加一點'} onClick={()=>step(key,1)} disabled={remaining<cost||value>=attributeCap(key)}>＋</button>
+     {stepButton(1)}{stepButton(10)}
     </div></td><td>{value+plan.other[key]+(totals.get(key) ?? 0)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
    })}</tbody>
   </table>

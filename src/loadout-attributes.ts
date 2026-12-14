@@ -40,10 +40,15 @@ function spentOn(value:number):number {
  return total;
 }
 
+// A negative cost is a refund for points removed.
+export function attributeChangeCost(from:number,to:number):number {
+ return spentOn(to)-spentOn(from);
+}
+
 export const planStart = (plan:StatPlan)=>plan.mode==='new' ? starting : plan.base;
 export function remainingAttributePoints(plan:StatPlan):number {
  const base = planStart(plan);
- const spent = attributes.reduce((sum,key)=>sum+spentOn(plan.planned[key])-spentOn(base[key]),0);
+ const spent = attributes.reduce((sum,key)=>sum+attributeChangeCost(base[key],plan.planned[key]),0);
  const budget = plan.mode==='new' ? (plan.startingBudget ?? 0)+levelAttributePoints(plan.baseLevel ?? 1)+plan.rebirths*pointsPerRebirth : plan.budget;
  return budget-spent;
 }

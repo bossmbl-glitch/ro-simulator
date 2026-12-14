@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,capturePanelCards,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelCards,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
 
 test('HANS point brackets use the value before the increase',()=>{
  assert.deepEqual([1,10,11,62,100,101,110,111].map(nextAttributeCost),[2,2,3,8,11,12,12,13]);
@@ -47,4 +47,14 @@ test('level rewards are cumulative from Lv. 2 and capped at Lv. 99',()=>{
  assert.equal(remainingAttributePoints({...plan,mode:'current',budget:80}),80);
  assert.ok(isStatPlan(plan));
  assert.ok(!isStatPlan({...plan,baseLevel:100}));
+});
+
+test('ten stat points sum costs across brackets and refund the same amount',()=>{
+ assert.equal(attributeChangeCost(64,74),83);
+ assert.equal(attributeChangeCost(74,64),-83);
+ assert.equal(attributeChangeCost(95,105),114);
+ const base={...defaultStatPlan.base,str:64};
+ const plan={...defaultStatPlan,base,planned:{...base,str:74},budget:83};
+ assert.equal(remainingAttributePoints(plan),0);
+ assert.equal(remainingAttributePoints({...plan,planned:base}),83);
 });

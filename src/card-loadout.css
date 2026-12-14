@@ -140,9 +140,10 @@
 .loadout-attribute-table thead th {color:var(--wiki-muted)}
 .loadout-attribute-table td[data-change=up] {color:#71d7b2}
 .loadout-attribute-table td[data-change=down] {color:var(--wiki-accent)}
-.loadout-attribute-step {display:flex;align-items:center;gap:6px;white-space:nowrap}
+.loadout-attribute-step {display:flex;align-items:center;gap:4px;white-space:nowrap}
 .loadout-attribute-step b {min-width:2ch;text-align:center}
 .loadout .loadout-attribute-step button {min-height:36px;width:34px;padding:0}
+.loadout .loadout-attribute-step button[data-step=bulk] {width:42px;font-size:.8rem}
 .loadout-attribute-table input {width:100%;min-width:0;max-width:6rem;min-height:36px;padding:4px 6px;
  border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-text);font:inherit;font-size:1rem}
 .loadout-stat-baseline > summary {padding:6px 0}
@@ -152,4 +153,10 @@
  .loadout-workspace-nav {display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .loadout-workspace[data-view=cards] .loadout-status-column,.loadout-workspace[data-view=stats] .loadout-card-column {display:none}
  .loadout-status-column {position:static;max-height:none;overflow:visible}
+}
+
+@media(max-width:520px) {
+ .loadout-attribute-step {gap:2px}
+ .loadout .loadout-attribute-step button {width:27px}
+ .loadout .loadout-attribute-step button[data-step=bulk] {width:31px;font-size:.75rem}
 }
