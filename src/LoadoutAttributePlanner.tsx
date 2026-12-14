@@ -1,0 +1,86 @@
+import {
+ attributes,attributeCap,capturePanelCards,nextAttributeCost,planStart,pointsPerRebirth,
+ rebirthMaximum,remainingAttributePoints,
+} from './loadout-attributes';
+import type {Attribute,StatPlan} from './loadout-attributes';
+
+type Props = {plan:StatPlan; totals:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
+const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
+ const value = input.valueAsNumber;
+ return Number.isFinite(value)&&value>=min&&value<=max&&(!whole||Number.isSafeInteger(value)) ? value : undefined;
+};
+
+export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
+ const remaining = remainingAttributePoints(plan);
+ function step(key:Attribute,amount:-1|1) {
+  const value = plan.planned[key];
+  if(amount===1 && (value>=attributeCap(key)||remaining<nextAttributeCost(value))) return;
+  if(amount===-1 && value<=1) return;
+  onChange({...plan,planned:{...plan.planned,[key]:value+amount}});
+ }
+ return <section className="loadout-attributes" aria-label="素質配點">
+  <div className="loadout-fields">
+   <label>配點起點<select value={plan.mode} onChange={event=>{
+    const mode = event.target.value==='new'?'new':'current';
+    onChange({...plan,mode,planned:planStart({...plan,mode})});
+   }}><option value="current">從目前角色接著配</option><option value="new">從頭配點</option></select></label>
+   <label>{plan.mode==='current'?'遊戲剩餘點數':'基礎素質點數'}<input type="number" min="0" step="1" inputMode="numeric"
+    value={plan.mode==='current'?plan.budget:plan.startingBudget ?? 0} onChange={event=>{
+     const budget = event.currentTarget.value===''?0:numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER-750);
+     if(budget!==undefined)onChange({...plan,[plan.mode==='current'?'budget':'startingBudget']:budget});
+    }}/></label>
+   <label>轉生次數<select value={plan.rebirths} onChange={event=>onChange({...plan,rebirths:Number(event.target.value)})}>
+    {Array.from({length:rebirthMaximum+1},(_,i)=><option key={i} value={i}>{i} 次</option>)}
+   </select></label>
+  </div>
+  <p className="loadout-effects">{plan.mode==='new' ? `轉生額外點數 +${plan.rebirths*pointsPerRebirth}，計入本次預算。` : '遊戲剩餘點數已包含轉生獎勵。'}</p>
+  <div className="loadout-attribute-budget">
+   <span>可用點數 <output aria-label="配點剩餘點數" aria-live="polite">{remaining}</output></span>
+   <button type="button" onClick={()=>onChange({...plan,planned:planStart(plan)})}>還原試算配點</button>
+  </div>
+  {remaining<0&&<p role="status">試算已超出預算，請退點或調高預算。</p>}
+  <table className="loadout-attribute-table">
+   <thead><tr><th scope="col">素質</th><th scope="col">自行配點</th><th scope="col">試算總素質</th><th scope="col">下點花費</th></tr></thead>
+   <tbody>{attributes.map(key=>{
+    const value = plan.planned[key];
+    const cost = nextAttributeCost(value);
+    const label = key.toUpperCase();
+    return <tr key={key}><th scope="row">{label}</th><td><div className="loadout-attribute-step">
+     <button type="button" aria-label={label+' 減一點'} onClick={()=>step(key,-1)} disabled={value<=1}>−</button>
+     <b>{value}</b>
+     <button type="button" aria-label={label+' 加一點'} onClick={()=>step(key,1)} disabled={remaining<cost||value>=attributeCap(key)}>＋</button>
+    </div></td><td>{value+plan.other[key]+(totals.get(key) ?? 0)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
+   })}</tbody>
+  </table>
+  <details className="loadout-stat-baseline">
+   <summary>輸入目前配點與面板基準</summary>
+   <p className="loadout-effects">其他加成填裝備、天賦等六圍加成。已插卡的六圍會自動加上。</p>
+   <table className="loadout-attribute-table">
+    <thead><tr><th scope="col">素質</th><th scope="col">目前自行配點</th><th scope="col">其他加成</th></tr></thead>
+    <tbody>{attributes.map(key=><tr key={key}><th scope="row">{key.toUpperCase()}</th>
+     <td><input aria-label={key.toUpperCase()+' 目前自行配點'} type="number" inputMode="numeric" min="1" max={attributeCap(key)} value={plan.base[key]}
+      onChange={event=>{
+       const n = numberFrom(event.currentTarget,1,attributeCap(key));
+       if(n!==undefined)onChange({...plan,base:{...plan.base,[key]:n},
+        planned:plan.mode==='current'?{...plan.planned,[key]:n}:plan.planned});
+      }}/></td>
+     <td><input aria-label={key.toUpperCase()+' 其他加成'} type="number" inputMode="numeric" min="0" value={plan.other[key]}
+      onChange={event=>{
+       const n = event.currentTarget.value===''?0:numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER);
+       if(n!==undefined)onChange({...plan,other:{...plan.other,[key]:n}});
+      }}/></td>
+    </tr>)}</tbody>
+   </table>
+   <div className="loadout-fields">{([
+    ['hp','目前最大 HP'],['baseHp','基礎 HP'],['recovery','目前每秒回復'],['haste','目前急速'],['potion','目前藥水效果（%）'],
+   ] as const).map(([key,label])=><label key={key}>{label}
+    <input type="number" min="0" step="any" inputMode="decimal" placeholder="選填" value={plan.panel[key] ?? ''}
+     onChange={event=>{
+      const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,false);
+      if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
+     }}/></label>)}</div>
+   <button type="button" onClick={()=>onChange({...plan,reference:capturePanelCards(totals)})}>記錄目前插卡為面板基準</button>
+   <p className="loadout-effects">填好目前面板數字後，記錄當時的插卡再開始調整。HP 試算需填基礎 HP。</p>
+  </details>
+ </section>;
+}

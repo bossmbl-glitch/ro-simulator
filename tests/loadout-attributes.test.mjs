@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {allocatedAttackDelta,capturePanelCards,defaultStatPlan,isStatPlan,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
+
+test('HANS point brackets use the value before the increase',()=>{
+ assert.deepEqual([1,10,11,62,100,101,110,111].map(nextAttributeCost),[2,2,3,8,11,12,12,13]);
+});
+
+test('the current balance already includes rebirth, while a new build adds it',()=>{
+ const current={...defaultStatPlan,budget:80,startingBudget:30,rebirths:6};
+ assert.equal(remainingAttributePoints(current),80);
+ assert.equal(remainingAttributePoints({...current,mode:'new'}),480);
+});
+
+test('the observed assassin budget and attack match the second point allocation',()=>{
+ const base={...defaultStatPlan.base,str:100,agi:62};
+ const planned={...base,str:63,vit:26};
+ const plan={...defaultStatPlan,base,planned,budget:2};
+ assert.equal(remainingAttributePoints(plan),285);
+ assert.equal(allocatedAttackDelta(plan,'melee'),-109.5);
+ assert.equal(allocatedAttackDelta(plan,'ranged'),-36.5);
+ assert.ok(isStatPlan(plan));
+ assert.ok(!isStatPlan({...plan,planned:{...planned,vit:151}}));
+});
+
+test('the observed HP, regeneration and haste match after adjusting VIT and AGI',()=>{
+ const cards=new Map([['agi',4],['maxHpPct%',49.99]]);
+ const base={...defaultStatPlan.base,agi:51};
+ const planned={...base,agi:62,vit:26};
+ const plan={...defaultStatPlan,base,planned,reference:capturePanelCards(cards),
+  panel:{hp:1643,baseHp:775.2,recovery:3.78,haste:180.1}};
+ const result=projectedPanel(plan,cards);
+ assert.equal(result.hp,2031);
+ assert.equal(result.recovery.toFixed(2),'6.28');
+ assert.equal(result.haste.toFixed(1),'187.5');
+});
+
+test('the observed 11 AGI spend leaves two of the original 80 points',()=>{
+ const base={...defaultStatPlan.base,agi:51};
+ assert.equal(remainingAttributePoints({...defaultStatPlan,base,planned:{...base,agi:62},budget:80}),2);
+});

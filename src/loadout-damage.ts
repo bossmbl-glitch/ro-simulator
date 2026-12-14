@@ -9,11 +9,15 @@ export type LoadoutDamage = {
 
 export const damageStats = ['str','dex','int','luk','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
 
-export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):number {
+export function loadoutAttack(config:LoadoutDamage,stat:(key:string)=>number):number {
  // Inputs already include the character's stats and equipment without cards.
  // The allocated-stat reduction does not apply to these added card points.
- const atk = config.atk + (config.kind === 'melee' ? 3*stat('str')
-  : config.kind === 'ranged' ? stat('str')+3*stat('dex') : 3*stat('int'));
+ return Math.max(0,config.atk + (config.kind === 'melee' ? 3*stat('str')
+  : config.kind === 'ranged' ? stat('str')+3*stat('dex') : 3*stat('int')));
+}
+
+export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):number {
+ const atk = loadoutAttack(config,stat);
  const factor = (bonus:number) => Math.max(0,1+bonus/100);
  const global = factor(config.damage+stat('damageMult%'));
  const target = config.target === 'boss' ? factor((config.bossUndead ?? 0)+stat('bossUndeadMult%'))*factor((config.bossElite ?? 0)+stat('bossEliteMult%')) : 1;

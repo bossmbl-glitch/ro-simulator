@@ -566,7 +566,7 @@ function App(){
    </div>
   </header>
   {categoryNav('bottom-nav-mobile')}
-  <main className="container" id="wiki-main" tabIndex={-1}>
+  <main className={state.page==='card-loadout'?'container loadout-container':'container'} id="wiki-main" tabIndex={-1}>
    <section className={cardPage?'content-section card-page':'content-section'}>
     <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='experience'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
