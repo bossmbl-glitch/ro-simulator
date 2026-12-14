@@ -1,5 +1,5 @@
 import {useEffect,useRef} from 'react';
-import {ChevronDown,ExternalLink} from 'lucide-react';
+import {ChevronDown,Coffee,ExternalLink} from 'lucide-react';
 import './site-footer.css';
 import updates from './data/wiki-updates.json';
 
@@ -47,12 +47,27 @@ function WikiUpdates(){
 const REPORT_URL='https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/issues/new?template=content-removal.yml';
 const USAGE_ON=!!(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined);
 const HANS_URL='https://ro.hans-webgametw.com/';
+const DEFAULT_SUPPORT_URL='';
+
+function resolveSupportUrl(raw?:string):string{
+ const trimmed=(raw??'').trim();
+ if(!trimmed)return '';
+ try{
+  const parsed=new URL(trimmed);
+  return parsed.protocol==='https:'&&!parsed.username&&!parsed.password?parsed.toString():'';
+ }catch{
+  return '';
+ }
+}
+
+const SUPPORT_URL=resolveSupportUrl((import.meta.env.VITE_SUPPORT_URL as string|undefined)||DEFAULT_SUPPORT_URL);
 
 export function SiteTopLinks({feedbackHref}:{feedbackHref:string}){
  return <nav className="site-top-links" aria-label="網站工具">
   <div className="site-top-links-inner">
    <WikiUpdates/>
    <a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>
+   {SUPPORT_URL&&<a className="site-support-link" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer"><Coffee size={13} aria-hidden="true"/>贊助維基</a>}
    <a href={HANS_URL} target="_blank" rel="noopener noreferrer">HANS 漢斯服 <ExternalLink size={13} aria-hidden="true"/></a>
   </div>
  </nav>;
@@ -67,12 +82,14 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
     <summary>資料來源與著作權聲明 <ChevronDown size={16} aria-hidden="true"/></summary>
     <div className="site-footer-disclosure-body">
      <p>本站依據 HANS 伺服器公開提供的遊戲資料建立搜尋索引，並將可確認的掉落路徑與僅有怪物關聯的卡片資料分開處理。遊戲可能更新，實際資訊以 HANS 遊戲內為準。</p>
-     <p>本站為非商業的粉絲參考專案。遊戲相關名稱、內容、角色、圖片及商標權利仍歸各權利人所有。開放本站程式碼不代表遊戲素材獲得開放授權，非營利聲明亦不構成使用授權。</p>
+     <p>本站為玩家獨立製作的非官方免費參考專案，不販售任何遊戲內容或道具。遊戲相關名稱、內容、角色、圖片及商標權利仍歸各權利人所有。開放本站程式碼不代表遊戲素材獲得開放授權。</p>
+     {SUPPORT_URL&&<p>本站提供的自願贊助管道僅用於補貼維基維護與工具成本，與遊戲營運無關，亦不提供任何遊戲內回饋。</p>}
      {USAGE_ON&&<p>本站只統計匿名的每日進站資訊：進站時段、裝置類型（觸控或電腦）、來源網站類別（例如 Discord、Google），以及這次進站用過哪些功能（只記有沒有用過，不記順序、次數或內容），用來決定要改進哪裡。不使用 cookie，不記錄 IP、搜尋文字或可辨識身分的資料；瀏覽器開啟「請勿追蹤」時不會統計。</p>}
      <p>若權利人對本站內容有疑慮，請使用下方 GitHub Issue 聯絡；請勿於公開 Issue 張貼個人資料或未公開權利證明。</p>
     </div>
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
+    {SUPPORT_URL&&<a className="site-support-footer-link" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer"><Coffee size={13} aria-hidden="true"/>贊助維基 <ExternalLink size={13} aria-hidden="true"/></a>}
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>

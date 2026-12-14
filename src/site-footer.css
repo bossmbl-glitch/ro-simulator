@@ -14,6 +14,8 @@
 .site-top-links{background:var(--wiki-surface,#fff);border-bottom:1px solid var(--wiki-border,#dce6df);font-size:.8125rem}
 .site-top-links-inner{position:relative;max-width:var(--wiki-width,860px);margin:0 auto;display:flex;align-items:center;justify-content:flex-end;column-gap:20px;padding:0 24px}
 .site-top-links-inner>a,.wiki-updates>summary{display:inline-flex;align-items:center;gap:4px;min-height:44px;white-space:nowrap;color:var(--wiki-muted,#52655d);text-decoration:none;touch-action:manipulation}
+.site-top-links-inner>a.site-support-link{color:#8a5a18;font-weight:600}
+.site-top-links-inner>a.site-support-link:hover{color:#6d440e}
 .site-top-links-inner>a:hover,.wiki-updates>summary:hover,.wiki-updates-older>summary:hover,.wiki-update-entry a:hover{color:var(--wiki-accent,#256c56);text-decoration:underline}
 .site-top-links-inner>a:focus-visible,.wiki-updates summary:focus-visible,.wiki-update-entry a:focus-visible{outline:2px solid var(--wiki-accent,#6cae98);outline-offset:-2px;border-radius:4px}
 .wiki-updates summary{list-style:none;cursor:pointer}
@@ -31,16 +33,15 @@
 .wiki-update-entry li+li{margin-top:3px}
 .wiki-update-entry a{display:inline;white-space:normal;overflow-wrap:anywhere;color:var(--wiki-accent,#256c56);text-decoration:none;text-underline-offset:3px}
 .wiki-updates-older{border-top:1px solid var(--wiki-border,#dce6df)}
-@media(max-width:480px){.site-top-links-inner{justify-content:space-between;column-gap:8px;padding:0 12px}.wiki-updates-body{left:8px;right:8px;width:auto}}
-@media(max-width:335px){.site-top-links-inner{flex-wrap:wrap;column-gap:6px}}
+@media(max-width:480px){.site-top-links-inner{flex-wrap:wrap;justify-content:space-between;column-gap:12px;row-gap:0;padding:0 12px}.wiki-updates-body{left:8px;right:8px;width:auto}}
+@media(max-width:335px){.site-top-links-inner{column-gap:6px}}
 .site-footer-note{color:#6d7973}
 .site-footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 12px}
 .site-footer-links a{display:inline-flex;align-items:center;gap:3px;min-height:36px;color:#256c56;text-decoration:none}
+.site-footer-links a.site-support-footer-link{color:#8a5a18;font-weight:600}
 .site-footer-links a:hover,.site-footer-credits a:hover{text-decoration:underline}
 .site-footer-credits{border-top:1px solid #dce6df;padding-top:10px;font-size:11px;color:#74827a;line-height:1.5}
 .site-footer-credits p{margin:0 0 5px;overflow-wrap:anywhere}
 .site-footer-credits a{color:#51796c;text-decoration:none}
 @media(max-width:480px){.site-footer{padding-left:20px;padding-right:20px}.site-footer-links{gap:4px 12px}.site-footer-lead{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.site-footer-disclosure summary svg{transition:none}}
-
-/* Maintainer hand-over notice: one closable line, details on demand. */

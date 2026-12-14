@@ -11,7 +11,7 @@ const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
 let browser;
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
- for(const width of [320,390,1280]){
+ for(const width of [320,390,480,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,timezoneId:'America/Los_Angeles'});
   try{
    const page=await context.newPage();
@@ -35,16 +35,38 @@ try{
    assert.equal(await history.locator('.wiki-update-entry').last().locator('time').innerText(),'2026/11/19');
    const panelOverflow=await page.evaluate(()=>{
     const body=document.querySelector('.wiki-updates-body');
+    const topBar=document.querySelector('.site-top-links-inner');
     const links=[...document.querySelectorAll('.wiki-update-entry a')];
     const bodyRect=body.getBoundingClientRect();
     return {
      docOverflow:document.documentElement.scrollWidth>innerWidth+1,
+     topBarOverflow:topBar.scrollWidth>topBar.clientWidth+1,
      bodyOverflow:body.scrollWidth>body.clientWidth+1,
      nowrapLinks:links.filter(a=>getComputedStyle(a).whiteSpace==='nowrap').length,
      clippedLinks:links.filter(a=>a.getBoundingClientRect().right>bodyRect.right+1).length
     };
    });
-   assert.deepEqual(panelOverflow,{docOverflow:false,bodyOverflow:false,nowrapLinks:0,clippedLinks:0},'Updates panel must wrap cleanly without horizontal scroll at '+width+'px');
+   assert.deepEqual(panelOverflow,{docOverflow:false,topBarOverflow:false,bodyOverflow:false,nowrapLinks:0,clippedLinks:0},'Updates panel and top utility bar must wrap cleanly without horizontal scroll at '+width+'px');
+   const expectSupport=process.env.EXPECT_SUPPORT_URL?new URL(process.env.EXPECT_SUPPORT_URL).toString():'';
+   const topSupport=page.locator('.site-support-link');
+   const footerSupport=page.locator('.site-support-footer-link');
+   const footerDisclosure=page.locator('.site-footer-disclosure');
+   const disclosureText=await footerDisclosure.textContent();
+   assert.doesNotMatch(disclosureText,/非商業|非營利聲明/);
+   if(expectSupport){
+    assert.equal(await topSupport.count(),1);
+    assert.equal(await footerSupport.count(),1);
+    assert.equal(await topSupport.getAttribute('href'),expectSupport);
+    assert.equal(await topSupport.getAttribute('target'),'_blank');
+    assert.equal(await topSupport.getAttribute('rel'),'noopener noreferrer');
+    assert.equal(await footerSupport.getAttribute('href'),expectSupport);
+    assert.match(disclosureText,/自願贊助管道/);
+    assert.ok((await topSupport.boundingBox()).height>=44,'Top support link must keep >=44px touch height at '+width+'px');
+   }else{
+    assert.equal(await topSupport.count(),0);
+    assert.equal(await footerSupport.count(),0);
+    assert.doesNotMatch(disclosureText,/自願贊助管道/);
+   }
    await page.reload({waitUntil:'domcontentloaded'});
    await timestamp.waitFor({state:'attached'});
    assert.equal(await timestamp.getAttribute('datetime'),iso);
