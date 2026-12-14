@@ -1,3 +1,4 @@
+import {loadoutDamage,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
@@ -38,7 +39,8 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 }
 
 type Settings = {
- mode:'max'|'attribute'|'target'; priority:string; source:'all'|'owned'; kind:string;
+ damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean;
+ mode:'max'|'attribute'|'target'|'damage'; priority:string; source:'all'|'owned'; kind:string;
  maxPlus:number; maxChapter?:number; allowOpen?:boolean; maxOpenings?:number; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
@@ -125,9 +127,14 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
     isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
-   ['max','attribute','target'].includes(String(settings.mode)) &&
+   ['max','attribute','target','damage'].includes(String(settings.mode)) &&
    (settings.source === 'all' || settings.source === 'owned') &&
    [settings.priority,settings.kind,settings.baseline,settings.target].every(stringValue) &&
+   [settings.damageAtk,settings.damageBonus,settings.damageCrit,settings.damageCritBonus,settings.damageMinGs,settings.damageCopyLimit]
+    .every(value=>value===undefined || countValue(value)) &&
+   (settings.damageTarget===undefined || ['boss','normal'].includes(String(settings.damageTarget))) &&
+   (settings.damageKind===undefined || ['melee','ranged','magic'].includes(String(settings.damageKind))) &&
+   (settings.damageCanCrit===undefined || typeof settings.damageCanCrit==='boolean') &&
    countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
    (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
    (settings.maxPoints === undefined || countValue(settings.maxPoints)) &&
@@ -306,7 +313,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const openingLimit = Math.min(settings.maxOpenings ?? (settings.allowOpen ? availableOpenings.length : 0),availableOpenings.length);
  const fitSlots = [...slots,...availableOpenings.filter(hole => hole.index < hole.socketIndex+openingLimit)];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
- const costAware = settings.mode === 'target';
+ const damageMode = settings.mode === 'damage';
+ const jobInfo = rules.jobs.find(item=>item.id===context.job);
+ const jobKind = jobInfo?.scaling;
+ const damage:LoadoutDamage = {
+  kind:settings.damageKind ?? (jobKind==='magic'||jobKind==='ranged'?jobKind:'melee'),
+  tier:jobInfo && jobInfo.rank>=2 ? 2 : 1, target:settings.damageTarget ?? 'boss',
+  atk:settings.damageAtk ?? 100, damage:settings.damageBonus ?? 0, crit:settings.damageCrit ?? 0,
+  critDamage:settings.damageCritBonus ?? 0, canCrit:settings.damageCanCrit ?? true,
+ };
+ const costAware = settings.mode === 'target' || (damageMode && settings.maxPoints !== undefined);
  const budget = costAware ? settings.maxPoints : undefined;
  const openings = new Map<string,{name:string;count:number}>();
  const changes = best ? fitSlots.flatMap((hole,index) => {
@@ -385,7 +401,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   inventory,
   cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
-  target:Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
+  damage:damageMode ? damage : undefined,
+  copyLimit:damageMode && settings.damageCopyLimit ? {count:settings.damageCopyLimit,cardStep:rules.cardStep} : undefined,
+  target:damageMode ? settings.damageMinGs ?? 0 : Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
@@ -490,7 +508,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     stopFit();
     setFitError('背景配卡搜尋中斷，已保留設定與收到的結果。重新整理頁面後可再試一次。');
    };
-   worker.postMessage({input:fitInput,timeLimitMs:700});
+   worker.postMessage({input:fitInput,timeLimitMs:damageMode ? 3000 : 700});
   } catch {
    stopFit();
    setFitError('無法啟動背景搜尋，請重新計算。');
@@ -871,8 +889,32 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <fieldset className="loadout-fit-settings" disabled={searching}>
    <div className="loadout-fields">
     <label>配卡目標<select value={settings.mode} onChange={event => update('mode',event.target.value as Settings['mode'])}>
-     <option value="max">最高 GS</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
+     <option value="max">最高 GS</option><option value="damage">高傷害（單次命中試算）</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
     </select></label>
+    {damageMode && <>
+     <label>傷害目標<select value={damage.target} onChange={event=>update('damageTarget',event.target.value as LoadoutDamage['target'])}>
+      <option value="boss">頭目</option><option value="normal">一般怪（非不死系）</option>
+     </select></label>
+     <label>技能威力類型<select value={damage.kind} onChange={event=>update('damageKind',event.target.value as LoadoutDamage['kind'])}>
+      <option value="melee">近戰 ATK</option><option value="ranged">遠程 ATK</option><option value="magic">MATK</option>
+     </select></label>
+     {([
+      ['damageAtk','未插卡 ATK／MATK',damage.atk],
+      ['damageBonus','未插卡傷害加成（%）',damage.damage],
+      ['damageCrit','未插卡暴擊率（%）',damage.crit],
+      ['damageCritBonus','未插卡額外暴擊傷害（%）',damage.critDamage],
+      ['damageMinGs','最低卡片 GS',settings.damageMinGs],
+      ['damageCopyLimit','同款卡上限（各版本合計）',settings.damageCopyLimit],
+     ] as const).map(([key,label,value])=><label key={key}>{label}
+      <input type="number" inputMode="numeric" min="0" step="1" value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '不限' : String(value ?? 0)}
+       onChange={event=>{
+        const input = event.currentTarget;
+        if (!input.validity.badInput && (input.value==='' || countValue(input.valueAsNumber)))
+         update(key,input.value==='' ? undefined : input.valueAsNumber);
+       }}/>
+     </label>)}
+     <label className="loadout-check"><input type="checkbox" checked={damage.canCrit} onChange={event=>update('damageCanCrit',event.target.checked)}/>技能可暴擊</label>
+    </>}
     {settings.mode === 'attribute' && <label>優先屬性<select value={settings.priority} onChange={event => update('priority',event.target.value)}>
      {metrics.map(key => <option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
     </select></label>}
@@ -889,6 +931,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <label>目標 GS<input type="number" min="0" value={settings.target} onChange={event => update('target',event.target.value)}/></label>
     </>}
    </div>
+   {damageMode && <p className="loadout-effects">以同一技能的直接命中比較。填未插卡面板數值，卡片提供的 STR／DEX／INT 會換算威力，並計入通用傷害、對王加成和暴擊溢出。空白欄使用提示的範例值。同款卡上限也包含鎖定孔位，填 0 代表不限。VIT 增傷的乘區、特殊觸發、持續傷害與盾牌／單手武器加成暫未計入。</p>}
    {settings.mode === 'target' && <p className="loadout-effects">裝備固定。先登錄已插的卡片與遊戲總 GS，再按「記錄目前配裝」。
     已記錄的原始卡片 GS：{settings.baselineCardGs ?? '—'}。</p>
    }
@@ -914,7 +957,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
    </div>
-   {costAware && <>
+   {(costAware || damageMode) && <>
     <div className="loadout-fields">
      <label>最多花多少點<input type="number" min="0" step="1" value={settings.maxPoints ?? ''} placeholder="不限"
       onChange={event => {
@@ -922,7 +965,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">符合目標 GS 和屬性後，優先選折算總成本最低的配法。先扣可用庫存，再加補卡、合成費和打孔成本。每孔用一個打孔器（{SOCKET_MEDAL_FEE} 枚遠征勳章）。每枚勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
+    <p className="loadout-effects">{damageMode ? '預算含補卡、合成及打孔折算。符合條件後優先比傷害。' : '符合目標 GS 和屬性後，優先選折算總成本最低的配法。'} 每孔用一個打孔器（{SOCKET_MEDAL_FEE} 枚遠征勳章）。每枚勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
     <p className="loadout-effects">均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估。</p>
     {budget !== undefined && <p className="loadout-effects">補卡與合成的點數預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}
@@ -1016,13 +1059,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
      </button>)}
     </div>}
-    {costAware && !fit.complete && <p>{searching ? (best ? '已找到達標配法，正在找更省的。' : '還在找符合預算和屬性的達標配法。') : '搜尋已停止，保留目前結果。'}</p>}
+    {settings.mode === 'target' && !fit.complete && <p>{searching ? (best ? '已找到達標配法，正在找更省的。' : '還在找符合預算和屬性的達標配法。') : '搜尋已停止，保留目前結果。'}</p>}
     {!best && fit.closestGs !== undefined && <p>符合預算和屬性條件的最高已找到 GS 為 <strong>{fitInput.base+fit.closestGs}</strong>，距目標還差 {Number(settings.target)-fitInput.base-fit.closestGs} GS。</p>}
     {costAware && planCost && (planCost.unpricedCards > 0 || planCost.unknownFees > 0) &&
      <p>這套的費用還沒算齊。可以先補上成交均價，再重新比較。</p>}
     {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
     {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : costAware ? (searching ? '尚未找到達標方案。' : '停止前尚未找到達標方案。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
+     {damageMode && best.damage !== undefined && <p>預估單次命中倍率 <strong>
+      ×{formatValue(loadoutDamage(damage,key=>totals.get(key) ?? 0))} → ×{formatValue(best.damage)}
+     </strong>（同一技能、同一目標）</p>}
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
      {!!minimums.length && <section aria-label="完整配法的屬性條件">

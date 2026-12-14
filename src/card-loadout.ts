@@ -1,3 +1,4 @@
+import {damageStats,loadoutDamage,type LoadoutDamage} from './loadout-damage.ts';
 import {comparePlanCost, fitsCostConditions, loadoutCostEstimator} from './loadout-cost.ts';
 import type {CostInput, PlanCost} from './loadout-cost.ts';
 import {cardAbilityText} from './card-abilities.ts';
@@ -89,11 +90,11 @@ export type FitSlot = {id:string; type:string; current:CardOption|null; locked:b
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
- minimums:Minimum[]; mode:'max'|'attribute'|'target'; priority:string;
+ minimums:Minimum[]; mode:'max'|'attribute'|'target'|'damage'; priority:string; damage?:LoadoutDamage; copyLimit?:{count:number;cardStep:number};
  target:number; base:number; cost?:CostInput; maxOpenings?:number; requiredOnly?:string[];
 };
 
-type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; cost?:PlanCost};
+type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; damage?:number; cost?:PlanCost};
 
 export type SocketPhase = 'existing'|'openings';
 type SearchOptions = {timeLimitMs?:number;onRound?:(changes:number,phase:SocketPhase)=>void};
@@ -249,7 +250,14 @@ export function searchLiveTarget(input:FitInput,onUpdate:(result:FitResult)=>voi
 function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, startingPlan?:Solution, requireOpening = false, live?:LiveSearch):{best:Solution|undefined;complete:boolean;excludedChanges:number} {
  const {slots,candidates,inventory,minimums,mode,priority,target,base} = input;
  const estimate = input.cost ? loadoutCostEstimator(input.cost,slots) : undefined;
- const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : [])])];
+ const copyLimit = input.copyLimit;
+ const copies = new Map<number,number>();
+ const damage = mode === 'damage' ? input.damage : undefined;
+ const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : []),...(damage ? damageStats : [])])];
+ const scoreDamage = damage && ((stats:number[],bound?:number[])=>loadoutDamage(damage,key=>{
+  const dim = dimensions.indexOf(key);
+  return stats[dim]+(bound?.[dim+1] ?? 0);
+ }));
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
  const priorityIndex = dimensions.indexOf(priority);
  const remaining = new Map(Object.entries(inventory ?? {}));
@@ -276,6 +284,8 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   isolatedCosts.set(key,cost);
   return cost;
  }
+ const affordable = damage && input.cost && ((card:CardOption|null)=>
+  Number(fitsCostConditions(visitCost(card),input.cost!)));
  const pool = slots.map(slot => {
   const protectsAttribute = dimensions.some(key => key.startsWith('effect:')
    ? key === 'effect:'+slot.current?.key : (slot.current?.metrics.get(key) ?? 0)>0);
@@ -287,16 +297,17 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const change = Number(card?.key !== slot.current?.key);
    const gs = card?.gs ?? 0;
    const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
-   return {card,change,gs,stats};
+   return {card,change,gs,stats,damage:scoreDamage?.(stats) ?? 0};
   }).sort((a,b) => (favorChanges ? a.change - b.change : 0) ||
     (live?.preferGs && !protectsAttribute && input.cost
      ? Number(fitsCostConditions(visitCost(b.card),input.cost))-Number(fitsCostConditions(visitCost(a.card),input.cost)) ||
       Number(!!b.card && (input.cost.stock[b.card.key] ?? 0)>0)-Number(!!a.card && (input.cost.stock[a.card.key] ?? 0)>0) || b.gs-a.gs
      : 0) ||
+    (affordable ? affordable(b.card)-affordable(a.card) : 0) || b.damage-a.damage ||
     (isolatedEstimate ? comparePlanCost(visitCost(a.card),visitCost(b.card)) : 0) ||
     (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
    .filter(option => {
-    const signature = inventory || estimate ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
+    const signature = inventory || estimate || copyLimit ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
     if (seen.has(signature)) return false;
     seen.add(signature);
     return true;
@@ -305,7 +316,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  // Consecutive sockets with the same choices are interchangeable for scoring and constraints.
  const interchangeable = slots.map((slot,index) => {
   const previous = slots[index-1];
-  return mode === 'target' && previous && slot.type === previous.type &&
+  return (mode === 'target' || mode === 'damage') && previous && slot.type === previous.type &&
    slot.current?.key === previous.current?.key && slot.required?.key === previous.required?.key && slot.locked === previous.locked &&
    !!slot.unopened === !!previous.unopened;
  });
@@ -338,8 +349,14 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const reaches = (gs:number) => base + gs >= target;
  const exactTargetFound = (maxChanges:number) => !estimate && mode === 'target' && best !== undefined &&
   best.changes <= maxChanges && base + best.gs === target && best.opened === 0;
- const better = (gs:number,changes:number,attribute:number,opened:number,cost?:PlanCost) => {
+ const better = (gs:number,changes:number,attribute:number,opened:number,cost?:PlanCost,hit?:number) => {
   if (!best) return true;
+  if (hit !== undefined && best.damage !== undefined) {
+   if (hit !== best.damage) return hit > best.damage;
+   if (changes !== best.changes) return changes < best.changes;
+   if (opened !== best.opened) return opened < best.opened;
+   return !!(cost && best.cost && comparePlanCost(cost,best.cost)<0);
+  }
   if (cost && best.cost) {
    const delta = comparePlanCost(cost,best.cost);
    if (delta) return delta < 0;
@@ -369,6 +386,8 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   } else if (mode === 'target') {
    const min = gs + lowerGs[index];
    if (!reaches(max) || (!estimate && best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
+  } else if (mode === 'damage' && scoreDamage) {
+   if (!reaches(max) || (best?.damage !== undefined && scoreDamage(stats,bound) < best.damage-1e-8)) return;
   } else if (best) {
    if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];
@@ -377,15 +396,18 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   }
   if (index === slots.length) {
    const attribute = stats[priorityIndex] ?? 0;
-   if (!live && estimate && changes !== maxChanges) return;
+   if (!live && mode === 'target' && estimate && changes !== maxChanges) return;
    const cost = estimate?.(path);
    if (cost && input.cost && !fitsCostConditions(cost,input.cost)) return;
+   if (mode === 'damage' && cost && input.cost?.maxPoints !== undefined &&
+    cost.points+cost.purchasePoints+cost.medalPoints > input.cost.maxPoints) return;
    if (live) {live.accept({cards:path,gs,changes,attribute,opened,cost});return;}
-   if (better(gs,changes,attribute,opened,cost)) best = {cards:path.slice(),gs,changes,attribute,opened,cost};
+   const hit = scoreDamage?.(stats);
+   if (better(gs,changes,attribute,opened,cost,hit)) best = {cards:path.slice(),gs,changes,attribute,opened,damage:hit,cost};
    return;
   }
   const firstChoice = interchangeable[index] ? previousChoice : 0;
-  if (!inventory && !estimate) {
+  if (!inventory && !estimate && !copyLimit) {
    const signature = [gs,opened,firstChoice,...stats].join(':');
    const previousChanges = visited[index].get(signature);
    if (previousChanges !== undefined && previousChanges <= changes) return;
@@ -400,11 +422,16 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const key = option.card?.key;
    const available = key ? remaining.get(key) ?? 0 : 0;
    if (inventory && key && available <= 0) continue;
+   const baseId = copyLimit && option.card ? option.card.card.id%copyLimit.cardStep : undefined;
+   const used = baseId === undefined ? 0 : copies.get(baseId) ?? 0;
+   if (copyLimit && used >= copyLimit.count) continue;
    if (inventory && key) remaining.set(key,available-1);
+   if (baseId !== undefined) copies.set(baseId,used+1);
    path.push(option.card);
    search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]),maxChanges,
     opened + Number(!!slots[index].unopened && option.card !== null),choice);
    path.pop();
+   if (baseId !== undefined) copies.set(baseId,used);
    if (inventory && key) remaining.set(key,available);
    if (!complete || exactTargetFound(maxChanges)) break;
   }
