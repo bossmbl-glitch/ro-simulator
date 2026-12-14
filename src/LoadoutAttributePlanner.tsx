@@ -1,5 +1,5 @@
 import {
- attributes,attributeCap,capturePanelCards,nextAttributeCost,planStart,pointsPerRebirth,
+ attributes,attributeCap,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,planStart,pointsPerRebirth,
  rebirthMaximum,remainingAttributePoints,
 } from './loadout-attributes';
 import type {Attribute,StatPlan} from './loadout-attributes';
@@ -12,6 +12,7 @@ const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => 
 
 export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
  const remaining = remainingAttributePoints(plan);
+ const baseLevel = plan.baseLevel ?? 1;
  function step(key:Attribute,amount:-1|1) {
   const value = plan.planned[key];
   if(amount===1 && (value>=attributeCap(key)||remaining<nextAttributeCost(value))) return;
@@ -24,16 +25,19 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
     const mode = event.target.value==='new'?'new':'current';
     onChange({...plan,mode,planned:planStart({...plan,mode})});
    }}><option value="current">從目前角色接著配</option><option value="new">從頭配點</option></select></label>
-   <label>{plan.mode==='current'?'遊戲剩餘點數':'基礎素質點數'}<input type="number" min="0" step="1" inputMode="numeric"
+   {plan.mode==='new'&&<label>Base Lv.<select value={baseLevel} onChange={event=>onChange({...plan,baseLevel:Number(event.target.value)})}>
+    {Array.from({length:maxBaseLevel},(_,i)=><option key={i} value={i+1}>Lv. {i+1}</option>)}
+   </select></label>}
+   <label>{plan.mode==='current'?'遊戲剩餘點數':'手填額外點數'}<input type="number" min="0" step="1" inputMode="numeric"
     value={plan.mode==='current'?plan.budget:plan.startingBudget ?? 0} onChange={event=>{
-     const budget = event.currentTarget.value===''?0:numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER-750);
+     const budget = event.currentTarget.value===''?0:numberFrom(event.currentTarget,0,plan.mode==='new'?maxStartingBudget:Number.MAX_SAFE_INTEGER-750);
      if(budget!==undefined)onChange({...plan,[plan.mode==='current'?'budget':'startingBudget']:budget});
     }}/></label>
    <label>轉生次數<select value={plan.rebirths} onChange={event=>onChange({...plan,rebirths:Number(event.target.value)})}>
     {Array.from({length:rebirthMaximum+1},(_,i)=><option key={i} value={i}>{i} 次</option>)}
    </select></label>
   </div>
-  <p className="loadout-effects">{plan.mode==='new' ? `轉生額外點數 +${plan.rebirths*pointsPerRebirth}，計入本次預算。` : '遊戲剩餘點數已包含轉生獎勵。'}</p>
+  <p className="loadout-effects">{plan.mode==='new' ? `升級累計 ${levelAttributePoints(baseLevel).toLocaleString('zh-TW')} 點，轉生 +${plan.rebirths*pointsPerRebirth} 點。Lv. 1 起始點數可另填。` : '遊戲剩餘點數已包含轉生獎勵。'}</p>
   <div className="loadout-attribute-budget">
    <span>可用點數 <output aria-label="配點剩餘點數" aria-live="polite">{remaining}</output></span>
    <button type="button" onClick={()=>onChange({...plan,planned:planStart(plan)})}>還原試算配點</button>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,capturePanelCards,defaultStatPlan,isStatPlan,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,capturePanelCards,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
 
 test('HANS point brackets use the value before the increase',()=>{
  assert.deepEqual([1,10,11,62,100,101,110,111].map(nextAttributeCost),[2,2,3,8,11,12,12,13]);
@@ -38,4 +38,13 @@ test('the observed HP, regeneration and haste match after adjusting VIT and AGI'
 test('the observed 11 AGI spend leaves two of the original 80 points',()=>{
  const base={...defaultStatPlan.base,agi:51};
  assert.equal(remainingAttributePoints({...defaultStatPlan,base,planned:{...base,agi:62},budget:80}),2);
+});
+
+test('level rewards are cumulative from Lv. 2 and capped at Lv. 99',()=>{
+ assert.deepEqual([1,2,5,6,10,11,95,96,99,100].map(levelAttributePoints),[0,3,12,16,32,37,1137,1159,1225,1225]);
+ const plan={...defaultStatPlan,mode:'new',baseLevel:99,rebirths:6,startingBudget:10};
+ assert.equal(remainingAttributePoints(plan),1685);
+ assert.equal(remainingAttributePoints({...plan,mode:'current',budget:80}),80);
+ assert.ok(isStatPlan(plan));
+ assert.ok(!isStatPlan({...plan,baseLevel:100}));
 });

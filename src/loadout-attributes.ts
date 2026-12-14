@@ -6,9 +6,20 @@ type Allocation = Record<Attribute,number>;
 const starting:Allocation = {str:1,agi:1,vit:1,int:1,dex:1,luk:1};
 export const rebirthMaximum = 10;
 export const pointsPerRebirth = 75;
+export const maxBaseLevel = 99;
+
+// The user-supplied level table lists the reward on reaching each level.
+export function levelAttributePoints(baseLevel:number):number {
+ let points = 0;
+ for (let level=2;level<=Math.min(baseLevel,maxBaseLevel);level++) {
+  points += 3+Math.floor((level-1)/5);
+ }
+ return points;
+}
+export const maxStartingBudget = Number.MAX_SAFE_INTEGER-levelAttributePoints(maxBaseLevel)-rebirthMaximum*pointsPerRebirth;
 
 export type StatPlan = {
- mode:'current'|'new'; rebirths:number; budget:number; startingBudget?:number;
+ mode:'current'|'new'; rebirths:number; budget:number; startingBudget?:number; baseLevel?:number;
  base:Allocation; planned:Allocation; other:Allocation;
  reference:Record<string,number>;
  panel:{hp?:number; baseHp?:number; recovery?:number; haste?:number; potion?:number};
@@ -33,7 +44,7 @@ export const planStart = (plan:StatPlan)=>plan.mode==='new' ? starting : plan.ba
 export function remainingAttributePoints(plan:StatPlan):number {
  const base = planStart(plan);
  const spent = attributes.reduce((sum,key)=>sum+spentOn(plan.planned[key])-spentOn(base[key]),0);
- const budget = plan.mode==='new' ? (plan.startingBudget ?? 0)+plan.rebirths*pointsPerRebirth : plan.budget;
+ const budget = plan.mode==='new' ? (plan.startingBudget ?? 0)+levelAttributePoints(plan.baseLevel ?? 1)+plan.rebirths*pointsPerRebirth : plan.budget;
  return budget-spent;
 }
 const attackContribution = (n:number)=>Math.min(n,99)+Math.max(0,n-99)/2;
@@ -69,7 +80,8 @@ export function isStatPlan(value:unknown):value is StatPlan {
  const {base,planned,other,reference,panel} = value;
  return (value.mode==='current'||value.mode==='new') && within(value.rebirths,0,rebirthMaximum) &&
   within(value.budget,0,Number.MAX_SAFE_INTEGER-750) &&
-  (value.startingBudget===undefined || within(value.startingBudget,0,Number.MAX_SAFE_INTEGER-750)) &&
+  (value.baseLevel===undefined || within(value.baseLevel,1,maxBaseLevel)) &&
+  (value.startingBudget===undefined || within(value.startingBudget,0,maxStartingBudget)) &&
   attributes.every(key=>within(base[key],1,attributeCap(key))&&within(planned[key],1,attributeCap(key))&&within(other[key],0,Number.MAX_SAFE_INTEGER)) &&
   Object.entries(reference).every(([key,v])=>referenceKeys.some(known=>known===key)&&typeof v==='number'&&Number.isFinite(v)) &&
   Object.entries(panel).every(([key,v])=>['hp','baseHp','recovery','haste','potion'].includes(key)&&typeof v==='number'&&Number.isFinite(v)&&v>=0);
