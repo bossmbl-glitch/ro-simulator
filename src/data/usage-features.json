@@ -14,7 +14,7 @@
  {"key":"search:cards","label":"搜尋（卡片）","group":"搜尋"},
  {"key":"search:stages","label":"搜尋（關卡）","group":"搜尋"},
  {"key":"search:skills","label":"搜尋（技能）","group":"搜尋"},
- {"key":"mode:gs","label":"卡片 GS 排行","group":"功能"},
+ {"key":"mode:gs","label":"切回卡片列表","group":"功能"},
  {"key":"mode:stages","label":"依關卡看掉落","group":"功能"},
  {"key":"stage:open","label":"開啟單一關卡","group":"功能"},
  {"key":"skills:open","label":"開啟單一技能","group":"功能"},

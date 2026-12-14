@@ -1,7 +1,7 @@
 import {abilityGsEffects,cardCombatScore} from './card-combat-score.ts';
 import type {Card,LapRules,Stage} from './types';
 import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
-import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,OSIRIS_PLUS1_GS,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
+import {RAID_GS_RULES,RAID_GS_MIN_COEFFICIENT,RAID_GS_EXTRA_MULTIPLIER,osirisPlusGs,CARD_PER_LAP_IDS,PER_LAP_GS_INCREMENT,PLUS_LEVELS,plusLimit,plusMultiplier} from './card-gs-rules.ts';
 
 import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties.ts';
 import {chapter4CardMultiplier} from './chapter4-live.ts';
@@ -67,13 +67,21 @@ export function gsRepresentativeJob(rules:LapRules,scaling:string):string|null{
 }
 /** 依合成級別、對照參數和角色類型計算卡片貢獻。 */
 export function plusCardScore(card:Card,rules:LapRules,plus:number,jobId:string):number|null{
- if(card.raidVariant)return null;
+ if(card.raidVariant)return raidPlusScore(card,rules,plus,jobId);
  if(!Number.isInteger(plus)||plus<1||plus>PLUS_LEVELS||plus>plusLimit(card.id))return null;
- if(card.id===4144)return plus===1?OSIRIS_PLUS1_GS:null;
+ if(card.id===4144)return osirisPlusGs(plus);
  if(isRaidOnlyCard(card)||rules.noScaleCardIds.includes(card.id))return null;
  const score=cardScore(card,rules,rules.max,jobId,plusMultiplier(card.id,plus),plus);
  if(score===null)return null;
  const previous=plus===1?cardScore(card,rules,rules.max,jobId):plusCardScore(card,rules,plus-1,jobId);
+ return Math.max(score,previous??0);
+}
+/** 普通副本卡＋N。惡夢以上能否合成＋N 未證實，不給分。 */
+function raidPlusScore(card:Card,rules:LapRules,plus:number,jobId:string):number|null{
+ if(card.raidDifficulty||!Number.isInteger(plus)||plus<1||plus>cardPlusLimit(card,rules))return null;
+ const score=cardScore(card,rules,rules.max,jobId,cardPlusMultiplier(card,rules,plus),plus);
+ if(score===null)return null;
+ const previous=plus===1?cardScore(card,rules,rules.max,jobId):raidPlusScore(card,rules,plus-1,jobId);
  return Math.max(score,previous??0);
 }
 /** HANS low-score lift (RO_CARDFLOOR, in the client since 2026-11-30): a card under 20 × its tier
@@ -142,7 +150,7 @@ export function stageLapInfo(stage:Stage,lap:number):{tier:number;gs:number}|nul
 }
 export function stageTierLabel(stage:Stage,lap:number):string{
  const info=stageLapInfo(stage,lap);
- return info?stage.chapter===1?'T'+info.tier:(stage.chapter===4?'四章 T':stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
+ return info?stage.chapter===1?'T'+info.tier:(stage.chapter===5?'五章 T':stage.chapter===4?'四章 T':stage.chapter===3?'三章 T':'二章 T')+info.tier:'此關不適用該週目';
 }
 
 /** 最大 HP 減幅放大後超過 100%：遊戲實測放大負面效果（賽依連改⁵＋1 = −34.6%，與正面同倍率），但超過 100% 時遊戲怎麼顯示、怎麼算 GS 沒有實測。 */
@@ -154,6 +162,19 @@ function raidFusionRank(card:Card,rules:LapRules):'mvp'|'mini'|null{
  return RAID_GS_RULES[card.id%rules.cardStep]?.rank??null;
 }
 /** 該卡能查到的最高合成等級：一般卡依分級、副本卡依副本合成設定（首領 ＋5、精英 ＋3）。 */
+/** 卡片在該週目／合成等級的某項數值（與卡片列顯示的效果同一倍率）；多項取最大，沒有回傳 null。 */
+export function cardStatValue(card:Card,rules:LapRules,lap:number,plus:number,stats:readonly string[]):number|null{
+ const mult=plus?cardPlusMultiplier(card,rules,plus):isRaidOnlyCard(card)?card.raid!.mult:cardMultiplier(card,rules,lap);
+ let best:number|null=null;
+ for(const effect of card.effects)if(stats.includes(effect.stat)){const value=appliedValue(effect.stat,effect.value,mult);if(best===null||value>best)best=value;}
+ return best;
+}
+/** 「改⁵＋N 以下」：取這張卡能合到的最高等級（不超過 N）。GS 模式下該級分數未確認就往下取。 */
+export function cappedPlus(card:Card,rules:LapRules,plus:number,jobId:string,needScore:boolean):number{
+ let p=Math.min(plus,cardPlusLimit(card,rules));
+ if(needScore)while(p>0&&plusCardScore(card,rules,p,jobId)===null)p--;
+ return Math.max(0,p);
+}
 export function cardPlusLimit(card:Card,rules:LapRules):number{
  if(card.raidVariant){const rank=raidFusionRank(card,rules);return rank?RAID_FUSION_PREVIEW[rank].levels.length:0}
  return plusLimit(card.id);

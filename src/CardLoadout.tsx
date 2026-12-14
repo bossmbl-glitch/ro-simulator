@@ -1,4 +1,4 @@
-import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
+import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
@@ -871,7 +871,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="all">全部</option><option value="normal">僅一般卡</option><option value="raid">僅副本卡</option>
     </select></label>
     <label>最遠可打到的章節<select aria-label="最遠可打到的章節" value={settings.maxChapter ?? 0} onChange={event => update('maxChapter',Number(event.target.value))}>
-     <option value="0">不限章節</option>{['一','二','三','四'].map((label,index) =>
+     <option value="0">不限章節</option>{['一','二','三','四','五'].map((label,index) =>
       <option key={label} value={index+1}>第{label}章</option>)}
     </select></label>
     <label>自動推薦的最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
@@ -886,7 +886,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">符合目標 GS 和屬性後，優先選折算總成本最低的配法。先扣可用庫存，再加補卡、合成費和打孔成本。打孔每枚遠征勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
+    <p className="loadout-effects">符合目標 GS 和屬性後，優先選折算總成本最低的配法。先扣可用庫存，再加補卡、合成費和打孔成本。每孔用一個打孔器（{SOCKET_MEDAL_FEE} 枚遠征勳章）。每枚勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
     <p className="loadout-effects">均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估。</p>
     {budget !== undefined && <p className="loadout-effects">補卡與合成的點數預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
    </>}

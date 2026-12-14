@@ -71,6 +71,17 @@ function attributeLine(entry:SearchEntry,attr:string):string|undefined{
  const id=aliases.get(key);
  return id?statLine(entry,id):undefined;
 }
+/** 依屬性排序時比較的卡片數值。大分類指定主要數值（傷害→傷害%、暴擊→暴擊率、HP→HP）；沒有數值或卡片沒有的分類回傳 null，只能依 GS 排。 */
+const SORT_MAIN_STAT:Record<string,string>={damage:'damageMult',crit:'critChance',hp:'maxHp',armor:'armor'};
+export function sortStatsFor(attr:string):string[]|null{
+ if(!attr||attr==='all')return null;
+ const key=norm(attr);
+ if(aliases.get(key)===BOSS_GROUP)return Object.keys(BOSS_GROUP_DEFINITION.members);
+ if(SORT_MAIN_STAT[key])return [SORT_MAIN_STAT[key]];
+ if(generalPatterns[key])return null;
+ const id=legacyStat[key]??aliases.get(key);
+ return id&&id in stats?[id]:null;
+}
 export function attributeMatches(entry:SearchEntry,attr:string):boolean{
  return !attr||attr==='all'||attributeLine(entry,attr)!==undefined;
 }

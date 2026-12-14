@@ -2,6 +2,8 @@ import type {Equipment} from './types.ts';
 import data from './data/hans-equipment-rules.json' with {type:'json'};
 import type {GearTierOption} from './tier.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
+import twoHanded from './data/hans-two-handed.json' with {type:'json'};
+import shieldRules from './data/hans-shield-onehand.json' with {type:'json'};
 import {GEAR_DIFFICULTIES,GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,gearEffectiveTier,raidGearDifficulty} from './equipment-difficulty.ts';
 
 type GearRecord={slot:string;weaponType?:string;starter?:boolean;secret?:boolean;magicBase?:boolean;fixed:string[]};
@@ -50,14 +52,31 @@ export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):str
  return [...item.bonuses.map(text=>scaleBonus(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
 }
 export interface EquipmentBaseValues{atk:number;matk:number;def:number}
-export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0):EquipmentBaseValues|null{
+const TWO_HAND_TYPES=new Set<string>(twoHanded.types);
+/** 用戶端 AW()：武器欄位且武器類型在雙手武器清單裡（弓、槍、樂器、鞭等也算）。 */
+export const isTwoHandedGear=(item:Equipment)=>{const r=gearRecord(item);return !!r&&r.slot==='weapon'&&TWO_HAND_TYPES.has(r.weaponType??'');};
+/** V0.28.0（用戶端 RO_SHB）：單手武器＝武器欄位且不是雙手武器；盾牌＝盾牌欄位。左手拿武器（雙刀）不適用。 */
+export const isOneHandedGear=(item:Equipment)=>{const r=gearRecord(item);return !!r&&!r.starter&&r.slot==='weapon'&&!TWO_HAND_TYPES.has(r.weaponType??'');};
+export const isShieldGear=(item:Equipment)=>{const r=gearRecord(item);return !!r&&!r.starter&&r.slot==='shield';};
+/** 單手武器的搭配：拿盾（shield）或不拿盾（bare）。 */
+export type OneHandGrip='shield'|'bare';
+/** V0.28.0 盾牌／單手武器的加成參數；其他裝備回傳 null。 */
+export function shieldBonus(item:Equipment,grip:OneHandGrip='shield'){
+ if(isShieldGear(item))return shieldRules.shield;
+ if(isOneHandedGear(item))return grip==='bare'?shieldRules.oneHandWithoutShield:shieldRules.oneHandWithShield;
+ return null;
+}
+/** 詞綴（隨機詞綴、額外難度詞綴）倍率：雙手武器 ×2；盾牌 ×1.5；單手武器不拿盾 ×1.5。 */
+export const gearAffixMultiplier=(item:Equipment,grip:OneHandGrip='shield')=>isTwoHandedGear(item)?twoHanded.affixMultiplier:shieldBonus(item,grip)?.affixMultiplier??1;
+/** V0.27.0 起樂器、鞭子的基本攻擊權重與弓相同；legacy=true 取更新前的權重。 */
+export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false):EquipmentBaseValues|null{
  const r=gearRecord(item);if(!r)return null;
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
  const tier=(option.raid||option.enhanced)?Math.min(11,gearEffectiveTier(option)):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
  const mult=gearDifficultyMultiplier(option);
  if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*10)/10};
- const weight=weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
+ const weight=(legacy?undefined:(twoHanded.weaponWeight as Record<string,number>)[r.weaponType??''])??weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
  const [low,high]=data.weaponRange;
  const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1);
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
@@ -77,10 +96,11 @@ export function equipmentSearchEffects(item:Equipment):string[]{
 const PIERCE_WEAPONS=new Set(GEAR_DIFFICULTY_SOURCE.ordinaryAffix.pierceWeaponTypes);
 const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'');
 const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
-export function equipmentAffixPools(item:Equipment,option?:GearTierOption){
+export function equipmentAffixPools(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'){
  const r=gearRecord(item);if(!r||r.starter)return null;
  const t=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
- const value=(k:string,v:number)=>effect(k,t===undefined?undefined:scaledValue(k,v*t,mult));
+ const twoHand=gearAffixMultiplier(item,grip);
+ const value=(k:string,v:number)=>effect(k,t===undefined?undefined:scaledValue(k,v*t*twoHand,mult));
  const offensive=[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])];
  return {attributes:primaryKeys.map(k=>value(k,1)),
   offensive:offensive.map(k=>value(k,ordinaryBase[k])),defensive:GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense.map(k=>value(k,ordinaryBase[k]))};
@@ -89,12 +109,12 @@ export interface DifficultyAffix {
  key:string;stat:string;name:string;rawValue:number|null;displayValue:string|null;label:string;group:'主屬性'|'攻擊'|'防禦'
 }
 
-function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number]){
+function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number],twoHand=1){
  const base=isPrimary(key)?1:ordinaryBase[key];
  if(base===undefined)return {rawValue:null,displayValue:null};
  const value=(tier+1)*difficulty.affixMultiplier*base;
  const rawValue=isPrimary(key)?Math.max(1,Math.round(value)):key==='hp'?Math.round(value):Number(value.toFixed(4));
- return {rawValue,displayValue:formatEffectValue(key,scaledValue(key,rawValue,difficulty.multiplier))};
+ return {rawValue,displayValue:formatEffectValue(key,scaledValue(key,rawValue*twoHand,difficulty.multiplier))};
 }
 
 const comparisonStats=[
@@ -113,12 +133,12 @@ export const HELL_AFFIX_RANGES=GEAR_DIFFICULTIES.filter(difficulty=>difficulty.i
 }));
 
 /** Server chooses the random affix. Known values follow the library examples; crit damage base is not published. */
-export function difficultyAffixOptions(item:Equipment,option?:GearTierOption):DifficultyAffix[]{
+export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'):DifficultyAffix[]{
  const r=gearRecord(item),d=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  if(!r||r.starter||!option||!d)return [];
  const make=(key:string,group:DifficultyAffix['group']):DifficultyAffix=>{
   const name=statName(key);
-  const values=difficultyAffixValue(key,option.tier,d);
+  const values=difficultyAffixValue(key,option.tier,d,gearAffixMultiplier(item,grip));
   const label=values.displayValue===null?name+'（基礎數值待核實）':name+' '+values.displayValue;
   return {key,stat:equipmentStatId(key),name,group,label,...values};
  };

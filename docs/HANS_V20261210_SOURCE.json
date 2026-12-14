@@ -1,0 +1,24 @@
+{
+  "version": "0.24.0",
+  "clientVersionLabel": "0.24.0",
+  "date": "2026-12-10",
+  "noticeId": "done-1210",
+  "directory": "hans-20261210",
+  "baseUrl": "https://ro.hans-webgametw.com",
+  "main": {
+    "file": "main-BNOcv2PN.hz2ada5932.js",
+    "sha256": "a7a36d7b52b37bf73df7091bb2c13792a5add7c6614c6fe4c22a66194c1b2620"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hzc43929f2.js",
+    "sha256": "6460d329dfa7b5c3007ea62ae7b5618b138a8c734175a6a291cad3626cd2cf08"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "822b2b3ef3cfce62a38738e9e25f965b3d6e2327b4ae04c79655c71ca7e03953"
+  },
+  "jobsApi": {
+    "open": ["super_novice"],
+    "gated": ["super_novice"]
+  }
+}

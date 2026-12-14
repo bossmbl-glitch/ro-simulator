@@ -5,6 +5,10 @@ const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',impo
 const audit=JSON.parse(readFileSync(new URL('../docs/HANS_CHAPTER3_SOURCE.json',import.meta.url),'utf8'));
 const sourceAudit=JSON.parse(readFileSync(new URL('../docs/HANS_SOURCE_AUDIT.json',import.meta.url),'utf8'));
 const chapter4=JSON.parse(readFileSync(new URL('../docs/HANS_CHAPTER4_SOURCE.json',import.meta.url),'utf8'));
+const chapter5=JSON.parse(readFileSync(new URL('../docs/HANS_CHAPTER5_SOURCE.json',import.meta.url),'utf8'));
+const v20261210=JSON.parse(readFileSync(new URL('../docs/HANS_V20261210_SOURCE.json',import.meta.url),'utf8'));
+const v0260=JSON.parse(readFileSync(new URL('../docs/HANS_V0260_SOURCE.json',import.meta.url),'utf8'));
+const v0280=JSON.parse(readFileSync(new URL('../docs/HANS_V0280_SOURCE.json',import.meta.url),'utf8'));
 
 test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
  assert.equal(catalog.server,'hans');
@@ -13,10 +17,10 @@ test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
  assert.equal(catalog.official.main.sha256,audit.main.sha256);
 });
 test('HANS registered equipment, cards, stages are complete at snapshot baseline',()=>{
- assert.equal(catalog.items.length,743);
- assert.equal(catalog.cards.length,276);
- assert.equal(catalog.stages.length,25);
- assert.equal(catalog.monsters.length,315);
+ assert.equal(catalog.items.length,764);
+ assert.equal(catalog.cards.length,344);
+ assert.equal(catalog.stages.length,33);
+ assert.equal(catalog.monsters.length,398);
 });
 test('HANS Chapter 2 stages and source rules are included',()=>{
  const stages=catalog.stages.filter(s=>s.id.startsWith('c2_'));
@@ -53,16 +57,18 @@ test('Chapter 2 tab, chapter grouping and legacy stage type filters preserve all
  const {matchesStageType,parseStageType}=await import('../src/stage-type.ts');
  const groups=(chapter,type)=>stageChapterGroups(catalog.stages,chapter,stage=>matchesStageType(stage,type));
  assert.equal(parseStageChapter(null),'all');
+ assert.equal(parseStageChapter('5'),'5');
  assert.equal(parseStageChapter('4'),'4');
  assert.equal(parseStageChapter('3'),'3');
  assert.equal(parseStageChapter('2'),'2');
- assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[4,4],[3,4],[2,5],[1,12]]);
- assert.deepEqual(groups('4','all').map(g=>[g.chapter,g.stages.length]),[[4,4]]);
+ assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[5,6],[4,6],[3,4],[2,5],[1,12]]);
+ assert.deepEqual(groups('5','all').map(g=>[g.chapter,g.stages.length]),[[5,6]]);
+ assert.deepEqual(groups('4','all').map(g=>[g.chapter,g.stages.length]),[[4,6]]);
  assert.deepEqual(groups('2','all').map(g=>[g.chapter,g.stages.length]),[[2,5]]);
  assert.deepEqual(groups('1','all').map(g=>[g.chapter,g.stages.length]),[[1,12]]);
  assert.deepEqual(groups('2','event'),[]);
  assert.deepEqual(groups('2','normal').map(g=>g.stages.length),[5]);
- assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[4,4,5,9]);
+ assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[4,4,4,5,9]);
 });
 test('equipment drop refs derive only from HANS monster pools',()=>{
  const stages=new Map(catalog.stages.map(s=>[s.id,s]));
@@ -72,7 +78,11 @@ test('equipment drop refs derive only from HANS monster pools',()=>{
  assert.deepEqual(itemsById.get(2254).bonuses,[]);
  for(const item of catalog.items)for(const src of item.sources){
   const moved=sourceAudit.dropFix.itemIds.includes(item.id);
-  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,src.stageRefs.some(ref=>ref.stageId.startsWith('c4_'))?chapter4.soul.sha256:moved?sourceAudit.dropFix.soul.sha256:audit.soul.sha256);
+  const isChapter5=src.stageRefs.some(ref=>ref.stageId.startsWith('c5_'));
+  const isV0260=src.stageRefs.some(ref=>ref.stageId.startsWith('c5f_'));
+  const is20261210=item.id===1187||src.stageRefs.some(ref=>ref.stageId.startsWith('c4f_'));
+  const isV0280=v0280.dropMonsters.includes(src.monsterId)&&src.evidence?.key?.startsWith('UA:');
+  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,isV0280?v0280.soul.sha256:isV0260?v0260.soul.sha256:isChapter5?chapter5.soul.sha256:is20261210?v20261210.soul.sha256:src.stageRefs.some(ref=>ref.stageId.startsWith('c4_'))?chapter4.soul.sha256:moved?sourceAudit.dropFix.soul.sha256:audit.soul.sha256);
   for(const ref of src.stageRefs){
    const stage=stages.get(ref.stageId);
    assert.ok(stage,'orphan stage '+ref.stageId);
@@ -92,6 +102,8 @@ test('HANS cards link to real monster and boss drops on non-story stages',()=>{
  assert.ok(poring.sources[0].stageRefs.some(ref=>ref.stageId==='prontera'&&!ref.boss));
  for(const card of catalog.cards){
   const [source]=card.sources;
+  // Hero cards and the festival NPC-draw cards have no confirmed monster drop.
+  if(source.sourceType==='event'){assert.equal(source.monsterId,null);assert.deepEqual(source.stageRefs,[]);assert.ok(source.detail);continue;}
   if(source.sourceType==='raid'){
    assert.equal(source.verificationState,'candidate');
    assert.deepEqual(source.stageRefs,[]);
@@ -128,7 +140,7 @@ test('deprecated Coffee image catalog is removed',()=>{
  assert.ok(!existsSync(new URL('../docs/SOURCE_AUDIT.json',import.meta.url)));
 });
 test('all HANS stages use source-manifest minimaps without shipping game image files',()=>{
- assert.equal(catalog.stages.filter(s=>s.image).length,25);
+ assert.equal(catalog.stages.filter(s=>s.image).length,33);
  const unique=new Set();
  for(const stage of catalog.stages.filter(stage=>stage.image)){
   assert.equal(stage.image.rights,'not-cleared');
@@ -144,9 +156,9 @@ test('stage type filters show seasonal and story stages separately with legacy l
  assert.equal(parseStageType(null,'0'),'all');
  assert.equal(parseStageType('event','1'),'event');
  assert.equal(parseStageType('story',null),'story');
- assert.equal(catalog.stages.filter(s=>matchesStageType(s,"all")).length,25);
- assert.equal(catalog.stages.filter(s=>matchesStageType(s,'normal')).length,22);
- assert.deepEqual(catalog.stages.filter(s=>matchesStageType(s,'event')).map(s=>s.id),['xmas','louyang']);
+ assert.equal(catalog.stages.filter(s=>matchesStageType(s,"all")).length,33);
+ assert.equal(catalog.stages.filter(s=>matchesStageType(s,'normal')).length,26);
+ assert.deepEqual(catalog.stages.filter(s=>matchesStageType(s,'event')).map(s=>s.id),['xmas','louyang','c4f_dongzhi','c4f_newyear','c5f_frost','c5f_lunar']);
  assert.deepEqual(catalog.stages.filter(s=>matchesStageType(s,'story')).map(s=>s.id),['prt_castle']);
 });
 test('HANS card socket slots are known and combat/battle filters share one source of truth',async()=>{
@@ -156,7 +168,7 @@ test('HANS card socket slots are known and combat/battle filters share one sourc
  assert.equal(catalog.cards.find(c=>c.id===4001).equipSlot,'armor');
  assert.deepEqual(ATTRIBUTE_GROUPS.map(g=>g.label),['角色屬性','攻擊與戰鬥','防禦與生存']);
  assert.equal(new Set(ATTRIBUTE_GROUPS.flatMap(g=>g.options.map(([id])=>id))).size,ATTRIBUTE_GROUPS.flatMap(g=>g.options).length);
- assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,26);
+ assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,33);
  assert.ok(attributeMatches(catalog.cards.find(c=>c.id===4001),'crit'));
 });
 test('audited HANS lap rules cover six laps, 39 professions, and all 244 card registrations',async()=>{
@@ -166,8 +178,8 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
  assert.deepEqual(rules.multipliers,[1,1.5,2,2.5,3,3.5]);
  assert.deepEqual(rules.noScaleCardIds,[4144]);
  assert.equal(rules.cardStep,1000000);
- assert.equal(rules.jobs.length,39);
- assert.deepEqual([...new Set(rules.jobs.map(j=>j.id))].length,39);
+ assert.equal(rules.jobs.length,40);
+ assert.deepEqual([...new Set(rules.jobs.map(j=>j.id))].length,40);
  const allIds=new Set();
  for(const card of catalog.cards){
   if(card.sources.every(source=>source.sourceType==='raid'))continue;
@@ -185,7 +197,7 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
    }
   }
  }
- assert.equal(allIds.size,262*6);
+ assert.equal(allIds.size,330*6);
  const poring=catalog.cards.find(c=>c.id===4001);
  assert.deepEqual(cardEffects(poring,rules,2),['閃避 +4.5%','暴擊率 +3%']);
  assert.equal(cardId(poring,rules,2),1004001);
@@ -205,7 +217,7 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
 test('card GS has exactly three class weight profiles, while all 39 job IDs remain compatible',async()=>{
  const {cardScore,gsScalingForJob,gsRepresentativeJob,GS_SCALING_LABELS}=await import('../src/laps.ts');
  const rules=catalog.lapRules;
- const expected={melee:20,magic:10,ranged:9};
+ const expected={melee:21,magic:10,ranged:9};
  assert.deepEqual(GS_SCALING_LABELS.map(x=>x.id),['melee','magic','ranged']);
  assert.deepEqual(Object.keys(rules.scoring.classes).sort(),Object.keys(expected).sort());
  for(const [scaling,count] of Object.entries(expected)){

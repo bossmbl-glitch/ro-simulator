@@ -1,11 +1,11 @@
 {
   "server": "hans",
   "schemaVersion": 1,
-  "reviewedAt": "2026-11-30",
+  "reviewedAt": "2026-12-13",
   "source": {
-    "sha256": "71ac29f620069ff5d92eb3f28201c92c7e90ff0ee299f56647e5884ebe47235f",
-    "relativeFile": "soul_linker-DllBVIRO.hz9dfdf186.js",
-    "version": "0.18.0"
+    "sha256": "6f2d3f84ef2cd3637e397ad2f70058815b4295595b46f2c2bc2ac5f2b5a19446",
+    "relativeFile": "soul_linker-DllBVIRO.hz13118159.js",
+    "version": "0.28.2"
   },
   "policy": "HANS audited skill registry and reviewed Traditional Chinese summaries. Base values exclude character and talent modifiers.",
   "jobs": [
@@ -502,7 +502,7 @@
     {
       "id": "rebellion_rank3",
       "sourceId": "rebellion",
-      "name": "反叛者（三轉）",
+      "name": "叛亂者",
       "rank": 3,
       "base": "gunslinger",
       "developing": false,
@@ -566,7 +566,7 @@
     {
       "id": "sorcerer",
       "sourceId": "sorcerer",
-      "name": "妖術師",
+      "name": "元素使",
       "rank": 3,
       "base": "sage",
       "developing": false,
@@ -598,7 +598,7 @@
     {
       "id": "star_emperor",
       "sourceId": "star_emperor",
-      "name": "星帝",
+      "name": "拳皇",
       "rank": 3,
       "base": "star_gladiator",
       "developing": false,
@@ -641,6 +641,18 @@
         "tetra_vortex",
         "jack_frost",
         "frost_misty"
+      ]
+    },
+    {
+      "id": "super_novice",
+      "sourceId": "super_novice",
+      "name": "超級初心者",
+      "rank": 1,
+      "base": null,
+      "developing": false,
+      "skills": [
+        "sn_limit_break",
+        "sn_breakthrough"
       ]
     }
   ],
@@ -3524,7 +3536,7 @@
       "name": "八方苦無",
       "originalName": "Kunai Splash",
       "icon": "ko_happokunai",
-      "description": "向四面八方射出 16 把苦無，每把都會貫穿一個敵人。",
+      "description": "向八個方向射出 16 把苦無（每個方向 2 把），每把都會貫穿一個敵人。",
       "upgradeDescription": "+20% 傷害。",
       "descriptionSource": "hans-registered",
       "translationState": "official-zh",
@@ -4678,6 +4690,45 @@
         "melee",
         "physical",
         "neutral"
+      ],
+      "cast": [],
+      "sourceType": "advanced"
+    },
+    {
+      "id": "sn_breakthrough",
+      "name": "破格一擊",
+      "originalName": "Breakthrough Strike",
+      "icon": "lk_headcrush",
+      "description": "用學過的一切痛擊視野內最強的敵人：身上每有一種不同一轉的技能，傷害 +8%（最多 6 種，+48%）。",
+      "upgradeDescription": "+20% 傷害。",
+      "descriptionSource": "hans-registered",
+      "translationState": "official-zh",
+      "cooldown": 12,
+      "baseDamage": 300,
+      "type": "single",
+      "tags": [
+        "single",
+        "melee",
+        "physical",
+        "neutral"
+      ],
+      "cast": [],
+      "sourceType": "advanced"
+    },
+    {
+      "id": "sn_limit_break",
+      "name": "突破極限",
+      "originalName": "Limit Break",
+      "icon": "lk_concentration",
+      "description": "10 秒內所有技能傷害 +20%、急速 +10 點（冷卻 −10%）。",
+      "upgradeDescription": "開啟時傷害再 +5%。",
+      "descriptionSource": "hans-registered",
+      "translationState": "official-zh",
+      "cooldown": 40,
+      "baseDamage": null,
+      "type": "buff",
+      "tags": [
+        "buff"
       ],
       "cast": [],
       "sourceType": "advanced"

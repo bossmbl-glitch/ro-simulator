@@ -5,10 +5,11 @@ import skills from '../public/data/skills.json' with {type:'json'};
 import {V0221,OPENING_SKILL_LIMIT_TEXT} from '../src/v0220.ts';
 
 test('V0.22.1 projects 25 effective expedition changes into their career families',()=>{
-  const release=history.releases[0];
+  const release=history.releases.find(entry=>entry.version===V0221.version);
+  assert.ok(release);
   assert.equal(release.version,V0221.version);
   assert.deepEqual(release.changes,[]);
-  assert.equal(skills.skills.length,244);
+  assert.equal(skills.skills.length,246);
   const sourceIds={kagerou_rank3:'kagerou',rebellion_rank3:'rebellion'};
   const rows=Object.fromEntries(release.families.flatMap(family=>family.jobs.map(job=>[
     sourceIds[job.id]??job.id,job.expeditionBalance

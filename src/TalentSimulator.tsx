@@ -153,7 +153,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
    .then(r=>{if(!r.ok)throw Error(path+': '+r.status);return r.json()});
   Promise.all([load('talents.json') as Promise<TalentCatalog>,load('skills.json') as Promise<HANSNames>])
    .then(([talents,skills])=>{
-    if(talents.server!=='hans'||talents.jobs?.length!==39||skills.server!=='hans')
+    if(talents.server!=='hans'||talents.jobs?.length!==40||skills.server!=='hans')
      throw Error('HANS 天賦或官方技能翻譯資料不完整');
     setData(localizeTalentCatalog(talents,skills));
    })
@@ -326,7 +326,7 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
    )}</div></details>}
    {isCompact&&inspector}
    <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>
-    {job.rank!==3&&<a href={'https://ro.hans-webgametw.com/talents.html#'+job.job} target="_blank" rel="noopener noreferrer">查看 HANS 官方天賦 <ExternalLink size={15}/></a>}
+    {job.rank!==3&&job.job!=='super_novice'&&<a href={'https://ro.hans-webgametw.com/talents.html#'+job.job} target="_blank" rel="noopener noreferrer">查看 HANS 官方天賦 <ExternalLink size={15}/></a>}
    </div>
   </div>
  </div>;

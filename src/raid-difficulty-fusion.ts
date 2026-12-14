@@ -1,5 +1,6 @@
 import fusion from './data/hans-card-fusion.json' with {type:'json'};
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
+import {scaleFee} from './card-fusion.ts';
 
 export type DifficultyFusionKind='mvp'|'mini';
 const CHAIN=fusion.difficulty.chain;
@@ -11,7 +12,7 @@ export function difficultyFusionPlan(kind:DifficultyFusionKind,from:number,to:nu
  const steps=[];
  for(let k=from;k<to;k++){
   const fusions=need**(to-1-k);
-  const fee=fusion.difficulty.fees[k];
+  const fee=scaleFee(fusion.difficulty.fees[k],kind);
   totalFee+=fee*fusions;
   steps.push({from:CHAIN[k],to:CHAIN[k+1],fee,fusions});
  }

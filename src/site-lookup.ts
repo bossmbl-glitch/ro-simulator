@@ -7,7 +7,7 @@ export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
 export type LookupFilter=LookupKind|'route'|'all';
 
-type LookupType={kind:'stage';chapter:1|2|3|4}|{kind:'item';unconfirmed:boolean}|{kind:'card';tradeKey:string;tradeVersion?:string}|{kind:'monster'|'raid'};
+type LookupType={kind:'stage';chapter:1|2|3|4|5}|{kind:'item';unconfirmed:boolean}|{kind:'card';tradeKey:string;tradeVersion?:string}|{kind:'raid'|'monster'};
 export type LookupResult={id:string;name:string;href:string;terms:string[];idTerm:string}&LookupType;
 
 const normalize=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
@@ -28,32 +28,41 @@ export const LOOKUP_SHORTCUTS=[
 export const LOOKUP_DIRECTORY=[
  {label:'圖鑑',routes:[
   route('裝備','?page=items','裝備圖鑑'),
-  route('套裝','?page=sets','裝備套裝','套裝效果'),
-  route('卡片','?page=cards','卡片圖鑑','卡冊'),
-  route('關卡','?page=stages','地圖','遠征','怪物圖鑑'),
+  route('套裝','?page=sets','裝備套裝','套裝效果','沙之王朝','沙之王朝套裝'),
+  route('卡片','?page=cards','卡片圖鑑','卡冊','魔王之軀'),
+  route('關卡','?page=stages','地圖','遠征','怪物圖鑑','第五章'),
   route('副本卡片','?page=cards&mode=stages&raid=all','副本卡','團本卡'),
  ]},
  {label:'角色',routes:[
-  route('技能','?page=skills','技能圖鑑'),
+  route('技能','?page=skills','技能圖鑑','超級初心者'),
   route('天賦','?page=talents','天賦樹','配點'),
   route('職業平衡','?page=balance','職業倍率','職業調整'),
+  route('進階三轉','?page=events#advanced-third','進階3轉','招牌技能','轉生職外觀','進階外觀'),
+  route('自選招牌技能','?page=events#signature-pick','招牌技能選擇','換招牌技能'),
  ]},
  {label:'計算與攻略',routes:[
-  route('溢出轉傷害','?page=combat#overflow','溢出','命中','穿透','暴擊溢出'),
-  route('三轉洗鍊詞綴','?page=combat#reforge','三轉','洗鍊','詞綴','傳說洗鍊'),
-  route('寵物圖鑑','?page=combat#pets','寵物','寵物蛋'),
-  route('外觀與成就','?page=combat#cosmetics','外觀','造型','時裝','成就'),
-  route('圖書館速查','?page=combat#library','圖書館','規則','速查'),
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
-  route('王卡掉落率計算機','?page=combat#boss-card-drop','王卡掉率','王卡掉寶','王卡倍率'),
   route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
-  route('卡片合成','?page=fusion','合成計算','合卡','改5'),
+  route('卡片合成','?page=combat&fusion=1#newsys','合成計算','合卡','改5'),
+  route('王卡掉落率計算機','?page=combat#boss-card-drop','王卡掉率','王卡掉寶','王卡倍率'),
   route('卡片物價','?page=card-market','成交均價','物價','卡價'),
-  route('副本卡倍率','?page=fusion#raid-fusion','副本卡合成','副本卡預覽'),
+  route('模擬插卡','?page=card-loadout','庫存','插卡','配卡'),
+  route('副本卡倍率','?page=cards&cv=none&rm=0','副本卡合成','副本卡預覽'),
   route('交易手續費','?page=combat#trading','手續費','交易','拍賣','擺攤'),
+  route('時裝交易、招募與交易頻道','?page=combat#trading','時裝交易','時裝拍賣','招募','招募頻道','交易頻道'),
   route('裝備 GS 試算','?page=combat#gs','GS','裝備GS','戰力','裝備戰力'),
   route('遊戲機制','?page=combat','戰鬥機制','攻略'),
   route('活動與玩法','?page=events','活動','節慶'),
+  route('英雄模式','?page=events#hero-mode','英雄副本','英雄關卡','英雄精英','第四章英雄'),
+  route('第五章英雄模式','?page=events#hero-mode-c5','第五章英雄','英雄改+1','英雄改+2'),
+  route('英雄卡','?page=events#hero-cards','英雄MVP卡','英雄小王卡','英雄精英卡'),
+  route('轉蛋機','?page=events#gacha','轉蛋','扭蛋','轉蛋代幣','抽獎'),
+  route('冰原長夜、新春聚會','?page=events#festival-c5','冰原長夜','新春聚會','第五章節慶'),
+  route('寵物圖鑑','?page=combat#pets','寵物','寵物GS','稀有寵物'),
+  route('外觀與成就','?page=combat#cosmetics','外觀','首領成就','燦爛太陽','無限之塔頭飾'),
+  route('三轉洗鍊詞綴','?page=combat#reforge','洗鍊','洗鍊詞條','三轉洗鍊','三轉詞條','技能詞綴','傳說洗鍊'),
+  route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','詠唱溢出','施法速度溢出'),
+  route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒','世界王禮包','試煉洞窟','精煉','升星'),
  ]},
 ];
 
@@ -62,9 +71,7 @@ const routes=[...LOOKUP_SHORTCUTS,...LOOKUP_DIRECTORY.flatMap(group=>group.route
 export function buildLookupIndex(catalog:Catalog,cards:readonly Card[]=catalog.cards,raids:readonly {id:string;name:string;href:string}[]=[]):LookupResult[]{
  return [
   ...catalog.items.map(item=>indexEntry({kind:'item',unconfirmed:!hasConfirmedAcquisition(item)},item,'')),
-  ...cards.map(card=>indexEntry({
-   kind:'card',tradeKey:cardVersionKey(card,catalog.lapRules.max,0),tradeVersion:card.raidVariant?undefined:'改⁵',
-  },{
+  ...cards.map(card=>indexEntry({kind:'card',tradeKey:cardVersionKey(card,catalog.lapRules.max,0),tradeVersion:card.raidVariant?undefined:'改⁵'},{
    id:card.id,
    name:card.name+(card.raidVariant?card.raid?.suffix??'':''),
    originalName:card.raidVariant?undefined:card.originalName,

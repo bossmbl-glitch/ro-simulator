@@ -1,0 +1,18 @@
+{
+  "version": "0.27.1",
+  "date": "2026-12-12",
+  "directory": "hans-20261212b",
+  "note": "V0.27.0／V0.27.1 用戶端增量：一般卡合成手續費倍率、雙手武器規則、轉蛋神話 T11 與極稀有時裝、鐵匠的祝福、無限之塔、副本人數下限、交易安全。",
+  "main": {
+    "file": "main-BNOcv2PN.hz91b9bc1e.js",
+    "sha256": "28d0b81afbbc7566c0db2b3cba879862a21400bea3d868d6d4fc8a3464cf0d1e"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hzee4040a1.js",
+    "sha256": "1b9cf14c77d4af0bb50ecc64ac690dea110171632a1dd27095be98dbc1d1b73a"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "c131f58ffa2f8c09676ce96141fc475a1cd8791476e59789acbf499d93f4582f"
+  }
+}

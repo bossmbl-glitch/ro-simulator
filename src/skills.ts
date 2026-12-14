@@ -53,9 +53,12 @@ export function careerRoutes(jobs:SkillJob[]):CareerRoute[]{
  const first=jobs.filter(job=>job.rank===1);
  for(const base of first){
   const seconds=jobs.filter(job=>job.rank===2&&job.base===base.id);
-  // HANS has no second job for Ninja and Gunslinger: they advance straight to third.
-  if(!seconds.length)for(const third of jobs.filter(job=>job.rank===3&&job.base===base.id))
-   result.push({id:third.id,base,second:null,third,jobs:[base,third]});
+  // HANS has no second job for Ninja and Gunslinger (direct to third), and Super Novice is a standalone extended first job.
+  if(!seconds.length){
+   const thirds=jobs.filter(job=>job.rank===3&&job.base===base.id);
+   if(!thirds.length)result.push({id:base.id,base,second:null,third:null,jobs:[base]});
+   else for(const third of thirds)result.push({id:third.id,base,second:null,third,jobs:[base,third]});
+  }
   for(const second of seconds){
    const thirds=jobs.filter(job=>job.rank===3&&(job.base===second.id||(seconds.length===1&&job.base===base.id)));
    if(!thirds.length){

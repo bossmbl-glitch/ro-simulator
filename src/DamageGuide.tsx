@@ -1,13 +1,15 @@
 // Formulas checked against the V0.19.2 client snapshot.
 import {attackPower,basicAttackPower} from './damage-formula';
+import v0260 from './data/hans-v0260.json';
+const s0260=v0260.stats;
 
 const stats:[string,string][]=[
  ['STR','近戰 ATK +3、遠程 ATK +1'],
  ['DEX','遠程 ATK +3、雙重施放 +0.1%；另影響施法時間'],
  ['INT','MATK +3'],
- ['AGI','急速 +0.67（99 點約讓冷卻縮短 40%）、閃避 +0.2%'],
- ['VIT','最大 HP +2%、每秒回復 +0.1、藥水效果 +2%'],
- ['LUK','暴擊率 +0.3%、閃避 +0.1%、雙重施放 +0.05%'],
+ ['AGI',`急速 +0.67（99 點約讓冷卻縮短 40%）、閃避 +0.2%；V${v0260.version} 遊戲面板註明${s0260.agiNote}`],
+ ['VIT',`最大 HP +2%、每秒回復 +0.1、藥水效果 +2%；V${v0260.version} 起另有傷害 +${s0260.vitDamagePct}%、減傷評分 +${s0260.vitReductionRating}`],
+ ['LUK',`暴擊率 +0.3%、閃避 +0.1%、雙重施放 +0.05%；V${v0260.version} 起另有暴擊傷害 +${s0260.lukCritDamage}`],
 ];
 
 const layers:[string,string][]=[
@@ -47,6 +49,7 @@ export function DamageGuide(){
   <h3>每 1 點素質</h3>
   <dl className="combat-defenses">{stats.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
   <p className="combat-note">自己配點超過 99 的 STR／INT／DEX，對 ATK／MATK 的貢獻減半。ATK 另外包含裝備。</p>
+  <p className="combat-note">V0.26.0 新增的 VIT、LUK 效果依公告整理：不算進戰力，對人戰也有效；在傷害公式中屬於哪一段尚未從用戶端核對。同版起，在關卡、節慶、無限之塔、世界王撿到的裝備（副本、對人戰除外），第一條六圍詞綴有一半機率換成職業主屬性（近戰 STR、法系 INT、遠程 DEX）。</p>
 
   <h3>ATK／MATK 換算威力</h3>
   <p>威力不是直線成長：ATK 越高，每多 1 點的效果越大。</p>

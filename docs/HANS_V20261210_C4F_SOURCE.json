@@ -1,0 +1,25 @@
+{
+  "version": "0.24.0",
+  "clientVersionLabel": "0.24.0 (2026-12-10 18:00)",
+  "date": "2026-12-10",
+  "directory": "hans-20261210-c4f",
+  "baseUrl": "https://ro.hans-webgametw.com",
+  "main": {
+    "file": "main-BNOcv2PN.hz82523077.js",
+    "sha256": "45bc2f6e79a7699a7239db68f6393f9f602bdce8b0bcc094051d01069e150aee"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hz14bf9a52.js",
+    "sha256": "e0b3ef076892046bf0dbe8dd4e6cb1db86a5723768817ea95c3192f2c886dff4"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "b07c00ab9f2df710f01cd3f7d68581409e710d4fab9cbb969618dea6f6dcadea"
+  },
+  "cardIds": [
+    4992,
+    4993,
+    4994,
+    4995
+  ]
+}

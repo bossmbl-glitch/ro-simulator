@@ -10,9 +10,9 @@ const FILE='evidence/hans-talents-20261120/soul.js';
 const NAMES={
  arch_bishop:'大主教',genetic:'基因學者',guillotine_cross:'十字斬首者',
  kagerou:'影狼／朧（三轉）',mechanic:'機械工匠',minstrel:'宮廷樂師／浪姬舞者',
- ranger:'遊俠',rebellion:'反叛者（三轉）',royal_guard:'皇家禁衛隊',
- rune_knight:'盧恩騎士',shadow_chaser:'魅影追蹤者',sorcerer:'妖術師',
- soul_reaper:'獵靈士',star_emperor:'星帝',sura:'修羅',warlock:'咒術士'
+ ranger:'遊俠',rebellion:'叛亂者',royal_guard:'皇家禁衛隊',
+ rune_knight:'盧恩騎士',shadow_chaser:'魅影追蹤者',sorcerer:'元素使',
+ soul_reaper:'獵靈士',star_emperor:'拳皇',sura:'修羅',warlock:'咒術士'
 };
 const BRANCH_NAMES={
  'Lauda Choir':'讚頌聖歌','Tribunal':'審判庭','Sacred Grove':'神聖之林',

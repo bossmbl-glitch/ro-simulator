@@ -25,3 +25,20 @@ test('raid card plus reads the raid plus ability level, not the normal card ladd
  assert.equal(cardAbilityLevel(6,0,1,false),8);
  assert.equal(cardAbilityLevel(7,2,3,true),14);
 });
+test('normal raid card plus GS matches the in-game sample; higher difficulties stay unscored',async()=>{
+ const {plusCardScore,cardPlusLimit,gsRepresentativeJob}=await import('../src/laps.ts');
+ const {catalogCardVariants}=await import('../src/card-ranking.ts');
+ const rules=catalog.lapRules;
+ const variants=catalogCardVariants(catalog.cards,rules).filter(c=>c.raidVariant);
+ const job=gsRepresentativeJob(rules,'melee');
+ const amdarais=variants.find(c=>c.raidDifficulty===0&&c.id%rules.cardStep===4601);
+ assert.deepEqual([1,2,3,4,5].map(n=>plusCardScore(amdarais,rules,n,job)),[255,433,649,844,1013]);
+ assert.equal(plusCardScore(amdarais,rules,6,job),null);
+ for(const card of variants){
+  const max=cardPlusLimit(card,rules);
+  const scores=Array.from({length:max},(_,i)=>plusCardScore(card,rules,i+1,job));
+  if(card.raidDifficulty)assert.ok(scores.every(s=>s===null));
+  else assert.ok(scores.every((s,i)=>s>0&&(!i||s>=scores[i-1])),String(card.id));
+  assert.equal(plusCardScore(card,rules,max+1,job),null);
+ }
+});

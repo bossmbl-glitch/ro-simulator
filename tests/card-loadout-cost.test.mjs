@@ -37,6 +37,14 @@ test('opening with a held +1 is preferred over consuming three +1 cards to craft
  assert.equal(fit.alternate?.cost.inventoryAfter[plus1.key],0);
 });
 
+test('each new socket uses one punch tool at the same medal cost', () => {
+ const estimate = loadoutCostEstimator(config,[
+  slot('armor:2','armor',null,{unopened:true,socketIndex:2}),
+  slot('main:5','weapon',null,{unopened:true,socketIndex:5}),
+ ]);
+ assert.equal(estimate([plus1,plus1]).medals,1000);
+});
+
 test('estimated socket cost ranks a cheaper fusion before a higher-value opening', () => {
  const fit = optimizeCards({...fitInput,cost:{...fitInput.cost,medalPointEstimate:SOCKET_MEDAL_POINT_ESTIMATE}});
  assert.equal(fit.best?.opened,0);
@@ -110,6 +118,7 @@ test('raid plus and difficulty recipes consume the correct materials and fees', 
  assert.equal(recipeFor(nightmare.key),undefined);
  assert.equal(recipeFor(plusOne.key).count,3);
  assert.equal(recipeFor(miniPlus.key).count,5);
+ assert.equal(recipeFor(miniPlus.key).fee,240000);
  assert.equal(variant(4984,0,4),undefined);
  assert.equal(variant(4534,1,1),undefined);
  assert.ok(plusOne.gs > normal.gs);

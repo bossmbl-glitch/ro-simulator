@@ -1,0 +1,60 @@
+{
+  "version": "0.28.2",
+  "date": "2026-12-13",
+  "source": "HANS 首頁「最新消息」V0.28.1／V0.28.2 公告；用戶端 main-BNOcv2PN.hz23428f3c.js（RO_SHB、RO_PN、RO_RAIDUI、RO_LIB_C、RO_MM、RO_CHAPTER4BOSS.thorns）、soul_linker-DllBVIRO.hz13118159.js（能力點上限 pH、RO_SCAP.cap）、manifest.json（items.7541）",
+  "holePunch": {
+    "itemId": 7541,
+    "name": "打孔器",
+    "perHole": 1,
+    "medalPrice": 500,
+    "weeklyLimited": false,
+    "perPurchase": [1, 99],
+    "deliveredToBag": true,
+    "alwaysSucceeds": true,
+    "tradable": true,
+    "auction": true,
+    "vending": true,
+    "guildStorage": false,
+    "maxSlots": { "other": 4, "shield": 5, "oneHand": 6, "twoHand": 8 }
+  },
+  "statCap": {
+    "before": 150,
+    "after": 300,
+    "stats": ["STR", "AGI", "INT", "DEX"],
+    "agiCooldownCut": [
+      { "agi": 99, "percent": 40 },
+      { "agi": 150, "percent": 50 },
+      { "agi": 300, "percent": 67 }
+    ]
+  },
+  "monsterMerge": {
+    "pattern": "^c[45](?:f|h[1-9])?_",
+    "normal": 120,
+    "perf": 80,
+    "hpRounding": "floor"
+  },
+  "thorns": {
+    "damage": 50,
+    "trueDamage": true,
+    "lethal": true,
+    "cooldownSeconds": 0.2,
+    "spawnAt": "7:00",
+    "excludedModes": ["無盡", "故事", "PvP"],
+    "bosses": [
+      {
+        "monsterId": "aliot_guardian",
+        "name": "愛麗俄守衛",
+        "stageId": "c4_kiel",
+        "stageName": "齊爾的機械工廠",
+        "heroStageIds": ["c4h1_kiel", "c4h2_kiel", "c4h3_kiel"]
+      },
+      {
+        "monsterId": "sandman_colossus",
+        "name": "泥人巨像",
+        "stageId": "c5_sograt",
+        "stageName": "索格拉特沙漠・沙暴",
+        "heroStageIds": ["c5h1_sograt", "c5h2_sograt", "c5h3_sograt"]
+      }
+    ]
+  }
+}

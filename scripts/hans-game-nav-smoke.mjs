@@ -5,7 +5,7 @@ const server=process.env.WIKI_SMOKE_URL?null:await preview({preview:{host:'127.0
 const base=process.env.WIKI_SMOKE_URL||'http://127.0.0.1:'+server.httpServer.address().port+'/';
 const useWebKit=process.argv.includes('--webkit');
 const routes=['?page=balance','?page=skills','?page=talents&tj=warlock','?page=items','?page=sets','?page=cards',
- '?page=fusion','?page=stages','?page=stages&raid=all','?page=experience','?page=events','?page=combat','?page=notes'];
+ '?page=stages','?page=stages&raid=all','?page=experience','?page=events','?page=combat','?page=notes'];
 
 async function checkMobileScroll(page,nav,route){
  await page.goto(base+route,{waitUntil:'domcontentloaded'});

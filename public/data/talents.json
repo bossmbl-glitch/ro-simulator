@@ -7,7 +7,8 @@
   "pointsPerJob": 50,
   "pointsByJob": {
     "ninja": 70,
-    "gunslinger": 70
+    "gunslinger": 70,
+    "super_novice": 70
   },
   "pointsByRank": {
     "1": 50,
@@ -48205,7 +48206,7 @@
     {
       "job": "rebellion_rank3",
       "sourceJobId": "rebellion",
-      "name": "反叛者（三轉）",
+      "name": "叛亂者",
       "originalName": "Rebellion",
       "rank": 3,
       "developing": false,
@@ -56731,7 +56732,7 @@
     {
       "job": "sorcerer",
       "sourceJobId": "sorcerer",
-      "name": "妖術師",
+      "name": "元素使",
       "originalName": "Sorcerer",
       "rank": 3,
       "developing": false,
@@ -60990,7 +60991,7 @@
     {
       "job": "star_emperor",
       "sourceJobId": "star_emperor",
-      "name": "星帝",
+      "name": "拳皇",
       "originalName": "Star Emperor",
       "rank": 3,
       "developing": false,
@@ -67376,6 +67377,714 @@
           ]
         }
       ]
+    },
+    {
+      "job": "super_novice",
+      "sourceJobId": "super_novice",
+      "name": "超級初心者",
+      "originalName": "Super Novice",
+      "rank": 1,
+      "developing": false,
+      "description": "從不轉職的初心者：六個一轉的技能都會，但都只有最基本的效果；Base Lv 越高越強。",
+      "rule": "HANS 遊戲程式登錄擴充職業天賦：70 點（Job 上限 70），單一分支「無限可能」，同技能兩條進階路線二選一，終極天賦需先投入 55 點。",
+      "skills": [
+        {
+          "id": "sn_limit_break",
+          "icon": "lk_concentration"
+        },
+        {
+          "id": "sn_breakthrough",
+          "icon": "lk_headcrush"
+        }
+      ],
+      "branches": [
+        {
+          "id": 0,
+          "name": "無限可能",
+          "originalName": "Beyond Limits",
+          "desc": "突破極限與破格一擊：比任何職業都走得更遠的初心者。",
+          "icon": "sl_supernovice",
+          "paths": [
+            {
+              "name": "超載",
+              "desc": "更常突破極限，最後幾乎一直開著。"
+            },
+            {
+              "name": "無盡極限",
+              "desc": "突破持續更久，還會推著你往前衝。"
+            },
+            {
+              "name": "連環破格",
+              "desc": "打更多下、更常出手，還會在敵人之間彈跳。"
+            },
+            {
+              "name": "終極破格",
+              "desc": "一擊就會暴擊、標記，還會直接收掉殘血的敵人。"
+            }
+          ],
+          "rows": 12,
+          "cols": 5,
+          "connections": [
+            {
+              "from": "super_novice.0.s1",
+              "to": "super_novice.0.s1a1"
+            },
+            {
+              "from": "super_novice.0.s1a1",
+              "to": "super_novice.0.s1a2"
+            },
+            {
+              "from": "super_novice.0.s1a2",
+              "to": "super_novice.0.s1a3"
+            },
+            {
+              "from": "super_novice.0.s1a3",
+              "to": "super_novice.0.s1a4"
+            },
+            {
+              "from": "super_novice.0.s1a4",
+              "to": "super_novice.0.s1af"
+            },
+            {
+              "from": "super_novice.0.s1",
+              "to": "super_novice.0.s1b1"
+            },
+            {
+              "from": "super_novice.0.s1b1",
+              "to": "super_novice.0.s1b2"
+            },
+            {
+              "from": "super_novice.0.s1b2",
+              "to": "super_novice.0.s1b3"
+            },
+            {
+              "from": "super_novice.0.s1b3",
+              "to": "super_novice.0.s1b4"
+            },
+            {
+              "from": "super_novice.0.s1b4",
+              "to": "super_novice.0.s1bf"
+            },
+            {
+              "from": "super_novice.0.s2",
+              "to": "super_novice.0.s2a1"
+            },
+            {
+              "from": "super_novice.0.s2a1",
+              "to": "super_novice.0.s2a2"
+            },
+            {
+              "from": "super_novice.0.s2a2",
+              "to": "super_novice.0.s2a3"
+            },
+            {
+              "from": "super_novice.0.s2a3",
+              "to": "super_novice.0.s2a4"
+            },
+            {
+              "from": "super_novice.0.s2a4",
+              "to": "super_novice.0.s2af"
+            },
+            {
+              "from": "super_novice.0.s2",
+              "to": "super_novice.0.s2b1"
+            },
+            {
+              "from": "super_novice.0.s2b1",
+              "to": "super_novice.0.s2b2"
+            },
+            {
+              "from": "super_novice.0.s2b2",
+              "to": "super_novice.0.s2b3"
+            },
+            {
+              "from": "super_novice.0.s2b3",
+              "to": "super_novice.0.s2b4"
+            },
+            {
+              "from": "super_novice.0.s2b4",
+              "to": "super_novice.0.s2bf"
+            }
+          ],
+          "talents": [
+            {
+              "id": "super_novice.0.s1",
+              "row": 0,
+              "col": 0,
+              "name": "突破極限",
+              "originalName": "Limit Break",
+              "icon": "lk_concentration",
+              "maxRank": 1,
+              "requires": [],
+              "learn": true,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "學會技能 突破極限",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.s2",
+              "row": 3,
+              "col": 3,
+              "name": "破格一擊",
+              "originalName": "Breakthrough Strike",
+              "icon": "lk_headcrush",
+              "maxRank": 1,
+              "requires": [],
+              "learn": true,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "學會技能 破格一擊",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p0",
+              "row": 0,
+              "col": 2,
+              "name": "基本訓練",
+              "originalName": "Basic Training",
+              "icon": "sm_sword",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "暴擊傷害每級 +6%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p1",
+              "row": 1,
+              "col": 2,
+              "name": "初心者防護",
+              "originalName": "Novice Guard",
+              "icon": "sm_endure",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "傷害減免每級 +1%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p2",
+              "row": 2,
+              "col": 2,
+              "name": "初心幸運",
+              "originalName": "Lucky Hit",
+              "icon": "ac_owl",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "暴擊率每級 +1%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p3",
+              "row": 4,
+              "col": 2,
+              "name": "靈巧雙手",
+              "originalName": "Nimble Novice",
+              "icon": "tf_double",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "急速每級 +2 點",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p4",
+              "row": 5,
+              "col": 2,
+              "name": "初心者體力",
+              "originalName": "Novice Stamina",
+              "icon": "sm_recovery",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "最大 HP每級 +2%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p5",
+              "row": 7,
+              "col": 2,
+              "name": "大揮擊",
+              "originalName": "Wide Swing",
+              "icon": "sm_magnum",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "範圍每級 +2%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p6",
+              "row": 8,
+              "col": 2,
+              "name": "銳利目光",
+              "originalName": "Sharp Eyes",
+              "icon": "ac_concentration",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "對頭目與菁英怪傷害每級 +3%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p7",
+              "row": 9,
+              "col": 2,
+              "name": "初心者恢復",
+              "originalName": "Novice Recovery",
+              "icon": "mg_srecovery",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "閃避每級 +1%",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.p8",
+              "row": 10,
+              "col": 2,
+              "name": "初心者韌性",
+              "originalName": "Novice Toughness",
+              "icon": "al_angelus",
+              "maxRank": 5,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": null,
+              "summary": "護甲每級 +0.2",
+              "maxEffect": "",
+              "notes": []
+            },
+            {
+              "id": "super_novice.0.s1a1",
+              "row": 1,
+              "col": 0,
+              "name": "快速解放",
+              "originalName": "Swift Release",
+              "icon": "lk_concentration",
+              "maxRank": 3,
+              "requires": [
+                "super_novice.0.s1"
+              ],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1a",
+              "summary": "技能急速每級 +6%",
+              "maxEffect": "",
+              "notes": [
+                "超載（更常突破極限，最後幾乎一直開著。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1a2",
+              "row": 3,
+              "col": 0,
+              "name": "第二口氣",
+              "originalName": "Novice Second Wind",
+              "icon": "sm_recovery",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1a",
+              "summary": "技能急速每級 +6%",
+              "maxEffect": "",
+              "notes": [
+                "超載（更常突破極限，最後幾乎一直開著。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1a3",
+              "row": 5,
+              "col": 0,
+              "name": "初心熱血",
+              "originalName": "Novice Fervor",
+              "icon": "lk_fury",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1a",
+              "summary": "施放技能時追加增益",
+              "maxEffect": "",
+              "notes": [
+                "超載（更常突破極限，最後幾乎一直開著。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1a4",
+              "row": 8,
+              "col": 0,
+              "name": "平穩呼吸",
+              "originalName": "Steady Breath",
+              "icon": "mg_srecovery",
+              "maxRank": 2,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1a",
+              "summary": "技能急速每級 +6%",
+              "maxEffect": "",
+              "notes": [
+                "超載（更常突破極限，最後幾乎一直開著。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1af",
+              "row": 11,
+              "col": 0,
+              "name": "永遠超越",
+              "originalName": "Always Beyond",
+              "icon": "lk_berserk",
+              "maxRank": 1,
+              "requires": [],
+              "learn": false,
+              "ultimate": true,
+              "weapon": false,
+              "path": "s1a",
+              "summary": "加快技能發動（終極天賦）",
+              "maxEffect": "",
+              "notes": [
+                "超載（更常突破極限，最後幾乎一直開著。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1b1",
+              "row": 1,
+              "col": 1,
+              "name": "持久專注",
+              "originalName": "Long Focus",
+              "icon": "lk_tensionrelax",
+              "maxRank": 3,
+              "requires": [
+                "super_novice.0.s1"
+              ],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1b",
+              "summary": "持續時間每級 +15%",
+              "maxEffect": "",
+              "notes": [
+                "無盡極限（突破持續更久，還會推著你往前衝。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1b2",
+              "row": 3,
+              "col": 1,
+              "name": "深層專注",
+              "originalName": "Deep Focus",
+              "icon": "lk_parrying",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1b",
+              "summary": "持續時間每級 +10%",
+              "maxEffect": "",
+              "notes": [
+                "無盡極限（突破持續更久，還會推著你往前衝。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1b3",
+              "row": 5,
+              "col": 1,
+              "name": "初心者衝刺",
+              "originalName": "Novice Dash",
+              "icon": "tf_miss",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1b",
+              "summary": "施放技能時追加增益",
+              "maxEffect": "",
+              "notes": [
+                "無盡極限（突破持續更久，還會推著你往前衝。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1b4",
+              "row": 8,
+              "col": 1,
+              "name": "初心背水",
+              "originalName": "Novice Last Stand",
+              "icon": "sm_autoberserk",
+              "maxRank": 2,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s1b",
+              "summary": "持續時間每級 +10%",
+              "maxEffect": "",
+              "notes": [
+                "無盡極限（突破持續更久，還會推著你往前衝。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s1bf",
+              "row": 11,
+              "col": 1,
+              "name": "解除束縛",
+              "originalName": "Unbound",
+              "icon": "lk_aurablade",
+              "maxRank": 1,
+              "requires": [],
+              "learn": false,
+              "ultimate": true,
+              "weapon": false,
+              "path": "s1b",
+              "summary": "強化增益效果（終極天賦）",
+              "maxEffect": "",
+              "notes": [
+                "無盡極限（突破持續更久，還會推著你往前衝。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2a1",
+              "row": 4,
+              "col": 3,
+              "name": "雙重揮擊",
+              "originalName": "Double Swing",
+              "icon": "sm_bash",
+              "maxRank": 2,
+              "requires": [
+                "super_novice.0.s2"
+              ],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2a",
+              "summary": "攻擊／投射物數量每級 +1",
+              "maxEffect": "",
+              "notes": [
+                "連環破格（打更多下、更常出手，還會在敵人之間彈跳。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2a2",
+              "row": 6,
+              "col": 3,
+              "name": "輕握",
+              "originalName": "Light Grip",
+              "icon": "tf_double",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2a",
+              "summary": "技能急速每級 +6%",
+              "maxEffect": "",
+              "notes": [
+                "連環破格（打更多下、更常出手，還會在敵人之間彈跳。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2a3",
+              "row": 7,
+              "col": 3,
+              "name": "震盪打擊",
+              "originalName": "Shaking Blow",
+              "icon": "sm_magnum",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2a",
+              "summary": "暈眩效果強化",
+              "maxEffect": "",
+              "notes": [
+                "連環破格（打更多下、更常出手，還會在敵人之間彈跳。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2a4",
+              "row": 9,
+              "col": 3,
+              "name": "裂甲",
+              "originalName": "Cracked Armor",
+              "icon": "al_decagi",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2a",
+              "summary": "削弱敵人",
+              "maxEffect": "",
+              "notes": [
+                "連環破格（打更多下、更常出手，還會在敵人之間彈跳。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2af",
+              "row": 11,
+              "col": 3,
+              "name": "彈跳一擊",
+              "originalName": "Bouncing Strike",
+              "icon": "kn_bowlingbash",
+              "maxRank": 1,
+              "requires": [],
+              "learn": false,
+              "ultimate": true,
+              "weapon": false,
+              "path": "s2a",
+              "summary": "連鎖施放（終極天賦）",
+              "maxEffect": "",
+              "notes": [
+                "連環破格（打更多下、更常出手，還會在敵人之間彈跳。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2b1",
+              "row": 4,
+              "col": 4,
+              "name": "重握",
+              "originalName": "Heavy Grip",
+              "icon": "sm_twohand",
+              "maxRank": 3,
+              "requires": [
+                "super_novice.0.s2"
+              ],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2b",
+              "summary": "傷害每級 +8%",
+              "maxEffect": "",
+              "notes": [
+                "終極破格（一擊就會暴擊、標記，還會直接收掉殘血的敵人。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2b2",
+              "row": 6,
+              "col": 4,
+              "name": "看穿弱點",
+              "originalName": "Novice Weak Spot",
+              "icon": "kn_pierce",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2b",
+              "summary": "暴擊效果強化",
+              "maxEffect": "",
+              "notes": [
+                "終極破格（一擊就會暴擊、標記，還會直接收掉殘血的敵人。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2b3",
+              "row": 7,
+              "col": 4,
+              "name": "目標標記",
+              "originalName": "Target Mark",
+              "icon": "ac_vulture",
+              "maxRank": 3,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2b",
+              "summary": "標記效果強化",
+              "maxEffect": "",
+              "notes": [
+                "終極破格（一擊就會暴擊、標記，還會直接收掉殘血的敵人。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2b4",
+              "row": 9,
+              "col": 4,
+              "name": "預備姿勢",
+              "originalName": "Ready Stance",
+              "icon": "sm_sword",
+              "maxRank": 2,
+              "requires": [],
+              "learn": false,
+              "ultimate": false,
+              "weapon": false,
+              "path": "s2b",
+              "summary": "技能急速每級 +6%",
+              "maxEffect": "",
+              "notes": [
+                "終極破格（一擊就會暴擊、標記，還會直接收掉殘血的敵人。）"
+              ]
+            },
+            {
+              "id": "super_novice.0.s2bf",
+              "row": 11,
+              "col": 4,
+              "name": "破格收尾",
+              "originalName": "Novice Coup de Grace",
+              "icon": "sm_fatalblow",
+              "maxRank": 1,
+              "requires": [],
+              "learn": false,
+              "ultimate": true,
+              "weapon": false,
+              "path": "s2b",
+              "summary": "處決效果（終極天賦）",
+              "maxEffect": "",
+              "notes": [
+                "終極破格（一擊就會暴擊、標記，還會直接收掉殘血的敵人。）"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "gameThirdJobSourceSha256": "bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0",
@@ -67425,6 +68134,7 @@
     "soul_reaper",
     "star_emperor",
     "sura",
-    "warlock"
+    "warlock",
+    "super_novice"
   ]
 }

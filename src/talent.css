@@ -219,3 +219,4 @@
  .tg-tree-title>span:last-child{padding:3px 5px}
 }
 @media(prefers-reduced-motion:reduce){.tg-game *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+@media (min-width:761px) and (max-width:860px){.tg-inspector-slot.tg-inspector-active{top:122px}}

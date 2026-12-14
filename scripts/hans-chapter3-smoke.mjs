@@ -40,13 +40,16 @@ try{
    await go('?page=items');
    await page.getByRole('button',{name:'更多篩選'}).click();await page.getByRole('button',{name:'第三章',exact:true}).click();
    assert.match(page.url(),/ch=3/);
+   await page.getByRole('button',{name:'關閉篩選'}).click();
    await page.getByRole('textbox',{name:'搜尋裝備、卡片或屬性'}).fill('狐狸面具');
    await page.locator('.loot-result').filter({hasText:'狐狸面具・三章T8'}).first().waitFor();
    console.log('Equipment filter passed at '+width+'px');
    assert.ok(await fits(),'items at '+width);
 
    await go('?page=cards&lap=6&mode=gs');
+   await page.getByRole('button',{name:'篩選',exact:true}).click();
    await page.getByLabel('特殊能力').selectOption('trigger:dodge');
+   await page.getByRole('button',{name:'關閉篩選'}).click();
    const sealed=page.locator('.loot-result').filter({hasText:'封印月夜貓'});
    await sealed.waitFor();
    assert.match(await sealed.innerText(),/198/);

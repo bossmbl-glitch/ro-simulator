@@ -18,6 +18,7 @@ export function RecyclerGuide(){
   return <div className="combat-guide">
     <h2>卡片回收員</h2>
     <p className="combat-lead">每日回收抽數 · 一般卡與副本卡獨立計算</p>
+    <p className="combat-note">V0.26.0 公告：一般卡片回收員不收英雄卡，「英雄回收」即將開放。<a href="?page=events#hero-cards">英雄卡說明</a></p>
     <dl className="combat-defenses combat-facts">
       <div><dt>1–4 週目<strong>每日 20 抽</strong></dt></div>
       <div><dt>5 週目<strong>每日 15 抽</strong></dt></div>

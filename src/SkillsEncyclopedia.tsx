@@ -6,6 +6,8 @@ import {careerRoutes,routeForJob,routeForSkill,RANK_LABELS,searchSkillName,SKILL
 import './skills.css';
 import {SkillCompatibility} from './CombatGuide';
 import bossBalance from './data/hans-boss-skill-multipliers.json';
+import hans1210 from './data/hans-20261210.json';
+import v0260 from './data/hans-v0260.json';
 
 type SkillChange={skillJob?:string;skillRank?:number;query?:string;skillId?:string|null};
 type Props={
@@ -55,7 +57,7 @@ function CareerPicker({jobs,route,onPick}:{jobs:SkillJob[];route:CareerRoute|nul
     {selectedRoutes.map((candidate,index)=><button type="button" key={candidate.id} ref={index===0?firstRouteRef:undefined}
      className={'sk-route-choice'+(candidate.id===route.id?' active':'')}
      aria-pressed={candidate.id===route.id} onClick={()=>onPick(candidate)}>
-     <span className="sk-route-labels"><b>{candidate.second?.name||candidate.base.name}</b><small>{candidate.third?.name||'尚無三轉職業資料'}</small></span>
+     <span className="sk-route-labels"><b>{candidate.second?.name||candidate.base.name}</b><small>{candidate.third?.name||(candidate.base.id==='super_novice'?'擴充職業（可學六大一轉＋專屬 2 招）':'尚無三轉職業資料')}</small></span>
      {candidate.id===route.id?<span className="sk-route-current">已選擇</span>:<ChevronRight size={18} aria-hidden="true"/>}
     </button>)}
    </div>
@@ -72,6 +74,9 @@ const AREA_TO_DAMAGE=new Set(['arrow_vulcan','back_stab','earth_spike','jupitel_
 function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs:SkillJob[]}){
  const modifiers=bossBalance.jobs as Record<string,Record<string,number>>;
  const bossJobs=jobs.filter(job=>modifiers[job.id]?.[skill.id]!=null);
+ const advMatches=hans1210.advancedThirdJob.entries.flatMap(entry=>
+  entry.skills.filter(item=>item.id===skill.id).map(item=>({entry,item}))
+ );
  const labels=[...new Set(skill.tags.map(x=>SKILL_TAGS[x]).filter((x):x is string=>Boolean(x)))];
  return <div className="sk-detail">
   <div className="sk-detail-head">
@@ -91,6 +96,11 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    {bossJobs.map(job=><p key={job.id}>{job.name}：×{modifiers[job.id][skill.id]}</p>)}
    <p className="sk-source-note">限此職業對首領或菁英怪的指定技能來源傷害，一般怪不變；不代表治療量、所有召喚物攻擊或最終 DPS。</p>
   </div>}
+  {!!advMatches.length&&<div className="sk-description">
+   <b>進階三轉招牌技能增幅 · {hans1210.date}（轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上）</b>
+   {advMatches.map(({entry,item})=><p key={entry.jobId}>{entry.jobName}（{entry.transcendentName}）：一般遠征 ×{item.expedition} · 團本 ×{item.raid}</p>)}
+   <p className="sk-source-note">非 PvP 模式生效；需三轉角色且轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上。V{v0260.version} 起可改選其他招，這是沒選過時的倍率。</p>
+  </div>}
   {skill.id==='new_moon_kick'&&<div className="sk-description">
    <b>合體怪相性 · HANS V0.17.3</b>
    <p>這招的新版本對主要合體怪目標增加濺射處理，能作用於其代表的普通怪群；不是所有技能都有同樣規則。怪物合體須由伺服器啟用，且僅限符合條件的單人遠征。</p>
@@ -105,6 +115,25 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
   {(skill.cooldown!==null||skill.baseDamage!=null)&&<p className="sk-source-note">基礎值會受技能等級、角色屬性與天賦等效果影響。</p>}
   <p className="sk-source-note">{skill.translationState==='wiki-zh'?'依 HANS 效果整理':'HANS 遊戲資料'} · {reviewedAt}</p>
  </div>;
+}
+
+// 進階三轉的招牌技能多半是一、二轉技能，在三轉分頁看不到，所以依職業路線另外列出。
+function AdvancedThirdSummary({job,skills,onOpen}:{job:SkillJob;skills:{id:string;rank:string}[];onOpen:(id:string)=>void}){
+ const adv=hans1210.advancedThirdJob;
+ const entry=adv.entries.find(item=>item.jobId===job.id);
+ if(!entry&&!adv.excludedThirdJobs.includes(job.id))return null;
+ return <section className="sk-advanced" aria-label={job.name+'的進階三轉加強'}>
+  <strong>進階三轉（三轉且轉生 {adv.rebirthRequired} 次）加強了什麼</strong>
+  {entry?entry.skills.map(item=>{
+   const rank=skills.find(skill=>skill.id===item.id)?.rank;
+   return <button type="button" key={item.id} onClick={()=>onOpen(item.id)}>
+    <b>{item.name}</b>{rank?<small>{rank}技能</small>:null}
+    <span>一般遠征 ×{item.expedition} · 團本 ×{item.raid}</span>
+   </button>;
+  }):<p>{job.name}沒有招牌技能增幅，只能解鎖轉生職外觀。</p>}
+  <p className="sk-source-note">V{v0260.version} 起可自選招牌技能：轉生 {v0260.signature.slotRebirths.join('／')} 次各開一格，從一轉～三轉的傷害技能挑選；上面是沒選過時的原本招牌技能，自選後倍率待驗證。<a href="?page=events#signature-pick">自選招牌技能說明</a></p>
+  <p className="sk-source-note">{entry?'PvP 不適用。':''}<a href="?page=events#advanced-third">進階三轉說明</a></p>
+ </section>;
 }
 
 interface SkillGroup {id:string;name:string;rank:number|null;skills:Skill[]}
@@ -124,7 +153,7 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
   fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:ac.signal,cache:'no-cache'})
    .then(r=>{if(!r.ok)throw Error('skills HTTP '+r.status);return r.json()})
    .then((result:SkillCatalog)=>{
-    if(result.server!=='hans'||result.schemaVersion!==1||result.jobs.length!==39)
+    if(result.server!=='hans'||result.schemaVersion!==1||result.jobs.length!==40)
      throw Error('技能圖鑑資料版本不相容');
     setData({...result,skills:result.skills.map(skill=>({...skill,name:localizedSkillName(skill)}))});
    })
@@ -194,7 +223,10 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
     <div>{matchingJobs.map(job=><button type="button" key={job.id} onClick={()=>{const route=routeForJob(data.jobs,job.id);if(route)chooseRoute(route);}}>{job.name}</button>)}</div>
    </div>}
    {selectedRoute&&!searching&&<p className="sk-result-count" aria-live="polite">符合 {total} 筆技能 · {groups.length} 個轉職階段</p>}
+   {selectedRoute?.base.id==='super_novice'&&!searching&&<p className="sk-source-note">超級初心者除以下 2 招專屬技能外，對局中可學習六大一轉職業（劍士、魔法師、弓箭手、服事、盜賊、商人）共 48 招基本技能；一轉主動技能升級固定為傷害 +25%、一轉被動技能鎖定不升級。每多帶一種不同一轉職業的技能，全傷害 +5%（最多 6 種 +30%）、破格一擊傷害 +8%（最多 +48%）。</p>}
    {searching&&<p className="sk-result-count" aria-live="polite">搜尋到 {total} 種技能{rank!==0?' · '+RANK_LABELS[rank]:''}</p>}
+   {selectedRoute?.third&&!searching&&<AdvancedThirdSummary job={selectedRoute.third} onOpen={id=>onChange({skillId:id,skillRank:0},false)}
+    skills={selectedRoute.jobs.flatMap(job=>job.skills.map(id=>({id,rank:job.rank?RANK_LABELS[job.rank]:''})))}/>}
    {groups.length?<div className="sk-groups">
     {groups.map(group=><section className="sk-group" key={group.id} aria-label={group.name+'技能'}>
      <header className="sk-group-title"><div><strong>{group.name}</strong>{group.rank!==null&&<small>{RANK_LABELS[group.rank]}</small>}</div><span>{group.skills.length} 技能</span></header>

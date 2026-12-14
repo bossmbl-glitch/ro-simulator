@@ -24,7 +24,8 @@ try {
       await visit('?page=balance');
       const select=page.getByLabel('更新版本');
       await select.waitFor();
-      assert.equal(await select.inputValue(),'0.22.1');
+      assert.equal(await select.inputValue(),'0.24.0');
+      await select.selectOption('0.22.1');
       assert.equal(await page.locator('.balance-pending').count(),0);
       const families=page.getByRole('group',{name:'選擇職業系'}).getByRole('button');
       let rows=0;
@@ -58,11 +59,15 @@ try {
       await visit('?page=stages&raid=all');
       const raid=page.getByText('團隊副本規則');
       await raid.waitFor();
-      assert.match(await raid.locator('..').innerText(),/100 件 × 隊伍人數[\s\S]*負百分比/);
+      const raidRules=raid.locator('xpath=ancestor::details[1]');
+      assert.equal(await raidRules.evaluate(element=>element.open),false);
+      await raid.click();
+      assert.match(await raidRules.innerText(),/100 件 × 隊伍人數[\s\S]*負百分比/);
       await fits();
       await visit('?page=notes');
-      const announcement=page.locator('.gear-set-list details').first();
+      const announcement=page.locator('.gear-set-list details').filter({has:page.locator('summary',{hasText:'V0.22.1'})}).first();
       await announcement.waitFor();
+      await announcement.locator('summary').click();
       assert.equal(await announcement.locator('.pending-note').count(),0);
       assert.match(await announcement.innerText(),/V0\.22\.1[\s\S]*主戰場誤判[\s\S]*連線/);
       await fits();

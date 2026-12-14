@@ -1,0 +1,119 @@
+{
+  "version": "0.26.0",
+  "date": "2026-12-11",
+  "source": "HANS 首頁「最新消息」V0.26.0 公告（2026-12-11）；用戶端檔尚未匯入",
+  "gacha": {
+    "tokenWeeklyCap": 1500,
+    "single": 100,
+    "ten": 1000,
+    "pity": 200,
+    "tokenSources": [
+      "關卡（要打倒王）",
+      "副本",
+      "世界王",
+      "主戰場（參加就有，勝方另外加）",
+      "無限之塔（帳號最高樓層每跨 10 層）"
+    ],
+    "pool": [
+      "T11 裝備",
+      "地獄難度裝備",
+      "轉蛋限定時裝",
+      "時裝武器（只換外觀，能力不變）"
+    ],
+    "announceFrom": "T10 地獄Ⅲ以上或 T11",
+    "tokenTradeHours": 24
+  },
+  "heroChapter5": {
+    "unlock": "第五章六週目通關後開放",
+    "tiers": [
+      {
+        "name": "英雄",
+        "minPower": 16900,
+        "costume": "遮陽帽"
+      },
+      {
+        "name": "英雄改+1",
+        "minPower": 18450,
+        "costume": "古代女王的王冠"
+      },
+      {
+        "name": "英雄改+2",
+        "minPower": 20150,
+        "costume": "大型山羊頭盔"
+      }
+    ],
+    "heroMoves": [
+      "兩個流沙漩渦",
+      "蟻卵 7 秒就孵化",
+      "兩隻王的詛咒一起來",
+      "裂縫多吐一隻精英"
+    ]
+  },
+  "heroCards": [
+    {
+      "kind": "英雄 MVP 卡",
+      "scope": "第四、五章英雄關卡每隻 MVP 各一張",
+      "count": 12,
+      "rates": [
+        "0.5",
+        "0.8",
+        "1.2"
+      ]
+    },
+    {
+      "kind": "英雄小王卡",
+      "scope": "每隻小王一張",
+      "count": 27,
+      "rates": [
+        "0.5",
+        "0.6",
+        "0.9"
+      ]
+    },
+    {
+      "kind": "英雄精英卡",
+      "scope": "每章一張",
+      "count": 2,
+      "rates": [
+        "0.33",
+        "0.45",
+        "0.60"
+      ]
+    }
+  ],
+  "festivals": [
+    {
+      "name": "冰原長夜",
+      "host": "硬石猛瑪",
+      "intruder": "冰藍色的不死柯謝伊"
+    },
+    {
+      "name": "新春聚會",
+      "host": "嗒妮小姐",
+      "intruder": "火山精靈讓特（帶著爆竹）"
+    }
+  ],
+  "festivalUntil": "3/1",
+  "festivalNewCards": 6,
+  "festivalSets": [
+    "冰原長夜套裝",
+    "新春聚會套裝"
+  ],
+  "signature": {
+    "slotRebirths": [
+      3,
+      10,
+      15
+    ],
+    "changeCost": 300,
+    "cooldownHours": 24
+  },
+  "stats": {
+    "vitDamagePct": 0.2,
+    "vitReductionRating": 0.2,
+    "lukCritDamage": 0.0015,
+    "agiNote": "每點 AGI 約 +0.5% 輸出"
+  },
+  "tradeChannelCost": 5000,
+  "costumeTradeMax": 5
+}

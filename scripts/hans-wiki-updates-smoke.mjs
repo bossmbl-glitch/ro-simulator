@@ -33,7 +33,18 @@ try{
    assert.ok(await history.locator('.wiki-update-entry:visible').count()>=9);
    assert.match(await history.innerText(),/新增戰鬥機制與計算機[\s\S]*新增經驗計算機/);
    assert.equal(await history.locator('.wiki-update-entry').last().locator('time').innerText(),'2026/11/19');
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   const panelOverflow=await page.evaluate(()=>{
+    const body=document.querySelector('.wiki-updates-body');
+    const links=[...document.querySelectorAll('.wiki-update-entry a')];
+    const bodyRect=body.getBoundingClientRect();
+    return {
+     docOverflow:document.documentElement.scrollWidth>innerWidth+1,
+     bodyOverflow:body.scrollWidth>body.clientWidth+1,
+     nowrapLinks:links.filter(a=>getComputedStyle(a).whiteSpace==='nowrap').length,
+     clippedLinks:links.filter(a=>a.getBoundingClientRect().right>bodyRect.right+1).length
+    };
+   });
+   assert.deepEqual(panelOverflow,{docOverflow:false,bodyOverflow:false,nowrapLinks:0,clippedLinks:0},'Updates panel must wrap cleanly without horizontal scroll at '+width+'px');
    await page.reload({waitUntil:'domcontentloaded'});
    await timestamp.waitFor({state:'attached'});
    assert.equal(await timestamp.getAttribute('datetime'),iso);

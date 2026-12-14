@@ -98,3 +98,7 @@
 
 .sk-list-entry {scroll-margin-top:84px}
 @media(min-width:761px) and (max-width:860px){.sk-list-entry{scroll-margin-top:130px}}
+.sk-advanced{display:grid;gap:8px;padding:12px;border:1px solid var(--wiki-accent);border-radius:10px;font-size:13px;line-height:1.6;color:var(--wiki-text);margin-bottom:12px}
+.sk-advanced>strong{color:var(--wiki-accent)}
+.sk-advanced button{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-height:44px;padding:8px 10px;text-align:left;background:transparent;color:inherit;border:1px solid var(--wiki-accent);border-radius:8px;cursor:pointer;font:inherit}
+.sk-advanced p{margin:0}

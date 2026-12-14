@@ -1,13 +1,36 @@
+import {useEffect, useRef} from 'react';
 import {PendingBadge} from './PendingBadge';
-import {SOCKET_FEES as holePrice} from './loadout-cost';
+import {FUSION_SOURCE,feeMultiplierPending,formatFee,scaleFee} from './card-fusion';
+import {RAID_FUSION_PREVIEW,RAID_FUSION_SOURCE,getRaidFusionPreview} from './raid-fusion-preview';
+import type {RaidFusionKind} from './raid-fusion-preview';
+import twoHanded from './data/hans-two-handed.json' with {type:'json'};
+import shieldRules from './data/hans-shield-onehand.json' with {type:'json'};
+import v0282 from './data/hans-v0282.json' with {type:'json'};
+import {mergeThresholds} from './monster-merge';
 
 // 卡片合成師：數字取自遊戲內公告 V0.18.2／V0.18.3／V0.18.7／V0.18.8 與伺服器合成設定 V0.18.8（2026-12-01）；打孔、個人副本取自客戶端與更新說明（V0.18.1）。公告沒寫的標待驗證。
-const synthFees = [['・改', '5 萬'], ['・改²', '10 萬'], ['・改³', '20 萬'], ['・改⁴', '40 萬'], ['・改⁵', '60 萬'], ['・改⁵+1', '80 萬'], ['・改⁵+2', '100 萬'], ['・改⁵+3', '120 萬'], ['・改⁵+4', '140 萬'], ['・改⁵+5', '150 萬']] as const;
+// 原價（王卡／隱藏王）；V0.27.0 起一般卡 ×0.1、小王卡 ×0.2（待驗證），倍率來自 hans-card-fusion.json 的 feeMul。
+const synthFees = [['・改', 50000], ['・改²', 100000], ['・改³', 200000], ['・改⁴', 400000], ['・改⁵', 600000], ['・改⁵+1', 800000], ['・改⁵+2', 1000000], ['・改⁵+3', 1200000], ['・改⁵+4', 1400000], ['・改⁵+5', 1500000]] as const;
 // 一般卡與小王卡預設最高到 ・改⁵+3；卡崙卡片（4324）為小王卡特例，2026-12-10 開放至 ・改⁵+5（×17.5／×21）。
 const plusMult = [['・改⁵', '3.5', '3.5', '3.5'], ['・改⁵+1', '7', '7', '7'], ['・改⁵+2', '9.1', '10.5', '11.9'], ['・改⁵+3', '11.2', '14', '17.85'], ['・改⁵+4', '—', '17.5（僅卡崙）', '23.205'], ['・改⁵+5', '—', '21（僅卡崙）', '27.86']] as const;
 const showMult = (value: string) => (value === '—' ? '—' : '×' + value);
+// V0.28.2 前的勳章打孔價格（第 1～8 孔），只做新舊對照。
+const holePrice = twoHanded.holePrice;
+const punch = v0282.holePunch;
+const RAID_KINDS = Object.keys(RAID_FUSION_PREVIEW) as RaidFusionKind[];
+const ratio = new Intl.NumberFormat('zh-TW', {maximumFractionDigits: 4});
+
+// 從卡片詳情或更新紀錄連結（?page=combat&fusion=1#newsys / &punch=1#newsys）進來時，直接展開對應區塊。
+const fusionLink = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('fusion');
+const punchLink = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('punch');
 
 export function NewSystemsGuide() {
+ const fusionRef = useRef<HTMLDetailsElement>(null);
+ const punchRef = useRef<HTMLDetailsElement>(null);
+ useEffect(() => {
+  if (fusionLink()) requestAnimationFrame(() => fusionRef.current?.scrollIntoView({block: 'start'}));
+  else if (punchLink()) requestAnimationFrame(() => punchRef.current?.scrollIntoView({block: 'start'}));
+ }, []);
  return <div className="combat-guide">
   <h2>背包、上鎖與卡片合成</h2>
   <p className="combat-lead">V0.18.0（11/30）新增的整理與養成功能。<PendingBadge/> 標記的是公告沒寫、只能從客戶端推讀的部分。</p>
@@ -38,25 +61,41 @@ export function NewSystemsGuide() {
   <details className="combat-details"><summary>天賦頁</summary>
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
-  <details className="combat-details"><summary>卡片合成師</summary>
-   <p>卡冊裡「同一張卡、同一個等級」合成高一級，一次只升一級：一般卡 6 張、小王卡 5 張、MVP 卡 3 張、隱藏王卡 3 張合成 1 張（改¹～改⁵ 與 ・改⁵＋N 張數都一樣）；手續費每合成 1 張收卡普拉點數。張數與手續費已與公告（V0.18.7／V0.18.8）及伺服器設定（V0.18.8）核對；成功率公告沒寫，遊戲內說明未提到失敗。<PendingBadge/> 想依屬性比較哪張卡最划算，用「卡片 → 合成計算」。</p>
+  <details className="combat-details" id="card-fusion-rules" open={fusionLink() || undefined} ref={fusionRef}><summary>卡片合成師</summary>
+   <p>卡冊裡「同一張卡、同一個等級」合成高一級，一次只升一級：一般卡 6 張、小王卡 5 張、MVP 卡 3 張、隱藏王卡 3 張合成 1 張（改¹～改⁵ 與 ・改⁵＋N 張數都一樣）；手續費每合成 1 張收卡普拉點數；<strong>V0.27.0（12/12）起一般卡手續費降低</strong>（下表一般卡欄，約為原價的 1/10，改⁵→+1 為 8 萬）。張數與手續費已與公告（V0.18.7／V0.18.8）及伺服器設定（V0.18.8）核對；成功率公告沒寫，遊戲內說明未提到失敗。<PendingBadge/> 想依屬性比較哪張卡最划算，在卡片頁選屬性（會依該屬性排序），再把週目切到「改⁵＋N 以下」。</p>
    <table className="combat-table" aria-label="卡片合成手續費">
-    <thead><tr><th scope="col">合成後等級</th><th scope="col">手續費（每張）</th></tr></thead>
-    <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level}</th><td>{fee}</td></tr>)}</tbody>
+    <thead><tr><th scope="col">合成後等級</th><th scope="col">王卡／隱藏王（原價）</th><th scope="col">一般卡</th><th scope="col">小王卡{feeMultiplierPending('mini')&&<PendingBadge/>}</th></tr></thead>
+    <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level}</th><td>{formatFee(fee)}</td><td>{formatFee(scaleFee(fee,'normal'))}</td><td>{formatFee(scaleFee(fee,'mini'))}</td></tr>)}</tbody>
    </table>
    <p><strong>・改⁵＋N</strong>　・改⁵ 之後可繼續合成：一般卡與小王卡預設最高到 ・改⁵＋3（<strong>2026-12-10 特例：卡崙卡片 4324 開放至 ・改⁵＋5，維持小王卡 5 張材料與小王倍率 ×17.5／×21</strong>），MVP 卡與隱藏王卡最高到 ・改⁵＋5；<strong>節慶卡片（含第四章冬至／新年）亦開放合成與 ＋N</strong>。效果倍率（相對卡片原值）依卡片分級不同，V0.18.3 起生效，V0.19.2 起隱藏王卡列入 MVP 倍率。一般路線的特殊能力王卡用 MVP 欄，能力數值與觸發率一併放大（觸發率上限 100%，部分控制、治療、護盾另有上限），已合成的 ＋N 卡自動套用。</p>
    <table className="combat-table" aria-label="・改⁵＋N 倍率與張數">
     <thead><tr><th scope="col">等級</th><th scope="col">一般（6 張）</th><th scope="col">小王（5 張）</th><th scope="col">王卡（3 張）</th></tr></thead>
     <tbody>{plusMult.map(([lv,a,b,c])=><tr key={lv}><th scope="row">{lv}</th><td>{showMult(a)}</td><td>{showMult(b)}</td><td>{showMult(c)}</td></tr>)}</tbody>
    </table>
-   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；俄塞里斯卡片依 12/6 公告已可合成到 ・改⁵＋，數值見卡片頁。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片 GS 頁的「同時列出所有週目」可加列 ・改⁵＋1～＋5（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不套用這條改⁵路線。試算尚未與遊戲內「分數」逐張比對。</p>
+   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；俄塞里斯卡片依 12/6 公告已可合成到 ・改⁵＋，數值見卡片頁。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片頁週目選「改⁵＋1～＋5 以下」可列出 ・改⁵＋N（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不套用這條改⁵路線。試算尚未與遊戲內「分數」逐張比對。</p>
+   <p className="combat-note">一般卡手續費 ×0.1（改⁵→+1 為 8 萬）已與遊戲內顯示一致；小王卡 ×0.2 只在用戶端程式的註解看到，公告沒寫，尚未在遊戲視窗核對。節慶卡（聖誕節、元宵燈會與第四章冬至／新年）皆可正常合成與做到 ＋N。個別卡片若有伺服器另訂的分級例外，會與這裡不同。</p>
+   <p className="combat-note">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。第四、五章分級、倍率與特殊能力已依 V0.25.0 客戶端更新，合成資格沿用上次伺服器設定，尚待同版確認。</p>
   </details>
   <details className="combat-details"><summary>副本卡合成</summary>
-   <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準；不用一般卡改⁵的公式。<a href="?page=fusion#raid-fusion">看副本卡倍率預覽</a></p>
+   <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準（V0.27.0 的手續費倍率是否同樣套用在副本卡上，尚未核對）；不用一般卡改⁵的公式。各級效果、GS 與難度升階試算在<a href="?page=cards&cv=none&rm=0">副本卡</a>的卡片詳情。</p>
+   <table className="combat-table" aria-label="副本 ＋N 效果倍率">
+    <thead><tr><th scope="col">等級</th>{RAID_KINDS.map(kind=><th key={kind} scope="col">{RAID_FUSION_PREVIEW[kind].label}（相對原卡／相對未強化副本卡）</th>)}</tr></thead>
+    <tbody>{[1,2,3,4,5].map(level=><tr key={level}><th scope="row">副本 +{level}</th>{RAID_KINDS.map(kind=>{const v=getRaidFusionPreview(kind,level);return <td key={kind}>{v?'×'+ratio.format(v.baseMultiplier)+'／×'+ratio.format(v.unenhancedRatio):'—'}</td>;})}</tr>)}</tbody>
+   </table>
+   <p className="combat-note">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準；若個別卡片有特殊規則，遊戲數值可能不同。來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端；<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a>。</p>
   </details>
-  <details className="combat-details"><summary>打孔（多一個卡孔）</summary>
-   <p>在背包點裝備的詳細資料按「打孔」，用遠征勳章付費，一定成功。第 1～6 孔依序花 {holePrice.join('／')} 枚；一般裝備最多 4 孔、武器最多 6 孔。打出來的孔是空的，用卡片鑲嵌。</p>
-   <p>V0.18.7 起打孔不再綁定帳號，可以交易、拍賣、擺攤、存公會倉庫，孔和鑲著的卡跟著裝備走；精煉失敗裝備消失時，打的孔一起消失；初始裝備不能打孔。遊戲內更新說明與客戶端數字一致；遠征副本關閉時不能打孔。</p>
+  <details className="combat-details" id="puncher" open={punchLink() || undefined} ref={punchRef}><summary>打孔（多一個卡孔）</summary>
+   <p><strong>V0.28.2 起打孔改用「{punch.name}」</strong>：在背包點裝備的詳細資料按「打孔」，每打 1 孔消耗 {punch.perHole} 個{punch.name}，第 1～{punch.maxSlots.twoHand} 孔價格相同，一定成功。已打好的孔不受影響，品質自帶的孔不用打。</p>
+   <ul>
+    <li><strong>取得</strong>：遠征副本管理員「兌換」分頁，每個 {punch.medalPrice} 枚遠征勳章，不限每週次數；一次可買 {punch.perPurchase.join('～')} 個，直接放進背包，不用收信。</li>
+    <li><strong>流通</strong>：可以面對面交易、上拍賣所、擺攤；不能存公會倉庫。</li>
+    <li><strong>孔數上限</strong>（不變）：一般裝備 {punch.maxSlots.other} 孔、盾牌 {shieldRules.shieldCardSlots} 孔（V0.28.0 起）、單手武器 {twoHanded.cardSlots.oneHand} 孔、雙手武器 {twoHanded.cardSlots.twoHand} 孔（V0.27.0 起）。雙手武器指雙手劍／槍／斧、弓、手槍、步槍、霰彈槍、手裏劍、拳刃、樂器與鞭子。打出來的孔是空的，用卡片鑲嵌。</li>
+   </ul>
+   <table className="combat-table" aria-label="打孔新舊價格對照">
+    <thead><tr><th scope="col">第幾孔</th><th scope="col">V0.28.2 前（遠征勳章）</th><th scope="col">現在（{punch.name} 1 個 = {punch.medalPrice} 枚）</th></tr></thead>
+    <tbody>{holePrice.map((price,i)=><tr key={i}><th scope="row">第 {i+1} 孔</th><td>{price.toLocaleString('en-US')}</td><td>{punch.medalPrice.toLocaleString('en-US')}（{price<punch.medalPrice?'比以前貴':price===punch.medalPrice?'相同':'比以前便宜'}）</td></tr>)}</tbody>
+   </table>
+   <p>V0.18.7 起已打孔的裝備不會綁定帳號，可以交易、拍賣、擺攤、存公會倉庫，孔和鑲著的卡跟著裝備走；精煉失敗裝備消失時，打的孔一起消失；初始裝備不能打孔。遊戲內更新說明與客戶端數字一致；遠征副本關閉時不能打孔。</p>
   </details>
   <details className="combat-details"><summary>個人副本「試煉洞窟」</summary>
    <p>NPC「遠征副本管理員」的「個人副本」分頁。單人限定（組隊中不能進）、固定地圖、每日 3 次，入場費依你帳號打過的最高章節周目分三檔：第一章 1 萬、第二章 3 萬、第三章 5 萬（V0.18.7 調降）（卡普拉點數，開打時扣，失敗不退）。獎勵是遠征勳章（V0.18.2 起提高為 1.5 倍，每場勝利 3～12 個），和遠征副本共用每週上限；不算關卡周目進度。</p>
@@ -75,7 +114,7 @@ export function NewSystemsGuide() {
    <p>卡片擲骰選「需要」多 40 點，與選「蕭貪」的人一起比，點數最高者得（需要不再一定贏蕭貪）；能選「需要」的條件不變。裝備照舊：需要優先於蕭貪。</p>
   </details>
   <details className="combat-details"><summary>組隊遠征的怪物合體</summary>
-   <p>公告：組隊遠征也有怪物合體，不再是「組隊不合體」。第四章（含冬至／新年）一般模式門檻為 120 隻、效能模式 80 隻；其餘章節維持 300／150 隻。組隊層級是否與單人完全相同公告未另寫。<PendingBadge/></p>
+   <p>公告：組隊遠征也有怪物合體，不再是「組隊不合體」。第四章（含冬至／新年）與第五章（含節慶關卡與英雄模式，V0.28.2 起）一般模式門檻為 {mergeThresholds.chapter5.normal} 隻、效能模式 {mergeThresholds.chapter5.perf} 隻；其餘章節維持 {mergeThresholds.default.normal}／{mergeThresholds.default.perf} 隻。擊殺數、經驗、掉落總量不變；V0.28.2 起合體怪單隻血量無條件捨去，總血量不會超過原本各隻加總。組隊層級是否與單人完全相同公告未另寫。<PendingBadge/></p>
   </details>
   <details className="combat-details"><summary>2026-12-10 裝備洗鍊、裝備商人與插卡介面</summary>
    <ul>

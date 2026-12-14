@@ -8,6 +8,23 @@ interface SkillChange {
  values:{cooldown?:[number,number];baseDamage?:[number,number]};
  reviewed?:boolean;
 }
+interface AdvancedSignature {
+ transcendentName:string;
+ rebirthRequired:number;
+ skills:{id:string;name:string;raid:number;expedition:number}[];
+}
+interface SuperNoviceGrowth {
+ hpByStage:number[];
+ stageThresholds:number[];
+ extraSlotAtStage3:number;
+ firstJobActiveUpgradeDmg:number;
+ growthMultipliers:number[];
+ growthBlendLevels:[number,number][];
+ soulBonusPerFirstJob:number;
+ soulMaxJobs:number;
+ breakthroughBonusPerFirstJob:number;
+ jobCap:number;
+}
 interface BalanceJob {
  id:string;
  name:string;
@@ -17,6 +34,8 @@ interface BalanceJob {
  bossSkills?:{id:string;name:string;multiplier:number}[];
  layers?:JobLayers;
  expeditionBalance?:{expedition:[number,number];raid:number};
+ advancedSignature?:AdvancedSignature;
+ superNoviceGrowth?:SuperNoviceGrowth;
 }
 interface LayerSource {id:string;name:string;raid:number;solo:number;basic:boolean}
 interface JobLayers {
@@ -38,6 +57,7 @@ export interface Release {
  notes:string[];
  snapshots?:[string,string];
  pending?:string[];
+ balancePending?:string;
  changes:SkillChange[];
  families:Family[];
 }
@@ -116,6 +136,48 @@ function ExpeditionBalance({family}:{family:Family}) {
  </>;
 }
 
+export function formatReleaseLabel(version:string):string {
+ return /^\d{4}-\d{2}-\d{2}/.test(version) ? `${version} 更新` : `V${version}`;
+}
+
+function AdvancedSignatureSection({family}:{family:Family}) {
+ const advJobs=family.jobs.filter(job=>job.advancedSignature);
+ const snJob=family.jobs.find(job=>job.superNoviceGrowth);
+ if(!advJobs.length&&!snJob)return null;
+ return <>
+  {!!advJobs.length&&<>
+   <p className="balance-layers-help">進階三轉招牌技能增幅：三轉角色轉生 {advJobs[0].advancedSignature!.rebirthRequired} 次以上生效，非 PvP 模式適用（十字斬首者無招牌增幅項目）。</p>
+   <table className="balance-table balance-expedition-table" aria-label={family.name+'進階三轉招牌技能增幅'}>
+    <thead><tr><th scope="col">三轉職業</th><th scope="col">招牌技能</th><th scope="col">一般遠征</th><th scope="col">團本</th></tr></thead>
+    <tbody>{advJobs.flatMap(job=>job.advancedSignature!.skills.map((skill,index)=><tr key={job.id+'-'+skill.id}>
+     {index===0&&<th scope={job.advancedSignature!.skills.length>1?'rowgroup':'row'} rowSpan={job.advancedSignature!.skills.length}>{job.name}<small>{job.advancedSignature!.transcendentName}</small></th>}
+     <td><a href={'?'+new URLSearchParams({page:'skills',sj:job.id,sk:skill.id})}>{skill.name}</a></td>
+     <td>{fixed(skill.expedition)}</td>
+     <td>{fixed(skill.raid)}</td>
+    </tr>))}</tbody>
+   </table>
+  </>}
+  {snJob&&(()=>{
+   const sn=snJob.superNoviceGrowth!;
+   return <section className="balance-boss-job">
+    <h3>超級初心者階段成長倍率</h3>
+    <p className="balance-layers-help">依 Base Lv 分段成長（轉生 ≥ 1 視同 Lv 99），區間內採對數平滑插值；另依身上攜帶的不同一轉職業技能種類數疊加全傷。</p>
+    <table className="balance-table" aria-label="超級初心者成長規則">
+     <thead><tr><th scope="col">項目</th><th scope="col">數值</th></tr></thead>
+     <tbody>
+      <tr><th scope="row">Base Lv ≤ {sn.growthBlendLevels[0][0]}</th><td>×{sn.growthMultipliers[0]}</td></tr>
+      <tr><th scope="row">Base Lv {sn.growthBlendLevels[0][1]}～{sn.growthBlendLevels[1][0]}</th><td>×{sn.growthMultipliers[1]}（{sn.growthBlendLevels[0][0]}–{sn.growthBlendLevels[0][1]} 對數插值）</td></tr>
+      <tr><th scope="row">Base Lv ≥ {sn.growthBlendLevels[1][1]}</th><td>×{sn.growthMultipliers[2]}（{sn.growthBlendLevels[1][0]}–{sn.growthBlendLevels[1][1]} 對數插值）</td></tr>
+      <tr><th scope="row">多職業技能加成</th><td>每多 1 種不同一轉職業技能全傷害 +{Math.round(sn.soulBonusPerFirstJob*100)}%（最多 {sn.soulMaxJobs} 種 +{Math.round(sn.soulBonusPerFirstJob*sn.soulMaxJobs*100)}%）；破格一擊每種 +{Math.round(sn.breakthroughBonusPerFirstJob*100)}%</td></tr>
+      <tr><th scope="row">基礎 HP／技能格</th><td>階段一（Lv &lt;{sn.stageThresholds[0]}）HP {sn.hpByStage[0]}、階段二（Lv {sn.stageThresholds[0]}–{sn.stageThresholds[1]-1}）HP {sn.hpByStage[1]}、階段三（Lv ≥{sn.stageThresholds[1]}）HP {sn.hpByStage[2]} 且非 PvP 多 +{sn.extraSlotAtStage3} 技能格</td></tr>
+      <tr><th scope="row">一轉技能升級限制</th><td>一轉主動升級固定 +{Math.round(sn.firstJobActiveUpgradeDmg*100)}% 傷害；一轉被動鎖定不升級；Job 上限 {sn.jobCap}</td></tr>
+     </tbody>
+    </table>
+   </section>;
+  })()}
+ </>;
+}
+
 function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
  const modifiers=family.jobs.filter(job=>job.damage);
  const owners=new Map<string,BalanceJob[]>();
@@ -124,6 +186,7 @@ function FamilyChanges({family,skills}:{family:Family;skills:SkillChange[]}) {
   owners.set(id,[...current,job]);
  }
  return <>
+  <AdvancedSignatureSection family={family}/>
   <ExpeditionBalance family={family}/>
   <LayerList jobs={family.jobs}/>
   {!!modifiers.length&&<ul className="balance-modifiers" aria-label={family.name+"職業傷害"}>
@@ -179,7 +242,7 @@ export function BalanceHistory() {
  const [familyId,setFamilyId]=useState('');
  if(error)return <p className="empty-state">平衡紀錄載入失敗，請重新整理。</p>;
  if(!history)return <p role="status">載入平衡紀錄…</p>;
- const releases=history.releases.filter(entry=>(entry.families?.length??0)>0||entry.changes.length>0);
+ const releases=history.releases.filter(entry=>(entry.families?.length??0)>0||entry.changes.length>0||!!entry.balancePending);
  const release=releases.find(entry=>entry.version===version)??releases[0];
  if(!release)return <p className="empty-state">目前沒有平衡紀錄。</p>;
  const families=release.families??[];
@@ -195,7 +258,7 @@ export function BalanceHistory() {
     window.history.replaceState(window.history.state,'',url);
    }}>
     {releases.map(entry=><option key={entry.version} value={entry.version}>
-     {entry.date.slice(5).replace('-','/')} · V{entry.version} {entry.title}
+     {entry.date.slice(5).replace('-','/')} · {formatReleaseLabel(entry.version)} {entry.title}
     </option>)}
    </select>
   </label>
@@ -203,6 +266,11 @@ export function BalanceHistory() {
    <strong>待驗證</strong>
    <ul>{release.pending.map(item=><li key={item}>{item}</li>)}</ul>
   </aside>}
+  {release.balancePending&&!families.length&&(()=>{const last=releases.find(entry=>(entry.families?.length??0)>0&&entry.date<=release.date&&entry.version!==release.version);return <aside className="pending-note balance-pending" aria-label="本版職業倍率">
+   <strong>本版職業倍率待驗證</strong>
+   <p>{release.balancePending}</p>
+   {last&&<p>這版還沒有各職業數值；最近一次有數值的是 <a href={'?page=balance&v='+encodeURIComponent(last.version)} onClick={event=>{event.preventDefault();setVersion(last.version);const url=new URL(location.href);url.searchParams.set('v',last.version);window.history.replaceState(window.history.state,'',url);}}>{formatReleaseLabel(last.version)} {last.title}</a>（這次調整前）。</p>}
+  </aside>;})()}
   {family&&<section className="balance-family-panel" aria-label="職業系變動">
    <div className="balance-picker" role="group" aria-label="選擇職業系">
     {families.map(entry=><button key={entry.id} type="button" aria-pressed={family.id===entry.id}

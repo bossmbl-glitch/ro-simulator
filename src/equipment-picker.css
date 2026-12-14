@@ -1,0 +1,149 @@
+/* 9-family equipment job picker, saved favorite shortcut, slot pills, and compact drop rows. */
+.job-picker{display:grid;gap:.45rem;min-width:0;width:100%;grid-column:1/-1;flex:1 1 100%}
+.job-picker-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;min-width:0}
+.job-picker-trigger{
+ flex:1 1 11rem;min-width:0;min-height:44px;display:inline-flex;align-items:center;gap:.45rem;
+ padding:.45rem .7rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-field);color:var(--wiki-text);text-align:left;
+ transition:border-color .15s,background-color .15s;
+}
+.job-picker-trigger:hover{border-color:#5b8a7d}
+.job-picker-trigger.active{border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+.job-picker-caption{font-size:.8125rem;color:var(--wiki-muted);white-space:nowrap}
+.job-picker-trigger.active .job-picker-caption{color:#b7ebd3}
+.job-picker-value{font-size:.9375rem;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.job-picker-trigger>svg{flex:none;color:var(--wiki-muted);transition:transform .15s}
+.job-picker-trigger>svg.rotated{transform:rotate(180deg)}
+
+.job-picker-clear{
+ flex:none;min-width:44px;min-height:44px;display:grid;place-items:center;
+ border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-raised);color:var(--wiki-muted);
+}
+.job-picker-clear:hover{border-color:var(--wiki-accent);color:var(--wiki-text)}
+
+.job-picker-fav{
+ flex:none;display:inline-flex;align-items:center;gap:.32rem;min-height:44px;
+ padding:.35rem .7rem;font-size:.84rem;font-weight:700;
+ border-color:#507d6d;background:#223a35;color:#bcefd8;
+}
+.job-picker-fav:hover{background:#2d4f46;border-color:var(--wiki-accent)}
+.job-picker-fav>svg{color:#e7c979;flex:none}
+
+.job-picker-panel{
+ display:grid;gap:.55rem;padding:.65rem;min-width:0;
+ border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-field);
+}
+.job-picker-panel-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .65rem}
+.job-picker-hint{font-size:.78rem;color:var(--wiki-muted)}
+.job-picker-panel-actions{display:flex;align-items:center;gap:.5rem}
+.job-picker-link{
+ border:0;background:none;padding:.25rem .35rem;min-height:36px;
+ font-size:.8rem;font-weight:700;color:var(--wiki-accent);text-decoration:underline;text-underline-offset:2px;
+}
+
+.job-family-grid{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;min-width:0;
+}
+.job-family-btn{
+ min-width:0;min-height:44px;padding:.35rem .45rem;
+ display:inline-flex;align-items:center;justify-content:center;gap:.2rem;
+ border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-raised);color:var(--wiki-text);font-size:.875rem;font-weight:650;
+}
+.job-family-btn small{color:var(--wiki-muted);font-size:.72rem}
+.job-family-btn:hover{border-color:#68a391;background:#314649}
+.job-family-btn.pending{border-color:#74b9a0;background:#25403b;color:#d6f7e7}
+.job-family-btn.selected{border-color:var(--wiki-accent);background:#30594d;color:#e6fff3}
+
+.job-branch-box{
+ display:grid;gap:.4rem;padding-top:.5rem;border-top:1px solid var(--wiki-border);
+}
+.job-branch-title{font-size:.8rem;font-weight:700;color:var(--wiki-accent)}
+.job-branch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:.38rem}
+.job-branch-btn{
+ min-width:0;min-height:46px;padding:.45rem .65rem;text-align:left;
+ display:grid;gap:2px;align-content:center;
+ border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-raised);color:var(--wiki-text);
+}
+.job-branch-btn strong{font-size:.875rem;line-height:1.25}
+.job-branch-btn small{font-size:.74rem;color:var(--wiki-muted);line-height:1.25}
+.job-branch-btn:hover{border-color:#68a391;background:#314649}
+.job-branch-btn.selected{border-color:var(--wiki-accent);background:#30594d;color:#e6fff3}
+.job-branch-btn.selected small{color:#c1f0da}
+
+/* Slot pills bar (with live item counts) */
+.slot-pills-wrap{display:grid;gap:.4rem;min-width:0}
+.slot-pills{
+ display:flex;flex-wrap:wrap;gap:.32rem;min-width:0;
+}
+.slot-pill{
+ flex:none;display:inline-flex;align-items:center;gap:.3rem;
+ min-height:38px;padding:.28rem .6rem;font-size:.8125rem;
+}
+.slot-pill-sub{min-height:36px;padding:.22rem .55rem;font-size:.78rem;background:var(--wiki-field)}
+.slot-pill-count{
+ font-size:.74rem;font-variant-numeric:tabular-nums;
+ color:var(--wiki-muted);font-weight:700;
+}
+.slot-pill.selected .slot-pill-count{color:#d3faea}
+
+/* Collapsible raid gear section & compact gear cards */
+.raid-gear-disclosure{
+ border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+ background:var(--wiki-surface);padding:0 .75rem;min-width:0;
+}
+.raid-gear-disclosure.is-open{padding-bottom:.75rem}
+.raid-gear-summary{
+ width:100%;border:0;background:transparent;color:inherit;text-align:left;
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.25rem .75rem;
+ min-height:48px;padding:.55rem 0;cursor:pointer;
+}
+.raid-gear-summary-main{display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem .55rem;min-width:0}
+.raid-gear-summary-main strong{font-size:.98rem;color:var(--wiki-text)}
+.raid-gear-summary-badge{
+ display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;
+ font-size:.76rem;font-weight:700;font-variant-numeric:tabular-nums;
+ background:var(--wiki-accent-soft);color:var(--wiki-accent);
+}
+.raid-gear-summary-hint{display:inline-flex;align-items:center;gap:.25rem;font-size:.8rem;color:var(--wiki-muted)}
+.raid-gear-disclosure.is-open .raid-gear-summary-hint svg{transform:rotate(180deg)}
+.raid-gear-body{display:grid;gap:.65rem;padding-top:.45rem;border-top:1px solid var(--wiki-border);min-width:0}
+.raid-gear-local-filters{display:grid;gap:.5rem;min-width:0}
+.raid-gear-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;text-align:center;color:var(--wiki-muted);font-size:.875rem}
+
+/* Compact loot card variant for raid & stage gear lists */
+.loot-result.loot-result-compact{
+ min-height:60px;padding:7px 10px;gap:9px;border-radius:10px;
+}
+.loot-result.loot-result-compact .art{
+ width:40px;height:42px;flex-basis:40px;border-radius:7px;
+}
+.loot-result.loot-result-compact .art img.art-icon-image{width:30px;height:30px}
+.loot-result.loot-result-compact .result-main{gap:2px}
+.loot-result.loot-result-compact .result-main strong{font-size:.9rem;line-height:1.28}
+.loot-result.loot-result-compact .result-sub{font-size:.775rem;line-height:1.35;gap:2px 6px}
+.loot-result.loot-result-compact .result-place{font-size:.74rem;line-height:1.25}
+
+.stage-gear-pills{margin:0 0 10px}
+.stage-compact-grid{
+ display:grid;gap:6px;padding:0;
+ grid-template-columns:1fr;
+}
+
+@media(min-width:640px){
+ .job-family-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .stage-compact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:960px){
+ .job-picker:not(.job-picker-compact) .job-family-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .job-picker-trigger{flex:0 1 15rem}
+}
+@media(max-width:760px){
+ .slot-pill{min-height:42px;padding:.32rem .62rem}
+ .slot-pill-sub{min-height:38px}
+ .raid-gear-disclosure{padding:0 .6rem}
+ .raid-gear-disclosure.is-open{padding-bottom:.65rem}
+}

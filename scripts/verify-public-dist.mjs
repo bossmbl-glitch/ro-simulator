@@ -12,37 +12,46 @@ const deployed=JSON.parse(readFileSync(path.join(root,'data/catalog.json'),'utf8
 const latest=JSON.parse(readFileSync('docs/HANS_CHAPTER3_SOURCE.json','utf8'));
 const audited=JSON.parse(readFileSync('docs/HANS_SOURCE_AUDIT.json','utf8'));
 const chapter4=JSON.parse(readFileSync('docs/HANS_CHAPTER4_SOURCE.json','utf8'));
+const chapter5=JSON.parse(readFileSync('docs/HANS_CHAPTER5_SOURCE.json','utf8'));
+const v0260=JSON.parse(readFileSync('docs/HANS_V0260_SOURCE.json','utf8'));
+const v0280=JSON.parse(readFileSync('docs/HANS_V0280_SOURCE.json','utf8'));
 assert.equal(deployed.server,'hans','Refuse publishing any non-HANS catalog');
 assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
-assert.ok(deployed.items.length===743,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===276,'Unexpectedly incomplete HANS cards');
-assert.ok(deployed.stages.length===25,'Unexpectedly incomplete HANS stage list');
+assert.ok(deployed.items.length===764,'Unexpectedly incomplete HANS equipment');
+assert.ok(deployed.cards.length===344,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.stages.length===33,'Unexpectedly incomplete HANS stage list');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4[source].sha256,chapter4[source].sha256,'Chapter 4 source hash drift');
+for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter5[source].sha256,chapter5[source].sha256,'Chapter 5 source hash drift');
 const live=JSON.parse(readFileSync('docs/HANS_V0210_SOURCE.json','utf8'));
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4Live[source].sha256,live[source].sha256,'Chapter 4 live source hash drift');
 assert.ok(deployed.stages.filter(s=>s.chapter===4).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='9,9,9,10,10,10'));
+assert.ok(deployed.stages.filter(s=>s.chapter===5).length===6&&deployed.stages.filter(s=>s.chapter===5).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='10,10,10,10,10,10'));
 const v0220=JSON.parse(readFileSync('docs/HANS_V0220_SOURCE.json','utf8'));
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.v0220[source].sha256,v0220[source].sha256,'V0.22.0 source hash drift');
-assert.ok(deployed.cards.find(c=>c.id===4001).tags.includes('openingSkill'));
+const v20261210=JSON.parse(readFileSync('docs/HANS_V20261210_SOURCE.json','utf8'));
+for(const source of ['main','soul','manifest'])assert.equal(deployed.official.v20261210[source].sha256,v20261210[source].sha256,'2026-12-10 source hash drift');
+const v20261210c4f=JSON.parse(readFileSync('docs/HANS_V20261210_C4F_SOURCE.json','utf8'));
+for(const source of ['main','soul','manifest'])assert.equal(deployed.official.v20261210c4f[source].sha256,v20261210c4f[source].sha256,'2026-12-10 c4f source hash drift');
+assert.ok(deployed.cards.find(c=>c.id===4001)?.tags?.includes('openingSkill'),'Missing Poring card 4001 openingSkill tag');
 assert.equal(deployed.schemaVersion,2,'HANS lap-aware catalog missing');
 assert.equal(deployed.lapRules.max,6);
-assert.equal(deployed.lapRules.jobs.length,39);
+assert.equal(deployed.lapRules.jobs.length,40);
 assert.ok(deployed.cards.every(c=>c.effects?.length===c.bonuses.length),'Card scoring modifiers missing');
 assert.ok(deployed.stages.every(s=>s.lapTiers?.length===6&&s.lapGS?.length===6),'Stage lap mapping incomplete');
 const skills=JSON.parse(readFileSync(path.join(root,'data/skills.json'),'utf8'));
 assert.equal(skills.server,'hans','Refuse publishing non-HANS job skill sources');
 assert.equal(skills.schemaVersion,1,'HANS job skill schema mismatch');
 assert.equal(skills.source.sha256,audited.skillsSoul.sha256,'HANS skill SHA mismatch');
-assert.equal(skills.jobs.length,39,'Incomplete HANS first-to-third job catalog');
-assert.equal(skills.skills.length,244,'Incomplete HANS skill registry');
-assert.equal(skills.jobs.reduce((n,j)=>n+j.skills.length,0),244);
+assert.equal(skills.jobs.length,40,'Incomplete HANS first-to-third job catalog');
+assert.equal(skills.skills.length,246,'Incomplete HANS skill registry');
+assert.equal(skills.jobs.reduce((n,j)=>n+j.skills.length,0),246);
 const balance=JSON.parse(readFileSync(path.join(root,'data/balance.json'),'utf8'));
 assert.equal(balance.checkedAt,skills.reviewedAt,'Balance and skill verification dates differ');
 const latestBalance=balance.releases[0];
-assert.equal(latestBalance.version,'0.22.1');
-assert.equal(latestBalance.families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
+assert.equal(latestBalance.version,'0.28.2');
+assert.equal(balance.releases.find(r=>r.version==='0.22.1').families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
 assert.ok(skills.skills.every(s=>s.description),'Missing HANS Chinese skill descriptions');
 const skillById=new Map(skills.skills.map(s=>[s.id,s]));
 const thirdSkillIds=new Set(skills.jobs.filter(j=>j.rank===3).flatMap(j=>j.skills));
@@ -61,9 +70,16 @@ for(const entry of [...deployed.items,...deployed.cards]){
   // The 2026-12-03 drop correction may cite its own snapshot, for those items only.
   const fixed=deployed.items.includes(entry)&&audited.dropFix.itemIds.includes(entry.id)&&source.sourceType==='monsterDrop'?[audited.dropFix.soul]:[];
   const c4=source.stageRefs?.some(ref=>ref.stageId.startsWith('c4_'))?[chapter4.soul]:[];
+  // 2026-12-10: item 1187 and Chapter 4 festival stage item drops cite v20261210; cards 4992-4995 cite v20261210c4f; Chapter 5 drops/cards cite chapter5.
+  const c4f=deployed.cards.includes(entry)&&v20261210c4f.cardIds.includes(entry.id)?[v20261210c4f.soul]:(source.stageRefs?.some(ref=>ref.stageId.startsWith('c4f_'))||(deployed.items.includes(entry)&&entry.id===1187)?[v20261210.soul]:[]);
+  const c5=(deployed.cards.includes(entry)&&chapter5.cardIds.includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5_'))||(deployed.items.includes(entry)&&chapter5.itemIds.includes(entry.id))?[chapter5.soul]:[];
    // 2026-12-07: card 4988 is registered only in the later snapshot; it may cite that one, for that card only.
    const cardFix=deployed.cards.includes(entry)&&audited.cardFix.cardIds.includes(entry.id)?[audited.cardFix.soul]:[];
-  const registered=[latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...cardFix].find(file=>file.file===source.evidence?.file);
+  // 2026-12-12: Chapter 5 festival drops, festival cards and Hero cards cite the v0260 snapshot.
+  const newFest=(deployed.cards.includes(entry)&&[...v0260.cardIds,...v0260.heroCardIds].includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5f_'))||(deployed.items.includes(entry)&&v0260.itemIds.includes(entry.id))?[v0260.soul]:[];
+  // 2026-12-12 V0.28.0: Chapter 4/5 UA drops of the re-imported monsters cite the v0280 snapshot.
+  const v0280Drop=deployed.items.includes(entry)&&source.sourceType==='monsterDrop'&&v0280.dropMonsters.includes(source.monsterId)?[v0280.soul]:[];
+  const registered=[...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }
@@ -80,7 +96,7 @@ assert.ok(!existsSync(path.join(root,'520520520')),'Private ranking must not shi
 for (const page of [html]) {
  const policy=page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
  assert.ok(policy&&policy.index<page.indexOf('<script'),'CSP must precede scripts');
- for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","base-uri 'none'","form-action 'none'"])
+ for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","base-uri 'none'","form-action 'none'"])
   assert.ok(policy[1].split('; ').includes(directive),'Missing CSP directive: '+directive);
  // connect-src may add exactly one reviewed origin: the anonymous usage counter.
  const connect=policy[1].split('; ').find(d=>d.startsWith('connect-src '));

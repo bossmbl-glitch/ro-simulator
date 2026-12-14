@@ -1,0 +1,11 @@
+{
+  "version": "0.27.1",
+  "date": "2026-12-12",
+  "source": "HANS 首頁「最新消息」V0.27.0 公告（雙手武器）；用戶端 main-BNOcv2PN.hz91b9bc1e.js RO_TWOH、G.TWO、G.MAXT、G.PRICE、or()",
+  "types": ["양손검", "양손창", "양손도끼", "활", "권총", "라이플", "샷건", "수리검", "카타르", "악기", "채찍"],
+  "affixMultiplier": 2,
+  "weaponWeight": { "악기": 0.55, "채찍": 0.55 },
+  "gs": { "legacy": 1.75, "next": 1.3 },
+  "cardSlots": { "oneHand": 6, "twoHand": 8, "other": 4 },
+  "holePrice": [50, 100, 200, 350, 500, 800, 1300, 2100]
+}

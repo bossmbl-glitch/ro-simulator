@@ -11,10 +11,10 @@ test('HANS skills encyclopedia is source-pinned, complete, and remains HANS only
  assert.equal(data.server,'hans');
  assert.equal(data.schemaVersion,1);
  assert.equal(data.source.sha256,audit.skillsSoul.sha256);
- assert.equal(data.jobs.length,39);
- assert.equal(data.skills.length,244);
- assert.equal(new Set(data.skills.map(s=>s.id)).size,244);
- assert.equal(data.jobs.reduce((n,job)=>n+job.skills.length,0),244);
+ assert.equal(data.jobs.length,40);
+ assert.equal(data.skills.length,246);
+ assert.equal(new Set(data.skills.map(s=>s.id)).size,246);
+ assert.equal(data.jobs.reduce((n,job)=>n+job.skills.length,0),246);
  const registry=new Map(data.skills.map(skill=>[skill.id,skill]));
  for(const job of talents.jobs){
   const matched=data.jobs.find(j=>j.id===job.job);
@@ -56,15 +56,16 @@ test('HANS skills encyclopedia is source-pinned, complete, and remains HANS only
  assert.equal(registry.get('comet').originalName,'Comet Fall');
  assert.ok(data.skills.every(s=>!('image' in s)&&!('url' in s)),'Do not distribute game icons');
 });
-test('Nine first jobs form sixteen exact HANS career paths, including unusual specialties',()=>{
+test('Ten first jobs form seventeen exact HANS career paths, including Super Novice and direct 1st-to-3rd lines',()=>{
  const routes=careerRoutes(data.jobs);
- assert.equal(data.jobs.filter(j=>j.rank===1).length,9);
- assert.equal(routes.length,16);
+ assert.equal(data.jobs.filter(j=>j.rank===1).length,10);
+ assert.equal(routes.length,17);
  const ids=new Set(routes.map(r=>r.id));
- assert.equal(ids.size,16,'A terminal job may not be in multiple branches');
+ assert.equal(ids.size,17,'A terminal job may not be in multiple branches');
  for(const route of routes){
   const direct=['ninja','gunslinger'].includes(route.base.id);
-  assert.deepEqual(route.jobs.map(j=>j.rank),direct?[1,3]:[1,2,3]);
+  const standalone=route.base.id==='super_novice';
+  assert.deepEqual(route.jobs.map(j=>j.rank),standalone?[1]:direct?[1,3]:[1,2,3]);
  }
  const mage=routes.filter(r=>r.base.id==='mage');
  assert.deepEqual(mage.map(r=>r.id),['warlock','sorcerer']);
@@ -87,7 +88,7 @@ test('Job skill selection shows a complete first-to-third-job progression',()=>{
  const mage=jobsForSelection(data.jobs,'mage').map(j=>j.id);
  for(const id of ['mage','wizard','sage','warlock','sorcerer'])assert.ok(mage.includes(id));
  assert.deepEqual(jobsForSelection(data.jobs,'warlock',3).map(j=>j.id),['warlock']);
- assert.deepEqual(jobsForSelection(data.jobs,'all',1).length,9);
+ assert.deepEqual(jobsForSelection(data.jobs,'all',1).length,10);
  assert.deepEqual(jobsForSelection(data.jobs,'all',2).length,14);
  assert.deepEqual(jobsForSelection(data.jobs,'all',3).length,16);
  const byId=new Map(data.skills.map(s=>[s.id,s]));
@@ -108,7 +109,10 @@ test('HANS balance releases distinguish announcements from verified snapshot del
  assert.deepEqual(changes(newest,'call_spirits').baseDamage,[16,54]);
  assert.equal(newest.changes.length,93);
  const hotfix=history.releases.find(r=>r.version==='0.15.2');
- assert.equal(history.releases[0].version,'0.22.1');
+ assert.deepEqual(history.releases.slice(0,8).map(r=>r.version),['0.28.2','0.28.1','0.28.0','0.27.1','0.27.0','0.26.0','0.25.1','0.25.0']);
+ assert.equal(history.releases[8].version,'0.24.0');
+ assert.equal(history.releases[9].version,'0.23.1');
+ assert.equal(history.releases[10].version,'0.22.1');
  assert.ok(history.releases.some(release=>release.version==='0.16.0'));
  assert.equal(hotfix.version,'0.15.2');
  assert.equal(hotfix.date,'2026-11-25');
@@ -148,6 +152,7 @@ test('level-1 skill descriptions keep the sentences the client appends after reg
  assert.ok(text('auto_counter').endsWith('會套用反擊天賦的命中效果。'));
  assert.ok(text('asura_strike').endsWith('近戰距離的強化對它沒有作用。'));
  for(const id of ['sandman','lullaby'])assert.ok(text(id).includes('這裡的「睡眠」就是暈眩'));
+ assert.equal(text('kunai_splash'),'向八個方向射出 16 把苦無（每個方向 2 把），每把都會貫穿一個敵人。');
 });
 
 test('mage deity entries follow the V0.17.3 per-skill effects',async()=>{

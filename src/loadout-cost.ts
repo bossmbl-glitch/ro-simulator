@@ -1,10 +1,12 @@
-import {canFuse, fusionTier, FUSION_RULES} from './card-fusion.ts';
+import {canFuse, fusionTier, FUSION_RULES, scaleFee} from './card-fusion.ts';
 import {RAID_DIFFICULTY_FEES, RAID_FUSION_COUNTS, RAID_PLUS_FEES} from './raid-fusion-preview.ts';
 import {raidCardId} from './card-ranking.ts';
 import type {LapRules} from './types';
 import type {CardOption, FitSlot} from './card-loadout.ts';
 
-export const SOCKET_FEES = [50,100,200,350,500,800] as const;
+import v0282 from './data/hans-v0282.json' with {type:'json'};
+
+export const SOCKET_MEDAL_FEE = v0282.holePunch.medalPrice;
 export const SOCKET_MEDAL_POINT_ESTIMATE = 17000;
 export type RaidRecipe = {source:string; count:number; fee:number|null};
 export type CostRecipe = RaidRecipe & {output:string; level:number; raid?:boolean};
@@ -19,19 +21,20 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
    if (plus) {
     const source = card.id+':'+(plus-1);
     const fee = RAID_PLUS_FEES[plus-1];
-    return byKey.has(source) && fee !== undefined ? [{source,output:key,count,fee,level:plus,raid:true}] : [];
+    return byKey.has(source) && fee !== undefined ? [{source,output:key,count,fee:fee===null?null:scaleFee(fee,raidTier),level:plus,raid:true}] : [];
    }
    const difficulty = card.raidDifficulty ?? 0;
    const fee = RAID_DIFFICULTY_FEES[difficulty];
    if (fee === undefined) return [];
    const source = raidCardId(card.id % rules.cardStep,rules,difficulty-1)+':0';
-   return byKey.has(source) ? [{source,output:key,count,fee,level:0,raid:true}] : [];
+   return byKey.has(source) ? [{source,output:key,count,fee:fee===null?null:scaleFee(fee,raidTier),level:0,raid:true}] : [];
   }
   if (!canFuse(card) || !plus) return [];
   const previous = plus === 1 ? card.id+':0:6' : card.id+':'+(plus-1);
   const fee = FUSION_RULES.plus.fees[plus-1];
+  const tier = fusionTier(card);
   return byKey.has(previous) && fee !== undefined
-   ? [{source:previous,output:key,count:FUSION_RULES.need[fusionTier(card)],fee,level:plus}] : [];
+   ? [{source:previous,output:key,count:FUSION_RULES.need[tier],fee:scaleFee(fee,tier),level:plus}] : [];
  });
 }
 
@@ -63,7 +66,6 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
   const missing = new Map<string,number>();
   const used = new Map<string,number>();
   const steps = new Map<string,Step>();
-  const opened = new Map<string,{count:number;first:number}>();
   const retained = explain ? new Map<string,number>() : undefined;
   const sockets = explain ? new Map<string,SocketSupply>() : undefined;
   const onHand = explain ? new Map<string,number>() : undefined;
@@ -74,17 +76,8 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
    const slot = slots[index];
    if (retained && slot?.current?.key === card.key)
     retained.set(card.key,(retained.get(card.key) ?? 0)+1);
-   if (slot?.unopened) {
-    const part = slot.partKey ?? slot.id;
-    const group = opened.get(part) ?? {count:0,first:slot.socketIndex ?? 0};
-    group.count++;
-    group.first = Math.min(group.first,slot.socketIndex ?? 0);
-    opened.set(part,group);
-   }
+   if (slot?.unopened) medals += SOCKET_MEDAL_FEE;
   });
-  for (const group of opened.values()) {
-   for (let offset = 0; offset < group.count; offset++) medals += SOCKET_FEES[group.first+offset] ?? 0;
-  }
   // Reserve all equipped copies before spending any materials.
   const shortages = [...demand].flatMap(([key,count]) => {
    const have = Math.min(count,free.get(key) ?? 0);

@@ -41,10 +41,11 @@ export function checkBuild(job:TalentJob,build:TalentBuild,total:number,step:num
   if(!Number.isInteger(value)||value<0||value>node.maxRank)return '包含不合法的天賦等級';
  }
  if(usedPoints(build)>total)return '配點超過職業點數上限';
- if((job.rank??1)>=2){
-  const usedBranches=job.branches.filter(branch=>branch.talents.some(node=>(build[node.id]||0)>0));
-  if(usedBranches.length>1)return '二轉／三轉只能在一條專精分支配點';
-  for(const branch of usedBranches)for(const skill of ['s1','s2']){
+ const usedBranches=job.branches.filter(branch=>branch.talents.some(node=>(build[node.id]||0)>0));
+ if((job.rank??1)>=2&&usedBranches.length>1)return '二轉／三轉只能在一條專精分支配點';
+ for(const branch of usedBranches){
+  const families=new Set(branch.talents.map(node=>node.path?.match(/^(.+)[ab]$/)?.[1]).filter((x):x is string=>!!x));
+  for(const skill of families){
    const pathA=branch.talents.some(node=>node.path===skill+'a'&&(build[node.id]||0)>0);
    const pathB=branch.talents.some(node=>node.path===skill+'b'&&(build[node.id]||0)>0);
    if(pathA&&pathB)return '相同技能的兩條進階路線不能同時配點';
@@ -137,6 +138,7 @@ export function encodeCareer(data:TalentCatalog,career:TalentCareer):string{
  for(const rank of [1,2,3]){
   const job=data.jobs.find(j=>career.jobs.includes(j.job)&&j.rank===rank);
   const index=job?careerSlots(data).indexOf(job.job):255;
+  if(job&&(index<0||index>=255))throw Error('Job missing from careerSlots: '+job.job);
   const body:number[]=[];
   if(job){
    let last=-1;

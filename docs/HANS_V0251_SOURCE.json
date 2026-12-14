@@ -1,0 +1,14 @@
+{
+  "version": "0.25.1",
+  "date": "2026-12-10",
+  "directory": "hans-20261210-d",
+  "baseUrl": "https://ro.hans-webgametw.com",
+  "main": {
+    "file": "main-BNOcv2PN.hz6cc9de6b.js",
+    "sha256": "ccd023f8c82296b6ff9ad5e85ff380e85be5104b38cdc77ba3269c6262c2d032"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hz2ed99380.js",
+    "sha256": "9b715db130262bf7c3cb130ccc2170a008812e63290c17742a0208ff479746f5"
+  }
+}

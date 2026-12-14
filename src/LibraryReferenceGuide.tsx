@@ -1,6 +1,7 @@
 import {useMemo,useState} from 'react';
 import cosmeticsData from './data/hans-cosmetics.json';
 import update20261210 from './data/hans-20261210.json';
+import v0282 from './data/hans-v0282.json' with {type:'json'};
 
 const NEW_BOSS_IDS = new Set([
   'dracula',
@@ -397,7 +398,7 @@ export function LibraryTablesGuide() {
       <details className="combat-details">
         <summary>裝備強化（精煉／升星／洗鍊）與裝備商人（含 12/10 更新）</summary>
         <h3>精煉（鐵匠）</h3>
-        <p>礦石售價（礦石商人）：鈽岩石 75、鋁原石 200、鋁 1,250、神之金屬 1,750 卡普拉點數。+5 以上精煉失敗裝備與打孔消失，但鑲嵌卡片會先退回卡冊不會消失。</p>
+        <p>礦石售價（礦石商人）：鈽岩石 75、鋁原石 200、鋁 1,250、神之金屬 1,750 卡普拉點數。+5 以上精煉失敗裝備與打孔消失，但鑲嵌卡片會先退回卡冊不會消失。V0.27.0 起精煉 +8 以上（到 +9、+10）可勾選「鐵匠的祝福」：失敗時裝備不會損壞、精煉值不變，每次消耗 1 個，成功也消耗；轉蛋可抽到，也能交易。V0.28.2 起打孔改用「{v0282.holePunch.name}」：遠征副本管理員「兌換」分頁每個 {v0282.holePunch.medalPrice} 枚遠征勳章、不限每週次數，打 1 孔用 1 個（各孔價格相同）。</p>
         <div className="card-upgrade-scroll" role="region" aria-label="裝備精煉表" tabIndex={0}>
           <table className="combat-table">
             <thead>
@@ -446,7 +447,7 @@ export function LibraryTablesGuide() {
         </div>
         <h3>傳說洗鍊與裝備商人（2026-12-10 更新）</h3>
         <ul className="combat-key-points">
-          <li><strong>傳說洗鍊</strong>：消耗 1 個鈽鐳礦石或鈣礦石＋11,600 卡普拉點數，重抽指定一條詞綴且必換不同項。<strong>12/10 規則</strong>：技能詞綴洗鍊以操作角色目前職業為準，<strong>三轉角色洗 T3 以上傳說裝可洗出自身三轉技能</strong>。<a href="#reforge">前往 16 職三轉洗鍊詞綴速查 →</a></li>
+          <li><strong>傳說洗鍊</strong>：消耗 1 個鈽鐳礦石或鈣礦石＋11,600 卡普拉點數，重抽指定一條詞綴且必換不同項。<strong>12/10 規則</strong>：技能詞綴洗鍊以操作角色目前職業為準，<strong>三轉角色洗 T3 以上傳說裝可洗出自身三轉技能</strong>。<a href="?page=combat#reforge">前往 16 職三轉洗鍊詞綴速查 →</a></li>
           <li><strong>裝備商人</strong>：整點刷新 8 格貨，每帳號每日限購 3 件（裝備＋卡片合計），買到的裝備綁定帳號。<strong>12/10 規則</strong>：進貨清單改依目前操作角色分別計算；貨源為已通關 MVP 的第一章一周目與第二章關卡（T6），不賣周目與節慶裝。</li>
         </ul>
       </details>

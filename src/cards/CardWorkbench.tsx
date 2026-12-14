@@ -1,0 +1,48 @@
+import {cardEffects,cardName,cardPlusMultiplier} from '../laps';
+import type {Card,LapRules} from '../types';
+import {CardVersionPrice} from '../CardTradePrice';
+import {cardSlot} from './controls';
+import type {ReactNode,Ref} from 'react';
+import './cards.css';
+
+export type CardRow={card:Card;lap:number;plus:number;score:number|null};
+export const cardRowKey=(row:CardRow)=>[row.card.id,row.lap,row.plus].join(':');
+
+export function CardList({rows,count,total,rules,ranked,active,onOpen,artwork,onMore,empty}:{
+ rows:CardRow[];count:number;total:number;rules:LapRules;ranked:boolean;active?:{id:number;lap:number;plus:number};
+ onOpen:(row:CardRow,trigger:HTMLButtonElement,keyboard:boolean)=>void;artwork:(card:Card)=>ReactNode;onMore:()=>void;empty:ReactNode;
+}){
+ const scale=rows.reduce((max,row)=>Math.max(max,row.score??0),1);
+ return <div className="cards-list card-results">
+  {rows.slice(0,count).map((row,index)=>{
+   const {card,lap,plus,score}=row;
+   const key=cardRowKey(row);
+   const effects=cardEffects(card,rules,lap,plus?cardPlusMultiplier(card,rules,plus):undefined);
+   return <button type="button" id={'card-row-'+key} key={key} className="result-card loot-result card-with-gs card-result"
+    data-card-row={key} aria-current={active?.id===card.id&&active.lap===lap&&active.plus===plus||undefined} onClick={event=>onOpen(row,event.currentTarget,event.detail===0)}>
+    {ranked&&<span className="card-result-rank"><span aria-hidden="true">{index+1}</span><span className="card-sr-only">第 {index+1} 名</span></span>}
+    {artwork(card)}
+    <span className="result-main">
+     <strong>{cardName(card,rules,lap)}{plus>0&&'+'+plus}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
+     <span className="card-result-slot">{cardSlot(card)}</span>
+     <span className="card-result-effects" title={effects.join(' · ')}>{effects.slice(0,3).join(' · ')}</span>
+     <CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>
+    </span>
+    <span className="ranking-score">{score===null?<><span aria-hidden="true">—</span><span className="card-sr-only">GS 尚未確認</span></>:'+'+score}<small aria-hidden={score===null||undefined}>GS</small>
+     {score!==null&&<span className="card-score-track" aria-hidden="true"><span style={{width:(Math.max(0,score)/scale*100)+'%'}}/></span>}
+    </span>
+   </button>;
+  })}
+  {total>count&&<button type="button" className="load-more" onClick={onMore}>顯示更多（還有 {total-count} 件）</button>}
+  {!total&&empty}
+ </div>;
+}
+
+export function CardWorkbench({list,detail,listRef,detailRef,footer}:{
+ list:ReactNode;detail:ReactNode;listRef:Ref<HTMLDivElement>;detailRef:Ref<HTMLElement>;footer?:ReactNode;
+}){
+ return <div className={'card-workbench'+(detail?' has-inspector':'')}>
+  <div className="card-workbench-list" ref={listRef}>{list}{footer}</div>
+  {detail&&<aside className="card-workbench-detail" aria-label="卡片詳情" tabIndex={-1} ref={detailRef}>{detail}</aside>}
+ </div>;
+}

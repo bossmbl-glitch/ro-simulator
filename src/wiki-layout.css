@@ -136,8 +136,7 @@
 @media(min-width:560px) {
  .difficulty-affix-ranges {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.raid-details {scroll-margin-top:82px;padding:clamp(.75rem,2vw,1.25rem)}
-.raid-chooser {gap:.55rem}
+.raid-details {scroll-margin-top:82px}
 .xp-advanced {padding:.15rem .8rem;background:var(--wiki-field)}
 .xp-advanced[open] {padding-bottom:.85rem}
 .balance-notes {background:var(--wiki-field)}
@@ -151,7 +150,6 @@
   .card-quick-options .card-source-heading {grid-column:1/-1}
   .content-section .cards-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .cards-list>:is(.search-empty-recovery,.load-more) {grid-column:1/-1}
-  .raid-chooser {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:761px) {
   .sheet-backdrop {align-items:center;padding:22px}
@@ -222,3 +220,6 @@
  .stage-chapter-picker .chip {padding-inline:.45rem}
  .stage-chip-count {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
+#hero-mode,#advanced-third {scroll-margin-top:130px}
+.wiki-mini-table {width:100%;border-collapse:collapse;font-size:.85rem;margin:0 0 1rem}
+.wiki-mini-table th,.wiki-mini-table td {padding:.35rem .3rem;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:left;vertical-align:top;overflow-wrap:anywhere}

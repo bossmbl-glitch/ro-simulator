@@ -16,6 +16,20 @@
   },
   "cards": {
     "classes": {
+      "4043": "c5_normal",
+      "4053": "c5_normal",
+      "4082": "c5_normal",
+      "4099": "c5_normal",
+      "4101": "c5_normal",
+      "4112": "c5_normal",
+      "4121": "c5_mvp",
+      "4138": "c5_mini",
+      "4146": "c5_mvp",
+      "4148": "c5_mvp",
+      "4198": "c5_mini",
+      "4203": "c5_mini",
+      "4236": "c5_mvp",
+      "4240": "c5_normal",
       "4357": "mvp",
       "4358": "mini",
       "4359": "mvp",
@@ -32,7 +46,55 @@
       "4370": "normal",
       "4371": "normal",
       "4374": "mvp",
-      "4403": "mvp"
+      "4403": "mvp",
+      "4640": "c4h_mini",
+      "4641": "c4h_mini",
+      "4642": "c4h_mini",
+      "4643": "c4h_mini",
+      "4644": "c4h_mini",
+      "4645": "c4h_mini",
+      "4646": "c4h_mini",
+      "4647": "c4h_mini",
+      "4648": "c4h_mini",
+      "4649": "c4h_mini",
+      "4650": "c4h_mini",
+      "4651": "c4h_mini",
+      "4652": "c4h_mini",
+      "4653": "c4h_mini",
+      "4654": "c5h_mini",
+      "4655": "c5h_mini",
+      "4656": "c5h_mini",
+      "4657": "c5h_mini",
+      "4658": "c5h_mini",
+      "4659": "c5h_mini",
+      "4660": "c5h_mini",
+      "4661": "c5h_mini",
+      "4662": "c5h_mini",
+      "4663": "c5h_mini",
+      "4664": "c5h_mini",
+      "4665": "c5h_mini",
+      "4666": "c5h_mini",
+      "4667": "c4h_elite",
+      "4668": "c5h_elite",
+      "4968": "c4h_mvp",
+      "4969": "c4h_mvp",
+      "4970": "c5h_mvp",
+      "4971": "c5h_mvp",
+      "4972": "c4h_mvp",
+      "4973": "c4h_mvp",
+      "4974": "c4h_mvp",
+      "4975": "c4h_mvp",
+      "4976": "c5h_mvp",
+      "4977": "c5h_mvp",
+      "4978": "c5h_mvp",
+      "4979": "c5h_mvp",
+      "4989": "c5_mvp",
+      "4990": "c5_mvp",
+      "4991": "c5_hidden",
+      "4992": "mvp",
+      "4993": "hidden",
+      "4994": "mvp",
+      "4995": "hidden"
     },
     "multipliers": {
       "normal": [
@@ -159,6 +221,476 @@
         16.6,
         21.6,
         25.9,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5_normal": [
+        2.99,
+        3.5075,
+        4.025,
+        4.5425,
+        5.06,
+        5.5775,
+        1,
+        8.2225,
+        10.695,
+        13.1675,
+        15.64,
+        18.1125,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5_mini": [
+        3.3925,
+        3.9675,
+        4.5425,
+        5.175,
+        5.75,
+        6.325,
+        1,
+        9.085,
+        13.6275,
+        18.17,
+        22.7125,
+        27.255,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5_mvp": [
+        3.7375,
+        4.485,
+        5.2325,
+        5.98,
+        6.67,
+        7.245,
+        1,
+        9.9475,
+        16.905,
+        25.3575,
+        32.9475,
+        39.56,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5_hidden": [
+        2.7025,
+        3.22,
+        3.7375,
+        4.1975,
+        4.715,
+        5.2325,
+        1,
+        7.475,
+        12.7075,
+        19.09,
+        24.84,
+        29.785,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c4h_mvp": [
+        3.7375,
+        4.485,
+        5.2325,
+        5.98,
+        6.67,
+        7.245,
+        1,
+        9.9475,
+        16.905,
+        25.3575,
+        32.9475,
+        39.56,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5h_mvp": [
+        4.2981,
+        5.1578,
+        6.0174,
+        6.877,
+        7.6705,
+        8.3318,
+        1,
+        11.4396,
+        19.4408,
+        29.1611,
+        37.8896,
+        45.494,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c4h_mini": [
+        2.95,
+        3.45,
+        3.95,
+        4.5,
+        5,
+        5.5,
+        1,
+        7.9,
+        11.85,
+        15.8,
+        19.75,
+        23.7,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c4h_elite": [
+        2.95,
+        3.45,
+        3.95,
+        4.5,
+        5,
+        5.5,
+        1,
+        7.9,
+        11.85,
+        15.8,
+        19.75,
+        23.7,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5h_mini": [
+        3.3925,
+        3.9675,
+        4.5425,
+        5.175,
+        5.75,
+        6.325,
+        1,
+        9.085,
+        13.6275,
+        18.17,
+        22.7125,
+        27.255,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "c5h_elite": [
+        3.3925,
+        3.9675,
+        4.5425,
+        5.175,
+        5.75,
+        6.325,
+        1,
+        9.085,
+        13.6275,
+        18.17,
+        22.7125,
+        27.255,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
         1,
         1,
         1,
@@ -376,5 +908,494 @@
     "chapter4GearLinks": 224,
     "raidLinks": 487,
     "sets": 16
+  },
+  "festStages": [
+    "c4f_dongzhi",
+    "c4f_newyear"
+  ],
+  "gates": {
+    "c4_juperos": [
+      8000,
+      8600,
+      9200,
+      9800,
+      10400,
+      11000
+    ],
+    "c4_kiel": [
+      8150,
+      8750,
+      9400,
+      10000,
+      10600,
+      11200
+    ],
+    "c4_biolab": [
+      8300,
+      8950,
+      9550,
+      10200,
+      10800,
+      11450
+    ],
+    "c4_biolab3": [
+      8500,
+      9100,
+      9750,
+      10400,
+      11000,
+      11650
+    ],
+    "c4f_dongzhi": [
+      12750,
+      13650,
+      14650,
+      15600,
+      16500,
+      17500
+    ],
+    "c4f_newyear": [
+      12750,
+      13650,
+      14650,
+      15600,
+      16500,
+      17500
+    ]
+  },
+  "festivalLoot": [
+    {
+      "lap": 1,
+      "tier": 9,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.55,
+        "legendary": 0.2
+      }
+    },
+    {
+      "lap": 2,
+      "tier": 9,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.58,
+        "legendary": 0.21
+      }
+    },
+    {
+      "lap": 3,
+      "tier": 9,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.61,
+        "legendary": 0.22
+      }
+    },
+    {
+      "lap": 4,
+      "tier": 10,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.64,
+        "legendary": 0.23
+      }
+    },
+    {
+      "lap": 5,
+      "tier": 10,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.67,
+        "legendary": 0.24
+      }
+    },
+    {
+      "lap": 6,
+      "tier": 10,
+      "t10": null,
+      "enhanced": null,
+      "quality": {
+        "rolls": 2,
+        "upgrade": 0.7,
+        "legendary": 0.25
+      }
+    }
+  ],
+  "festivalSource": {
+    "date": "2026-12-10",
+    "main": {
+      "file": "main-BNOcv2PN.hz82523077.js",
+      "sha256": "45bc2f6e79a7699a7239db68f6393f9f602bdce8b0bcc094051d01069e150aee"
+    },
+    "soul": {
+      "file": "soul_linker-DllBVIRO.hz14bf9a52.js",
+      "sha256": "e0b3ef076892046bf0dbe8dd4e6cb1db86a5723768817ea95c3192f2c886dff4"
+    }
+  },
+  "festivalCards": {
+    "c4f_dongzhi": {
+      "mvp": {
+        "monsterId": "c4f_hatii",
+        "cardId": 4992
+      },
+      "intruder": {
+        "monsterId": "c4f_stormy_knight",
+        "cardId": 4993
+      },
+      "drawPoolCards": [
+        4992,
+        4993
+      ]
+    },
+    "c4f_newyear": {
+      "mvp": {
+        "monsterId": "c4f_zhu_po_long",
+        "cardId": 4994
+      },
+      "intruder": {
+        "monsterId": "c4f_white_lady",
+        "cardId": 4995
+      },
+      "drawPoolCards": [
+        4994,
+        4995
+      ]
+    }
+  },
+  "chapter5": {
+    "version": "0.25.0",
+    "date": "2026-12-10",
+    "stages": [
+      "c5_sograt",
+      "c5_anthell",
+      "c5_sphinx",
+      "c5_rift"
+    ],
+    "unlock": {
+      "stage": "c4_biolab3",
+      "lap": 6,
+      "gs": 13000
+    },
+    "gates": {
+      "c5_sograt": [
+        13000,
+        13600,
+        14200,
+        14800,
+        15400,
+        16000
+      ],
+      "c5_anthell": [
+        13150,
+        13750,
+        14350,
+        15000,
+        15600,
+        16200
+      ],
+      "c5_sphinx": [
+        13300,
+        13950,
+        14550,
+        15150,
+        15750,
+        16400
+      ],
+      "c5_rift": [
+        13450,
+        14100,
+        14700,
+        15350,
+        15950,
+        16600
+      ]
+    },
+    "tiers": [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "count": {
+      "c5_sograt": [
+        1,
+        1,
+        0.95,
+        0.9249,
+        0.9,
+        0.8749
+      ],
+      "c5_anthell": [
+        1,
+        1,
+        0.95,
+        0.9249,
+        0.9,
+        0.8749
+      ],
+      "c5_sphinx": [
+        1,
+        1,
+        0.95,
+        0.9249,
+        0.9,
+        0.8749
+      ],
+      "c5_rift": [
+        1,
+        1,
+        0.95,
+        0.9249,
+        0.9,
+        0.8749
+      ]
+    },
+    "mapK": {
+      "c5_anthell": 0.85,
+      "c5_sphinx": 0.8
+    },
+    "advancedMaterialMultiplier": 8,
+    "duo": {
+      "c5_sphinx": [
+        "pharaoh",
+        "amon_ra"
+      ],
+      "c5_rift": [
+        "wounded_morocc",
+        "morocc_incarnation_true"
+      ]
+    },
+    "enhanced": {
+      "name": "T10・第五章",
+      "suffix": "・T10・第五章",
+      "multiplier": 1.08,
+      "extraMultiplier": 1.3,
+      "effectiveTier": 11,
+      "note": "第五章強化：數值與詞綴較高 / Chapter 5 enhanced: higher stats and affixes"
+    },
+    "bossMechanics": {
+      "stages": {
+        "c5_sograt": {
+          "mech": "quicksand",
+          "mobs": [
+            "desert_wolf",
+            "frilldora",
+            "sandman",
+            "scorpion",
+            "anacondaq",
+            "hode"
+          ],
+          "duo": null
+        },
+        "c5_anthell": {
+          "mech": "hatch",
+          "mobs": [
+            "andre",
+            "deniro",
+            "vitata",
+            "giearth"
+          ],
+          "duo": null
+        },
+        "c5_sphinx": {
+          "mech": "kingsCurse",
+          "mobs": [
+            "pasana",
+            "marduk",
+            "requiem",
+            "zerom",
+            "c5_minorous",
+            "c5_isis"
+          ],
+          "duo": {
+            "ids": [
+              "pharaoh",
+              "amon_ra"
+            ],
+            "heal": 0.015,
+            "r": 300
+          }
+        },
+        "c5_rift": {
+          "mech": "rift",
+          "mobs": [
+            "arclouze",
+            "c5_mummy",
+            "c5_verit",
+            "c5_matyr"
+          ],
+          "duo": {
+            "ids": [
+              "wounded_morocc",
+              "morocc_incarnation_true"
+            ],
+            "heal": 0.015,
+            "r": 300
+          }
+        }
+      },
+      "bosses": {
+        "phreeoni": [
+          "burrow"
+        ],
+        "maya": [
+          "broodGuard"
+        ],
+        "pharaoh": [
+          "curseMark"
+        ],
+        "amon_ra": [
+          "sunPillar"
+        ],
+        "wounded_morocc": [
+          "demonBlood"
+        ],
+        "morocc_incarnation_true": [
+          "formShift"
+        ],
+        "satan_morocc": [
+          "demonDescent"
+        ]
+      },
+      "params": {
+        "quicksand": {
+          "first": 25,
+          "cd": 24,
+          "dur": 7,
+          "r": 260,
+          "dist": 180,
+          "pull": 55,
+          "mobPull": 90,
+          "core": 70,
+          "every": 0.5,
+          "mult": 0.6
+        },
+        "hatch": {
+          "sec": 10,
+          "scan": 0.5,
+          "cap": 60
+        },
+        "kingsCurse": {
+          "first": 30,
+          "cd": 18,
+          "r": 140,
+          "warn": 2000,
+          "mult": 1.8
+        },
+        "rift": {
+          "first": 60,
+          "cd": 30,
+          "dist": 300,
+          "ring": 80,
+          "n": 3,
+          "warn": 1500
+        },
+        "burrow": {
+          "first": 6,
+          "cd": 12,
+          "len": 520,
+          "w": 110,
+          "warn": 1200,
+          "mult": 2.2
+        },
+        "broodGuard": {
+          "first": 8,
+          "cd": 18,
+          "n": 3,
+          "ring": 120,
+          "red": 0.6,
+          "r": 360,
+          "scan": 0.5
+        },
+        "curseMark": {
+          "first": 5,
+          "cd": 9,
+          "r": 130,
+          "warn": 2000,
+          "mult": 2.4
+        },
+        "sunPillar": {
+          "first": 7,
+          "cd": 11,
+          "n": 3,
+          "r": 110,
+          "spread": 220,
+          "warn": 1500,
+          "mult": 2.2
+        },
+        "demonBlood": {
+          "at": [
+            0.75,
+            0.5,
+            0.25
+          ],
+          "r": 260,
+          "warn": 1400,
+          "mult": 2.6,
+          "dur": 5,
+          "red": 0.5
+        },
+        "formShift": {
+          "at": [
+            0.75,
+            0.5,
+            0.25
+          ],
+          "dur": 3,
+          "red": 0.2,
+          "n": 2,
+          "ring": 110
+        },
+        "demonDescent": {
+          "first": 6,
+          "cd": 14,
+          "n": 3,
+          "gap": 0.7,
+          "r": 130,
+          "warn": 1400,
+          "mult": 2
+        }
+      },
+      "text": {
+        "quicksand": "【流沙】流沙漩渦會把人和怪拉向中心，中心會受傷，快走出漩渦！ [Quicksand] The vortex pulls players and monsters to its center — the center hurts, get out!",
+        "hatch": "【孵化】蟻卵 10 秒內沒打破就會孵出精英，先打蛋！ [Hatching] Ant eggs hatch into elites after 10 s — break them first!",
+        "kingsCurse": "【王之詛咒】詛咒法陣落在你腳下，快離開紅圈！ [Kings' Curse] A curse circle forms under you — leave the red circle!",
+        "rift": "【裂縫】次元裂縫打開，一隊精英衝出來了！ [Rift] The dimensional rift opens and an elite squad pours out!",
+        "burrow": "【鑽地突刺】皮里恩鑽進地底朝你直線衝來，往旁邊閃！ [Burrow] Phreeoni burrows and charges at you in a line — sidestep!",
+        "broodGuard": "【蟻群護衛】兵蟻守在蟻后身邊時她受到的傷害大減，先清兵蟻！ [Colony Guard] While soldier ants guard the queen she takes far less damage — clear the ants first!",
+        "curseMark": "【法老印記】你被法老標記了，快離開紅圈！ [Pharaoh's Mark] You are marked by the Pharaoh — leave the red circle!",
+        "sunPillar": "【太陽光柱】光柱即將落下，離開光圈！ [Sun Pillar] Sun pillars are about to fall — get out of the light!",
+        "demonBlood": "【魔王之血】受傷的莫洛克噴出魔血，遠離牠！ [Demon King's Blood] Wounded Morocc erupts with demon blood — get away from it!",
+        "formShift": "【型態轉換】莫洛克化身換了型態，短時間幾乎不受傷害，還叫來了爪牙！ [Form Shift] The Incarnation changes form, nearly invulnerable for a moment, and calls minions!",
+        "demonDescent": "【魔王降臨】魔王的力量追著你落下 3 次，持續移動！ [Demon King Descends] The Demon King's power strikes three times after you — keep moving!",
+        "duo": "雙王靠近時每秒各回 {p}% 血，一定要把兩隻拉開打！ The twin bosses each heal {p}% HP per second when close — pull them apart!"
+      }
+    },
+    "source": {
+      "main": {
+        "file": "main-BNOcv2PN.hzb82ec3f3.js",
+        "sha256": "e9efed0abf6d04ed2fc3408372fd6209e05a742babc5480aa54c794d78efe513"
+      },
+      "soul": {
+        "file": "soul_linker-DllBVIRO.hz2ed99380.js",
+        "sha256": "9b715db130262bf7c3cb130ccc2170a008812e63290c17742a0208ff479746f5"
+      },
+      "manifest": {
+        "file": "manifest.json",
+        "sha256": "ffc4a3d390019f000ce399b478bf7cf264bed39e3f49b0994e87f989f13e07e8"
+      }
+    }
   }
 }

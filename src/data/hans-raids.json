@@ -1,4 +1,18 @@
 {
+  "v0270": {
+    "version": "0.27.0",
+    "date": "2026-12-12",
+    "source": "HANS V0.27.0 公告（普通 2 人、惡夢 3 人可出發，入場費減半）；用戶端 minN=[2,3,6,6,6,6]、info raids[rid].mins／fees",
+    "minPlayers": {
+      "normal": 2,
+      "nightmare": 3,
+      "hell": 6,
+      "max": 30
+    },
+    "matchmakingAutoStart": 6,
+    "entryFeeHalved": true,
+    "entryFeeNote": "入場費減半是伺服器下發的數字（用戶端改讀 info raids[rid].fees），下面的入場費仍是 V0.18.0 公告原價，減半後的實際金額尚未在遊戲內核對。"
+  },
   "entryFeeNote": {
     "version": "0.18.0",
     "date": "2026-11-30",

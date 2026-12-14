@@ -1,3 +1,5 @@
+import type {Card,LapRules} from './types';
+import {cardVersionKey} from './card-loadout';
 import {cardPriceTrend,observedCardPrice,UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
 
@@ -27,4 +29,10 @@ export function CardPriceTrend({tradeKey}:{tradeKey:string}) {
  return <span className={'card-price-trend card-price-trend-'+trend} role="img" aria-label={label} title={label}>
   {trend === 'up' ? '↑' : '↓'}
  </span>;
+}
+
+export function CardVersionPrice({card,rules,lap,plus}:{card:Card;rules:LapRules;lap:number;plus:number}){
+ const regular=!card.raidVariant&&!plus;
+ return <CardTradePrice tradeKey={cardVersionKey(card,lap,plus)} estimate={regular&&lap===rules.max}
+  fifthTierKey={regular&&lap<rules.max?cardVersionKey(card,rules.max,0):undefined}/>;
 }

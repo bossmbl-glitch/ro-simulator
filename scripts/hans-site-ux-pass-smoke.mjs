@@ -21,7 +21,7 @@ try{
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   const go=route=>p.goto(base+route,{waitUntil:'networkidle'});
   const capture=async label=>{if(captures&&!web&&width===390)await p.screenshot({path:path.join(captures,label+'.png'),animations:'disabled'});};
-  for(const route of ['?page=items','?page=cards','?page=stages','?page=stages&raid=all','?page=skills','?page=talents&tj=swordsman','?page=balance','?page=sets','?page=fusion','?page=combat','?page=experience','?page=events','?page=notes']){
+  for(const route of ['?page=items','?page=cards','?page=stages','?page=stages&raid=all','?page=skills','?page=talents&tj=swordsman','?page=balance','?page=sets','?page=combat','?page=experience','?page=events','?page=notes']){
    await go(route);
    await p.locator('h1').waitFor();
    const nav=p.getByRole('navigation',{name:'主要分類'});

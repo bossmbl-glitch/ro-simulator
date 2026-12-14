@@ -13,7 +13,7 @@ try{
   const page=await context.newPage();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'?page=combat',{waitUntil:'domcontentloaded'});
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
-  const sections=[['timing','急速與冷卻'],['cast','施法急速'],['geometry','範圍與距離'],['defense','承傷與減傷']];
+  const sections=[['timing','急速與冷卻'],['cast','詠唱速度'],['geometry','範圍與距離'],['defense','承傷與減傷']];
   async function choose(id){
    const label=sections.find(([key])=>key===id)[1];
    const button=nav.getByRole('button',{name:label,exact:true});
@@ -31,19 +31,19 @@ try{
   for(const id of ['cast','geometry','defense','timing'])await choose(id);
   const cd=page.locator('#timing');await cd.getByRole('heading',{name:'急速與冷卻',exact:true}).waitFor();
   const res=cd.locator('.combat-tool-result');
-  assert.equal(await cd.getByLabel('目前急速（%）').inputValue(),'0');
-  assert.equal(await cd.getByLabel('額外增加急速（%）').inputValue(),'0');
+  assert.equal(await cd.getByLabel('目前急速（點）').inputValue(),'0');
+  assert.equal(await cd.getByLabel('額外增加急速（點）').inputValue(),'0');
   assert.match(await res.nth(0).innerText(),/10 秒/);
   assert.match(await res.nth(1).innerText(),/10 秒/);
   assert.match(await res.nth(2).innerText(),/0 秒/);
-  await cd.getByLabel('目前急速（%）').fill('50');
-  await cd.getByLabel('額外增加急速（%）').fill('25');
+  await cd.getByLabel('目前急速（點）').fill('50');
+  await cd.getByLabel('額外增加急速（點）').fill('25');
   assert.match(await res.nth(0).innerText(),/6\.67 秒/);
   assert.match(await res.nth(1).innerText(),/5\.71 秒/);
-  await cd.getByLabel('目前急速（%）').fill('100');
+  await cd.getByLabel('目前急速（點）').fill('100');
   assert.match(await res.nth(0).innerText(),/5 秒/);
   await cd.getByRole('slider').focus();await cd.getByRole('slider').press('ArrowRight');
-  assert.equal(await cd.getByLabel('目前急速（%）').inputValue(),'101');
+  assert.equal(await cd.getByLabel('目前急速（點）').inputValue(),'101');
   await cd.getByRole('searchbox').fill('Abracadabra');
   await cd.getByRole('option',{name:/隨機技能/}).waitFor({state:'attached'});
   await cd.getByRole('combobox').selectOption('abracadabra');
@@ -53,10 +53,10 @@ try{
   await choose('cast');
   const cast=page.locator('#cast');
   assert.equal(await cast.getByLabel('目前 DEX').inputValue(),'0');
-  assert.equal(await cast.getByLabel('目前施法急速（%）').inputValue(),'0');
+  assert.equal(await cast.getByLabel('目前詠唱速度（點）').inputValue(),'0');
   assert.match(await cast.locator('.combat-tool-result').first().innerText(),/3 秒/);
   await cast.getByLabel('目前 DEX').fill('50');
-  await cast.getByLabel('目前施法急速（%）').fill('25');
+  await cast.getByLabel('目前詠唱速度（點）').fill('25');
   assert.match(await cast.locator('.combat-tool-result').first().innerText(),/1\.2 秒/);
   await cast.getByRole('combobox').selectOption('area');assert.match(await cast.locator('.combat-tool-result').first().innerText(),/1\.6 秒/);
   await choose('defense');
@@ -82,7 +82,7 @@ try{
   await range.getByLabel('額外增加（%）').fill('100');
   assert.match(await range.locator('.combat-tool-result').nth(1).innerText(),/2 倍/);
   await choose('timing');
-  assert.equal(await cd.getByLabel('目前急速（%）').inputValue(),'101','switching retains input values');
+  assert.equal(await cd.getByLabel('目前急速（點）').inputValue(),'101','switching retains input values');
   assert.equal(await cd.getByLabel('基礎冷卻（秒）').inputValue(),'14');
   for(const [id,label] of sections){
    await page.goto(base+'?page=combat#'+id,{waitUntil:'domcontentloaded'});

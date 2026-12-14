@@ -29,7 +29,7 @@ try{
   assert.match(await dialog.innerText(),/傷害減免 \+6%/);
   await dialog.getByLabel('裝備品質',{exact:true}).selectOption('4');
   assert.match(await dialog.innerText(),/INT \+6/);
-  assert.match(await dialog.innerText(),/急速 \+6%/);
+  assert.match(await dialog.innerText(),/急速 \+6(?!%)/);
   assert.match(await dialog.innerText(),/傳說可洗鍊指定詞綴/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   await page.goto(base+'?page=items&source=raid&rd=5&tier=8&q='+encodeURIComponent('陰暗步行長靴'),{waitUntil:'domcontentloaded'});

@@ -1,0 +1,196 @@
+{
+  "version": "0.25.1",
+  "date": "2026-12-10",
+  "source": {
+    "main": {
+      "file": "main-BNOcv2PN.hz6cc9de6b.js",
+      "sha256": "ccd023f8c82296b6ff9ad5e85ff380e85be5104b38cdc77ba3269c6262c2d032"
+    }
+  },
+  "unlockLap": 6,
+  "osirisBonusRevives": 1,
+  "tiers": [
+    {
+      "tier": 1,
+      "name": "英雄",
+      "bossHp": 2.5,
+      "mobHp": 2,
+      "mobDamage": 1.8,
+      "bossDamage": 2,
+      "count": 0.75,
+      "skillCooldown": 0.75,
+      "skillDamage": 1.25,
+      "revives": 3,
+      "eliteEvery": 30,
+      "eliteAffixes": "1 個",
+      "costume": {
+        "id": 5215,
+        "name": "進化的天使髮圈"
+      },
+      "title": "第四章英雄",
+      "gates": [
+        14950,
+        15250,
+        15550,
+        15850
+      ]
+    },
+    {
+      "tier": 2,
+      "name": "英雄改+1",
+      "bossHp": 3.4,
+      "mobHp": 2.6,
+      "mobDamage": 2.2,
+      "bossDamage": 2.5,
+      "count": 0.7,
+      "skillCooldown": 0.7,
+      "skillDamage": 1.35,
+      "revives": 2,
+      "eliteEvery": 25,
+      "eliteAffixes": "1 個（30% 機率 2 個）",
+      "costume": {
+        "id": 5373,
+        "name": "黑暗的頭盔"
+      },
+      "title": "第四章英雄改+1",
+      "gates": [
+        16500,
+        16850,
+        17150,
+        17500
+      ]
+    },
+    {
+      "tier": 3,
+      "name": "英雄改+2",
+      "bossHp": 4.6,
+      "mobHp": 3.4,
+      "mobDamage": 2.7,
+      "bossDamage": 3.1,
+      "count": 0.65,
+      "skillCooldown": 0.65,
+      "skillDamage": 1.5,
+      "revives": 1,
+      "eliteEvery": 20,
+      "eliteAffixes": "2 個",
+      "costume": {
+        "id": 5353,
+        "name": "太陽神頭盔"
+      },
+      "title": "第四章英雄改+2",
+      "gates": [
+        17950,
+        18300,
+        18650,
+        19000
+      ]
+    }
+  ],
+  "affixes": [
+    {
+      "name": "連結",
+      "text": "身邊帶 3 隻護衛；護衛還活著時，精英只受 40% 傷害。"
+    },
+    {
+      "name": "再生",
+      "text": "每秒回復 3% 最大 HP；HP 低於 8% 時停止回復。"
+    },
+    {
+      "name": "重甲",
+      "text": "最大 HP ×2，移動速度 ×0.7。"
+    },
+    {
+      "name": "分裂",
+      "text": "倒下時分裂成 4 隻一般怪，各有 15% 最大 HP。"
+    }
+  ],
+  "stages": [
+    {
+      "id": "c4_juperos",
+      "name": "朱諾遺跡・過載核心",
+      "mechanic": "【能量線】地上的能量線即將通電，離開光束！",
+      "heroExtra": "能量線改為十字形，中心會受到兩次傷害。",
+      "twinHealPct": null,
+      "bosses": [
+        {
+          "id": "vesper",
+          "name": "貝思波",
+          "skills": [
+            "【過載護盾】6 秒內受到的傷害大減，先閃招、等護盾消失。",
+            "【雷擊連鎖】落雷會追著你打 3 次，持續移動！"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c4_kiel",
+      "name": "齊爾的機械工廠",
+      "mechanic": "【合體機器人】生產線組出了一隻合體機器人（精英）！",
+      "heroExtra": "合體機器人一次出 2 隻。",
+      "twinHealPct": null,
+      "bosses": [
+        {
+          "id": "kiel_d01",
+          "name": "齊爾-D-01",
+          "skills": [
+            "【金甲反彈】4 秒內打牠會把傷害反彈給你，先停手！",
+            "【隕石】砸向玩家最密集的地方，散開！"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c4_biolab",
+      "name": "生體工學研究所",
+      "mechanic": "【會復活的闇●精英】精英倒下 5 秒後會復活一次，在旁邊等著再打倒牠！每場最多復活 40 次。",
+      "heroExtra": "闇●精英復活時回到 100% HP（一般模式 50%）。",
+      "twinHealPct": 1.5,
+      "bosses": [
+        {
+          "id": "lord_knight_seyren",
+          "name": "闇●騎士領主 賽依連",
+          "skills": [
+            "【猛虎撲擊】朝你直線撲過來，往旁邊閃！"
+          ]
+        },
+        {
+          "id": "assassin_cross_eremes",
+          "name": "闇●十字刺客 艾勒梅斯",
+          "skills": [
+            "【九尾閃避】3 秒內只受到 40% 傷害。"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c4_biolab3",
+      "name": "生體工學研究所・最深處",
+      "mechanic": "【分隊】闇●分隊突襲！",
+      "heroExtra": "每次分隊多 1 隻帶詞綴的英雄精英。",
+      "twinHealPct": 1.5,
+      "bosses": [
+        {
+          "id": "high_priest_margaretha",
+          "name": "闇●神官 瑪嘉雷特",
+          "skills": [
+            "【補給】瑪嘉雷特替搭檔回血：把兩隻拉開！"
+          ]
+        },
+        {
+          "id": "high_wizard_kathryne",
+          "name": "闇●超魔導師 凱特莉娜",
+          "skills": [
+            "【龍息反擊】打得太猛會被扇形反擊，離開扇形範圍！"
+          ]
+        },
+        {
+          "id": "sniper_cecil",
+          "name": "闇●神射手 迪文",
+          "skills": [
+            "【標記】你被狙擊手鎖定了，快離開紅圈！"
+          ]
+        }
+      ]
+    }
+  ]
+}

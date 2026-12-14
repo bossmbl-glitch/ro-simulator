@@ -17,8 +17,8 @@ test('HZAF rules metadata matches 2026-12-10 client',()=>{
 });
 
 test('3rd-job characters roll their own 3rd-job skills starting at T3 boundary on usable legendaries',()=>{
- // Claymore #1158 (2H sword, swordsman)
- const claymore=item(1158);
+ // Glorious Claymore #1187 (2H sword, swordsman)
+ const claymore=item(1187);
  const rkT3=legendarySkillAffixPool(claymore,'rune_knight',3);
  assert.equal(rkT3.highTier,true);
  assert.equal(rkT3.canRollThirdJob,true);

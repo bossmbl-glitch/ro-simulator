@@ -3,7 +3,7 @@ import december9 from './data/hans-card-auction-20261209.json' with {type:'json'
 import tradeAverageSnapshot from './data/hans-card-trade-averages.json' with {type:'json'};
 import listingSnapshot from './data/hans-card-listings-20261208.json' with {type:'json'};
 import approvedReports from './data/hans-card-price-reports.json' with {type:'json'};
-import {canFuse, fusionTier, FUSION_RULES} from './card-fusion.ts';
+import {canFuse, fusionTier, scaleFee, FUSION_RULES} from './card-fusion.ts';
 import {cardKey} from './card-loadout.ts';
 import type {CardOption} from './card-loadout.ts';
 import {loadoutRecipes} from './loadout-cost.ts';
@@ -91,7 +91,8 @@ function tradeRecipes(options:CardOption[],rules:LapRules) {
   if (lap === null || lap <= 1 || !canFuse(card)) continue;
   const fee = FUSION_RULES.fees[lap-2];
   if (fee === undefined) continue;
-  recipes.set(key,{output:key,source:cardKey(card.id,0,lap-1),count:FUSION_RULES.need[fusionTier(card)],fee,level:0});
+  const tier = fusionTier(card);
+  recipes.set(key,{output:key,source:cardKey(card.id,0,lap-1),count:FUSION_RULES.need[tier],fee:scaleFee(fee,tier),level:0});
  }
  return recipes;
 }

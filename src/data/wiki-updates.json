@@ -1,83 +1,367 @@
 [
   {
-    "date": "2026-12-11",
-    "title": "同步粉絲維基的遊戲機制",
+    "date": "2026-12-14",
+    "title": "同步粉絲維基至 V0.28.2",
     "items": [
-      {"text":"新增溢出轉傷害試算與三轉洗鍊詞綴查詢。","href":"?page=combat#overflow"},
-      {"text":"新增外觀與成就、圖書館速查，並更新寵物圖鑑。","href":"?page=combat#library"},
-      {"text":"更新王卡掉落公式、第四章怪物合體門檻與卡片合成說明。","href":"?page=combat#discovery"}
+      {
+        "text": "同步第四與第五章掉落、節慶及英雄卡資料。",
+        "href": "?page=cards&mode=stages&ch=4&lap=6&detail=card%3A4994"
+      },
+      {
+        "text": "同步裝備、職業平衡與最新遊戲公告。",
+        "href": "?page=events#v0282"
+      },
+      {
+        "text": "卡片搜尋、排序及合成資訊介面調整。",
+        "href": "?page=cards"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-13",
+    "title": "V0.28.1／V0.28.2：打孔器、盾牌卡片 ×1.3、能力點上限 300、第五章怪物合體、反傷小王",
+    "items": [
+      {
+        "text": "新增 V0.28.1／V0.28.2 更新說明",
+        "href": "?page=events#v0282"
+      },
+      {
+        "text": "打孔改用打孔器（500 枚遠征勳章／個、不限每週次數），附新舊價格對照",
+        "href": "?page=combat&punch=1#newsys"
+      },
+      {
+        "text": "盾牌卡片效果改為 ×1.3；雙刀不適用單手武器補強",
+        "href": "?page=items&slot=shield"
+      },
+      {
+        "text": "能力點單項上限改為 300，第五章（含節慶與英雄模式）怪物合體門檻 120／80 隻",
+        "href": "?page=combat#merge"
+      },
+      {
+        "text": "關卡說明補上反傷小王（愛麗俄守衛、泥人巨像）",
+        "href": "?page=stages&ch=5"
+      },
+      {
+        "text": "八方苦無說明更新",
+        "href": "?page=skills&sk=kunai_splash"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "title": "V0.28.0：盾牌與單手武器加成、第四～五章掉落表；V0.27.0／V0.27.1 合成費、雙手武器與轉蛋；節慶關卡與英雄卡收進圖鑑",
+    "items": [
+      {
+        "text": "新增 V0.28.0 更新說明：幸運商人、盾牌與單手武器、公會、英雄模式保底傳說",
+        "href": "?page=events#v0280"
+      },
+      {
+        "text": "盾牌與單手武器加成：裝備戰力試算、盾牌 5 孔",
+        "href": "?page=items&slot=shield"
+      },
+      {
+        "text": "第四、五章與節慶關卡的掉落依 V0.28.0 掉落表更新",
+        "href": "?page=stages&ch=5"
+      },
+      {
+        "text": "卡片合成手續費套用新倍率（一般卡 ×0.1；小王卡 ×0.2 待驗證），合成計算與各處費用同步",
+        "href": "?page=combat&fusion=1#newsys"
+      },
+      {
+        "text": "新增雙手武器規則：詞綴 ×2、最多 8 孔、戰力公式",
+        "href": "?page=combat"
+      },
+      {
+        "text": "新增 V0.27.0／V0.27.1 更新說明：神話轉蛋、鐵匠的祝福、無限之塔、副本人數、交易安全",
+        "href": "?page=notes"
+      },
+      {
+        "text": "新增第五章節慶關卡、怪物與掉落",
+        "href": "?page=stages&ch=5"
+      },
+      {
+        "text": "新增 6 張節慶卡與 41 張英雄卡",
+        "href": "?page=cards&q=%E8%8B%B1%E9%9B%84&nh=0&mode=gs"
+      },
+      {
+        "text": "新增 12 件節慶裝備與 2 組套裝",
+        "href": "?page=sets"
+      },
+      {
+        "text": "卡片頁：版本、英雄卡與小怪／小王／MVP 快篩移到列表上方，「篩選」移到結果筆數旁；GS 排行預設隱藏英雄卡",
+        "href": "?page=cards&mode=gs"
+      },
+      {
+        "text": "介面調整",
+        "href": "?page=cards&mode=gs"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-11",
+    "title": "V0.26.0 轉蛋機、第五章英雄模式、英雄卡與節慶關卡；俄塞里斯卡片改⁵＋2 GS、卡圖放大與介面調整",
+    "items": [
+      {
+        "text": "新增 V0.26.0 遊戲公告",
+        "href": "?page=notes"
+      },
+      {
+        "text": "新增第五章英雄模式說明與英雄卡機率",
+        "href": "?page=events#hero-mode-c5"
+      },
+      {
+        "text": "新增轉蛋機說明",
+        "href": "?page=events#gacha"
+      },
+      {
+        "text": "新增第五章節慶關卡「冰原長夜」「新春聚會」說明",
+        "href": "?page=events#festival-c5"
+      },
+      {
+        "text": "新增自選招牌技能說明",
+        "href": "?page=events#signature-pick"
+      },
+      {
+        "text": "交易頁新增時裝交易與招募、交易頻道",
+        "href": "?page=combat#trading"
+      },
+      {
+        "text": "傷害公式補上 V0.26.0 的 VIT、LUK 新效果",
+        "href": "?page=combat#formula"
+      },
+      {
+        "text": "沙之王朝套裝補註第五章「T10・英雄」裝備也算件數",
+        "href": "?page=sets"
+      },
+      {
+        "text": "俄塞里斯卡片改⁵＋2 補上玩家實測 GS 330（三系相同）",
+        "href": "?page=cards&q=%E4%BF%84%E5%A1%9E&mode=gs"
+      },
+      {
+        "text": "卡片詳情可點卡圖看全螢幕大圖",
+        "href": "?page=cards"
+      },
+      {
+        "text": "卡片頁介面調整：手機版鑲嵌部位按鈕改成兩排",
+        "href": "?page=cards"
+      },
+      {
+        "text": "職業技能頁介面調整：標示進階三轉加強的招牌技能",
+        "href": "?page=skills"
+      },
+      {
+        "text": "新增溢出轉傷害試算與三轉洗鍊詞綴查詢。",
+        "href": "?page=combat#overflow"
+      },
+      {
+        "text": "新增外觀與成就、圖書館速查，並更新寵物圖鑑。",
+        "href": "?page=combat#library"
+      },
+      {
+        "text": "更新王卡掉落公式、第四章怪物合體門檻與卡片合成說明。",
+        "href": "?page=combat#discovery"
+      }
     ]
   },
   {
     "date": "2026-12-10",
-    "title": "卡片與裝備介面調整",
+    "title": "V0.25.0 第五章「沙之王朝」、V0.24.0 超級初心者、寵物與圖書館同步",
     "items": [
-      {"text":"介面調整","href":"?page=cards"},
-      {"text":"裝備職業篩選新增職系選擇器與常用職業。","href":"?page=items"}
+      {
+        "text": "新增第四章英雄模式與各關王招機制",
+        "href": "?page=events#hero-mode"
+      },
+      {
+        "text": "修正第五章解鎖條件、節慶寵物蛋來源、世界王銀禮包機率與三轉職業譯名",
+        "href": "?page=stages&ch=5"
+      },
+      {
+        "text": "新增進階三轉說明",
+        "href": "?page=events#advanced-third"
+      },
+      {
+        "text": "新增第五章「沙之王朝」4 關（索格拉特沙漠、螞蟻地獄、人面獅身像、次元裂縫）、41 隻怪物與關卡／雙王機制，同步納入經驗試算",
+        "href": "?page=stages&ch=5"
+      },
+      {
+        "text": "新增第五章 17 張卡片（含 7 張王卡特殊能力與【魔王之軀】套裝），卡片總數更新至 297 張",
+        "href": "?page=cards#card-sets"
+      },
+      {
+        "text": "新增第五章 8 件裝備、224 筆第五章掉落、T10・第五章精良品預覽與「沙之王朝套裝」",
+        "href": "?page=sets"
+      },
+      {
+        "text": "寵物圖鑑新增第五章 4 隻（泥人、黑蟻、帕莎納、半龍人，共 56 隻），進階外觀擴增至 19 種並同步 V0.25.0 公告",
+        "href": "?page=combat#pets"
+      },
+      {
+        "text": "新增超級初心者職業：10 系裝備篩選、2 個專屬技能與 31 節點「無限可能」天賦樹（70 點）",
+        "href": "?page=talents"
+      },
+      {
+        "text": "新增進階三轉 15 職業招牌技能遠征／副本倍率表與超級初心者成長曲線",
+        "href": "?page=balance"
+      },
+      {
+        "text": "新增傳說技能詞綴與 16 職業三轉洗鍊速查（支援於裝備詳情頁直接預覽可洗三轉技與同池技能）",
+        "href": "?page=combat#reforge"
+      },
+      {
+        "text": "新增「溢出轉傷害」規則說明與互動試算器（伺服器開關控制，支援雙重施放、穿透率、詠唱速度溢出與 PVP 減半）",
+        "href": "?page=combat#overflow"
+      },
+      {
+        "text": "新增第四章冬至／新年 4 張專屬節慶卡片（#4992～#4995）、2 組王卡套裝【冬至長夜】【龍蛇賀歲】與節慶關卡",
+        "href": "?page=stages&ch=4"
+      },
+      {
+        "text": "新增 T10 雙手劍「勇士十字巨劍」（#1187）、卡崙改⁵＋5 特例、35 件首領 200 殺頭飾與圖書館系統速查",
+        "href": "?page=combat#library"
+      },
+      {
+        "text": "介面調整",
+        "href": "?page=cards"
+      },
+      {
+        "text": "裝備職業篩選新增職系選擇器與常用職業。",
+        "href": "?page=items"
+      }
     ]
   },
   {
     "date": "2026-12-09",
-    "title": "王卡掉落率計算機與卡片物價排序",
+    "title": "裝備詞綴、掉率計算機修正與介面調整",
     "items": [
-      {"text":"我的庫存可直接新增卡片或修改卡冊張數。","href":"?page=card-loadout"},
-      {"text":"更新死靈騎士與墮落大神官 悉潘改⁵的成交均價與最低掛價。","href":"?page=card-market"},
+      {
+        "text": "修正首領卡／蛋掉落率計算公式，並改為遊戲同款六項難度滑桿",
+        "href": "?page=combat#discovery"
+      },
+      {
+        "text": "修正怪物掉落裝備固定詞綴顯示",
+        "href": "?page=items"
+      },
+      {
+        "text": "「施法急速」改名「詠唱速度」，急速與詠唱速度改以點數顯示",
+        "href": "?page=cards"
+      },
+      {
+        "text": "介面調整：職業篩選改為 9 系快選並記憶常用職業",
+        "href": "?page=items"
+      },
+      {
+        "text": "介面調整：副本與關卡裝備改緊湊排版並補部位快篩",
+        "href": "?page=stages&raid=all"
+      },
+      {
+        "text": "我的庫存可直接新增卡片或修改卡冊張數。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "更新死靈騎士與墮落大神官 悉潘改⁵的成交均價與最低掛價。",
+        "href": "?page=card-market"
+      },
       "瀏覽器分頁名稱改為私人維基。",
-      {"text":"遊戲機制新增王卡掉落率計算機，可調整六項難度及基礎掉率。","href":"?page=combat#boss-card-drop"},
-      {"text":"卡片物價新增漲幅低到高排序，可從最小漲幅開始查看。","href":"?page=card-market"}
+      {
+        "text": "遊戲機制新增王卡掉落率計算機，可調整六項難度及基礎掉率。",
+        "href": "?page=combat#boss-card-drop"
+      },
+      {
+        "text": "卡片物價新增漲幅低到高排序，可從最小漲幅開始查看。",
+        "href": "?page=card-market"
+      }
     ]
   },
   {
     "date": "2026-12-08",
-    "title": "自動配卡可設定打孔上限",
+    "title": "卡片頁與團隊副本改版",
     "items": [
-      {"text":"卡片物價可依上漲百分比排序。","href":"?page=card-market"},
-      {"text":"更新 139 個卡片版本的拍賣資料，價格上漲顯示紅色箭頭，下跌顯示藍色箭頭。","href":"?page=card-market"},
-      {"text":"卡片圖鑑介面調整，桌面並排顯示清單與詳情，詳情加入各職業 GS 及合成費用。","href":"?page=cards"},
-      {"text":"移除卡片搜尋、卡片詳情及物價頁的卡價回報。","href":"?page=cards"},
-      {"text":"同步上游維基的卡片等級查詢、副本規則及 V0.23.1 公告。","href":"?page=cards"},
-      {"text":"可限制整套配裝最多新開幾孔。","href":"?page=card-loadout"},
-      {"text":"選卡時可指定並鎖定要使用的新卡，自動配卡會在該孔固定使用指定卡。","href":"?page=card-loadout"},
-      {"text":"卡片搜尋顯示各版本的近期交易價格，站內金額以萬、億表示，最多顯示一位小數。","href":"?page=cards"},
-      {"text":"更新魔劍士 達納托斯的記憶卡片改⁵的玩家回報價為 150 萬。","href":"?page=card-market"},
-      {"text":"自動配卡可比較同一套配裝直接買成品與優先用庫存合成的費用。","href":"?page=card-loadout"},
-      {"text":"修正網站更新後，已開啟的自動配卡頁面可能無法啟動搜尋。","href":"?page=card-loadout"},
-      {"text":"合成上限套用於自動推薦的卡，玩家可保留指定版本或一鍵改用較低等級。","href":"?page=card-loadout"},
-      {"text":"配卡結果可懸停或點按缺卡和插卡清單中的卡名查看效果，並列出卡片取得方式及完整配法的屬性達標明細。","href":"?page=card-loadout"},
-      {"text":"自動配卡將打孔用的遠征勳章按每枚 1.7 萬點折算並納入成本比較。","href":"?page=card-loadout"},
-      {"text":"更新 147 個卡片版本的拍賣單張掛價，缺少成交均價時可作為參考。","href":"?page=card-market"}
+      {
+        "text": "團隊副本改為雙欄並支援難度快切",
+        "href": "?page=stages&raid=all"
+      },
+      {
+        "text": "補上普通副本卡合成＋N 的 GS 試算",
+        "href": "?page=cards"
+      },
+      {
+        "text": "卡片頁改雙欄，詳情整合 GS、排名與合成",
+        "href": "?page=cards"
+      },
+      {
+        "text": "介面調整：經驗計算機與尋寶率改為圖表",
+        "href": "?page=experience"
+      },
+      {
+        "text": "介面調整：卡片種類篩選移至工具列",
+        "href": "?page=cards"
+      },
+      {
+        "text": "卡片物價可依上漲百分比排序。",
+        "href": "?page=card-market"
+      },
+      {
+        "text": "更新 139 個卡片版本的拍賣資料，價格上漲顯示紅色箭頭，下跌顯示藍色箭頭。",
+        "href": "?page=card-market"
+      },
+      {
+        "text": "卡片圖鑑介面調整，桌面並排顯示清單與詳情，詳情加入各職業 GS 及合成費用。",
+        "href": "?page=cards"
+      },
+      {
+        "text": "移除卡片搜尋、卡片詳情及物價頁的卡價回報。",
+        "href": "?page=cards"
+      },
+      {
+        "text": "同步上游維基的卡片等級查詢、副本規則及 V0.23.1 公告。",
+        "href": "?page=cards"
+      },
+      {
+        "text": "可限制整套配裝最多新開幾孔。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "選卡時可指定並鎖定要使用的新卡，自動配卡會在該孔固定使用指定卡。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "卡片搜尋顯示各版本的近期交易價格，站內金額以萬、億表示，最多顯示一位小數。",
+        "href": "?page=cards"
+      },
+      {
+        "text": "更新魔劍士 達納托斯的記憶卡片改⁵的玩家回報價為 150 萬。",
+        "href": "?page=card-market"
+      },
+      {
+        "text": "自動配卡可比較同一套配裝直接買成品與優先用庫存合成的費用。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "修正網站更新後，已開啟的自動配卡頁面可能無法啟動搜尋。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "合成上限套用於自動推薦的卡，玩家可保留指定版本或一鍵改用較低等級。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "配卡結果可懸停或點按缺卡和插卡清單中的卡名查看效果，並列出卡片取得方式及完整配法的屬性達標明細。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "自動配卡將打孔用的遠征勳章按每枚 1.7 萬點折算並納入成本比較。",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "更新 147 個卡片版本的拍賣單張掛價，缺少成交均價時可作為參考。",
+        "href": "?page=card-market"
+      }
     ]
   },
   {
     "date": "2026-12-07",
     "title": "12/7 更新：庇護卡片與 V0.23.1 公告",
     "items": [
-      {"text":"卡片物價與配卡可在成交均價被裁切時採用截圖最低掛價。","href":"?page=card-market"},
-      {"text":"目標 GS 在背景持續找配法，先顯示已找到的結果和距離目標的差額。","href":"?page=card-loadout"},
-      {"text":"無成交均價的改⁵卡可用單張 45 萬點作為配卡上限推估。","href":"?page=card-market"},
-      {"text":"目標 GS 自動配卡優先比較達標方案的新增花費。","href":"?page=card-loadout"},
-      {"text":"目標 GS 自動配卡可設定補卡與合成的總點數上限。","href":"?page=card-loadout"},
-      {"text":"卡片物價新增小王、MVP 標示和改卡版本上限篩選。","href":"?page=card-market"},
-      {"text":"新增卡片物價頁，提供最近成交均價與前後階合成推估。","href":"?page=card-market"},
-      {"text":"目標 GS 配卡可按缺卡張數與最近成交均價比較新增成本。","href":"?page=card-loadout"},
-      {"text":"模擬插卡分開顯示卡冊與已插張數，並列出自動配卡的執行步驟。","href":"?page=card-loadout"},
-      {"text":"副本卡合成加入＋值與難度升階的材料和手續費。","href":"?page=fusion#raid-fusion"},
-      {"text":"自動配卡的一般卡合成成本以改⁵為起點。","href":"?page=card-loadout"},
-      {"text":"目標 GS 可依持有卡、Wiki 合成費與打孔費比較新增成本。","href":"?page=card-loadout"},
-      {"text":"目標 GS 優先用較低合成等級補足未達標屬性，再由其他卡片補 GS。","href":"?page=card-loadout"},
-      {"text":"目標 GS 優先保留已達標屬性的部位，再從其他部位補 GS。","href":"?page=card-loadout"},
-      {"text":"目標 GS 先使用現有孔位，確認無法達標後才搜尋額外打孔。","href":"?page=card-loadout"},
-      {"text":"可指定自動配卡必須使用的卡片，並預覽更換後的 GS 和屬性。","href":"?page=card-loadout"},
-      {"text":"目標 GS 改用背景搜尋，可查看搜尋進度並在逾時後加深搜尋。","href":"?page=card-loadout"},
-      {"text":"開孔搜尋逾時時，保留原有孔位已找到的達標配法。","href":"?page=card-loadout"},
-      {"text":"自動配卡可納入打孔方案，預覽列出需要新開的孔位。","href":"?page=card-loadout"},
-      {"text":"目標 GS 自動配卡依變更孔數由少到多搜尋，最高 GS 可另行試算。","href":"?page=card-loadout"},
-      {"text":"選卡時顯示目前插卡，並提示自動配卡會保留鎖定孔位。","href":"?page=card-loadout"},
-      {"text":"自動配卡可按可打章節篩選卡片取得來源。","href":"?page=card-loadout"},
-      {"text":"模擬插卡可在同一套配裝使用不同週目的卡片。","href":"?page=card-loadout"},
-      {"text":"新增模擬插卡、四組配裝存檔、卡片總加成及目標 GS 自動配卡。","href":"?page=card-loadout"},
-      "介面調整",
-      "優先載入裝備與卡片列表前幾筆的圖片，裝備插圖無法顯示時改用圖示。",
       "補上遊戲最新客戶端新增的「闇●神射手的庇護卡片」：每場開始前 10 秒無敵、尋寶率 +3%；取得方式遊戲內尚未確認，已標為待確認。",
       "特殊能力補到 22 級、副本卡合成預覽補到首領卡＋5、精英卡＋3，並補上 4 件聖誕版裝備與冰雪地圖的聖誕版掉落來源。",
       "歐西里斯卡（俄賽）依 12/6 遊戲公告可合成到 改⁵＋1～＋5，每升一級每局多 2 次滿血復活（改⁵ 6 次 → ＋5 共 16 次）。",
@@ -97,7 +381,7 @@
       },
       {
         "text": "簡化卡片合成操作，新增副本卡倍率預覽",
-        "href": "?page=fusion#raid-fusion"
+        "href": "?page=cards&cv=none&rm=0"
       },
       {
         "text": "裝備詳情新增難度詞綴分類與地獄 T8～T10 數值對照",
@@ -196,7 +480,7 @@
       },
       {
         "text": "補上改⁵＋N 的特殊效果與 GS 試算",
-        "href": "?page=fusion"
+        "href": "?page=combat&fusion=1#newsys"
       },
       {
         "text": "補上目標修正和持續傷害公式",
@@ -226,7 +510,7 @@
       },
       {
         "text": "合成計算介面調整",
-        "href": "?page=fusion"
+        "href": "?page=combat&fusion=1#newsys"
       }
     ]
   },
@@ -259,7 +543,7 @@
     "items": [
       {
         "text": "合成計算改用新規則",
-        "href": "?page=fusion"
+        "href": "?page=combat&fusion=1#newsys"
       }
     ]
   },

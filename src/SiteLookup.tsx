@@ -117,7 +117,7 @@ export function SiteLookup({index,error,blocked,onSelect}:{
      {query.trim()?<>
       {results.length>0&&<ul>{results.slice(0,limit).map(result=>{
        const Icon=icons[result.kind];
-       return <li key={result.kind==='route'?result.href:result.kind+':'+result.id}><a href={result.href} className="lookup-result" onClick={event=>{
+       return <li key={result.kind==='route'?result.href+':'+result.name:result.kind+':'+result.id}><a href={result.href} className="lookup-result" onClick={event=>{
         if(modifiedClick(event))return;
         if(result.kind==='route'){close();return}
         event.preventDefault();
@@ -147,7 +147,7 @@ export function SiteLookup({index,error,blocked,onSelect}:{
        <nav aria-label="功能目錄">
         {LOOKUP_DIRECTORY.map(({label,routes})=><div key={label} className="lookup-directory-group">
          <h3>{label}</h3>
-         <ul>{routes.map(({href,name})=><li key={href}><a href={href} onClick={event=>{if(!modifiedClick(event))close()}}>{name}</a></li>)}</ul>
+         <ul>{routes.map(({href,name})=><li key={href+':'+name}><a href={href} onClick={event=>{if(!modifiedClick(event))close()}}>{name}</a></li>)}</ul>
         </div>)}
        </nav>
       </details>

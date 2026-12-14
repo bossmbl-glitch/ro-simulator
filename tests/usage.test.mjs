@@ -20,7 +20,9 @@ test('usage events: first view, navigation, detail, search and filters map to kn
  r=step(r.next,{detail:null});assert.deepEqual(r.ev,[]);
  r=step(r.next,{query:'a'});assert.deepEqual(r.ev,['search:cards']);
  r=step(r.next,{query:'ab'});assert.deepEqual(r.ev,[],'typing more letters is not another search');
+ r=step(r.next,{mode:'stages'});assert.deepEqual(r.ev,['mode:stages']);
  r=step(r.next,{mode:'gs'});assert.deepEqual(r.ev,['mode:gs']);
+ r=step(r.next,{page:'items',mode:'list'});r=step(r.next,{page:'cards',mode:'gs'});assert.deepEqual(r.ev,['page:cards'],'entering the merged card list is a page view, not a mode switch');
  r=step(r.next,{slot:'weapon',job:'all'});assert.deepEqual(r.ev,['filter:slot']);
  r=step(r.next,{slot:'all'});assert.deepEqual(r.ev,[],'clearing a filter is not a use');
  r=step(r.next,{page:'talents',t:'xyz'});assert.deepEqual(r.ev,['page:talents','talents:build']);
@@ -34,7 +36,7 @@ test('feature catalog: unique keys, labels and groups, every wiki page present, 
  for(const f of features){assert.match(f.key,/^[a-z]+:[A-Za-z]+$/);assert.ok(f.label&&f.group);}
  const labels=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8').match(/const LABELS:Record<Page,string>=\{([^}]*)\}/)[1];
  const pages=[...labels.matchAll(/(\w+):'/g)].map(m=>m[1]);
- assert.ok(pages.length>=12,'found the wiki page list');
+ assert.ok(pages.length>=11,'found the wiki page list');
  for(const p of pages)assert.ok(keys.has('page:'+p),'usage-features.json is missing page:'+p);
 });
 

@@ -8,14 +8,14 @@ const mage=data.jobs.find(j=>j.job==='mage');
 
 test('HANS snapshot includes registered first, second and third jobs with unique source-backed talents',()=>{
  assert.equal(data.server,'hans');
- assert.equal(data.jobs.length,39);
- assert.equal(data.jobs.filter(j=>j.rank===1).length,9);
+ assert.equal(data.jobs.length,40);
+ assert.equal(data.jobs.filter(j=>j.rank===1).length,10);
  assert.equal(data.jobs.filter(j=>j.rank===2).length,14);
  assert.equal(data.jobs.filter(j=>j.rank===3).length,16);
- assert.equal(data.jobs.flatMap(j=>j.branches).length,117);
+ assert.equal(data.jobs.flatMap(j=>j.branches).length,118);
  assert.equal(data.gameThirdJobSourceSha256,'bc57a80dbd288ca7122c598157a86f9c158b84e2d43eef0f31aa679a5dbdf5b0');
  const nodes=data.jobs.flatMap(talentList);
- assert.equal(nodes.length,2982);
+ assert.equal(nodes.length,3013);
  assert.equal(new Set(nodes.map(n=>n.id)).size,nodes.length);
  for(const job of data.jobs) {
   const ids=new Set(talentList(job).map(n=>n.id));
@@ -23,7 +23,7 @@ test('HANS snapshot includes registered first, second and third jobs with unique
    assert.ok(node.name.length>0);
    assert.ok(Number.isInteger(node.maxRank)&&node.maxRank>0&&node.maxRank<=10);
    assert.ok(Number.isInteger(node.row)&&node.row>=0);
-   assert.ok(Number.isInteger(node.col)&&node.col>=0&&node.col<(job.rank===1?4:5));
+   assert.ok(Number.isInteger(node.col)&&node.col>=0&&node.col<(job.rank===1&&job.job!=='super_novice'?4:5));
    assert.ok(node.requires.every(id=>ids.has(id)),'unknown prerequisite '+node.id);
   }
  }

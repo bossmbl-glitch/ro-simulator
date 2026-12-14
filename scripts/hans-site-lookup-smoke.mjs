@@ -26,6 +26,7 @@ try{
    const close=lookup.getByRole('button',{name:'關閉搜尋'});
    const shortcut=lookup.getByRole('link',{name:'卡片 GS'});
    const detail=page.getByRole('dialog',{name:'詳細資訊'});
+   const cardDetail=mobile?detail:page.getByRole('complementary',{name:'卡片詳情'});
    const press=locator=>mobile?locator.tap():locator.click();
    const open=async()=>{await press(trigger);await lookup.waitFor();assert.ok(await input.evaluate(el=>el===document.activeElement))};
 
@@ -75,11 +76,11 @@ try{
    await input.fill('Ｐｏｒｉｎｇ　Ｃａｒｄ');
    await card.waitFor();
    await input.press('Enter');
-   await detail.getByRole('heading',{name:'波利卡片'}).waitFor();
+   await cardDetail.getByRole('heading',{name:'波利卡片'}).waitFor();
    await page.reload({waitUntil:'domcontentloaded'});
-   await detail.getByRole('heading',{name:'波利卡片'}).waitFor();
+   await cardDetail.getByRole('heading',{name:'波利卡片'}).waitFor();
    await page.keyboard.press('Escape');
-   await detail.waitFor({state:'hidden'});
+   await cardDetail.waitFor({state:'hidden'});
 
    await open();
    await kind.selectOption('item');
@@ -157,17 +158,18 @@ try{
     assert.match(await notes.innerText(),/GS 8,000/);
     await go('?page=cards&cv=normal&cr=mvp');
     const panel=page.getByRole('region',{name:'卡片快速篩選'});
-    const disclosure=panel.locator('details');
-    assert.equal(await disclosure.getAttribute('open'),null);
-    assert.match(await disclosure.locator('summary').innerText(),/一般卡片.*MVP/s);
-    await panel.getByRole('status').waitFor();
-    await press(disclosure.locator('summary'));
+    const filters=page.getByRole('button',{name:'篩選',exact:true});
+    await filters.waitFor();
+    assert.equal(await filters.getAttribute('aria-expanded'),'false');
+    await page.locator('.card-quick-status').waitFor();
+    await press(filters);
+    assert.equal(await panel.getByRole('button',{name:'MVP',exact:true}).getAttribute('aria-pressed'),'true');
     assert.ok(await panel.getByRole('checkbox',{name:'一般卡片'}).isChecked());
    }
 
    await go('?page=cards&mode=gs&q='+encodeURIComponent('獸人英雄'));
-   await page.getByRole('region',{name:'卡片快速篩選'}).waitFor();
-   const gs=page.getByText('GS 設定',{exact:true});
+   const gs=page.getByRole('button',{name:'篩選',exact:true});
+   await gs.waitFor();
    assert.equal(await page.getByLabel('最低 GS').isVisible(),false);
    await press(gs);
    await page.getByLabel('最低 GS').waitFor();
