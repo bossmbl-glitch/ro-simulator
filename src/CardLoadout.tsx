@@ -1,3 +1,4 @@
+import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
@@ -355,16 +356,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const panelCrit = baseDamage.crit+feed('critChance%')+feed('luk')*.3;
  const currentDamageStats = loadoutDamageStats(equipped);
  const rawDamageStat = (key:string)=>currentDamageStats.get(key) ?? 0;
+ const attackField = {melee:'meleeAtk',ranged:'rangedAtk',magic:'matk'}[damage.kind] as 'meleeAtk'|'rangedAtk'|'matk';
  const comparisonRows = [
-  [`${{melee:'近戰',ranged:'遠程',magic:'魔法'}[damage.kind]} ${damage.kind==='magic'?'MATK':'ATK'}`,loadoutAttack(baseDamage,feed),loadoutAttack(damage,feed),''],
+  [`${{melee:'近戰',ranged:'遠程',magic:'魔法'}[damage.kind]} ${damage.kind==='magic'?'MATK':'ATK'}`,statPlan.panel[attackField] ?? loadoutAttack(baseDamage,feed),panel[attackField] ?? loadoutAttack(damage,feed),''],
   ['最大 HP',statPlan.panel.hp,panel.hp,''],
+  ['雙重施放',statPlan.panel.doubleCast,panel.doubleCast,'%'],
   ['回復',statPlan.panel.recovery,panel.recovery,' HP/s'],
   ['藥水效果',statPlan.panel.potion,panel.potion,'%'],
   ['急速',statPlan.panel.haste,panel.haste,'',1],
   ['冷卻縮短',statPlan.panel.haste===undefined?undefined:(1-cooldownSeconds(1,statPlan.panel.haste))*100,
    panel.haste===undefined?undefined:(1-cooldownSeconds(1,panel.haste))*100,'%',1],
-  ['暴擊率',panelCrit,panelCrit+plannedLuck*.3,'%'],
-  ['暴擊溢出增傷',overflowCritDamage(panelCrit),overflowCritDamage(panelCrit+plannedLuck*.3),'%'],
+  ['暴擊率',statPlan.panel.crit ?? panelCrit,panel.crit ?? panelCrit+plannedLuck*.3,'%'],
+  ['暴擊傷害',statPlan.panel.critMult,panel.critMult,'×',2],
+  ['暴擊溢出增傷',overflowCritDamage(statPlan.panel.crit ?? panelCrit),overflowCritDamage(panel.crit ?? panelCrit+plannedLuck*.3),'%'],
   ['單次命中倍率',loadoutDamage(baseDamage,rawDamageStat),loadoutDamage(damage,rawDamageStat),'×'],
  ] as const;
  const costAware = settings.mode === 'target' || (damageMode && settings.maxPoints !== undefined);
@@ -825,6 +829,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </div>
     {statusView==='points'&&<LoadoutAttributePlanner plan={statPlan} totals={totals}
      onChange={plan=>{setStatPlan(plan);setFit(null);}}/>}
+    {statusView==='overview'&&<>
+     <LoadoutCharacterStatus plan={statPlan} panel={panel} totals={totals} damage={damage}
+      hasAttackBaseline={settings.damageAtk!==undefined} hasCriticalBaseline={settings.damageCrit!==undefined}/>
+     <p className="loadout-effects">填入遊戲面板基準後，換卡和配點會更新右欄。未填基準的欄位會顯示「—」或已知的卡片加成。</p>
+     <button type="button" onClick={()=>setStatusView('points')}>設定面板基準</button>
+    </>}
+    <details className="loadout-stat-baseline" open={statusView==='points'||undefined}>
+     <summary>配點前後比較</summary>
     <table className="loadout-attribute-table" aria-label="配點前後比較">
      <thead><tr><th scope="col">角色數值</th><th scope="col">配點基準</th><th scope="col">目前試算</th></tr></thead>
      <tbody>{comparisonRows.map(([label,before,after,unit,decimals])=>{
@@ -833,7 +845,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        data-change={before===undefined||after===undefined||before===after?undefined:after>before?'up':'down'}>{show(after)}</td></tr>;
      })}</tbody>
     </table>
-    <p className="loadout-effects">ATK、暴擊與命中倍率使用高傷害模式的未插卡基準。傷害試算會套用這裡的配點變化。</p>
+    <p className="loadout-effects">ATK、暴擊有填面板基準時以該數值為起點。單次命中倍率使用高傷害模式的設定。</p>
+    </details>
     {statusView==='overview'&&<details className="loadout-stat-baseline">
      <summary>卡片加成與特殊效果</summary>
      <StatGrid totals={totals}/>

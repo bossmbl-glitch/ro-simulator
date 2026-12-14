@@ -1,5 +1,5 @@
 import {
- attributes,attributeCap,attributeChangeCost,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,planStart,pointsPerRebirth,
+ attributes,attributeCap,attributeChangeCost,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
  rebirthMaximum,remainingAttributePoints,
 } from './loadout-attributes';
 import type {StatPlan} from './loadout-attributes';
@@ -83,16 +83,14 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
       }}/></td>
     </tr>)}</tbody>
    </table>
-   <div className="loadout-fields">{([
-    ['hp','目前最大 HP'],['baseHp','基礎 HP'],['recovery','目前每秒回復'],['haste','目前急速'],['potion','目前藥水效果（%）'],
-   ] as const).map(([key,label])=><label key={key}>{label}
+   <div className="loadout-fields">{panelFields.map(([key,label])=><label key={key}>{label}
     <input type="number" min="0" step="any" inputMode="decimal" placeholder="選填" value={plan.panel[key] ?? ''}
      onChange={event=>{
       const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,false);
       if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
      }}/></label>)}</div>
    <button type="button" onClick={()=>onChange({...plan,reference:capturePanelCards(totals)})}>記錄目前插卡為面板基準</button>
-   <p className="loadout-effects">填好目前面板數字後，記錄當時的插卡再開始調整。HP 試算需填基礎 HP。</p>
+   <p className="loadout-effects">填目前遊戲面板數字前，先確認自行配點與插卡和遊戲一致。記錄目前插卡後再開始調整。標註未套上限的欄位請填各來源原始加總。</p>
   </details>
  </section>;
 }

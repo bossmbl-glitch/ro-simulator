@@ -58,3 +58,21 @@ test('ten stat points sum costs across brackets and refund the same amount',()=>
  assert.equal(remainingAttributePoints(plan),0);
  assert.equal(remainingAttributePoints({...plan,planned:base}),83);
 });
+
+test('the character panel projects attack, critical overflow and caps from the equipped baseline',()=>{
+ const cards=new Map([['critChance%',22],['areaMult%',70]]);
+ const base={...defaultStatPlan.base,str:100};
+ const plan={...defaultStatPlan,base,planned:{...base,str:63},reference:capturePanelCards(cards),
+  panel:{hp:1643,meleeAtk:1140,rangedAtk:692,matk:51,crit:140.8,critMult:4.34,rawRange:193.3,rawFlee:158.3}};
+ assert.ok(isStatPlan(plan));
+ assert.equal(projectedPanel({...plan,planned:base},cards).critMult,4.34);
+ const result=projectedPanel(plan,new Map());
+ assert.equal(result.meleeAtk,1030.5);
+ assert.equal(result.rangedAtk,655.5);
+ assert.equal(result.crit.toFixed(1),'118.8');
+ assert.equal(result.critMult.toFixed(2),'3.24');
+ assert.equal(result.range.toFixed(1),'76.3');
+ assert.equal(result.flee,50);
+ assert.equal(result.hp,1643);
+ assert.equal(result.haste,undefined);
+});
