@@ -1,6 +1,7 @@
-import {damageStats,loadoutDamage,type LoadoutDamage} from './loadout-damage.ts';
+import {damageStats,damageAbilityStats,damageAbilityValues,isDamageAbilityStat,loadoutDamage,type LoadoutDamage} from './loadout-damage.ts';
 import {comparePlanCost, fitsCostConditions, loadoutCostEstimator} from './loadout-cost.ts';
 import type {CostInput, PlanCost} from './loadout-cost.ts';
+import {cardAbilities} from './card-combat-score.ts';
 import {cardAbilityText} from './card-abilities.ts';
 import {plusLimit, plusMultiplier, RAID_GS_RULES} from './card-gs-rules.ts';
 import {cardGsContribution} from './card-ranking.ts';
@@ -50,11 +51,14 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
     const key = effect.stat + (number[2] ?? '');
     metrics.set(key, (metrics.get(key) ?? 0) + Number(number[1]));
    });
-   const ability = cardAbilityText(card.id % rules.cardStep,cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus,!!card.raidVariant));
+   const baseId = card.id % rules.cardStep;
+   const level = cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus,!!card.raidVariant);
+   const ability = cardAbilityText(baseId,level);
+   const abilityDamage = damageAbilityValues(baseId,cardAbilities[baseId]?.levels[level-1]);
    if (ability) special.push(ability);
    const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special,
+    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special, abilityDamage,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
     gs:raidUpgrade ? cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };
@@ -82,6 +86,14 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  const totals = new Map<string,number>();
  for (const card of cards) {
   for (const [key,value] of card?.metrics ?? []) totals.set(key,(totals.get(key) ?? 0) + value);
+ }
+ return totals;
+}
+
+export function loadoutDamageStats(cards:(CardOption|null)[]) {
+ const totals = totalMetrics(cards);
+ for (const card of cards) {
+  for (const [key,value] of card?.abilityDamage ?? []) totals.set(key,Math.max(totals.get(key) ?? 0,value));
  }
  return totals;
 }
@@ -253,10 +265,12 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const copyLimit = input.copyLimit;
  const copies = new Map<number,number>();
  const damage = mode === 'damage' ? input.damage : undefined;
- const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : []),...(damage ? damageStats : [])])];
+ const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : []),...(damage ? [...damageStats,...damageAbilityStats] : [])])];
+ const maxStat = dimensions.map(isDamageAbilityStat);
+ const mergeStat = (a:number,b:number,dim:number)=>maxStat[dim] ? Math.max(a,b) : a+b;
  const scoreDamage = damage && ((stats:number[],bound?:number[])=>loadoutDamage(damage,key=>{
   const dim = dimensions.indexOf(key);
-  return stats[dim]+(bound?.[dim+1] ?? 0);
+  return bound ? mergeStat(stats[dim],bound[dim+1],dim) : stats[dim];
  }));
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
  const priorityIndex = dimensions.indexOf(priority);
@@ -296,7 +310,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   return options.map(card => {
    const change = Number(card?.key !== slot.current?.key);
    const gs = card?.gs ?? 0;
-   const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : card?.metrics.get(key) ?? 0);
+   const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : (isDamageAbilityStat(key) ? card?.abilityDamage : card?.metrics)?.get(key) ?? 0);
    return {card,change,gs,stats,damage:scoreDamage?.(stats) ?? 0};
   }).sort((a,b) => (favorChanges ? a.change - b.change : 0) ||
     (live?.preferGs && !protectsAttribute && input.cost
@@ -323,6 +337,8 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const upper = Array.from({length:slots.length + 1},() =>
   Array.from({length:slots.length + 1},() => Array(dimensions.length + 1).fill(0) as number[]));
  const lowerGs = Array(slots.length + 1).fill(0) as number[];
+ const extendBound = (suffix:number,value:number,dim:number) =>
+  value===-Infinity || suffix===-Infinity ? -Infinity : dim===0 ? suffix+value : mergeStat(suffix,value,dim-1);
  for (let index = slots.length - 1; index >= 0; index--) {
   lowerGs[index] = lowerGs[index+1] + Math.min(...pool[index].map(option => option.gs));
   const bestByChange = [0,1].map(changed => {
@@ -332,8 +348,8 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   });
   for (let budget = 0; budget <= slots.length; budget++) {
    upper[index][budget] = upper[index+1][budget].map((limit,dim) => Math.max(
-    limit + bestByChange[0][dim],
-    budget ? upper[index+1][budget-1][dim] + bestByChange[1][dim] : -Infinity
+    extendBound(limit,bestByChange[0][dim],dim),
+    budget ? extendBound(upper[index+1][budget-1][dim],bestByChange[1][dim],dim) : -Infinity
    ));
   }
  }
@@ -428,7 +444,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    if (inventory && key) remaining.set(key,available-1);
    if (baseId !== undefined) copies.set(baseId,used+1);
    path.push(option.card);
-   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => value + option.stats[dim]),maxChanges,
+   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => mergeStat(value,option.stats[dim],dim)),maxChanges,
     opened + Number(!!slots[index].unopened && option.card !== null),choice);
    path.pop();
    if (baseId !== undefined) copies.set(baseId,used);

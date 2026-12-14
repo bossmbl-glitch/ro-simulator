@@ -1,4 +1,4 @@
-import {loadoutDamage,type LoadoutDamage} from './loadout-damage';
+import {loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
@@ -8,7 +8,7 @@ import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
@@ -39,7 +39,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 }
 
 type Settings = {
- damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean;
+ damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean; damageMarked?:boolean; damageBurning?:boolean; damageLinks?:number;
  mode:'max'|'attribute'|'target'|'damage'; priority:string; source:'all'|'owned'; kind:string;
  maxPlus:number; maxChapter?:number; allowOpen?:boolean; maxOpenings?:number; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
@@ -134,7 +134,8 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
     .every(value=>value===undefined || countValue(value)) &&
    (settings.damageTarget===undefined || ['boss','normal'].includes(String(settings.damageTarget))) &&
    (settings.damageKind===undefined || ['melee','ranged','magic'].includes(String(settings.damageKind))) &&
-   (settings.damageCanCrit===undefined || typeof settings.damageCanCrit==='boolean') &&
+   [settings.damageCanCrit,settings.damageMarked,settings.damageBurning].every(value=>value===undefined || typeof value==='boolean') &&
+   (settings.damageLinks===undefined || (countValue(settings.damageLinks) && Number(settings.damageLinks)<=4)) &&
    countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
    (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
    (settings.maxPoints === undefined || countValue(settings.maxPoints)) &&
@@ -314,6 +315,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const fitSlots = [...slots,...availableOpenings.filter(hole => hole.index < hole.socketIndex+openingLimit)];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
  const damageMode = settings.mode === 'damage';
+ const damageCopyLimit = settings.damageCopyLimit ?? 1;
  const jobInfo = rules.jobs.find(item=>item.id===context.job);
  const jobKind = jobInfo?.scaling;
  const damage:LoadoutDamage = {
@@ -321,6 +323,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   tier:jobInfo && jobInfo.rank>=2 ? 2 : 1, target:settings.damageTarget ?? 'boss',
   atk:settings.damageAtk ?? 100, damage:settings.damageBonus ?? 0, crit:settings.damageCrit ?? 0,
   critDamage:settings.damageCritBonus ?? 0, canCrit:settings.damageCanCrit ?? true,
+  marked:settings.damageMarked ?? true,burning:settings.damageBurning ?? false,linkedTargets:settings.damageLinks ?? 0,
  };
  const costAware = settings.mode === 'target' || (damageMode && settings.maxPoints !== undefined);
  const budget = costAware ? settings.maxPoints : undefined;
@@ -338,6 +341,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   return hole.current?.key === card?.key ? [] : [{...hole,card,newHole:false}];
  }) : [];
  const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
+ const damageBefore = damageMode && best ? loadoutDamageStats(equipped) : undefined;
+ const damageAfter = damageMode && best ? loadoutDamageStats(best.cards) : undefined;
+ const abilityFactors = damageAfter ? modeledAbilityFactors(damage,key=>damageAfter.get(key) ?? 0).filter(({factor})=>factor>1) : [];
  const minimumResults = minimums.map(minimum => {
   const value = recommendedTotals.get(minimum.key) ?? 0;
   return {key:minimum.key,value,met:value+1e-8 >= minimum.value,minimum:minimum.value};
@@ -402,9 +408,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   cost:costAware ? costInput : undefined,
   mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
   damage:damageMode ? damage : undefined,
-  copyLimit:damageMode && settings.damageCopyLimit ? {count:settings.damageCopyLimit,cardStep:rules.cardStep} : undefined,
+  copyLimit:damageMode && damageCopyLimit ? {count:damageCopyLimit,cardStep:rules.cardStep} : undefined,
   target:damageMode ? settings.damageMinGs ?? 0 : Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
  };
+ const fixedCopies = new Map<number,number>();
+ for (const hole of slots) {
+  const card = hole.required ?? (hole.locked ? hole.current : null);
+  if (card) {
+   const id = baseCardId(card.card,rules);
+   fixedCopies.set(id,(fixedCopies.get(id) ?? 0)+1);
+  }
+ }
+ const exceedsCopyLimit = damageMode && damageCopyLimit>0 &&
+  [...fixedCopies.values()].some(count=>count>damageCopyLimit);
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
  const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
@@ -906,7 +922,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       ['damageMinGs','最低卡片 GS',settings.damageMinGs],
       ['damageCopyLimit','同款卡上限（各版本合計）',settings.damageCopyLimit],
      ] as const).map(([key,label,value])=><label key={key}>{label}
-      <input type="number" inputMode="numeric" min="0" step="1" value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '不限' : String(value ?? 0)}
+      <input type="number" inputMode="numeric" min="0" step="1" value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '1' : String(value ?? 0)}
        onChange={event=>{
         const input = event.currentTarget;
         if (!input.validity.badInput && (input.value==='' || countValue(input.valueAsNumber)))
@@ -914,6 +930,12 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        }}/>
      </label>)}
      <label className="loadout-check"><input type="checkbox" checked={damage.canCrit} onChange={event=>update('damageCanCrit',event.target.checked)}/>技能可暴擊</label>
+     {damage.target==='boss'&&<label className="loadout-check"><input type="checkbox" checked={damage.marked} onChange={event=>update('damageMarked',event.target.checked)}/>夢魘標記生效</label>}
+     <label className="loadout-check"><input type="checkbox" checked={damage.burning} onChange={event=>update('damageBurning',event.target.checked)}/>目標正在燃燒</label>
+     <label>能量線連到的其他敵人<select value={damage.linkedTargets} onChange={event=>update('damageLinks',Number(event.target.value))}>
+      <option value={0}>0（單一目標）</option>
+      {[1,2,3,4].map(count=><option key={count} value={count}>{count} 隻</option>)}
+     </select></label>
     </>}
     {settings.mode === 'attribute' && <label>優先屬性<select value={settings.priority} onChange={event => update('priority',event.target.value)}>
      {metrics.map(key => <option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
@@ -931,7 +953,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <label>目標 GS<input type="number" min="0" value={settings.target} onChange={event => update('target',event.target.value)}/></label>
     </>}
    </div>
-   {damageMode && <p className="loadout-effects">以同一技能的直接命中比較。填未插卡面板數值，卡片提供的 STR／DEX／INT 會換算威力，並計入通用傷害、對王加成和暴擊溢出。空白欄使用提示的範例值。同款卡上限也包含鎖定孔位，填 0 代表不限。VIT 增傷的乘區、特殊觸發、持續傷害與盾牌／單手武器加成暫未計入。</p>}
+   {damageMode && <p className="loadout-effects">以同一技能的直接命中比較。填未插卡面板數值，卡片提供的 STR／DEX／INT 會換算威力，並計入通用傷害、對王加成和暴擊溢出。空白欄使用提示的範例值。同款卡預設 1 張，包含鎖定孔位與各版本，填 0 代表不限。夢魘、死靈騎士和貝思波依勾選情境試算，每類取最強一張。其他特殊觸發、持續傷害與武器／盾牌修正仍未換算。</p>}
    {settings.mode === 'target' && <p className="loadout-effects">裝備固定。先登錄已插的卡片與遊戲總 GS，再按「記錄目前配裝」。
     已記錄的原始卡片 GS：{settings.baselineCardGs ?? '—'}。</p>
    }
@@ -1036,9 +1058,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      }}/>保留 {byKey.get(key)?.name} 的特殊效果
     </label>)}
    </details>}
+   {exceedsCopyLimit && <p role="status">鎖定或指定的卡片已超過同款卡上限，請調高上限或解除部分鎖定／指定。</p>}
    {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
    <button className="loadout-primary loadout-wide" onClick={() => runFit()}
-    disabled={forcingConflicts.length > 0 || unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
+    disabled={forcingConflicts.length > 0 || exceedsCopyLimit || unknown || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
     計算配法
    </button>
    </fieldset>
@@ -1067,8 +1090,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : costAware ? (searching ? '尚未找到達標方案。' : '停止前尚未找到達標方案。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
      <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
      {damageMode && best.damage !== undefined && <p>預估單次命中倍率 <strong>
-      ×{formatValue(loadoutDamage(damage,key=>totals.get(key) ?? 0))} → ×{formatValue(best.damage)}
-     </strong>（同一技能、同一目標）</p>}
+      ×{formatValue(loadoutDamage(damage,key=>damageBefore?.get(key) ?? 0))} → ×{formatValue(best.damage)}
+     </strong>（{damage.linkedTargets ? '含能量線轉移的合計傷害' : '同一技能、同一目標'}）</p>}
+     {abilityFactors.length>0&&<p>已計入的特殊效果 {abilityFactors.map(({name,factor})=>name+' ×'+formatValue(factor)).join('、')}</p>}
+     {damageMode&&best.cards.some(card=>card?.special.length)&&<details>
+      <summary>推薦配裝的特殊效果</summary>
+      <ul>{[...new Map(best.cards.filter(card=>card?.special.length).map(card=>[card!.key,card!])).values()].map(card=>
+       <li key={card.key}><LoadoutCardEffects card={card} fallback={card.name}/></li>)}</ul>
+     </details>}
      {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
      {!!minimums.length && <section aria-label="完整配法的屬性條件">

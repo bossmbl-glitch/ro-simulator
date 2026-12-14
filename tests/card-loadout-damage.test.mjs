@@ -42,3 +42,22 @@ test('expected critical hit uses excess critical rate and respects skills that c
  assert.equal(loadoutDamage({...damage,crit:104.5},()=>0),attackPower(100,2));
  assert.ok(Math.abs(loadoutDamage({...damage,crit:104.5,canCrit:true},()=>0)/attackPower(100,2)-1.825)<1e-8);
 });
+
+test('nightmare mark makes a lower-GS set partner worth selecting',()=>{
+ const sealed={...weapon('sealed',4485,30,{}),abilityDamage:new Map([['nightmareMark',.75],['nightmareSetMark',1.05]])};
+ const partner={...weapon('partner',4407,10,{}),abilityDamage:new Map([['nightmarePartner',1]])};
+ const result=optimizeCards({...input,candidates:[gs,sealed,partner],damage:{...damage,marked:true},
+  copyLimit:{count:1,cardStep:1000000}}).best;
+ assert.ok(result.cards.includes(sealed));
+ assert.ok(result.cards.includes(partner));
+ assert.equal(result.damage,attackPower(100,2)*2.05);
+ const solo=optimizeCards({...input,candidates:[gs,sealed,partner],damage:{...damage,marked:true}}).best;
+ assert.equal(solo.damage,result.damage);
+});
+
+test('conditional ability factors include fire and linked targets only when enabled',()=>{
+ const values=new Map([['burningHit',.30],['linkedHit2',2*1.211]]);
+ const stat=key=>values.get(key)??0;
+ assert.equal(loadoutDamage(damage,stat),attackPower(100,2));
+ assert.ok(Math.abs(loadoutDamage({...damage,burning:true,linkedTargets:2},stat)/attackPower(100,2)-1.3*3.422)<1e-8);
+});

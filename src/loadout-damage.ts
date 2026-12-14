@@ -4,7 +4,7 @@ import v0260 from './data/hans-v0260.json' with {type:'json'};
 
 export type LoadoutDamage = {
  kind:'melee'|'ranged'|'magic'; tier:JobTier; target:'boss'|'normal';
- atk:number; damage:number; crit:number; critDamage:number; canCrit:boolean;
+ atk:number; damage:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
 };
 
 export const damageStats = ['str','dex','int','luk','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
@@ -21,5 +21,35 @@ export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):nu
  const crit = config.crit+stat('critChance%')+.3*luk;
  const criticalHit = 1.6+(config.critDamage+stat('critMult%')+luk*v0260.stats.lukCritDamage*100+overflowCritDamage(crit))/100;
  const averageCrit = config.canCrit ? 1+Math.min(100,Math.max(0,crit))/100*Math.max(0,criticalHit-1) : 1;
- return attackPower(atk,config.tier)*global*target*averageCrit;
+ const abilities = modeledAbilityFactors(config,stat).reduce((product,{factor})=>product*factor,1);
+ return attackPower(atk,config.tier)*global*target*averageCrit*abilities;
+}
+
+// Use the strongest modeled instance per mechanic. Replaying the same trigger
+// on multiple copies has not been verified for these scenarios.
+export const damageAbilityStats = ['nightmareMark','nightmareSetMark','nightmarePartner','burningHit','linkedHit1','linkedHit2','linkedHit3','linkedHit4'] as const;
+export function isDamageAbilityStat(key:string):boolean {
+ return (damageAbilityStats as readonly string[]).includes(key);
+}
+
+export function damageAbilityValues(id:number,params:Record<string,number>|undefined):ReadonlyMap<string,number> {
+ if (id===4407) return new Map([['nightmarePartner',1]]);
+ if (!params) return new Map();
+ if (id===4485) return new Map([['nightmareMark',params.dmg],['nightmareSetMark',params.setDmg]]);
+ if (id===4276) return new Map([['burningHit',params.burn]]);
+ if (id===4374 || id===4972) return new Map([1,2,3,4].map(count=>
+  ['linkedHit'+count,Math.min(count,Math.max(0,params.n-1))*params.pct]));
+ return new Map();
+}
+
+export function modeledAbilityFactors(config:LoadoutDamage,stat:(key:string)=>number) {
+ const mark = config.target === 'boss' && config.marked
+  ? stat('nightmarePartner') > 0 ? Math.max(stat('nightmareSetMark'),stat('nightmareMark')) : stat('nightmareMark') : 0;
+ const burn = config.burning ? stat('burningHit') : 0;
+ const link = config.linkedTargets ? stat('linkedHit'+config.linkedTargets) : 0;
+ return [
+  {name:'夢魘標記',factor:1+mark},
+  {name:'死靈騎士對燃燒目標增傷',factor:1+burn},
+  {name:'貝思波能量線轉移傷害',factor:1+link},
+ ];
 }
