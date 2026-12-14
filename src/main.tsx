@@ -233,7 +233,7 @@ const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
 const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0282','#v0280'];
 const pageHash=(page:Page)=>{
  const hash=location.hash;
- return (page==='cards'&&hash==='#card-sets')||(page==='events'&&EVENT_ANCHORS.includes(hash))?hash:'';
+ return (page==='card-loadout'&&hash.startsWith('#damage-panel='))||(page==='cards'&&hash==='#card-sets')||(page==='events'&&EVENT_ANCHORS.includes(hash))?hash:'';
 };
 
 function App(){

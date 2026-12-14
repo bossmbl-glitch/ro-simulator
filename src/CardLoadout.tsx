@@ -39,7 +39,7 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 }
 
 type Settings = {
- damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean; damageMarked?:boolean; damageBurning?:boolean; damageLinks?:number;
+ damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageBossElite?:number; damageBossUndead?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean; damageMarked?:boolean; damageBurning?:boolean; damageLinks?:number;
  mode:'max'|'attribute'|'target'|'damage'; priority:string; source:'all'|'owned'; kind:string;
  maxPlus:number; maxChapter?:number; allowOpen?:boolean; maxOpenings?:number; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
@@ -64,6 +64,7 @@ const isRecord = (value:unknown):value is Record<string,unknown> =>
  !!value && typeof value === 'object' && !Array.isArray(value);
 const stringValue = (value:unknown) => typeof value === 'string';
 const finiteNumber = (value:unknown) => typeof value === 'number' && Number.isFinite(value);
+const ratingValue = (value:unknown):value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const countValue = (value:unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const inventoryVersion = (option?:CardOption) =>
  option?.lap == null ? option?.version ?? '待辨識' : option.lap === 1 ? '原卡' : '改'+(option.lap-1);
@@ -130,8 +131,9 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    ['max','attribute','target','damage'].includes(String(settings.mode)) &&
    (settings.source === 'all' || settings.source === 'owned') &&
    [settings.priority,settings.kind,settings.baseline,settings.target].every(stringValue) &&
-   [settings.damageAtk,settings.damageBonus,settings.damageCrit,settings.damageCritBonus,settings.damageMinGs,settings.damageCopyLimit]
-    .every(value=>value===undefined || countValue(value)) &&
+   [settings.damageAtk,settings.damageBonus,settings.damageCrit,settings.damageCritBonus,settings.damageBossElite,settings.damageBossUndead]
+    .every(value=>value===undefined || ratingValue(value)) &&
+   [settings.damageMinGs,settings.damageCopyLimit].every(value=>value===undefined || countValue(value)) &&
    (settings.damageTarget===undefined || ['boss','normal'].includes(String(settings.damageTarget))) &&
    (settings.damageKind===undefined || ['melee','ranged','magic'].includes(String(settings.damageKind))) &&
    [settings.damageCanCrit,settings.damageMarked,settings.damageBurning].every(value=>value===undefined || typeof value==='boolean') &&
@@ -179,6 +181,16 @@ function readStorage(cards:Card[]):Storage {
   };
  } catch { return {}; }
 }
+function readDamagePanel(hash:string,rules:LapRules) {
+ const match = /^#damage-panel=([a-z0-9_]+),(.+)$/.exec(hash);
+ if (!match || !rules.jobs.some(job=>job.id===match[1])) return null;
+ const fields = match[2].split(',');
+ if (fields.length!==6 || fields.some(value=>!/^\d+(?:\.\d+)?$/.test(value))) return null;
+ const [damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead] = fields.map(Number);
+ if (![damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead].every(ratingValue)) return null;
+ return {job:match[1],values:{damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead}};
+}
+
 function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
  return parts.flatMap(([id,label,baseType]) => {
   const type = id === 'off' ? draft.off : baseType;
@@ -235,7 +247,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [diagnosing,setDiagnosing] = useState(false);
  const [diagnostics,setDiagnostics] = useState<{label:string;gs:number|null;complete:boolean}[]|null>(null);
  const [notice,setNotice] = useState('');
- const [showFit,setShowFit] = useState(false);
+ const [sharedPanel,setSharedPanel] = useState(()=>readDamagePanel(location.hash,rules));
+ const [showFit,setShowFit] = useState(()=>!!sharedPanel);
  const [settings,setSettings] = useState(initial?.settings ?? defaultSettings);
  const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
@@ -322,6 +335,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   kind:settings.damageKind ?? (jobKind==='magic'||jobKind==='ranged'?jobKind:'melee'),
   tier:jobInfo && jobInfo.rank>=2 ? 2 : 1, target:settings.damageTarget ?? 'boss',
   atk:settings.damageAtk ?? 100, damage:settings.damageBonus ?? 0, crit:settings.damageCrit ?? 0,
+  bossElite:settings.damageBossElite ?? 0,bossUndead:settings.damageBossUndead ?? 0,
   critDamage:settings.damageCritBonus ?? 0, canCrit:settings.damageCanCrit ?? true,
   marked:settings.damageMarked ?? true,burning:settings.damageBurning ?? false,linkedTargets:settings.damageLinks ?? 0,
  };
@@ -903,6 +917,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   </Panel>}
   {showFit && <Panel title="自動配卡" onClose={() => {stopFit();setShowFit(false);}}>
    <fieldset className="loadout-fit-settings" disabled={searching}>
+   {sharedPanel&&<div className="loadout-section">
+    <p>從連結帶入{rules.jobs.find(job=>job.id===sharedPanel.job)?.name}的未插卡基準。請核對估算值，再按「計算配法」。</p>
+    <button type="button" onClick={()=>{
+     setContext(previous=>({...previous,job:sharedPanel.job}));
+     setSettings(previous=>({...previous,...sharedPanel.values,mode:'damage',damageKind:undefined,damageTarget:'boss',
+      damageLinks:0,damageMarked:false,damageBurning:false,damageCanCrit:true,baselineCardGs:null,baselineCards:undefined}));
+     history.replaceState(history.state,'',location.pathname+location.search);
+     setSharedPanel(null);setFit(null);
+    }}>套用面板基準</button>
+   </div>}
    <div className="loadout-fields">
     <label>配卡目標<select value={settings.mode} onChange={event => update('mode',event.target.value as Settings['mode'])}>
      <option value="max">最高 GS</option><option value="damage">高傷害（單次命中試算）</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
@@ -919,16 +943,20 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       ['damageBonus','未插卡傷害加成（%）',damage.damage],
       ['damageCrit','未插卡暴擊率（%）',damage.crit],
       ['damageCritBonus','未插卡額外暴擊傷害（%）',damage.critDamage],
+      ['damageBossElite','未插卡對頭目與菁英怪傷害（%）',damage.bossElite],
+      ['damageBossUndead','未插卡對頭目與不死系傷害（%）',damage.bossUndead],
       ['damageMinGs','最低卡片 GS',settings.damageMinGs],
       ['damageCopyLimit','同款卡上限（各版本合計）',settings.damageCopyLimit],
-     ] as const).map(([key,label,value])=><label key={key}>{label}
-      <input type="number" inputMode="numeric" min="0" step="1" value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '1' : String(value ?? 0)}
+     ] as const).map(([key,label,value])=>{
+      const whole = key==='damageMinGs' || key==='damageCopyLimit';
+      return <label key={key}>{label}
+      <input type="number" inputMode={whole?'numeric':'decimal'} min="0" step={whole?1:'any'} value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '1' : String(value ?? 0)}
        onChange={event=>{
         const input = event.currentTarget;
-        if (!input.validity.badInput && (input.value==='' || countValue(input.valueAsNumber)))
+        if (!input.validity.badInput && (input.value==='' || (whole?countValue:ratingValue)(input.valueAsNumber)))
          update(key,input.value==='' ? undefined : input.valueAsNumber);
        }}/>
-     </label>)}
+     </label>;})}
      <label className="loadout-check"><input type="checkbox" checked={damage.canCrit} onChange={event=>update('damageCanCrit',event.target.checked)}/>技能可暴擊</label>
      {damage.target==='boss'&&<label className="loadout-check"><input type="checkbox" checked={damage.marked} onChange={event=>update('damageMarked',event.target.checked)}/>夢魘標記生效</label>}
      <label className="loadout-check"><input type="checkbox" checked={damage.burning} onChange={event=>update('damageBurning',event.target.checked)}/>目標正在燃燒</label>

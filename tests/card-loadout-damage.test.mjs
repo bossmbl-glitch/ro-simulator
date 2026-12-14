@@ -61,3 +61,11 @@ test('conditional ability factors include fire and linked targets only when enab
  assert.equal(loadoutDamage(damage,stat),attackPower(100,2));
  assert.ok(Math.abs(loadoutDamage({...damage,burning:true,linkedTargets:2},stat)/attackPower(100,2)-1.3*3.422)<1e-8);
 });
+
+test('uncarded boss bonuses combine additively with cards within each separate boss modifier',()=>{
+ const config={...damage,bossUndead:50.5,bossElite:7.5};
+ const values=new Map([['bossUndeadMult%',20],['bossEliteMult%',30]]);
+ const stat=key=>values.get(key)??0;
+ assert.ok(Math.abs(loadoutDamage(config,stat)/attackPower(100,2)-1.705*1.375)<1e-8);
+ assert.equal(loadoutDamage({...config,target:'normal'},stat),attackPower(100,2));
+});

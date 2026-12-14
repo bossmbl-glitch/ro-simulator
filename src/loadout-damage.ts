@@ -4,7 +4,7 @@ import v0260 from './data/hans-v0260.json' with {type:'json'};
 
 export type LoadoutDamage = {
  kind:'melee'|'ranged'|'magic'; tier:JobTier; target:'boss'|'normal';
- atk:number; damage:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
+ atk:number; damage:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
 };
 
 export const damageStats = ['str','dex','int','luk','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
@@ -16,7 +16,7 @@ export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):nu
   : config.kind === 'ranged' ? stat('str')+3*stat('dex') : 3*stat('int'));
  const factor = (bonus:number) => Math.max(0,1+bonus/100);
  const global = factor(config.damage+stat('damageMult%'));
- const target = config.target === 'boss' ? factor(stat('bossUndeadMult%'))*factor(stat('bossEliteMult%')) : 1;
+ const target = config.target === 'boss' ? factor((config.bossUndead ?? 0)+stat('bossUndeadMult%'))*factor((config.bossElite ?? 0)+stat('bossEliteMult%')) : 1;
  const luk = stat('luk');
  const crit = config.crit+stat('critChance%')+.3*luk;
  const criticalHit = 1.6+(config.critDamage+stat('critMult%')+luk*v0260.stats.lukCritDamage*100+overflowCritDamage(crit))/100;
