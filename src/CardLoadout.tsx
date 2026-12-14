@@ -47,9 +47,12 @@ const defaultSettings:Settings = {
 };
 
 type Equipped = Record<string,string|undefined>;
+type EquipmentGs = {base?:number;final?:number};
+const equipmentGsFields = [['base','基礎 GS'],['final','最終 GS']] as const;
 type Draft = {
  off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
+ equipmentGs?:Record<string,EquipmentGs>;
 };
 type Save = {name:string; draft:Draft};
 type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
@@ -104,6 +107,9 @@ const priceValue = (value:unknown) => typeof value === 'number' && value >= 0 &&
 const recordOf = (value:unknown, valid:(entry:unknown)=>boolean) =>
  isRecord(value) && Object.entries(value).every(([key,entry]) =>
   !['__proto__','constructor','prototype'].includes(key) && valid(entry));
+const validEquipmentGs = (value:unknown):value is Record<string,EquipmentGs> =>
+ recordOf(value,entry=>isRecord(entry) &&
+  equipmentGsFields.every(([field])=>entry[field] === undefined || countValue(entry[field])));
 
 function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft = (draft:unknown) => {
@@ -115,6 +121,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    recordOf(draft.extra,entry => countValue(entry) && Number(entry) <= 2) &&
    recordOf(draft.selected,stringValue) && recordOf(draft.locked,entry => typeof entry === 'boolean') &&
    (draft.required === undefined || recordOf(draft.required,stringValue)) &&
+   (draft.equipmentGs === undefined || validEquipmentGs(draft.equipmentGs)) &&
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
     isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
@@ -151,6 +158,7 @@ function readStorage(cards:Card[]):Storage {
     [hole,key ? versionKey(key,draft.lap) : key]));
    const {baselineCards} = draft.settings;
    return {...draft,selected:migrate(draft.selected),required:draft.required && migrate(draft.required),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
+    equipmentGs:validEquipmentGs(draft.equipmentGs) ? draft.equipmentGs : undefined,
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
@@ -181,6 +189,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const initial = stored.draft;
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
+ const [equipmentGs,setEquipmentGs] = useState<Record<string,EquipmentGs>>(initial?.equipmentGs ?? {});
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
@@ -238,13 +247,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
+ const draft:Draft = {off,extra,equipmentGs,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
  useEffect(() => {
   try {
    localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
+ },[off,extra,equipmentGs,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -258,6 +267,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   const holes = slots.filter(hole => hole.part === id);
   const {name:label,type,partKey,base} = holes[0];
   return {id,label,type,partKey,base,holes};
+ });
+ const equipmentTotals = equipmentGsFields.map(([field,label])=>{
+  const scores = layout.map(item=>equipmentGs[item.partKey]?.[field]).filter(score=>score !== undefined);
+  return {field,label,total:scores.reduce((sum,score)=>sum+score,0),count:scores.length};
  });
  const equipped = slots.map(slot => slot.current);
  const totals = totalMetrics(equipped);
@@ -506,6 +519,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
+  setEquipmentGs(data.equipmentGs ?? {});
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);setDiagnostics(null);
  }
@@ -677,8 +691,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
    </select></label>
   </div>
-  <div className="loadout-grid">{layout.map(item =>
-   <section className="loadout-part" key={item.id}>
+  <p className="loadout-effects loadout-equipment-hint">可填寫遊戲中的裝備基礎 GS 與最終 GS。合計依已填欄位加總。</p>
+  {equipmentTotals.some(({count})=>count>0)&&<dl className="loadout-stats loadout-equipment-totals" aria-label="已填裝備 GS 合計">
+   {equipmentTotals.map(({field,label,total,count})=><div key={field}>
+    <dt>{label}合計 <small>{count}／{layout.length} 件</small></dt>
+    <dd>{count ? total.toLocaleString('zh-TW') : '—'}</dd>
+   </div>)}
+  </dl>}
+  <div className="loadout-grid">{layout.map(item => {
+   const scores = equipmentGs[item.partKey];
+   return <section className="loadout-part" key={item.id}>
     <button className="loadout-part-name" onClick={() => openHole(item.id,0,item.holes)}>
      {item.type === 'weapon' ? <Swords size={17}/> : <Shield size={17}/>}<strong>{item.label}</strong>
     </button>
@@ -689,7 +711,21 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {locked[hole.id] ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
      </button>)}</div>
     <small>{item.holes.filter(hole => hole.current).map(hole => hole.current!.name).join('、') || '選擇卡片'}</small>
-   </section>)}</div>
+    <div className="loadout-equipment-gs">
+     {equipmentGsFields.map(([field,label])=><label key={field}>{label}
+      <input type="number" inputMode="numeric" min="0" step="1" placeholder="—"
+       aria-label={item.label+' '+label} value={scores?.[field] ?? ''}
+       onChange={event=>{
+        const input = event.currentTarget;
+        const value = input.valueAsNumber;
+        if (input.validity.badInput || (input.value !== '' && !countValue(value))) return;
+        const score = input.value === '' ? undefined : value;
+        setEquipmentGs(current=>({...current,[item.partKey]:{...current[item.partKey],[field]:score}}));
+       }}/>
+     </label>)}
+    </div>
+   </section>;
+  })}</div>
 
   {active && part && slot && <Panel title={part.label+'｜選卡與打孔'} onClose={() => setActive(null)}>
    <div className="loadout-fields">

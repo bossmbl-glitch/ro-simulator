@@ -18,6 +18,15 @@
 .loadout-part-name svg {flex:none;color:var(--wiki-accent)}
 .loadout small,.loadout-panel small,.loadout-effects {color:var(--wiki-muted)}
 .loadout-part small {display:block;overflow-wrap:anywhere;padding-inline:4px}
+.loadout-equipment-hint,.loadout-equipment-totals {margin:0}
+.loadout-equipment-totals small {white-space:nowrap}
+.loadout-equipment-gs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.loadout-equipment-gs label {display:grid;min-width:0;gap:3px;color:var(--wiki-muted);font-size:.8rem}
+.loadout-equipment-gs input {
+  box-sizing:border-box;width:100%;min-width:0;min-height:38px;padding:6px;
+  border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+  background:var(--wiki-field);color:var(--wiki-text);font:inherit;font-size:1rem;font-variant-numeric:tabular-nums;
+}
 .loadout-holes {display:flex;flex-wrap:wrap;gap:3px}
 .loadout .loadout-hole,.loadout-panel .loadout-hole {display:grid;place-items:center;width:36px;min-height:36px;padding:0;color:var(--wiki-accent)}
 .loadout-hole.extra {border-style:dashed}
