@@ -2,7 +2,7 @@ import {
  attributes,attributeCap,attributeChangeCost,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,planStart,pointsPerRebirth,
  rebirthMaximum,remainingAttributePoints,
 } from './loadout-attributes';
-import type {Attribute,StatPlan} from './loadout-attributes';
+import type {StatPlan} from './loadout-attributes';
 
 type Props = {plan:StatPlan; totals:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
 const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
