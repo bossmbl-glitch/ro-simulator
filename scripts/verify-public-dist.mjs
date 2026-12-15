@@ -50,7 +50,7 @@ assert.equal(skills.jobs.reduce((n,j)=>n+j.skills.length,0),246);
 const balance=JSON.parse(readFileSync(path.join(root,'data/balance.json'),'utf8'));
 assert.equal(balance.checkedAt,skills.reviewedAt,'Balance and skill verification dates differ');
 const latestBalance=balance.releases[0];
-assert.equal(latestBalance.version,'0.28.2');
+assert.equal(latestBalance.version,'0.28.24');
 assert.equal(balance.releases.find(r=>r.version==='0.22.1').families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
 assert.ok(skills.skills.every(s=>s.description),'Missing HANS Chinese skill descriptions');
 const skillById=new Map(skills.skills.map(s=>[s.id,s]));

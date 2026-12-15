@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15
+
+- 同步 HANS V0.28.3～V0.28.24 共 22 版公告，新增傭兵、掛網場、每日王、套裝圖鑑與公會攻略及搜尋捷徑，更新個人副本、遠征勳章與溢出說明。
+- 12/15 客戶端靜態比對沿用 40 職、246 招技能與原有裝備、卡片、關卡、怪物及掉落表。來源 SHA-256 如下。
+  - main-BNOcv2PN.hz83bbb9be.js  fba94d64719a7c55e218f5571d47cde6b97319c3dab85f01e9bd5d6ff7308cd6
+  - soul_linker-DllBVIRO.hz55d94807.js  a302853d92e8f5a4d70bca1819d3b39cd30e6a2ef063b72d911b67bd6415affe
+  - manifest.json  4ecddedd6e309b93c90b410b10fe68bca93ebe652479645c65521af3cd5e40c7
+- 驗證方式為 npm run typecheck、npm test、VITE_PUBLIC_MODE=1 npm run build、node scripts/verify-public-dist.mjs。
+
 ## 2026-12-13 V0.28.1／V0.28.2 打孔器、盾牌卡片倍率、能力點上限與第五章怪物合體
 
 - 盾牌卡片（V0.28.1）：`src/data/hans-shield-onehand.json` 盾牌卡片效果 ×1.5 → ×1.3（詞綴 ×1.5、戰力 ×1.11 與單手武器規則不變）；裝備詳情、卡片詳情、更新說明同步，並註明左手拿武器（雙刀，`RO_SHB.TD`）不適用單手武器補強、換裝搬卡只把副手盾牌卡搬到單手劍／短劍。

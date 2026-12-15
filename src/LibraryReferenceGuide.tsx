@@ -454,10 +454,12 @@ export function LibraryTablesGuide() {
 
       <details className="combat-details">
         <summary>試煉洞窟（個人副本）各章周目獎勵表</summary>
+        <p>V0.28.13 起通關第四、五章尾關可解鎖對應進度。惡夢、地獄每日各 1 次，與普通分開計算。<a href="?page=combat&solo=1#newsys">個人副本規則</a></p>
         <ul className="combat-key-points">
-          <li><strong>條件與次數</strong>：帳號曾打倒第一章一周目迷宮森林 MVP；單人限定、每日 3 次（0:00 重置）；入場費開打即扣、失敗不退。</li>
-          <li><strong>勳章與套裝</strong>：打倒 MVP 且對局滿 14 分鐘拿全額勳章（撐滿 5 分鐘失敗拿 1/3 安慰獎，至少 1 枚，與團本共用每週 900 上限）；打倒 MVP 必寄 1 件自選或隨機 T8 套裝部件（綁定帳號，不出武器）。</li>
+          <li><strong>條件與次數</strong>：帳號曾打倒第一章一周目迷宮森林 MVP；單人限定、普通每日 3 次（0:00 重置）；入場費開打即扣、失敗不退。</li>
+          <li><strong>勳章與套裝</strong>：打倒 MVP 且對局滿 14 分鐘拿全額勳章（撐滿 5 分鐘失敗拿 1/3 安慰獎，至少 1 枚，與團本共用每週 2,500 枚上限）；打倒 MVP 必寄 1 件自選或隨機 T8 套裝部件（綁定帳號，不出武器）。</li>
         </ul>
+        <p className="combat-note">下表為前三章普通難度的舊版參考值。V0.28.3 起副本勳章調高，實際獎勵以遊戲內為準。</p>
         <div className="card-upgrade-scroll" role="region" aria-label="試煉洞窟進度對照表" tabIndex={0}>
           <table className="combat-table">
             <thead>
@@ -490,7 +492,8 @@ export function LibraryTablesGuide() {
           <li><strong>轉生（Base Lv 70 起）</strong>：最多 10 次，每次 +75 可分配素質點（上限 +750）；每局開場額外獲得 <code>放逐 +ceil(r÷2)</code>、<code>重抽 +floor((r+1)÷3)</code>、<code>專注 +floor(r÷4)</code>（10 轉再 +1，10 轉總計放逐 +5、重抽 +3、專注 +3，並多 1 次開場技能選擇）。</li>
           <li><strong>租用坐騎（坐騎管理員）</strong>：3,000 卡普拉點數租 48 小時（最多累積 14 天），有效期間六圍各 +5；遠征按 R 上坐騎移速 +15%（不可攻擊／放技，切換冷卻 2 秒）。PvP 不帶坐騎加成。</li>
           <li><strong>新帳號交易上限</strong>：角色等級 20 以下或帳號建立未滿 3 天，透過交易累計最多收 499,999 卡普拉點數（與拍賣所、擺攤上架總額合計不得達 500,000）。</li>
-          <li><strong>公會倉庫</strong>：共 100 格，可存裝備與卡片（同卡堆疊 1 格）；入會滿 24 小時方可取出，每帳號每日最多取出 5 件、存入 30 件（自己存入的裝備可隨時拿回）。</li>
+          <li><strong>公會倉庫</strong>：共 100 格，可存裝備與卡片（同卡堆疊 1 格）；入會滿 24 小時方可取出，每帳號每日最多取出 5 件（會長不限）、存入 30 件（自己存入的裝備可隨時拿回）。</li>
+          <li>V0.28.24 起<a href="?page=combat&guild=1#newsys">公會倉庫</a>顯示今日剩餘領取次數。會長、副會長可批量清理物品，每日有上限，刪除後無法復原。</li>
           <li><strong>角色改名</strong>：帳號通關一周目後每角色免費改名 1 次，第二次起 300,000 卡普拉點數（24 小時冷卻、舊名保留 7 天）。</li>
         </ul>
       </details>

@@ -42,6 +42,12 @@ export const LOOKUP_DIRECTORY=[
  {label:'計算與攻略',routes:[
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
   route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
+  route('傭兵系統','?page=combat&merc=1#newsys','傭兵','傭兵團長','傭兵戰力','傭兵裝備'),
+  route('掛網場','?page=combat&idle=1#newsys','挖礦','挖礦場','釣魚','釣魚場','掛網','離線收穫'),
+  route('每日個人王','?page=combat&dboss=1#newsys','每日王','個人王'),
+  route('套裝圖鑑','?page=combat&codex=1#newsys','淬鍊','收藏冊','圖鑑加成'),
+  route('公會系統與公會王','?page=combat&guild=1#newsys','公會','公會王','公會戰旗','公會圖徽','公會點數','公會倉庫'),
+  route('個人副本（試煉洞窟）','?page=combat&solo=1#newsys','個人副本','試煉洞窟','個人副本惡夢','個人副本地獄'),
   route('卡片合成','?page=combat&fusion=1#newsys','合成計算','合卡','改5'),
   route('副本卡倍率','?page=cards&cv=none&rm=0','副本卡合成','副本卡預覽'),
   route('交易手續費','?page=combat#trading','手續費','交易','拍賣','擺攤'),
@@ -58,7 +64,7 @@ export const LOOKUP_DIRECTORY=[
   route('外觀與成就','?page=combat#cosmetics','外觀','首領成就','燦爛太陽','無限之塔頭飾'),
   route('三轉洗鍊詞綴','?page=combat#reforge','洗鍊','洗鍊詞條','三轉洗鍊','三轉詞條','技能詞綴','傳說洗鍊'),
   route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','詠唱溢出','施法速度溢出'),
-  route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒','世界王禮包','試煉洞窟','精煉','升星'),
+  route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒','世界王禮包','精煉','升星'),
  ]},
 ];
 

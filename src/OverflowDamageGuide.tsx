@@ -1,3 +1,4 @@
+import {fleeOverflow} from './data/hans-v02824.json';
 import {useMemo,useState} from 'react';
 import {computeOverflowDamage,OVERFLOW_RULES,type OverflowCastKind} from './overflow-damage';
 
@@ -45,6 +46,7 @@ export function OverflowDamageGuide(){
    和「暴擊率超過 100% 轉暴擊傷害」相同概念：在<strong>伺服器開啟此機制</strong>時，當<strong>雙重施放</strong>、<strong>穿透率</strong>、<strong>詠唱速度</strong>超過上限或詠唱歸零後，多出來的部分會換算成每次命中的額外傷害倍率（預設每 <strong>1% 有效溢出 → +{perPctMult} 倍率</strong>；PVP／公會戰減半；實際啟用與係數以遊戲角色面板為準）。
   </p>
 
+  <p className="combat-note">V0.28.10 起角色面板直接顯示雙重施放溢出後的每下倍率。「詳細能力」列出雙重施放、穿透、施法速度與暴擊換算。Flee 超過 {fleeOverflow.selfCapPercent}% 上限的部分由伺服器控制，是否生效以遊戲內「詳細能力」為準。</p>
   <section className="combat-card" aria-label="溢出轉傷害試算器">
    <div className="overflow-header">
     <h3>快速試算</h3>

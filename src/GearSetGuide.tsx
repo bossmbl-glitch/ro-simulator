@@ -9,6 +9,7 @@ export function GearSetGuide({standalone=false}:{standalone?:boolean}) {
  const shown=sets.sets.filter(set=>(tier==='all'||(tier==='old'?!set.tier:String(set.tier)===tier))&&(!keyword||set.name.toLowerCase().includes(keyword)||set.pieces.some(slot=>slot.some(piece=>piece.name.toLowerCase().includes(keyword)))));
  return <div className="combat-guide">
   {!standalone&&<h2>裝備套裝</h2>}
+  <p className="combat-note">V0.28.13 起開放<a href="?page=combat&codex=1#newsys">套裝圖鑑</a>（19 套淬鍊登錄，帳號全角色永久加成）。</p>
   {standalone&&<div className="gear-set-tools">
    <input type="search" aria-label="搜尋套裝或裝備名稱" placeholder="套裝或裝備名稱" value={query} onChange={event=>setQuery(event.target.value)}/>
    <div className="chips" role="group" aria-label="套裝 Tier">{([['all','全部'],['old','早期'],['8','T8'],['9','T9'],['10','T10']] as const).map(([value,label])=><button type="button" key={value} className={'chip'+(tier===value?' selected':'')} aria-pressed={tier===value} onClick={()=>setTier(value)}>{label}</button>)}</div>

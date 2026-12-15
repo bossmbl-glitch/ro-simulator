@@ -3,7 +3,7 @@ const {readSkillSnapshot} = require('./import-hans-skills.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const releases = require('../docs/HANS_BALANCE_RELEASES.json');
+const {checkedAt,releases} = require('../docs/HANS_BALANCE_RELEASES.json');
 const audit = require('../docs/HANS_SOURCE_AUDIT.json');
 const current = require('../public/data/skills.json');
 const bossBalance = require('../src/data/hans-boss-skill-multipliers.json');
@@ -110,8 +110,9 @@ function groupByFamily(changes,jobDamage={},bossSkills={},layers={},expeditionBa
   });
 }
 assert.equal(current.source.sha256,audit.skillsSoul.sha256);
+assert.equal(checkedAt,current.reviewedAt);
 const output = {
-  checkedAt:current.reviewedAt,
+  checkedAt,
   releases:releases.map(({before,after,jobDamage,bossSkills,jobLayers:withLayers,extraChanges,expeditionBalance,advancedThirdJob,...release},index) => {
     if(latestOnly&&!expeditionBalance&&!advancedThirdJob&&previous?.releases.some(r=>r.version===release.version||(release.version==='0.15.2'&&r.version==='0.15.1'&&r.date===release.date))){
       // Reuse already reviewed historical projections when old local source files are unavailable.

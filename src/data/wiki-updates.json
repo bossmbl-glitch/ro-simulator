@@ -1,5 +1,39 @@
 [
   {
+    "date": "2026-12-15",
+    "title": "V0.28.3～V0.28.24 傭兵、掛網場與副本更新",
+    "items": [
+      {
+        "text": "新增 V0.28.3～V0.28.24 更新說明，遠征勳章每週上限提高至 2,500 枚",
+        "href": "?page=events#v02824"
+      },
+      {
+        "text": "新增傭兵職業、裝備與戰力說明",
+        "href": "?page=combat&merc=1#newsys"
+      },
+      {
+        "text": "新增掛網場挖礦與釣魚指南",
+        "href": "?page=combat&idle=1#newsys"
+      },
+      {
+        "text": "補上個人副本第四、五章與惡夢、地獄難度",
+        "href": "?page=combat&solo=1#newsys"
+      },
+      {
+        "text": "新增每日個人王挑戰與獎勵說明",
+        "href": "?page=combat&dboss=1#newsys"
+      },
+      {
+        "text": "新增套裝圖鑑淬鍊與永久加成說明",
+        "href": "?page=combat&codex=1#newsys"
+      },
+      {
+        "text": "補上公會戰、圖徽與倉庫管理規則",
+        "href": "?page=combat&guild=1#newsys"
+      }
+    ]
+  },
+  {
     "date": "2026-12-13",
     "title": "V0.28.1／V0.28.2：打孔器、盾牌卡片 ×1.3、能力點上限 300、第五章怪物合體、反傷小王",
     "items": [
