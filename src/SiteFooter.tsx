@@ -47,7 +47,7 @@ function WikiUpdates(){
 const REPORT_URL='https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/issues/new?template=content-removal.yml';
 const USAGE_ON=!!(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined);
 const HANS_URL='https://ro.hans-webgametw.com/';
-const DEFAULT_SUPPORT_URL='';
+const DEFAULT_SUPPORT_URL='https://portaly.cc/hans-ro-fanwiki';
 
 function resolveSupportUrl(raw?:string):string{
  const trimmed=(raw??'').trim();

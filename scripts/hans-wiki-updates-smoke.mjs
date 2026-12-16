@@ -47,7 +47,8 @@ try{
     };
    });
    assert.deepEqual(panelOverflow,{docOverflow:false,topBarOverflow:false,bodyOverflow:false,nowrapLinks:0,clippedLinks:0},'Updates panel and top utility bar must wrap cleanly without horizontal scroll at '+width+'px');
-   const expectSupport=process.env.EXPECT_SUPPORT_URL?new URL(process.env.EXPECT_SUPPORT_URL).toString():'';
+   const rawExpectSupport=process.env.EXPECT_SUPPORT_URL??'https://portaly.cc/hans-ro-fanwiki';
+   const expectSupport=rawExpectSupport?new URL(rawExpectSupport).toString():'';
    const topSupport=page.locator('.site-support-link');
    const footerSupport=page.locator('.site-support-footer-link');
    const footerDisclosure=page.locator('.site-footer-disclosure');
