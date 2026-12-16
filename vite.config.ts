@@ -10,6 +10,7 @@ const contentSecurityPolicy = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data: https://ro.hans-webgametw.com",
+  "manifest-src 'self'",
   `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}`,
   "base-uri 'none'",
   "form-action 'none'",

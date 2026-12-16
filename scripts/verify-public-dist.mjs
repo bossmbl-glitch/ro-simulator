@@ -1,5 +1,6 @@
 // Enforce strict HANS-only, no-art public release on every Linux CI build.
-import {existsSync,readdirSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -89,19 +90,55 @@ const files=(folder)=>readdirSync(folder,{withFileTypes:true}).flatMap(entry=>{
  return entry.isDirectory()?files(full):[full];
 });
 const shipped=files(root).map(f=>path.relative(root,f).replaceAll('\\','/'));
-const images=shipped.filter(f=>/\.(?:png|webp|jpe?g|gif|svg|avif)$/i.test(f));
-assert.deepEqual(images,[],'No unreviewed HANS or legacy image may ship');
+const ALLOWED_PWA_ICON_HASHES={
+ 'icons/apple-touch-icon.png':'9b23f69665f0828bbbdc8e2c69ba2a66550a4d852564efaca28f99d06fc9493d',
+ 'icons/icon-192.png':'35a083c5736b34f792f8570e7f415adb5a7f85ecbef34227360e3670c8d57714',
+ 'icons/icon-512.png':'c5f42f1092e5dcff2483238a991eee338ae17d89be2edcaf756e240435e7bf27',
+};
+const images=shipped.filter(f=>/\.(?:png|webp|jpe?g|gif|svg|avif)$/i.test(f)).sort();
+assert.deepEqual(images,Object.keys(ALLOWED_PWA_ICON_HASHES).sort(),'Only designated PWA icons may ship');
+const realRoot=realpathSync(root);
+for (const [iconRel,expectedHash] of Object.entries(ALLOWED_PWA_ICON_HASHES)) {
+ const iconFull=realpathSync(path.join(root,iconRel));
+ assert.ok(iconFull.startsWith(realRoot+path.sep),'PWA icon resolves outside dist root: '+iconRel);
+ const actualHash=createHash('sha256').update(readFileSync(iconFull)).digest('hex');
+ assert.equal(actualHash,expectedHash,'PWA icon hash mismatch: '+iconRel);
+}
+const manifestPath=path.join(root,'manifest.webmanifest');
+assert.ok(existsSync(manifestPath),'Public build missing manifest.webmanifest');
+const webManifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+assert.equal(webManifest.id,'./','Web manifest id mismatch');
+assert.equal(webManifest.start_url,'./','Web manifest start_url mismatch');
+assert.equal(webManifest.scope,'./','Web manifest scope mismatch');
+assert.equal(webManifest.display,'standalone','Web manifest must use standalone display');
+assert.equal(webManifest.background_color,'#121b1e','Web manifest background_color mismatch');
+assert.equal(webManifest.theme_color,'#151d21','Web manifest theme_color mismatch');
+assert.ok(webManifest.name&&webManifest.short_name,'Web manifest missing name or short_name');
+const expectedManifestIcons=[
+ {src:'./icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
+ {src:'./icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'maskable'},
+ {src:'./icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
+ {src:'./icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'},
+];
+assert.deepEqual(webManifest.icons,expectedManifestIcons,'Web manifest icons mismatch');
+for (const icon of webManifest.icons) {
+ const iconFile=realpathSync(path.resolve(root,icon.src));
+ assert.ok(iconFile.startsWith(realRoot+path.sep),'Web manifest icon resolves outside dist root: '+icon.src);
+}
 const html=readFileSync(path.join(root,'index.html'),'utf8');
 assert.ok(!existsSync(path.join(root,'520520520')),'Private ranking must not ship with public wiki');
 for (const page of [html]) {
  const policy=page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
  assert.ok(policy&&policy.index<page.indexOf('<script'),'CSP must precede scripts');
- for (const directive of ["default-src 'none'","script-src 'self'","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","base-uri 'none'","form-action 'none'"])
+ for (const directive of ["default-src 'none'","script-src 'self'","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
   assert.ok(policy[1].split('; ').includes(directive),'Missing CSP directive: '+directive);
  // connect-src may add exactly one reviewed origin: the anonymous usage counter.
  const connect=policy[1].split('; ').find(d=>d.startsWith('connect-src '));
  assert.ok(connect==="connect-src 'self'"||connect==="connect-src 'self' https://hans-wiki-usage.bn26910586.workers.dev",'Unexpected connect-src: '+connect);
  assert.match(page,/<meta name="referrer" content="no-referrer">/);
+ assert.match(page,/<link rel="manifest" href="\.\/manifest\.webmanifest"\s*\/?>/);
+ assert.match(page,/<link rel="apple-touch-icon" sizes="180x180" href="\.\/icons\/apple-touch-icon\.png"\s*\/?>/);
+ assert.match(page,/<meta name="theme-color" content="#151d21"\s*\/?>/);
 }
 const publicEntry=html.match(/<script[^>]+src="([^"]+\.js)"/)?.[1];
 assert.ok(publicEntry,'Public wiki entry script missing');

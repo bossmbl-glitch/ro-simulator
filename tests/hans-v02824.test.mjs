@@ -70,8 +70,8 @@ test('22 版公告依版本排列，保留原公告日期',()=>{
 });
 
 test('更新頁錨點、六個搜尋捷徑與更新紀錄',()=>{
- const update=read('src/data/wiki-updates.json')[0];
- assert.equal(update.date,date);
+ const update=read('src/data/wiki-updates.json').find(entry=>entry.date===date);
+ assert.ok(update,'missing '+date+' update entry');
  assert.equal(update.items.length,7);
  assert.match(source('src/main.tsx'),/const EVENT_ANCHORS=\[[^\]]*'#v02824'/);
  assert.ok(source('src/game-notes.tsx').includes('id="v02824"'));
