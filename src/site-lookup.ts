@@ -63,7 +63,8 @@ export const LOOKUP_DIRECTORY=[
   route('寵物圖鑑','?page=combat#pets','寵物','寵物GS','稀有寵物'),
   route('外觀與成就','?page=combat#cosmetics','外觀','首領成就','燦爛太陽','無限之塔頭飾'),
   route('三轉洗鍊詞綴','?page=combat#reforge','洗鍊','洗鍊詞條','三轉洗鍊','三轉詞條','技能詞綴','傳說洗鍊'),
-  route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','詠唱溢出','施法速度溢出'),
+  route('遊俠獵鷹與座狼','?page=combat#terms','自由獵鷹','閃電衝擊','座狼突襲','狼突擊'),
+  route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','穿透率','詠唱溢出','施法速度溢出'),
   route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒','世界王禮包','精煉','升星'),
  ]},
 ];

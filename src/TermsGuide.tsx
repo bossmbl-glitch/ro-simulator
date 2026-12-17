@@ -1,7 +1,8 @@
-// Plain-language notes on common stats. Every line follows the V0.19.1 client code
-// (static reading, not in-game testing); add a term only after finding where the game uses it.
 const terms:[string,string][]=[
- ['穿透率','只影響射出去的投射物技能。投射物打中敵人後，有機率穿過去繼續打下一個；成功就再判定一次，失敗就停。單次機率最高算 75%，這樣的額外穿透最多 8 次。本身就會穿透的技能另有保證穿透，實際個數以遊戲內為準；原本就能無限貫穿的技能不受影響。'],
+ ['穿透率與穿透溢出','只適用於強化詞條含「穿透」、且非必定全穿透的投射物技能，例如瞄準射擊。保證穿透另計，額外穿透每次機率上限 75%，失敗即停止，最多額外穿透 8 次。'],
+ ['弓箭手系拿弓','戰鬥中穿透率 +20%，仍須看技能類型。二連矢沒有穿透詞條，衝鋒箭與幻影箭已全穿透，這三招都不受益。箭雨、閃電衝擊、座狼突襲與爆散陷阱也不適用。'],
+ ['獵鷹（閃電衝擊）','主動技基礎冷卻 2.69 秒，受急速與冷卻縮減影響。點出二轉天賦「自由獵鷹」後，每次普攻命中（不含後續額外段數）有固定 15% 機率在 0.12 秒後免費俯衝一次，機率不受 LUK 影響。'],
+ ['座狼（座狼突襲）','主動技基礎冷卻 9 秒，普攻不會觸發。座狼存在 1.35 秒，有目標時每 0.5 秒咬一次，共 2 口。每口有 50% 機率使主目標暈眩 0.5 秒，周圍基礎半徑 40 內的其他敵人受到 50% 傷害。三轉天賦「無盡狩獵」可在此技能擊殺時縮短剩餘冷卻。'],
  ['投射物飛行速度','投射物飛得更快。'],
  ['範圍、近戰距離、移動速度','加成越高，每多一點的實際效果越少。例如面板加成合計 +80%，實際約 +57%。'],
  ['對頭目與菁英怪傷害','打頭目或菁英怪時提高傷害。'],
@@ -14,7 +15,7 @@ const terms:[string,string][]=[
 export function TermsGuide(){
  return <div className="combat-guide">
   <h2>詞條說明</h2>
-  <p className="combat-lead">常見詞條與技能在戰鬥裡實際做什麼。依 V0.19.1 遊戲程式整理，未逐項實測。</p>
+  <p className="combat-lead">常見詞條與技能在戰鬥裡實際做什麼。穿透、獵鷹與座狼依 V0.28.27 客戶端整理，其餘沿用 V0.19.1，未逐項實測。</p>
   <dl className="combat-defenses">{terms.map(([name,text])=><div key={name}><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
   <p className="combat-note">急速、詠唱速度、範圍的換算請看<a href="?page=combat#timing">急速與冷卻</a>、<a href="?page=combat#cast">詠唱速度</a>、<a href="?page=combat#geometry">範圍與距離</a>。</p>
  </div>;

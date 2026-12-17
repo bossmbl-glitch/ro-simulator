@@ -39,7 +39,7 @@ export function NewSystemsGuide() {
  }, [selected]);
  return <div className="combat-guide">
   <h2>傭兵、掛網場與帳號養成</h2>
-  <details className="combat-details" {...linked('merc')}><summary>傭兵系統（V0.28.13～V0.28.23）</summary>
+  <details className="combat-details" {...linked('merc')}><summary>傭兵系統（V0.28.13～V0.28.26）</summary>
    <p>到廣場找「{merc.npc}」雇用，可隨你進入{merc.modes.join('、')}。客戶端預設雇用 {ratio.format(merc.defaultHireCost)}、更換 {ratio.format(merc.defaultSwapCost)} 卡普拉點數，實際費用以遊戲內伺服器設定為準。</p>
    <table className="combat-table" aria-label="傭兵職業與武器">
     <thead><tr><th scope="col">職業</th><th scope="col">攻擊類型／定位</th><th scope="col">可用武器</th></tr></thead>
@@ -47,6 +47,7 @@ export function NewSystemsGuide() {
    </table>
    <p><strong>傭兵戰力的 {merc.gsSharePercent}% 計入角色戰力。</strong>{merc.rules[0]}</p>
    <p>裝備共 {merc.slots.length} 格（{merc.slots.join('、')}）。{merc.rules[1]}</p>
+   <p><strong>傭兵插卡</strong>　{merc.cardPath}。</p>
   </details>
   <details className="combat-details" {...linked('idle')}><summary>掛網場：挖礦場與釣魚場（V0.28.13～V0.28.20）</summary>
    <p>到{idle.location}找「{idle.guideNpc}」。{idle.rules[0]}</p>
@@ -64,9 +65,9 @@ export function NewSystemsGuide() {
    <p><strong>{codex.rules[1]}</strong></p>
    <p>{codex.rules[2]}圖鑑戰力倍率上限 ×{codex.gsMaxMult}。加成種類有{codex.bonusKinds.join('、')}。</p>
   </details>
-  <details className="combat-details" {...linked('guild')}><summary>公會系統升級與倉庫管理（V0.28.13／V0.28.18／V0.28.24）</summary>
-   <p>新增{guild.features.slice(0,3).join('、')}。公會戰每週一季，在公會頁報名後抽籤配對，同頁也有公會王入口。</p>
-   <p><strong>公會倉庫</strong>　{guild.storage}。</p>
+  <details className="combat-details" {...linked('guild')}><summary>公會系統升級與倉庫管理（V0.28.13～V0.28.26）</summary>
+   <p>新增{guild.features.slice(0,3).join('、')}。公會戰每週一季，在公會頁報名後抽籤配對，同頁也有公會王入口。{guild.flag}</p>
+   <p><strong>公會倉庫</strong>　{guild.storage}。{guild.cleanup}</p>
    <p>{guild.lastOnline}。</p>
   </details>
   <h2>背包、上鎖與卡片合成</h2>

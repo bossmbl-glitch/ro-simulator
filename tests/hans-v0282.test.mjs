@@ -6,7 +6,8 @@ import {THORNS,thornsBossForStage,thornsStageNote} from '../src/thorns-bosses.ts
 
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
 const audit=read('../docs/HANS_SOURCE_AUDIT.json');
-const snapshot=audit.mechanicsLatest.previous;
+let snapshot=audit.mechanicsLatest;
+while(snapshot && snapshot.version!=='0.28.2') snapshot=snapshot.previous;
 const balance=read('../public/data/balance.json');
 const skills=read('../public/data/skills.json');
 const catalog=read('../public/data/catalog.json');

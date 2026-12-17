@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-17",
+    "title": "V0.28.25～V0.28.27 與遊俠技能說明",
+    "items": [
+      {
+        "text": "更新對戰隱身、傭兵插卡、公會、卡片結算與公開頻道規則",
+        "href": "?page=events#v02827"
+      },
+      {
+        "text": "補充穿透率與穿透溢出的適用技能",
+        "href": "?page=combat#overflow"
+      },
+      {
+        "text": "補充獵鷹與座狼的出動條件",
+        "href": "?page=combat#terms"
+      }
+    ]
+  },
+  {
     "date": "2026-12-16",
     "title": "支援安裝為獨立網頁應用程式（PWA）",
     "items": [

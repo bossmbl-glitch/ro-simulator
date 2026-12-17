@@ -2,6 +2,7 @@ import {CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER5_T10_TEXT} from './equi
 import {AdvancedThirdGuide} from './AdvancedThirdGuide';
 import {HeroModeGuide} from './HeroModeGuide';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT} from './v0220';
+import {rulesUpdate,mercenary,guildUpgrades} from './data/hans-v02824.json';
 import v0260 from './data/hans-v0260.json';
 import v0270 from './data/hans-v0270.json';
 import twoHanded from './data/hans-two-handed.json';
@@ -69,6 +70,16 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
     <li><strong>交易</strong>：代幣可以交易、拍賣、擺攤。V0.26.0 原本規定只能用 {v0260.gacha.tokenTradeHours} 小時前入帳的代幣；V0.27.0 起用戶端文字已拿掉 24 小時說明（錯誤訊息改為「暫時不能上架或轉出」），詳細規則以遊戲內為準。<PendingBadge reason="announcement"/></li>
    </ul>
    <p className="combat-note"><PendingBadge reason="announcement"/> 各獎品機率、保底點數怎麼累積、各來源給幾枚代幣，公告沒寫，以轉蛋機內顯示為準。</p>
+  </section>
+  <section aria-labelledby="v02827">
+   <h3 id="v02827">V0.28.25～V0.28.27 對戰、公會與公開頻道（12/16）</h3>
+   <ul>
+    <li><strong>V0.28.27 公開頻道</strong>　{rulesUpdate.chat}</li>
+    <li><strong>V0.28.26 卡片掉落</strong>　{rulesUpdate.cards}</li>
+    <li><a href="?page=combat&merc=1#newsys">傭兵插卡</a>　{mercenary.cardPath}。</li>
+    <li><a href="?page=combat&guild=1#newsys">公會</a>　{guildUpgrades.lastOnline}。{guildUpgrades.cleanup}{guildUpgrades.flag}</li>
+    <li><strong>V0.28.25 對戰隱身</strong>　{rulesUpdate.stealth}</li>
+   </ul>
   </section>
   <section aria-labelledby="v02824">
    <h3 id="v02824">V0.28.3～V0.28.24 大改版更新（12/13～12/15）</h3>

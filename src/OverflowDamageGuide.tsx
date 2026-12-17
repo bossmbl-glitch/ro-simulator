@@ -99,7 +99,7 @@ export function OverflowDamageGuide(){
      </label>
      <label className="overflow-check">
       <input type="checkbox" checked={canPierce} onChange={e=>setCanPierce(e.target.checked)}/>
-      <span>此技能會穿透（且非「必定貫穿全部」）</span>
+      <span>投射物技能有「穿透」強化詞條，且非必定全穿透</span>
      </label>
     </fieldset>
 
@@ -130,7 +130,8 @@ export function OverflowDamageGuide(){
     </li>
     <li>
      <div className="overflow-rule-head"><strong>穿透率</strong><span>超過 {pierceCapPct}% · 預設係數 ×{OVERFLOW_RULES.defaults.pierceK}</span></div>
-     <p>穿透率上限 {pierceCapPct}%；戰鬥中以面板穿透率加上局內穿透增益與弓箭手拿弓 +{bowPct}%，超過 {pierceCapPct}% 的部分轉為每下倍率。僅適用於會穿透、且非「必定貫穿全部」的技能。</p>
+     <p>穿透率上限 {pierceCapPct}%；戰鬥中以面板穿透率加上局內穿透增益與弓箭手拿弓 +{bowPct}%，超過 {pierceCapPct}% 的部分轉為每下倍率。</p>
+     <p>穿透率與穿透溢出只適用於強化詞條含「穿透」且非必定全穿透的投射物，例如瞄準射擊。不能只看名稱或說明中的「穿透／貫穿」字樣。連刺攻擊是近戰，幻影箭與衝鋒箭已全穿透，二連矢沒有穿透詞條，即使拿弓也不適用。<a href="?page=combat#terms">查看弓手技能說明</a></p>
     </li>
     <li>
      <div className="overflow-rule-head"><strong>詠唱速度（施法速度）</strong><span>DEX 100／150 達標後 · 預設係數 ×{OVERFLOW_RULES.defaults.castHasteK}</span></div>

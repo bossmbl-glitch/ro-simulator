@@ -44,8 +44,10 @@ test('個人副本進度、每日王、圖鑑、公會與閃避',()=>{
 });
 
 test('12/15 來源與技能紀錄',()=>{
- const {mechanicsLatest:a,skillsSoul,skillHistory}=read('docs/HANS_SOURCE_AUDIT.json');
- const skills=read('public/data/skills.json');
+ const {mechanicsLatest,skillHistory}=read('docs/HANS_SOURCE_AUDIT.json');
+ let a=mechanicsLatest;
+ while(a && a.version!==version) a=a.previous;
+ const skillsSoul=skillHistory.find(s=>s.version===version);
  const directory='hans-20261215';
  assert.deepEqual([a.version,a.date,a.directory,a.previous.version],[version,date,directory,'0.28.2']);
  assert.deepEqual([data.version,data.date],[version,date]);
@@ -53,20 +55,21 @@ test('12/15 來源與技能紀錄',()=>{
  assert.deepEqual(a.soul,{file:'soul_linker-DllBVIRO.hz55d94807.js',sha256:'a302853d92e8f5a4d70bca1819d3b39cd30e6a2ef063b72d911b67bd6415affe'});
  assert.deepEqual(a.manifest,{file:'manifest.json',sha256:'4ecddedd6e309b93c90b410b10fe68bca93ebe652479645c65521af3cd5e40c7'});
  assert.deepEqual(skillsSoul,{...a.soul,date,version,directory});
- assert.deepEqual(skillHistory.at(-1),skillsSoul);
- assert.deepEqual([skills.reviewedAt,skills.source.file,skills.source.relativeFile,skills.source.sha256,skills.source.version],[date,a.soul.file,a.soul.file,a.soul.sha256,version]);
- assert.deepEqual([skills.jobs.length,skills.skills.length],[40,246]);
 });
 
 test('22 版公告依版本排列，保留原公告日期',()=>{
  const docs=read('docs/HANS_BALANCE_RELEASES.json');
  const balance=read('public/data/balance.json');
- for(const history of [docs,balance]){
-  assert.equal(history.checkedAt,date);
-  assert.deepEqual(history.releases.slice(0,23).map(r=>r.version),Array.from({length:23},(_,i)=>'0.28.'+(24-i)));
-  assert.ok(history.releases.slice(0,22).every(r=>r.notes.length&&r.title&&!r.changes.length&&!r.families.length));
+ const batch=history=>{
+  const start=history.releases.findIndex(r=>r.version===version);
+  assert.ok(start>=0);
+  return history.releases.slice(start,start+23);
+ };
+ for(const releases of [batch(docs),batch(balance)]){
+  assert.deepEqual(releases.slice(0,23).map(r=>r.version),Array.from({length:23},(_,i)=>'0.28.'+(24-i)));
+  assert.ok(releases.slice(0,22).every(r=>r.notes.length&&r.title&&!r.changes.length&&!r.families.length));
  }
- assert.deepEqual(docs.releases.slice(0,22),balance.releases.slice(0,22));
+ assert.deepEqual(batch(docs).slice(0,22),batch(balance).slice(0,22));
 });
 
 test('更新頁錨點、六個搜尋捷徑與更新紀錄',()=>{
