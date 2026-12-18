@@ -1,5 +1,6 @@
 import {FilterSheet,lockPageScroll} from './FilterSheet';
-import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {legacyDestination} from './combat-topics';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowLeft,BookOpen,ChevronDown,ChevronRight,Gem,Map as MapIcon,MessageSquarePlus,Search,Shield,SlidersHorizontal,Swords,Target,WandSparkles,X} from 'lucide-react';
 import type {Card,Catalog,Equipment,ImageEvidence,Kind,Monster,Page,Source,Stage} from './types';
@@ -56,7 +57,6 @@ import {SiteLookup} from './SiteLookup';
 import {buildLookupIndex} from './site-lookup';
 import type {LookupResult} from './site-lookup';
 import './raids.css';
-import './experience.css';
 import './wiki-layout.css';
 import {CARD_SOURCES,readCardSources,writeCardSources} from './card-sources';
 import type {CardSource} from './card-sources';
@@ -72,7 +72,6 @@ import {CardList,CardWorkbench,cardRowKey} from './cards/CardWorkbench';
 import type {CardRow} from './cards/CardWorkbench';
 import {CatalogSelect,Chip,cardSlot,GsClassPicker,CARD_SLOTS} from './cards/controls';
 
-const ExperienceCalculator=lazy(()=>import('./ExperienceCalculator').then(module=>({default:module.ExperienceCalculator})));
 
 type View=CardQuickFilters&{sort:CardSort;minGs:string;allLaps:boolean;includePlus:boolean;page:Page;slot:string;job:string;tier:string;source:string;cardSources:readonly CardSource[];query:string;attr:string;mode:'list'|'stages'|'gs';stageType:StageType;stageChapter:StageChapter;lap:number;gsJob:string;showUnknown:boolean;detail:string|null;stage:string|null;raid:string|null;raidDifficulty:string;gearPreview:string;plus:number;tj:string;tb:string;t:string;skillJob:string;skillRank:number;skillId:string|null};
 type GameEntry=Equipment|Card;
@@ -84,9 +83,9 @@ function autoJobFor(page:Page,raid:string|null):string{
  return saved?.auto?saved.job:'all';
 }
 const SOURCES:Record<string,string>={monsterDrop:'怪物掉落',bossDrop:'Boss 掉落',story:'劇情',event:'活動',reward:'獎勵',starter:'初始裝備',raid:'團隊遠征副本'};
-const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills',experience:'stages'};
-const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['experience','經驗計算機'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']]};
-const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',experience:'經驗計算機',combat:'遊戲機制'};
+const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills'};
+const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']]};
+const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',combat:'遊戲機制'};
 // HANS-only. All artwork is loaded by reference from the HANS image host;
 // the public repository and Pages artifact never contain game image files.
 const PUBLIC_MODE=import.meta.env.VITE_PUBLIC_MODE==='1';
@@ -94,7 +93,12 @@ const ASSET_ROOT='https://ro.hans-webgametw.com/assets/';
 const raidDifficultyOptions:ReadonlyArray<readonly [string,string]>=[['all','不限難度'],...RAID_DIFFICULTIES.map(({id,name})=>[String(id),name] as const)];
 const EMPTY:View={...defaultCardQuick(),sort:'auto',minGs:'',allLaps:false,includePlus:false,page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
 function readLocation(allowAutoJob=false):View{
- const q=new URLSearchParams(location.search);
+ let q=new URLSearchParams(location.search);
+ const destination=legacyDestination(q.get('page'),location.hash);
+ if(destination){
+  history.replaceState(history.state,'',destination);
+  q=new URLSearchParams(location.search);
+ }
  // 合成計算頁已併入卡片頁（屬性排序與卡片詳情的合成表）；副本卡倍率連結改開副本卡列表。
  if(q.get('page')==='fusion'){q.set('page','cards');if(location.hash==='#raid-fusion'){q.set('cv','none');q.set('rm','0');}}
  const page=q.get('page')||(q.has('t')?'talents':'items');
@@ -565,11 +569,11 @@ function App(){
   {categoryNav('bottom-nav-mobile')}
   <main className="container" id="wiki-main" tabIndex={-1}>
    <section className={cardPage?'content-section card-page':'content-section'}>
-    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='experience'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
+    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}</div>
     {!cardPage&&(()=>{const group=NAV_GROUP[state.page]??state.page,tabs=SUB_TABS[group];return tabs&&<div className="segment sub-tabs" role="group" aria-label={LABELS[group]+'分頁'}>{tabs.map(([page,label])=><button type="button" key={page} className={state.page===page?'on':''} aria-pressed={state.page===page} onClick={()=>{if(page!==state.page)navigate({...EMPTY,page,job:autoJobFor(page,null),lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown},true)}}>{label}</button>)}</div>;})()}
-    {state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide standalone/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='experience'?<Suspense fallback={<p role="status">讀取中…</p>}><ExperienceCalculator onClose={()=>navigate({...EMPTY,page:'stages'},true)}/></Suspense>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
+    {state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide standalone/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
     {catalog&&<>
@@ -1117,7 +1121,6 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     <p className="card-gs-note">依 V0.21.0 客戶端公式換算：基礎 ATK／MATK／DEF、固定效果、所選難度詞綴與 Tier、品質加分。副本品級按 Tier+1 計固定分；整件難度倍率不重複乘固定分。不含其他隨機詞綴、精煉、升星、卡片與刻印。T8 近戰樣本曾與實物核對，高難度實物仍待驗證。{baseGs.partial&&'此裝備有未換算的特殊效果，實際分數可能略高。'}</p>
     {bonus&&<p className="card-gs-note">{shield?'盾牌':grip==='bare'?'單手武器・左手空著':'單手武器・拿盾牌'}（V0.28.0／V0.28.1）：{bonus.affixMultiplier!==1?`詞綴 ×${bonus.affixMultiplier}（技能詞綴也算；一般詞綴表與難度詞綴下拉選單已顯示加成後的數值，技能詞綴表仍是基礎值）、`:'詞綴不加成、'}鑲在上面的卡片效果 ×{bonus.cardMultiplier}{bonus.gsMultiplier!==1?`、戰力 ×${bonus.gsMultiplier}`:''}；戰力取更新前與更新後較大者，不會比更新前低。{shield?`V0.28.1 起盾牌卡片效果由 ×1.5 調為 ×${bonus.cardMultiplier}；雙手武器時盾牌不加成。`:oneHand?'左手拿武器（雙刀）不算拿盾牌，也不適用單手武器的補強。':''}隨機詞綴與卡片未計。</p>}
     {isTwoHandedGear(item)&&<p className="card-gs-note">雙手武器（V0.27.0）：額外難度詞綴 ×2（詞綴表與下拉選單已顯示 ×2 後的數值）；樂器、鞭子的基本攻擊提高到與弓相同；戰力取「更新前 ×1.75」與「更新後 ×1.3」較大者，不會比更新前低。戰力係數取自用戶端程式，與遊戲面板尚未逐把核對。<PendingBadge/> 隨機詞綴與卡片未計，雙手武器的隨機詞綴也是 ×2。</p>}
-    <p className="card-gs-note"><a href="?page=combat#gs">{isTwoHandedGear(item)||bonus?'裝備有詞綴？用「裝備 GS 試算」輸入詞條（獨立試算器不含雙手武器、盾牌與單手武器加成，請以上方試算為準）':'裝備有詞綴？用「裝備 GS 試算」輸入詞條，算出實際分數'}</a></p>
    </div>}
    {affixes&&<><h3 className="sheet-section">隨機／可洗鍊詞綴</h3>
     <AffixSlotOrder quality={quality}/>

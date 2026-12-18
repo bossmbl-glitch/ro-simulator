@@ -1,11 +1,15 @@
 [
   {
     "date": "2026-12-18",
-    "title": "寶箱道具圖鑑",
+    "title": "寶箱道具圖鑑與遊戲機制頁整理",
     "items": [
       {
         "text": "新增寶箱的藥水、靈藥、祝福、料理與神格一覽（各品質數值與疊加規則）",
         "href": "?page=combat#run-items"
+      },
+      {
+        "text": "遊戲機制頁重新分組：主要主題分成「戰鬥」「掉落與養成」，新增「裝備強化」「世界王」，其餘收進「更多主題」；移除經驗計算機與裝備 GS 試算",
+        "href": "?page=combat"
       }
     ]
   },
@@ -304,7 +308,7 @@
       },
       {
         "text": "介面調整：經驗計算機與尋寶率改為圖表",
-        "href": "?page=experience"
+        "href": "?page=stages"
       },
       {
         "text": "介面調整：卡片種類篩選移至工具列",
@@ -515,7 +519,7 @@
       },
       {
         "text": "新增裝備 GS 試算",
-        "href": "?page=combat#gs"
+        "href": "?page=cards&mode=gs"
       },
       {
         "text": "職業平衡更新",
@@ -575,7 +579,7 @@
       },
       {
         "text": "經驗計算機改版",
-        "href": "?page=experience"
+        "href": "?page=stages"
       },
       "介面調整"
     ]
@@ -617,7 +621,7 @@
     "items": [
       {
         "text": "新增經驗計算機",
-        "href": "?page=experience"
+        "href": "?page=stages"
       },
       "新增團隊副本與問題回報",
       "介面調整"

@@ -277,34 +277,6 @@ ch4Live.festivalSource = { date: source.date, main: source.main, soul: source.so
 putJson('src/data/hans-chapter4-live.json', ch4Live);
 
 // =========================================================================
-// 3. Experience calculator data (add c4f_dongzhi, c4f_newyear + 22 monsters)
-// =========================================================================
-const xp = getJson('src/data/hans-experience.json');
-xp.stages = xp.stages.filter((s) => !festStageSet.has(s.id));
-for (const st of newFestStages) {
-  const r = stageRules[st.id];
-  for (const id of [...st.normalMonsterIds, ...r.bosses.map((b) => b.id)]) {
-    const m = monsterDefs.get(id);
-    xp.monsters[id] = { level: m.level, exp: m.exp };
-  }
-  xp.stages.push({
-    id: st.id,
-    name: st.name,
-    season: true,
-    gs: st.lapGS,
-    waves: r.waves.map((w) => ({ from: w.from, to: w.to, rate: w.perSecond, maxAlive: w.maxAlive, pool: w.pool })),
-    bosses: r.bosses.map((b) => ({ time: b.t, id: b.id })),
-    jobCap: r.jobCap,
-    jobExp: r.jobExp,
-    bossEase: r.bossEase,
-    laterChapterBase: later[st.id].map((l) => l.mult),
-    pending: false,
-  });
-}
-xp.v20261210Source = { date: source.date, main: source.main, soul: source.soul };
-putJson('src/data/hans-experience.json', xp, 0);
-
-// =========================================================================
 // 4. Skills (super_novice + sn_limit_break + sn_breakthrough)
 // =========================================================================
 const skillsData = getJson('public/data/skills.json');

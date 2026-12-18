@@ -31,7 +31,8 @@ try{
    const older=history.locator('.wiki-updates-older > summary');
    if(width<500)await older.tap();else await older.click();
    assert.ok(await history.locator('.wiki-update-entry:visible').count()>=9);
-   assert.match(await history.innerText(),/新增戰鬥機制與計算機[\s\S]*新增經驗計算機/);
+   assert.equal(await history.locator('a[href="?page=experience"],a[href="?page=combat#gs"],a[href="?page=combat#sets"]').count(),0);
+   assert.match(await history.innerText(),/寶箱道具圖鑑與遊戲機制頁整理[\s\S]*新增戰鬥機制與計算機/);
    assert.equal(await history.locator('.wiki-update-entry').last().locator('time').innerText(),'2026/11/19');
    const panelOverflow=await page.evaluate(()=>{
     const body=document.querySelector('.wiki-updates-body');

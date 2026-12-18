@@ -303,12 +303,134 @@ const SOLO_CAVE_ROWS = [
   ['第三章六周目', '50,000', 'T8（10% T10／20% T9／25% +1 件）', '12', '4'],
 ] as const;
 
+export function WorldBossGuide() {
+  return (
+    <div className="combat-guide">
+      <h2 id="worldboss-title">世界王</h2>
+      <p className="combat-lead">時段、排名獎勵與金／銀／銅禮包機率</p>
+      <ul className="combat-key-points">
+        <li><strong>時段與條件</strong>：預設台灣時間每日 20:00 降臨（19:55 開放進場），Base Lv 25 以上、非訪客可參加，無每日次數上限。輪替王為巨大巴風特、巨大安東尼奧、巨大墨蛇君，限時 10 分鐘。</li>
+        <li><strong>戰鬥要點</strong>：血量 70%／40%／15% 換階段，30% 時展開 10 秒無敵護盾（不扣血不算傷）；紅區預警技命中扣最大 HP 60%；倒地 15 秒復活＋2 秒無敵。</li>
+        <li><strong>參加獎與擊殺獎</strong>：有命中王且活動滿 30 秒（或傷害達中位數）即得卡普拉點數 1,000＋限定頭飾 1 件＋銅禮包；王被擊倒再加 2,000 點擊殺獎。</li>
+      </ul>
+      <div className="card-upgrade-scroll" role="region" aria-label="世界王傷害排名獎勵" tabIndex={0}>
+        <table className="combat-table">
+          <thead>
+            <tr>
+              <th scope="col">傷害排名</th>
+              <th scope="col">額外點數</th>
+              <th scope="col">頭飾品質</th>
+              <th scope="col">禮包</th>
+            </tr>
+          </thead>
+          <tbody>
+            {WORLD_BOSS_RANKS.map(([rank, pts, qual, box]) => (
+              <tr key={rank}>
+                <th scope="row">{rank}</th>
+                <td>{pts}</td>
+                <td>{qual}</td>
+                <td>{box}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>世界王禮包開啟內容（各項獨立擲骰）</h3>
+      <div className="card-upgrade-scroll" role="region" aria-label="世界王禮包機率表" tabIndex={0}>
+        <table className="combat-table">
+          <thead>
+            <tr>
+              <th scope="col">內容</th>
+              <th scope="col">金禮包</th>
+              <th scope="col">銀禮包</th>
+              <th scope="col">銅禮包</th>
+            </tr>
+          </thead>
+          <tbody>
+            {WORLD_BOSS_BOXES.map(([item, gold, silver, bronze]) => (
+              <tr key={item}>
+                <th scope="row">{item}</th>
+                <td>{gold}</td>
+                <td>{silver}</td>
+                <td>{bronze}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="combat-note">禮包不可交易、不會過期；限定造型全收齊或已擁有天使波利時，抽中改發高濃縮礦石。</p>
+    </div>
+  );
+}
+
+export function RefineGuide() {
+  return (
+    <div className="combat-guide">
+      <h2 id="refine-title">裝備強化</h2>
+      <p className="combat-lead">精煉、升星、洗鍊與裝備商人</p>
+      <h3>精煉（鐵匠）</h3>
+      <p>礦石售價（礦石商人）：鈽岩石 75、鋁原石 200、鋁 1,250、神之金屬 1,750 卡普拉點數。+5 以上精煉失敗裝備與打孔消失，但鑲嵌卡片會先退回卡冊不會消失。V0.27.0 起精煉 +8 以上（到 +9、+10）可勾選「鐵匠的祝福」：失敗時裝備不會損壞、精煉值不變，每次消耗 1 個，成功也消耗；轉蛋可抽到，也能交易。V0.28.2 起打孔改用「{v0282.holePunch.name}」：遠征副本管理員「兌換」分頁每個 {v0282.holePunch.medalPrice} 枚遠征勳章、不限每週次數，打 1 孔用 1 個（各孔價格相同）。</p>
+      <div className="card-upgrade-scroll" role="region" aria-label="裝備精煉表" tabIndex={0}>
+        <table className="combat-table">
+          <thead>
+            <tr>
+              <th scope="col">等級</th>
+              <th scope="col">成功率</th>
+              <th scope="col">礦石（每次 1 個）</th>
+              <th scope="col">手續費</th>
+            </tr>
+          </thead>
+          <tbody>
+            {REFINE_ROWS.map(([lv, rate, ore, fee]) => (
+              <tr key={lv}>
+                <th scope="row">{lv}</th>
+                <td>{rate}</td>
+                <td>{ore}</td>
+                <td>{fee}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>升星（鐵匠 → 升星／洗鍊）</h3>
+      <p>每星使裝備基礎值、裝備加成、詞綴與技能詞綴傷害 ×1.05（與精煉相乘，★10 約 ×1.63）。失敗僅掉 1 星，裝備與卡片不消失；所有部位皆可升星。</p>
+      <div className="card-upgrade-scroll" role="region" aria-label="裝備升星表" tabIndex={0}>
+        <table className="combat-table">
+          <thead>
+            <tr>
+              <th scope="col">星數</th>
+              <th scope="col">成功率</th>
+              <th scope="col">材料（每次 1 個）</th>
+              <th scope="col">手續費</th>
+            </tr>
+          </thead>
+          <tbody>
+            {STAR_ROWS.map(([lv, rate, mat, fee]) => (
+              <tr key={lv}>
+                <th scope="row">{lv}</th>
+                <td>{rate}</td>
+                <td>{mat}</td>
+                <td>{fee}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>傳說洗鍊與裝備商人（2026-12-10 更新）</h3>
+      <ul className="combat-key-points">
+        <li><strong>傳說洗鍊</strong>：消耗 1 個鈽鐳礦石或鈣礦石＋11,600 卡普拉點數，重抽指定一條詞綴且必換不同項。<strong>12/10 規則</strong>：技能詞綴洗鍊以操作角色目前職業為準，<strong>三轉角色洗 T3 以上傳說裝可洗出自身三轉技能</strong>。<a href="?page=combat#reforge">前往 16 職三轉洗鍊詞綴速查 →</a></li>
+        <li><strong>裝備商人</strong>：整點刷新 8 格貨，每帳號每日限購 3 件（裝備＋卡片合計），買到的裝備綁定帳號。<strong>12/10 規則</strong>：進貨清單改依目前操作角色分別計算；貨源為已通關 MVP 的第一章一周目與第二章關卡（T6），不賣周目與節慶裝。</li>
+      </ul>
+    </div>
+  );
+}
+
 export function LibraryTablesGuide() {
   return (
     <div className="combat-guide">
       <h2 id="library-title">遊戲圖書館系統速查</h2>
       <p className="combat-lead">
-        整理自 HANS 遊戲內普隆德拉圖書館與 2026-12-10 客戶端設定，收錄無限之塔詛咒、世界王禮包、強化機率、試煉洞窟、轉生與帳號規則。
+        整理自 HANS 遊戲內普隆德拉圖書館與 2026-12-10 客戶端設定，收錄無限之塔詛咒、試煉洞窟、轉生與帳號規則。
       </p>
 
       <details className="combat-details" open>
@@ -338,118 +460,6 @@ export function LibraryTablesGuide() {
             </tbody>
           </table>
         </div>
-      </details>
-
-      <details className="combat-details">
-        <summary>世界王：時段、排名獎勵與金／銀／銅禮包機率</summary>
-        <ul className="combat-key-points">
-          <li><strong>時段與條件</strong>：預設台灣時間每日 20:00 降臨（19:55 開放進場），Base Lv 25 以上、非訪客可參加，無每日次數上限。輪替王為巨大巴風特、巨大安東尼奧、巨大墨蛇君，限時 10 分鐘。</li>
-          <li><strong>戰鬥要點</strong>：血量 70%／40%／15% 換階段，30% 時展開 10 秒無敵護盾（不扣血不算傷）；紅區預警技命中扣最大 HP 60%；倒地 15 秒復活＋2 秒無敵。</li>
-          <li><strong>參加獎與擊殺獎</strong>：有命中王且活動滿 30 秒（或傷害達中位數）即得卡普拉點數 1,000＋限定頭飾 1 件＋銅禮包；王被擊倒再加 2,000 點擊殺獎。</li>
-        </ul>
-        <div className="card-upgrade-scroll" role="region" aria-label="世界王傷害排名獎勵" tabIndex={0}>
-          <table className="combat-table">
-            <thead>
-              <tr>
-                <th scope="col">傷害排名</th>
-                <th scope="col">額外點數</th>
-                <th scope="col">頭飾品質</th>
-                <th scope="col">禮包</th>
-              </tr>
-            </thead>
-            <tbody>
-              {WORLD_BOSS_RANKS.map(([rank, pts, qual, box]) => (
-                <tr key={rank}>
-                  <th scope="row">{rank}</th>
-                  <td>{pts}</td>
-                  <td>{qual}</td>
-                  <td>{box}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h3>世界王禮包開啟內容（各項獨立擲骰）</h3>
-        <div className="card-upgrade-scroll" role="region" aria-label="世界王禮包機率表" tabIndex={0}>
-          <table className="combat-table">
-            <thead>
-              <tr>
-                <th scope="col">內容</th>
-                <th scope="col">金禮包</th>
-                <th scope="col">銀禮包</th>
-                <th scope="col">銅禮包</th>
-              </tr>
-            </thead>
-            <tbody>
-              {WORLD_BOSS_BOXES.map(([item, gold, silver, bronze]) => (
-                <tr key={item}>
-                  <th scope="row">{item}</th>
-                  <td>{gold}</td>
-                  <td>{silver}</td>
-                  <td>{bronze}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="combat-note">禮包不可交易、不會過期；限定造型全收齊或已擁有天使波利時，抽中改發高濃縮礦石。</p>
-      </details>
-
-      <details className="combat-details">
-        <summary>裝備強化（精煉／升星／洗鍊）與裝備商人（含 12/10 更新）</summary>
-        <h3>精煉（鐵匠）</h3>
-        <p>礦石售價（礦石商人）：鈽岩石 75、鋁原石 200、鋁 1,250、神之金屬 1,750 卡普拉點數。+5 以上精煉失敗裝備與打孔消失，但鑲嵌卡片會先退回卡冊不會消失。V0.27.0 起精煉 +8 以上（到 +9、+10）可勾選「鐵匠的祝福」：失敗時裝備不會損壞、精煉值不變，每次消耗 1 個，成功也消耗；轉蛋可抽到，也能交易。V0.28.2 起打孔改用「{v0282.holePunch.name}」：遠征副本管理員「兌換」分頁每個 {v0282.holePunch.medalPrice} 枚遠征勳章、不限每週次數，打 1 孔用 1 個（各孔價格相同）。</p>
-        <div className="card-upgrade-scroll" role="region" aria-label="裝備精煉表" tabIndex={0}>
-          <table className="combat-table">
-            <thead>
-              <tr>
-                <th scope="col">等級</th>
-                <th scope="col">成功率</th>
-                <th scope="col">礦石（每次 1 個）</th>
-                <th scope="col">手續費</th>
-              </tr>
-            </thead>
-            <tbody>
-              {REFINE_ROWS.map(([lv, rate, ore, fee]) => (
-                <tr key={lv}>
-                  <th scope="row">{lv}</th>
-                  <td>{rate}</td>
-                  <td>{ore}</td>
-                  <td>{fee}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h3>升星（鐵匠 → 升星／洗鍊）</h3>
-        <p>每星使裝備基礎值、裝備加成、詞綴與技能詞綴傷害 ×1.05（與精煉相乘，★10 約 ×1.63）。失敗僅掉 1 星，裝備與卡片不消失；所有部位皆可升星。</p>
-        <div className="card-upgrade-scroll" role="region" aria-label="裝備升星表" tabIndex={0}>
-          <table className="combat-table">
-            <thead>
-              <tr>
-                <th scope="col">星數</th>
-                <th scope="col">成功率</th>
-                <th scope="col">材料（每次 1 個）</th>
-                <th scope="col">手續費</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STAR_ROWS.map(([lv, rate, mat, fee]) => (
-                <tr key={lv}>
-                  <th scope="row">{lv}</th>
-                  <td>{rate}</td>
-                  <td>{mat}</td>
-                  <td>{fee}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <h3>傳說洗鍊與裝備商人（2026-12-10 更新）</h3>
-        <ul className="combat-key-points">
-          <li><strong>傳說洗鍊</strong>：消耗 1 個鈽鐳礦石或鈣礦石＋11,600 卡普拉點數，重抽指定一條詞綴且必換不同項。<strong>12/10 規則</strong>：技能詞綴洗鍊以操作角色目前職業為準，<strong>三轉角色洗 T3 以上傳說裝可洗出自身三轉技能</strong>。<a href="?page=combat#reforge">前往 16 職三轉洗鍊詞綴速查 →</a></li>
-          <li><strong>裝備商人</strong>：整點刷新 8 格貨，每帳號每日限購 3 件（裝備＋卡片合計），買到的裝備綁定帳號。<strong>12/10 規則</strong>：進貨清單改依目前操作角色分別計算；貨源為已通關 MVP 的第一章一周目與第二章關卡（T6），不賣周目與節慶裝。</li>
-        </ul>
       </details>
 
       <details className="combat-details">

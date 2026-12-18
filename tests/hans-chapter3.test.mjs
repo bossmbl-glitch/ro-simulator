@@ -5,7 +5,6 @@ import {cardAbilities} from '../src/card-combat-score.ts';
 import {cardAbilityText,cardSets,cardSetEffect} from '../src/card-abilities.ts';
 import {entryMatches} from '../src/search.ts';
 import {petData,petMultiplier,petEffectText} from '../src/pets.ts';
-import {experienceData,lapExperience} from '../src/experience.ts';
 import {equipmentChapterSuffix} from '../src/equipment-name.ts';
 
 test('Chapter 3 has three complete stage pools, six T8 gates and equipment reverse lookups',()=>{
@@ -19,9 +18,6 @@ test('Chapter 3 has three complete stage pools, six T8 gates and equipment rever
   assert.deepEqual(stage.lapTiers,[8,8,8,8,8,8]);
   assert.ok(stage.bossMonsterIds.includes(stage.intruderBossId));
   assert.ok(catalog.items.some(item=>item.sources.some(source=>source.stageRefs.some(ref=>ref.stageId===stage.id))));
-  const xp=experienceData.stages.find(row=>row.id===stage.id);
-  assert.equal(lapExperience(xp,6).baseLap,2);
-  assert.equal(lapExperience(xp,6).levelOffset,0);
  }
  const items=catalog.items.filter(item=>item.sources.some(source=>source.stageRefs.some(ref=>ref.stageId.startsWith('c3_'))));
  assert.equal(items.length,220);

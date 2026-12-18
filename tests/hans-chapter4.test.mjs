@@ -4,7 +4,6 @@ import catalog from '../public/data/catalog.json' with {type:'json'};
 import v0280 from '../docs/HANS_V0280_SOURCE.json' with {type:'json'};
 import {cardAbilities} from '../src/card-combat-score.ts';
 import {cardAbilityText,cardSets} from '../src/card-abilities.ts';
-import {experienceData,defaultExperienceOptions,rankExperience} from '../src/experience.ts';
 
 const stages=catalog.stages.filter(stage=>stage.chapter===4&&!stage.season);
 const stageIds=new Set(stages.map(stage=>stage.id));
@@ -56,12 +55,4 @@ test('Chapter 4 special cards have all 22 levels and the magic bow pair',()=>{
   for(let level=1;level<=22;level++)assert.doesNotMatch(cardAbilityText(id,level),/undefined|NaN/);
  }
  assert.ok(cardSets.some(set=>set.sealed===4367&&set.partner===4365));
-});
-
-test('Chapter 4 experience includes open stages with updated thresholds',()=>{
- assert.equal(experienceData.stages.filter(s=>s.id.startsWith('c4_')&&s.pending).length,0);
- const options={...defaultExperienceOptions,maxLap:6,gs:11650};
- const rows=rankExperience(options,'base').filter(row=>stageIds.has(row.stage.id));
- assert.equal(rows.length,24);
- assert.ok(rows.every(row=>Number.isFinite(row.base)));
 });

@@ -83,19 +83,12 @@ try{
    await page.getByText('傷害 +13.5%',{exact:true}).waitFor();
    assert.ok(await fits(),'pets at '+width);
 
-   await go('?page=experience');
-   await page.getByLabel('目前戰力 GS（選填）').fill('4499');
-   assert.equal(await page.locator('.xp-list').getByText(/天津・百鬼夜行祭|吉芬尼亞・魔界假面舞會|托爾火山・跨年煙火祭/).count(),0);
-   await page.getByLabel('目前戰力 GS（選填）').fill('4500');
-   await page.locator('.xp-list').getByText(/天津・百鬼夜行祭|吉芬尼亞・魔界假面舞會|托爾火山・跨年煙火祭/).first().waitFor();
-   assert.ok(await fits(),'experience at '+width);
-
    await page.route('**/cards/4263.png',route=>route.abort());
    await go('?page=cards&detail=card:4263');
    await detail.waitFor();
    await detail.locator('.detail-hero .art svg').waitFor();
    assert.deepEqual(errors,[]);
-   console.log('PASS '+width+'px: chapter, loot, filters, card GS and sets, pets, discovery, XP, and artwork fallback');
+   console.log('PASS '+width+'px: chapter, loot, filters, card GS and sets, pets, discovery, and artwork fallback');
   }finally{await context.close();}
  }
 }finally{await browser.close();}

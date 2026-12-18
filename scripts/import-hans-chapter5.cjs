@@ -573,35 +573,6 @@ for (const tier of ['mini', 'mvp', 'hidden']) fusion.tiers[tier].sort((a, b) => 
 fusion.updatedAt = source.date;
 
 // =========================================================================
-// 5. Experience data (src/data/hans-experience.json)
-// =========================================================================
-const xp = getJson('src/data/hans-experience.json');
-xp.stages = xp.stages.filter((s) => !c5StageIdSet.has(s.id));
-for (const stage of newStages) {
-  const r = stageRules[stage.id];
-  for (const id of [...stage.normalMonsterIds, ...r.bosses.map((b) => b.id)]) {
-    const m = monsterDefs.get(id);
-    xp.monsters[id] = { level: m.level, exp: m.exp };
-  }
-  const mapK = Number(c5Config.mapK?.[stage.id]) || 1;
-  const lapCount = c5Config.cnt[stage.id].map((v) => Number((v * mapK).toFixed(6)));
-  xp.stages.push({
-    id: stage.id,
-    name: stage.name,
-    season: false,
-    gs: stage.lapGS,
-    waves: r.waves.map((w) => ({ from: w.from, to: w.to, rate: w.perSecond, maxAlive: w.maxAlive, pool: w.pool })),
-    bosses: r.bosses.map((b) => ({ time: b.t, id: b.id })),
-    jobCap: r.jobCap,
-    jobExp: r.jobExp,
-    bossEase: r.bossEase,
-    laterChapterBase: later[stage.id].map((l) => l.mult),
-    lapCount,
-  });
-}
-xp.chapter5Source = { version: source.version, date: source.date, main: source.main, soul: source.soul };
-
-// =========================================================================
 // 6. Catalog assembly (public/data/catalog.json)
 // =========================================================================
 catalog.stages = [...catalog.stages.filter((s) => !c5StageIdSet.has(s.id)), ...newStages];
@@ -748,7 +719,6 @@ const outputs = [
   putJson('src/data/hans-card-model.json', model, 2),
   putJson('src/data/hans-chapter4-live.json', c4Live, 2),
   putJson('src/data/hans-card-fusion.json', fusion, 2),
-  putJson('src/data/hans-experience.json', xp, 0),
   putJson('src/data/hans-pets.json', existingPets, 2),
 ];
 if (latestChanged || gearSetsChanged) outputs.push(putJson('docs/HANS_SOURCE_AUDIT.json', audit, 2));

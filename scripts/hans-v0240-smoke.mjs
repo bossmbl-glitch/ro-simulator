@@ -189,8 +189,14 @@ try{
 
       await visit('?page=combat#library');
       await page.locator('#library-title').waitFor();
-      assert.match(await page.locator('#library').innerText(),/怪物潮[\s\S]*世界王[\s\S]*裝備強化[\s\S]*試煉洞窟/);
+      assert.match(await page.locator('#library').innerText(),/怪物潮[\s\S]*試煉洞窟/);
       await fits('combat-library');
+      await visit('?page=combat#worldboss');
+      assert.match(await page.locator('#worldboss').innerText(),/世界王[\s\S]*排名獎勵[\s\S]*世界王禮包開啟內容/);
+      await fits('combat-worldboss');
+      await visit('?page=combat#refine');
+      assert.match(await page.locator('#refine').innerText(),/裝備強化[\s\S]*精煉[\s\S]*升星[\s\S]*傳說洗鍊與裝備商人/);
+      await fits('combat-refine');
 
       await visit('?page=combat#merge');
       assert.match(await page.locator('#merge').innerText(),/120 隻[\s\S]*80 隻/);

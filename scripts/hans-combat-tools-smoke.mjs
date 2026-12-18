@@ -13,13 +13,14 @@ try{
   const page=await context.newPage();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'?page=combat',{waitUntil:'domcontentloaded'});
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
-  const sections=[['timing','急速與冷卻'],['cast','詠唱速度'],['geometry','範圍與距離'],['defense','承傷與減傷']];
+  const sections=[['timing','急速與冷卻'],['cast','詠唱速度'],['geometry','範圍與距離'],['defense','承傷與減傷'],['merge','怪物合體'],['refine','裝備強化'],['worldboss','世界王'],['run-items','寶箱道具圖鑑'],['library','圖書館速查']];
   async function choose(id){
    const label=sections.find(([key])=>key===id)[1];
    const button=nav.getByRole('button',{name:label,exact:true});
    if(!await button.isVisible())await nav.locator('.combat-topic-catalog>summary').click();
+   if(!await button.isVisible())await nav.locator('.combat-more-topics>summary').click();
    if(width<500)await button.tap();else await button.click();
-   assert.equal(await nav.locator('button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await nav.locator('.combat-topic-catalog button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
    assert.equal(new URL(page.url()).hash,'#'+id);
    for(const [key] of sections)assert.equal(await page.locator('#'+key).isVisible(),key===id,'visible section '+key);
    const visible=page.locator('#'+id);
@@ -28,6 +29,8 @@ try{
   }
   await nav.getByRole('button',{name:'急速與冷卻',exact:true}).waitFor();
   assert.equal(await nav.getByRole('button',{name:'急速與冷卻',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await nav.locator('.combat-quick-topics button').allTextContents(),['急速與冷卻','尋寶率與掉落','寶箱道具圖鑑']);
+  assert.equal(await nav.locator('.combat-more-topics').evaluate(el=>el.open),false);
   for(const id of ['cast','geometry','defense','timing'])await choose(id);
   const cd=page.locator('#timing');await cd.getByRole('heading',{name:'急速與冷卻',exact:true}).waitFor();
   const res=cd.locator('.combat-tool-result');
@@ -87,24 +90,21 @@ try{
   for(const [id,label] of sections){
    await page.goto(base+'?page=combat#'+id,{waitUntil:'domcontentloaded'});
    await page.locator('#'+id).waitFor({state:'visible'});
-   assert.equal(await nav.locator('button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await nav.locator('.combat-topic-catalog button[aria-controls="'+id+'"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await nav.locator('.combat-topic-catalog>summary small').innerText(),label);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id+' at '+width);
    for(const [key] of sections)assert.equal(await page.locator('#'+key).isVisible(),key===id);
   }
   await choose('timing');
   const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(size.scroll<=size.width+2,JSON.stringify(size));assert.deepEqual(errors,[]);
   await page.screenshot({path:'evidence/combat-tools-'+width+'.png',fullPage:true});
-  await page.goto(base+'?page=experience',{waitUntil:'domcontentloaded'});
-  const xp=page.getByRole('region',{name:'經驗計算機'});
-  await xp.getByLabel('目前 Base Lv').waitFor();
-  assert.equal(await xp.getByLabel('怪物數量（遊戲設定 %）').inputValue(),'2000');
-  assert.equal(await xp.getByLabel('事件數量（遊戲設定 %）').inputValue(),'2000');
-  assert.match(await xp.innerText(),/單場 Base 經驗排行/);
-  await xp.getByLabel('目前 Base Lv').fill('50');
-  await xp.getByText(/比較怪物與事件倍率 ·/).click();
-  assert.match(await xp.getByRole('row',{name:/目前試算設定/}).innerText(),/20×／20×/);
-  assert.equal(await xp.getByLabel('怪物數量（遊戲設定 %）').inputValue(),'2000');
+  for(const [from,to] of [['?page=experience','?page=stages'],['?page=combat#gs','?page=cards&mode=gs'],['?page=combat#sets','?page=sets']]){
+   await page.goto(base+from,{waitUntil:'domcontentloaded'});
+   await page.waitForURL(base+to);
+   await page.locator('h1').first().waitFor();
+  }
   assert.deepEqual(errors,[]);
-  await context.close();console.log('PASS',width,'px, navigation, neutral calculator defaults, calculation results, XP assumptions, no page errors');
+  await context.close();console.log('PASS',width,'px, navigation, neutral calculator defaults, calculation results, legacy routes, no page errors');
  }
 }finally{await browser?.close();await server?.close();}

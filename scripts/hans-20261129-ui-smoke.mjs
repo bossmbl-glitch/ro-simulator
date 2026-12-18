@@ -16,8 +16,13 @@ try{
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
   await page.getByRole('heading',{name:'怪物合體'}).waitFor();
   await nav.locator('.combat-topic-catalog>summary').click();
-  assert.equal(await nav.getByRole('button').count(),16);
-  assert.equal(await nav.locator('.combat-nav-group').count(),3);
+  assert.equal(await nav.getByRole('button').count(),15);
+  assert.equal(await nav.locator('.combat-topic-catalog>summary small').innerText(),'怪物合體');
+  const more=nav.locator('.combat-more-topics>summary');
+  assert.ok((await more.boundingBox()).height>=44);
+  if(width<500)await more.tap();else await more.click();
+  assert.equal(await nav.getByRole('button').count(),24);
+  assert.equal(await nav.locator('.combat-nav-group').count(),2);
   const navSizes=await nav.getByRole('button').evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height})));
   assert.ok(navSizes.every(({w,h})=>w>=44&&h>=44),JSON.stringify(navSizes));
   const mergeDetails=page.locator('#merge .combat-details').first();

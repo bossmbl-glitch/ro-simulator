@@ -1,9 +1,9 @@
 import {PetGuide} from './PetGuide';
 import {RunItemsGuide} from './RunItemsGuide';
-import {CosmeticsGuide,LibraryTablesGuide} from './LibraryReferenceGuide';
+import {CosmeticsGuide,LibraryTablesGuide,RefineGuide,WorldBossGuide} from './LibraryReferenceGuide';
 import {ReforgeAffixGuide} from './SkillAffixGuide';
 import {OverflowDamageGuide} from './OverflowDamageGuide';
-import {EquipmentGsTool} from './EquipmentGsTool';
+import {mainTopics,moreTopics} from './combat-topics';
 import {useEffect, useId, useRef, useState} from 'react';
 import compatibility from './combat-compatibility.json';
 import './combat.css';
@@ -144,29 +144,7 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
   </section>;
 }
 
-const combatSections = [
-  ['formula', '傷害公式'],
-  ['overflow', '溢出轉傷害'],
-  ['timing', '急速與冷卻'],
-  ['cast', '詠唱速度'],
-  ['geometry', '範圍與距離'],
-  ['defense', '承傷與減傷'],
-  ['terms', '詞條說明'],
-  ['discovery', '尋寶率與掉落'],
-  ['run-items', '寶箱道具圖鑑'],
-  ['merge', '怪物合體'],
-  ['party', '組隊與掉落'],
-  ['recycler', '卡片回收員'],
-  ['trading', '交易與拍賣'],
-  ['newsys', '背包、上鎖與合成'],
-  ['sets', '裝備套裝'],
-  ['abilities', '卡片特殊能力'],
-  ['gs', '裝備 GS 試算'],
-  ['pets', '寵物圖鑑'],
-  ['cosmetics', '外觀與成就'],
-  ['reforge', '三轉洗鍊詞綴'],
-  ['library', '圖書館速查'],
-] as const;
+const combatSections = [...mainTopics[0][1], ...mainTopics[1][1], ...moreTopics];
 type CombatSection = typeof combatSections[number][0];
 function readCombatSection(): CombatSection {
   return combatSections.find(([id]) => '#'+id === location.hash)?.[0] ?? 'timing';
@@ -175,7 +153,7 @@ function readCombatSection(): CombatSection {
 export function CombatGuide() {
   const [active, setActive] = useState<CombatSection>(readCombatSection);
   const catalogRef=useRef<HTMLDetailsElement>(null);
-  const quick=['timing','discovery','gs'] as const;
+  const quick=['timing','discovery','run-items'] as const;
   const currentLabel=combatSections.find(([id])=>id===active)?.[1];
   useEffect(() => {
     const sync = () => setActive(readCombatSection());
@@ -191,6 +169,16 @@ export function CombatGuide() {
     // Keep a shareable deep link without triggering the app's history scroll restoration.
     history.replaceState(history.state, '', '#'+section);
   }
+  function topicButtons(topics: readonly (typeof combatSections[number])[]) {
+    return <div className="combat-nav-items">{topics.map(([id,label]) =>
+      <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>{
+        selectSection(id);
+        if(catalogRef.current){
+          catalogRef.current.open=false;
+          catalogRef.current.querySelector('summary')?.focus({preventScroll:true});
+        }
+      }}>{label}</button>)}</div>;
+  }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-tool-nav combat-compact-nav">
       <div className="combat-quick-topics">
@@ -200,15 +188,15 @@ export function CombatGuide() {
       <details className="combat-topic-catalog" ref={catalogRef}>
        <summary>全部主題 <small>{currentLabel}</small></summary>
        <div className="combat-topic-catalog-list">
-        {([['戰鬥', ['formula','overflow','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','run-items','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets','cosmetics','reforge','library']]] as const).map(([group, ids]) =>
+        {mainTopics.map(([group,topics]) =>
          <div key={group} className="combat-nav-group">
           <span className="combat-nav-label">{group}</span>
-          <div className="combat-nav-items">{combatSections.filter(([id])=>(ids as readonly CombatSection[]).includes(id)&&!(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
-           <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>{
-            selectSection(id);
-            if(catalogRef.current){catalogRef.current.open=false;catalogRef.current.querySelector('summary')?.focus({preventScroll:true});}
-           }}>{label}</button>)}</div>
+          {topicButtons(topics)}
          </div>)}
+        <details className="combat-more-topics">
+          <summary>更多主題</summary>
+          {topicButtons(moreTopics)}
+        </details>
        </div>
       </details>
     </nav>
@@ -308,12 +296,12 @@ export function CombatGuide() {
         <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>
-    <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、上鎖與卡片合成"><NewSystemsGuide/></section>
-    <section id="sets" hidden={active !== 'sets'} aria-label="裝備套裝"><div className="combat-guide"><h2>裝備套裝</h2><p className="combat-lead">套裝已移到裝備頁。<a href="?page=sets">前往「裝備 → 套裝」</a></p></div></section>
-    <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
+    <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、傭兵與新系統"><NewSystemsGuide/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
     <section id="cosmetics" hidden={active !== 'cosmetics'} aria-labelledby="cosmetics-title"><CosmeticsGuide/></section>
     <section id="reforge" hidden={active !== 'reforge'} aria-labelledby="reforge-title"><ReforgeAffixGuide/></section>
+    <section id="refine" hidden={active !== 'refine'} aria-labelledby="refine-title"><RefineGuide/></section>
+    <section id="worldboss" hidden={active !== 'worldboss'} aria-labelledby="worldboss-title"><WorldBossGuide/></section>
     <section id="library" hidden={active !== 'library'} aria-labelledby="library-title"><LibraryTablesGuide/></section>
     <details className="combat-details"><summary>11/25 平衡更新：能力點（V0.28.2 上限 300）、閃避與暴擊</summary><ul><li>單項能力分配上限 300（STR／AGI／INT／DEX；11/25 時為 150，V0.28.2 調升至 300）；AGI 冷卻縮短參考：99 點約 −40%、150 點約 −50%、300 點約 −67%。自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>

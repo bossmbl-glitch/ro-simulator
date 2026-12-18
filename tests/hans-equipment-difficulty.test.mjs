@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {CHAPTER4_LOOT,CHAPTER5_ENHANCED_PREVIEW,GEAR_DIFFICULTIES,GEAR_DIFFICULTY_SOURCE,stageEquipmentTiers,gearVersionKey,gearSetPieceEligible} from '../src/equipment-difficulty.ts';
 import {equipmentVersionOptions,equipmentMatchesVersion} from '../src/tier.ts';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,difficultyAffixOptions,gearRecord} from '../src/equipment-stats.ts';
-import {equipmentBaseGs,estimateGs} from '../src/equipment-gs.ts';
+import {equipmentBaseGs} from '../src/equipment-gs.ts';
 import {equipmentChapterSuffix} from '../src/equipment-name.ts';
 const read=f=>JSON.parse(readFileSync(new URL('../'+f,import.meta.url),'utf8'));
 const catalog=read('public/data/catalog.json'),raids=read('src/data/hans-raids.json'),sets=read('src/data/hans-gear-sets.json');
@@ -68,7 +68,6 @@ test('T9/T10 and hell IV use effective tier, whole-item multiplier and unscaled 
  const base=24.9*250*(21/101-20/100),fixed=250*.11,flat=3*11*2;
  assert.equal(equipmentBaseGs(shoe,opt,4).values.melee,Math.round(base+fixed*1.13+flat));
  assert.equal(equipmentBaseGs(shoe,opt,4,{stat:'str',value:25}).values.melee,Math.round(base+(fixed+25*3)*1.13+flat));
- assert.equal(estimateGs({cls:'melee',atk:0,matk:0,def:0,tier:10,quality:4,raid:true,effects:[]}).total,66);
 });
 test('sets use minimum displayed tier and item identity rather than difficulty',()=>{
  assert.equal(sets.sets.length,19);assert.equal(sets.sets.filter(s=>s.tier>=8).length,14);

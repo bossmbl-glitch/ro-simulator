@@ -5,7 +5,7 @@
  {"key":"page:skills","label":"技能頁","group":"頁面"},
  {"key":"page:talents","label":"天賦頁","group":"頁面"},
  {"key":"page:balance","label":"平衡紀錄","group":"頁面"},
- {"key":"page:experience","label":"經驗計算機","group":"頁面"},
+ {"key":"page:experience","label":"經驗計算機（已移除）","group":"頁面"},
  {"key":"page:combat","label":"遊戲機制","group":"頁面"},
  {"key":"detail:item","label":"開啟裝備詳情","group":"詳情"},
  {"key":"detail:card","label":"開啟卡片詳情","group":"詳情"},
