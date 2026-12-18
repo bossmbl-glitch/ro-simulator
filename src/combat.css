@@ -281,3 +281,16 @@
 .overflow-rule-head span{font-size:.78rem;font-weight:600;color:var(--wiki-accent);font-variant-numeric:tabular-nums}
 @media(max-width:860px){.overflow-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.overflow-inline{grid-template-columns:minmax(0,1fr)}}
+#run-items .combat-jump{gap:.4rem}
+#run-items .combat-jump button{border-radius:2rem;padding:0 .7rem}
+#run-items td span{display:none}
+@media(max-width:640px){
+ #run-items table,#run-items tbody{display:block;overflow-wrap:anywhere}
+ #run-items thead{display:none}
+ #run-items tbody{margin:.75rem 0;padding:.6rem;background:var(--wiki-surface);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control)}
+ #run-items tr{display:grid;grid-template-columns:auto minmax(0,1fr)}
+ #run-items td,#run-items th{border:0;padding:.2rem .35rem}
+ #run-items td:nth-last-child(-n+2){grid-column:1/-1}
+ #run-items td:last-child{font-size:.85rem;color:var(--wiki-muted)}
+ #run-items td span{display:inline}
+}

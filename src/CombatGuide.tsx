@@ -1,4 +1,5 @@
 import {PetGuide} from './PetGuide';
+import {RunItemsGuide} from './RunItemsGuide';
 import {CosmeticsGuide,LibraryTablesGuide} from './LibraryReferenceGuide';
 import {ReforgeAffixGuide} from './SkillAffixGuide';
 import {OverflowDamageGuide} from './OverflowDamageGuide';
@@ -152,6 +153,7 @@ const combatSections = [
   ['defense', '承傷與減傷'],
   ['terms', '詞條說明'],
   ['discovery', '尋寶率與掉落'],
+  ['run-items', '寶箱道具圖鑑'],
   ['merge', '怪物合體'],
   ['party', '組隊與掉落'],
   ['recycler', '卡片回收員'],
@@ -198,7 +200,7 @@ export function CombatGuide() {
       <details className="combat-topic-catalog" ref={catalogRef}>
        <summary>全部主題 <small>{currentLabel}</small></summary>
        <div className="combat-topic-catalog-list">
-        {([['戰鬥', ['formula','overflow','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets','cosmetics','reforge','library']]] as const).map(([group, ids]) =>
+        {([['戰鬥', ['formula','overflow','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','run-items','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets','cosmetics','reforge','library']]] as const).map(([group, ids]) =>
          <div key={group} className="combat-nav-group">
           <span className="combat-nav-label">{group}</span>
           <div className="combat-nav-items">{combatSections.filter(([id])=>(ids as readonly CombatSection[]).includes(id)&&!(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
@@ -287,6 +289,7 @@ export function CombatGuide() {
     </section>
 
     <section id="discovery" hidden={active !== 'discovery'} aria-labelledby="discovery-title"><DiscoveryGuide/></section>
+    <section id="run-items" hidden={active !== 'run-items'} aria-labelledby="run-items-title"><RunItemsGuide/></section>
     <section id="recycler" hidden={active !== 'recycler'} aria-label="卡片回收員"><RecyclerGuide/></section>
     <section id="trading" hidden={active !== 'trading'} aria-label="交易與拍賣"><TradingGuide/></section>
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">

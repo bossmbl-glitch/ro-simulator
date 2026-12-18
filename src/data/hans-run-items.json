@@ -1,0 +1,1577 @@
+{
+  "source": {
+    "file": "soul_linker-DllBVIRO.hz46299086.js",
+    "sha256": "2f244288a618191f0d448212410d90cd9542bd51b3c2feeebcd1fc2b16f953b5"
+  },
+  "categories": [
+    {
+      "id": "potion",
+      "name": "藥水",
+      "items": [
+        {
+          "id": "p_regen",
+          "slot": "potion",
+          "key": "Poción de regeneración",
+          "name": "恢復藥水",
+          "icon": 501,
+          "img": "runitems/p_regen.png",
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "regen5",
+              "label": "HP 恢復",
+              "byTier": [
+                "+1 HP／5 秒",
+                "+2 HP／5 秒",
+                "+3 HP／5 秒",
+                "+4 HP／5 秒",
+                "+5 HP／5 秒"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_cd",
+          "slot": "potion",
+          "key": "Poción de enfriamiento",
+          "name": "冷卻藥水",
+          "icon": 656,
+          "img": "runitems/p_cd.png",
+          "late": false,
+          "range": [
+            0.06,
+            0.15
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "haste",
+              "label": "急速",
+              "byTier": [
+                "+6 點",
+                "+8.2 點",
+                "+10.5 點",
+                "+12.8 點",
+                "+15 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_hp",
+          "slot": "potion",
+          "key": "Poción de vida",
+          "name": "生命藥水",
+          "icon": 504,
+          "img": "runitems/p_hp.png",
+          "late": true,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "maxHpPct",
+              "label": "最大 HP",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_armor",
+          "slot": "potion",
+          "key": "Poción de armadura",
+          "name": "護甲藥水",
+          "icon": 502,
+          "img": "runitems/p_armor.png",
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "armor",
+              "label": "護甲",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_area",
+          "slot": "potion",
+          "key": "Poción de área",
+          "name": "廣域藥水",
+          "icon": 505,
+          "img": "runitems/p_area.png",
+          "late": false,
+          "range": [
+            0.18,
+            0.4
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "areaMult",
+              "label": "範圍",
+              "byTier": [
+                "+18%",
+                "+23.5%",
+                "+29%",
+                "+34.5%",
+                "+40%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_pickup",
+          "slot": "potion",
+          "key": "Poción de recolección",
+          "name": "採集藥水",
+          "icon": 545,
+          "img": "runitems/p_pickup.png",
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "pickupRadius",
+              "label": "拾取範圍",
+              "byTier": [
+                "+1 公尺",
+                "+2 公尺",
+                "+3 公尺",
+                "+4 公尺",
+                "+5 公尺"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_greed",
+          "slot": "potion",
+          "key": "Poción de la avaricia",
+          "name": "貪欲藥水",
+          "icon": 546,
+          "img": "runitems/p_greed.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "zenyMult",
+              "label": "Zeny 獲得",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_speed",
+          "slot": "potion",
+          "key": "Poción de velocidad",
+          "name": "速度藥水",
+          "icon": 12016,
+          "img": "runitems/p_speed.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "speedMult",
+              "label": "移動速度",
+              "byTier": [
+                "+10%",
+                "+12.5%",
+                "+15%",
+                "+17.5%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_cast",
+          "slot": "potion",
+          "key": "Poción de casteo",
+          "name": "詠唱藥水",
+          "icon": 547,
+          "img": "runitems/p_cast.png",
+          "late": false,
+          "range": [
+            0.06,
+            0.15
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "castHaste",
+              "label": "詠唱速度",
+              "byTier": [
+                "+6 點",
+                "+8.2 點",
+                "+10.5 點",
+                "+12.8 點",
+                "+15 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_reach",
+          "slot": "potion",
+          "key": "Poción de alcance",
+          "name": "範圍藥水",
+          "icon": 503,
+          "img": "runitems/p_reach.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "reachMult",
+              "label": "近戰距離",
+              "byTier": [
+                "+10%",
+                "+12.5%",
+                "+15%",
+                "+17.5%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p_dmg",
+          "slot": "potion",
+          "key": "Poción de daño",
+          "name": "傷害藥水",
+          "icon": 657,
+          "img": "runitems/p_dmg.png",
+          "late": false,
+          "range": [
+            0.18,
+            0.4
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+18%",
+                "+23.5%",
+                "+29%",
+                "+34.5%",
+                "+40%"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elixir",
+      "name": "靈藥",
+      "items": [
+        {
+          "id": "e_crit",
+          "slot": "elixir",
+          "key": "Elixir de crítico",
+          "name": "暴擊靈藥",
+          "icon": 645,
+          "img": "runitems/e_crit.png",
+          "late": false,
+          "range": [
+            0.01,
+            0.05
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "critChance",
+              "label": "暴擊率",
+              "byTier": [
+                "+1%",
+                "+2%",
+                "+3%",
+                "+4%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_dmg",
+          "slot": "elixir",
+          "key": "Elixir de daño",
+          "name": "傷害靈藥",
+          "icon": 7308,
+          "img": "runitems/e_dmg.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+12.5%",
+                "+15%",
+                "+17.5%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_hp",
+          "slot": "elixir",
+          "key": "Elixir de vida",
+          "name": "生命靈藥",
+          "icon": 607,
+          "img": "runitems/e_hp.png",
+          "late": false,
+          "range": [
+            15,
+            30
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "maxHp",
+              "label": "最大 HP",
+              "byTier": [
+                "+15",
+                "+19",
+                "+23",
+                "+26",
+                "+30"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_critdmg",
+          "slot": "elixir",
+          "key": "Elixir de daño crítico",
+          "name": "暴擊傷害藥劑",
+          "icon": 522,
+          "img": "runitems/e_critdmg.png",
+          "late": false,
+          "range": [
+            0.18,
+            0.4
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "critMult",
+              "label": "暴擊傷害",
+              "byTier": [
+                "+18%",
+                "+24%",
+                "+29%",
+                "+35%",
+                "+40%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_surprise",
+          "slot": "elixir",
+          "key": "Elixir de sorpresa",
+          "name": "驚奇靈藥",
+          "icon": 12259,
+          "img": "runitems/e_surprise.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "discovery",
+              "label": "尋寶率",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_dot",
+          "slot": "elixir",
+          "key": "Elixir de daño en el tiempo",
+          "name": "持續傷害藥劑",
+          "icon": 506,
+          "img": "runitems/e_dot.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "dotDmg",
+              "label": "持續傷害（中毒、燃燒、流血）",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_dodge",
+          "slot": "elixir",
+          "key": "Elixir de Flee",
+          "name": "Flee（閃避） 秘藥",
+          "icon": 525,
+          "img": "runitems/e_dodge.png",
+          "late": false,
+          "range": [
+            0.01,
+            0.05
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "flee",
+              "label": "閃避",
+              "byTier": [
+                "+1%",
+                "+2%",
+                "+3%",
+                "+4%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_cast",
+          "slot": "elixir",
+          "key": "Elixir de casteo",
+          "name": "詠唱靈藥",
+          "icon": 12299,
+          "img": "runitems/e_cast.png",
+          "late": false,
+          "range": [
+            0.06,
+            0.15
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "castHaste",
+              "label": "詠唱速度",
+              "byTier": [
+                "+6 點",
+                "+8.2 點",
+                "+10.5 點",
+                "+12.8 點",
+                "+15 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_area",
+          "slot": "elixir",
+          "key": "Elixir de área",
+          "name": "廣域靈藥",
+          "icon": 12114,
+          "img": "runitems/e_area.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "areaMult",
+              "label": "範圍",
+              "byTier": [
+                "+10%",
+                "+12.5%",
+                "+15%",
+                "+17.5%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "e_armor",
+          "slot": "elixir",
+          "key": "Elixir de armadura",
+          "name": "護甲靈藥",
+          "icon": 526,
+          "img": "runitems/e_armor.png",
+          "late": false,
+          "range": [
+            0.01,
+            0.05
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "damageReduction",
+              "label": "承受傷害",
+              "byTier": [
+                "-1%",
+                "-2%",
+                "-3%",
+                "-4%",
+                "-5%"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blessing",
+      "name": "祝福",
+      "items": [
+        {
+          "id": "b_dmg",
+          "slot": "blessing",
+          "key": "Bendición de daño",
+          "name": "傷害祝福",
+          "icon": 12215,
+          "img": "runitems/b_dmg.png",
+          "late": false,
+          "range": [
+            0.18,
+            0.4
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+18%",
+                "+23.5%",
+                "+29%",
+                "+34.5%",
+                "+40%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_regen",
+          "slot": "blessing",
+          "key": "Bendición de regeneración",
+          "name": "恢復祝福",
+          "icon": 12303,
+          "img": "runitems/b_regen.png",
+          "late": false,
+          "range": [
+            0.01,
+            0.05
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "regenPct5",
+              "label": "每 5 秒恢復最大 HP",
+              "byTier": [
+                "+1%",
+                "+2%",
+                "+3%",
+                "+4%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_cd",
+          "slot": "blessing",
+          "key": "Bendición de enfriamiento",
+          "name": "冷卻祝福",
+          "icon": 12220,
+          "img": "runitems/b_cd.png",
+          "late": false,
+          "range": [
+            0.04,
+            0.1
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "haste",
+              "label": "急速",
+              "byTier": [
+                "+4 點",
+                "+5.5 點",
+                "+7 點",
+                "+8.5 點",
+                "+10 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_lifesteal",
+          "slot": "blessing",
+          "key": "Bendición vampírica",
+          "name": "吸血祝福",
+          "icon": 12279,
+          "img": "runitems/b_lifesteal.png",
+          "late": false,
+          "range": [
+            0.001,
+            0.005
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "lifesteal",
+              "label": "吸血",
+              "byTier": [
+                "+0.1%",
+                "+0.2%",
+                "+0.3%",
+                "+0.4%",
+                "+0.5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_double",
+          "slot": "blessing",
+          "key": "Bendición de doble casteo",
+          "name": "雙重施放祝福",
+          "icon": 12219,
+          "img": "runitems/b_double.png",
+          "late": false,
+          "range": [
+            0.01,
+            0.05
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "doubleChance",
+              "label": "雙重施放機率",
+              "byTier": [
+                "+1%",
+                "+2%",
+                "+3%",
+                "+4%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_plenty",
+          "slot": "blessing",
+          "key": "Bendición de la abundancia",
+          "name": "豐收祝福",
+          "icon": 12315,
+          "img": "runitems/b_plenty.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "zenyMult",
+              "label": "Zeny 獲得",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "discovery",
+              "label": "尋寶率",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_cast",
+          "slot": "blessing",
+          "key": "Bendición de casteo",
+          "name": "詠唱祝福",
+          "icon": 717,
+          "img": "runitems/b_cast.png",
+          "late": false,
+          "range": [
+            0.04,
+            0.1
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "castHaste",
+              "label": "詠唱速度",
+              "byTier": [
+                "+4 點",
+                "+5.5 點",
+                "+7 點",
+                "+8.5 點",
+                "+10 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_area",
+          "slot": "blessing",
+          "key": "Bendición de área",
+          "name": "廣域祝福",
+          "icon": 715,
+          "img": "runitems/b_area.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "areaMult",
+              "label": "範圍",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_reach",
+          "slot": "blessing",
+          "key": "Bendición de alcance",
+          "name": "範圍祝福",
+          "icon": 686,
+          "img": "runitems/b_reach.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "reachMult",
+              "label": "近戰距離",
+              "byTier": [
+                "+10%",
+                "+12.5%",
+                "+15%",
+                "+17.5%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b_wisdom",
+          "slot": "blessing",
+          "key": "Bendición de la sabiduría",
+          "name": "睿智祝福",
+          "icon": 7433,
+          "img": "runitems/b_wisdom.png",
+          "late": false,
+          "range": [
+            0.1,
+            0.2
+          ],
+          "unit": false,
+          "effects": [
+            {
+              "stat": "expMult",
+              "label": "EXP 獲得",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dish",
+      "name": "料理",
+      "items": [
+        {
+          "id": "d_str",
+          "slot": "dish",
+          "key": "Plato de STR",
+          "name": "STR（力量） 料理",
+          "icon": 12202,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "str",
+              "label": "STR",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_agi",
+          "slot": "dish",
+          "key": "Plato de AGI",
+          "name": "AGI（敏捷） 料理",
+          "icon": 12203,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "agi",
+              "label": "AGI",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_vit",
+          "slot": "dish",
+          "key": "Plato de VIT",
+          "name": "VIT（體力） 料理",
+          "icon": 12207,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "vit",
+              "label": "VIT",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_int",
+          "slot": "dish",
+          "key": "Plato de INT",
+          "name": "INT（智力） 料理",
+          "icon": 12204,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "int",
+              "label": "INT",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_dex",
+          "slot": "dish",
+          "key": "Plato de DEX",
+          "name": "DEX（靈巧） 料理",
+          "icon": 12205,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "dex",
+              "label": "DEX",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "d_luk",
+          "slot": "dish",
+          "key": "Plato de LUK",
+          "name": "LUK（幸運） 料理",
+          "icon": 12206,
+          "img": null,
+          "late": false,
+          "range": [
+            1,
+            5
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "luk",
+              "label": "LUK",
+              "byTier": [
+                "+1",
+                "+2",
+                "+3",
+                "+4",
+                "+5"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deity",
+      "name": "神格",
+      "items": [
+        {
+          "id": "g_avarice",
+          "slot": "deity",
+          "key": "Deity de la avaricia",
+          "name": "貪欲之神",
+          "icon": 2630,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "zenyMult",
+              "label": "Zeny 獲得",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "discovery",
+              "label": "尋寶率",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_war",
+          "slot": "deity",
+          "key": "Deity de la guerra",
+          "name": "戰神",
+          "icon": 1530,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "critChance",
+              "label": "暴擊率",
+              "byTier": [
+                "+3%",
+                "+3%",
+                "+4%",
+                "+5%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_executioner",
+          "slot": "deity",
+          "key": "Deity del verdugo",
+          "name": "行刑之神",
+          "icon": 1413,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "critChance",
+              "label": "暴擊率",
+              "byTier": [
+                "+3%",
+                "+3%",
+                "+4%",
+                "+5%",
+                "+5%"
+              ]
+            },
+            {
+              "stat": "critMult",
+              "label": "暴擊傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_might",
+          "slot": "deity",
+          "key": "Deity de la fuerza",
+          "name": "剛力之神",
+          "icon": 2629,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "str",
+              "label": "STR",
+              "byTier": [
+                "+3",
+                "+3",
+                "+4",
+                "+5",
+                "+5"
+              ]
+            },
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_thought",
+          "slot": "deity",
+          "key": "Deity del pensamiento",
+          "name": "冥思之神",
+          "icon": 6599,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "int",
+              "label": "INT",
+              "byTier": [
+                "+3",
+                "+3",
+                "+4",
+                "+5",
+                "+5"
+              ]
+            },
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_memory",
+          "slot": "deity",
+          "key": "Deity de la memoria",
+          "name": "回憶之神",
+          "icon": 6600,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "dex",
+              "label": "DEX",
+              "byTier": [
+                "+3",
+                "+3",
+                "+4",
+                "+5",
+                "+5"
+              ]
+            },
+            {
+              "stat": "castHaste",
+              "label": "詠唱速度",
+              "byTier": [
+                "+3 點",
+                "+3 點",
+                "+4 點",
+                "+5 點",
+                "+5 點"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_bulwark",
+          "slot": "deity",
+          "key": "Deity del baluarte",
+          "name": "堅壁之神",
+          "icon": 2357,
+          "img": null,
+          "late": true,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "armor",
+              "label": "護甲",
+              "byTier": [
+                "+3",
+                "+3",
+                "+4",
+                "+5",
+                "+5"
+              ]
+            },
+            {
+              "stat": "maxHpPct",
+              "label": "最大 HP",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_wind",
+          "slot": "deity",
+          "key": "Deity del viento",
+          "name": "風之神",
+          "icon": 2410,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "speedMult",
+              "label": "移動速度",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "flee",
+              "label": "閃避",
+              "byTier": [
+                "+3%",
+                "+3%",
+                "+4%",
+                "+5%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_life",
+          "slot": "deity",
+          "key": "Deity de la vida",
+          "name": "生機之神",
+          "icon": 2353,
+          "img": null,
+          "late": true,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "regen5",
+              "label": "HP 恢復",
+              "byTier": [
+                "+5 HP／5 秒",
+                "+7 HP／5 秒",
+                "+8 HP／5 秒",
+                "+9 HP／5 秒",
+                "+10 HP／5 秒"
+              ]
+            },
+            {
+              "stat": "maxHpPct",
+              "label": "最大 HP",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_wisdom",
+          "slot": "deity",
+          "key": "Deity de la sabiduría",
+          "name": "睿智之神",
+          "icon": 7019,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "expMult",
+              "label": "EXP 獲得",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "discovery",
+              "label": "尋寶率",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_binding",
+          "slot": "deity",
+          "key": "Deity de la atadura",
+          "name": "禁錮之神",
+          "icon": 7058,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "areaMult",
+              "label": "範圍",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_trickery",
+          "slot": "deity",
+          "key": "Deity del engaño",
+          "name": "詐術之神",
+          "icon": 1262,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "flee",
+              "label": "閃避",
+              "byTier": [
+                "+3%",
+                "+3%",
+                "+4%",
+                "+5%",
+                "+5%"
+              ]
+            },
+            {
+              "stat": "critChance",
+              "label": "暴擊率",
+              "byTier": [
+                "+3%",
+                "+3%",
+                "+4%",
+                "+5%",
+                "+5%"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "g_torment",
+          "slot": "deity",
+          "key": "Deity del tormento",
+          "name": "折磨神格",
+          "icon": 2678,
+          "img": null,
+          "late": false,
+          "range": [
+            10,
+            20
+          ],
+          "unit": true,
+          "effects": [
+            {
+              "stat": "dotDmg",
+              "label": "持續傷害（中毒、燃燒、流血）",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            },
+            {
+              "stat": "damageMult",
+              "label": "傷害",
+              "byTier": [
+                "+10%",
+                "+13%",
+                "+15%",
+                "+18%",
+                "+20%"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tiers": [
+    {
+      "index": 0,
+      "name": "普通",
+      "weight": 55
+    },
+    {
+      "index": 1,
+      "name": "優良",
+      "weight": 25
+    },
+    {
+      "index": 2,
+      "name": "稀有",
+      "weight": 13
+    },
+    {
+      "index": 3,
+      "name": "史詩",
+      "weight": 6.6
+    },
+    {
+      "index": 4,
+      "name": "傳說",
+      "weight": 1.5
+    }
+  ],
+  "rules": {
+    "choicesPerChest": 3,
+    "skillDeityChance": 0.12,
+    "deityRange": [
+      10,
+      20
+    ]
+  }
+}

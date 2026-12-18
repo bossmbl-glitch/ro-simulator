@@ -45,7 +45,7 @@ test('公會、傭兵、卡片、對戰與公開頻道',()=>{
  assert.match(r.chat,/暫時禁言.*完成一場.*大廳與新手.*密語、公會與隊伍/);
  assert.ok(source('src/main.tsx').includes("'#v02827'"));
  assert.ok(source('src/game-notes.tsx').includes('id="v02827"'));
- assert.equal(read('src/data/wiki-updates.json')[0].date,date);
+ assert.ok(read('src/data/wiki-updates.json').find(entry=>entry.date===date)?.items.some(item=>item.href==='?page=events#v02827'));
 });
 
 test('穿透限制、遊俠出動與搜尋捷徑',()=>{

@@ -1,6 +1,7 @@
 import type {Card,Catalog,Kind} from './types';
 
 import {hasConfirmedAcquisition} from './acquisition.ts';
+import runItems from './data/hans-run-items.json' with {type:'json'};
 
 export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
@@ -41,6 +42,8 @@ export const LOOKUP_DIRECTORY=[
  ]},
  {label:'計算與攻略',routes:[
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
+  route('寶箱道具圖鑑','?page=combat#run-items','寶箱','藥水','靈藥','藥劑','祝福','料理','神格','神祇','局內道具',
+   ...runItems.categories.flatMap(category=>category.items.map(item=>item.name))),
   route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
   route('傭兵系統','?page=combat&merc=1#newsys','傭兵','傭兵團長','傭兵戰力','傭兵裝備'),
   route('掛網場','?page=combat&idle=1#newsys','挖礦','挖礦場','釣魚','釣魚場','掛網','離線收穫'),
