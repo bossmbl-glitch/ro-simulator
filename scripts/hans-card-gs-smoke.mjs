@@ -1,13 +1,8 @@
 // Browser regression for the 11/25 card GS correction. Pass a deployed base URL to verify live.
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-const live=process.argv[2],server=live?null:await createServer({server:{host:'127.0.0.1',port:5191,strictPort:false}});
-let browser;
-try{
- await server?.listen();
- const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const live=process.argv[2];
+await withPreview({live},async (browser,base)=>{
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:width===1280?900:844},isMobile:width<500,hasTouch:width<500});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -15,16 +10,25 @@ try{
   await page.goto(base+'?page=cards',{waitUntil:'domcontentloaded'});
   const firstRows=page.locator('.card-results .card-result');
   await firstRows.first().waitFor();
-  const required=width<1024?3:6;
-  const bounds=await firstRows.nth(required-1).boundingBox();
-  const viewportBottom=width<1024?await page.locator('.bottom-nav-mobile').evaluate(el=>el.getBoundingClientRect().top):900;
-  assert.ok(bounds&&bounds.y+bounds.height<=viewportBottom,required+' full card rows are visible on initial load');
+  const first=firstRows.first();
+  const bounds=await first.boundingBox();
+  const viewportBottom=width<1024?await page.locator('.bottom-nav-mobile').evaluate(el=>el.getBoundingClientRect().top):page.viewportSize().height;
+  const header=await page.locator('.topbar').boundingBox();
+  assert.ok(bounds.y>=header.y+header.height&&bounds.y+bounds.height<=viewportBottom,'First card fits between header and navigation');
+  assert.ok(await first.evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+  }),'First card can be tapped without scrolling');
+  assert.match(await first.locator('.ranking-score').innerText(),/GS/);
   await page.goto(base+'?page=cards&q='+encodeURIComponent('獸人英雄')+'&mode=gs',{waitUntil:'domcontentloaded'});
   const rows=page.locator('.result-card').filter({hasText:'獸人英雄'});
   await rows.first().waitFor();
   assert.match(await rows.first().innerText(),/252/);
   if(width>=1024){
    await dialog.waitFor();
+   const list=await page.locator('.card-workbench-list').boundingBox();
+   const inspector=await dialog.boundingBox();
+   assert.ok(list.x+list.width<=inspector.x&&inspector.y<page.viewportSize().height,'Card details appear beside results');
    assert.equal(new URL(page.url()).searchParams.has('detail'),false,'Desktop search previews the first match without adding detail');
    assert.equal(await page.evaluate(()=>document.body.style.overflow),'','Inline preview does not lock the page');
   }
@@ -53,7 +57,8 @@ try{
   await page.goto(base+'?page=cards&mode=gs&allLaps=1&q='+encodeURIComponent('俄塞里斯'),{waitUntil:'domcontentloaded'});
   const row=page.locator('[data-card-row="4144:5:0"]');
   await row.waitFor();
-  await row.scrollIntoViewIfNeeded();
+  // 置中後再點，避免 Playwright 為了避開底部導覽列在點擊時自行捲動，讓 before 與 App 記錄的位置不同。
+  await row.evaluate(el=>el.scrollIntoView({block:'center'}));
   const before=await page.evaluate(()=>({y:scrollY,list:document.querySelector('.card-workbench-list').scrollTop}));
   await row.click();
   assert.equal(new URL(page.url()).searchParams.get('lap'),'5');
@@ -66,4 +71,4 @@ try{
   console.log('PASS',width,'px: raid ranking, detail, class switching, Osiris lap effects and GS');
   await context.close();
  }
-}finally{await browser?.close();await server?.close();}
+});

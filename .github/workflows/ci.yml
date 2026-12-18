@@ -11,7 +11,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,6 +28,10 @@ jobs:
           VITE_PUBLIC_MODE: '1'
           VITE_USAGE_ENDPOINT: https://hans-wiki-usage.bn26910586.workers.dev
         run: npm run build
+      - name: Run browser smoke tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run smoke
       - name: Reject private assets from Pages artifact
         run: node scripts/verify-public-dist.mjs
       - name: Upload Pages artifact

@@ -1,13 +1,10 @@
-import {preview} from 'vite';
-import {chromium,webkit} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-const server=process.env.WIKI_SMOKE_URL?null:await preview({preview:{host:'127.0.0.1',port:5199,strictPort:false}});
-const base=process.env.WIKI_SMOKE_URL||'http://127.0.0.1:'+server.httpServer.address().port+'/';
 const useWebKit=process.argv.includes('--webkit');
 const routes=['?page=balance','?page=skills','?page=talents&tj=warlock','?page=items','?page=sets','?page=cards',
  '?page=stages','?page=stages&raid=all','?page=events','?page=combat','?page=notes'];
 
-async function checkMobileScroll(page,nav,route){
+async function checkMobileScroll(page,nav,route,base){
  await page.goto(base+route,{waitUntil:'domcontentloaded'});
  const footer=page.locator('.site-footer');
  await footer.waitFor();
@@ -33,9 +30,7 @@ async function checkMobileScroll(page,nav,route){
   if(progress===1)assert.ok(position.footerBottom<=position.top+2,'Footer overlaps navigation '+route);
  }
 }
-let browser;
-try{
- browser=useWebKit?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:useWebKit},async (browser,base)=>{
  for(const width of [320,360,390,760,761,820,923,1024,1280]){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<=760,hasTouch:width<=760});
   try{
@@ -67,11 +62,11 @@ try{
    await page.getByRole('link',{name:'尋寶率與掉落',exact:true}).click();
    await page.locator('#discovery').waitFor({state:'visible'});
    if(width===390){
-    for(const route of routes)await checkMobileScroll(page,nav,route);
+    for(const route of routes)await checkMobileScroll(page,nav,route,base);
     console.log('PASS '+routes.length+' mobile routes: viewport bottom, hit targets, and footer while scrolling and resizing');
    }
    assert.deepEqual(errors,[]);
    console.log('PASS '+width+'px: '+size.position+', min button '+Math.min(...size.buttons.map(b=>b.w)).toFixed(1)+'×'+Math.min(...size.buttons.map(b=>b.h)).toFixed(1)+', no clipping, selection and legacy link');
   }finally{await ctx.close();}
  }
-}finally{if(browser)await browser.close();if(server)await new Promise(resolve=>server.httpServer.close(resolve));}
+});

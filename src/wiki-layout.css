@@ -211,7 +211,11 @@
  .search-panel:has(.card-quick-panel) .catalog-filters {grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
  .search-panel:has(.card-quick-panel) .catalog-select select {padding-inline:.45rem 1.3rem;font-size:.875rem}
  .search-panel:has(.card-quick-panel) .catalog-select>svg {right:.4rem;width:12px}
- .stage-chapter-picker .chips {gap:.3rem}
+ .raid-view-switch + .search-panel:not(:has(.primary-filters)) {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .raid-view-switch + .search-panel .applied-row {grid-column:1/-1}
+ .stage-chapter-picker .chips {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}
+ .stage-chapter-heading {padding-block:.25rem;row-gap:.2rem}
+ .stage-accordion,.stage-chapter-section {gap:.4rem}
  .stage-chapter-picker .chip {padding-inline:.45rem}
  .stage-chip-count {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }

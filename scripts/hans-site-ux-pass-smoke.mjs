@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict';
-import {createServer} from 'vite';
-import {chromium,webkit} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import {mkdir} from 'node:fs/promises';
 import path from 'node:path';
 
-const own=process.env.WIKI_SMOKE_URL;
-const server=own?null:await createServer({server:{host:'127.0.0.1',port:0}});
-await server?.listen();
-const base=own||'http://127.0.0.1:'+server.httpServer.address().port+'/';
 const web=process.argv.includes('--webkit');
 const captures=process.env.WIKI_CAPTURE_DIR;
 if(captures)await mkdir(captures,{recursive:true});
-const browser=web?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-try{
+await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const mobile=width<500;
   const p=await browser.newPage({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-TW'});
@@ -99,6 +93,4 @@ try{
   await p.close();
   console.log('PASS '+(web?'WebKit':'Chromium')+' '+width+'px: 13 routes, tools, sets y='+setY+', skill link, talents and version jump');
  }
-}finally{
- await browser.close();if(server)await new Promise(resolve=>server.httpServer.close(resolve));
-}
+});

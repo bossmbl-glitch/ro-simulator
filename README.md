@@ -183,6 +183,8 @@
 
 ## 技術與驗證
 
+推送前先跑 `npm run build`，再跑 `npm run smoke`（可用 `CHROME_PATH` 指定 Chrome，單支逾時預設 180 秒，可用 `SMOKE_TIMEOUT_MS` 調整）。
+
 Stack：React 19、TypeScript、Vite；手機 Safari 優先，保留裝備／卡片／關卡／技能／天賦五分頁（**桌面頂部、手機底部**）、中文與英文關鍵字、屬性／職業／部位篩選與反查。
 
 ```bash

@@ -1,13 +1,7 @@
 // Check newly added HANS mechanics and calculators at phone and desktop widths.
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-const server=await createServer({server:{host:'127.0.0.1',port:5198,strictPort:false}});
-let browser;
-try{
- await server.listen();
- const origin='http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({},async (browser,origin)=>{
  for(const width of [320,390,430,1280,1440,1728]){
   const context=await browser.newContext({viewport:{width,height:860},isMobile:width<500,hasTouch:width<500,locale:'zh-TW'});
   const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];
@@ -74,4 +68,4 @@ try{
   await context.close();
   console.log('PASS',width,'px, merge/recycler/trade/party interactions and overflow');
  }
-}finally{await browser?.close();await server.close();}
+});

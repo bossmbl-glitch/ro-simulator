@@ -1,13 +1,9 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
+import {latestBalance} from './balance-versions.mjs';
 
 const live=process.argv[2];
-const server=live?null:await preview({preview:{host:'127.0.0.1',port:5197,strictPort:false}});
-const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-try {
-  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live},async (browser,base)=>{
   for (const width of [320,390,1280]) {
     const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
     try {
@@ -24,7 +20,7 @@ try {
       await visit('?page=balance');
       const select=page.getByLabel('更新版本');
       await select.waitFor();
-      assert.equal(await select.inputValue(),'0.24.0');
+      assert.equal(await select.inputValue(),latestBalance);
       await select.selectOption('0.22.1');
       assert.equal(await page.locator('.balance-pending').count(),0);
       const families=page.getByRole('group',{name:'選擇職業系'}).getByRole('button');
@@ -75,7 +71,4 @@ try {
       console.log('PASS',width,'px: 25 jobs, historical balance, pickup caps, opening skills, raid hints and announcements');
     } finally {await context.close();}
   }
-} finally {
-  await browser?.close();
-  if(server)await new Promise(resolve=>server.httpServer.close(resolve));
-}
+});

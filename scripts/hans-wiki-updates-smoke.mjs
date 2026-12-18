@@ -1,16 +1,10 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const updates=JSON.parse(readFileSync(new URL('../src/data/wiki-updates.json',import.meta.url),'utf8'));
 
-const live=process.env.WIKI_SMOKE_URL;
-const server=live?null:await preview({preview:{host:'127.0.0.1',port:5199,strictPort:false}});
-const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-try{
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
  for(const width of [320,390,480,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,timezoneId:'America/Los_Angeles'});
   try{
@@ -77,7 +71,4 @@ try{
    console.log('PASS '+width+'px, Taipei time '+await timestamp.textContent());
   }finally{await context.close();}
  }
-}finally{
- if(browser)await browser.close();
- if(server)await new Promise(resolve=>server.httpServer.close(resolve));
-}
+});

@@ -1,13 +1,9 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 
 const shotDir=process.env.SHOT_DIR||'';
-const server=await preview({preview:{host:'127.0.0.1',port:5198,strictPort:false}});
-const base=server.resolvedUrls.local[0];
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 const errors=[];
-try{
+await withPreview({},async (browser,base)=>{
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:900}});
   page.on('pageerror',e=>errors.push(`${width}: ${e.message}`));
@@ -31,4 +27,4 @@ try{
  }
  assert.deepEqual(errors,[]);
  console.log('run-items smoke ok');
-}finally{await browser.close();server.httpServer.close();}
+});

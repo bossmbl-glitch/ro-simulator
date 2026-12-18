@@ -1,14 +1,9 @@
 // Local or deployed browser regression for equipment previews and tier filters.
-import {createServer} from 'vite';
-import {chromium,webkit} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 const useWebKit=process.argv.includes('--webkit');
-const live=process.argv.slice(2).find(arg=>arg.startsWith('http')),server=live?null:await createServer({server:{host:'127.0.0.1',port:5192,strictPort:false}});
-let browser;
-try{
- await server?.listen();
- const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=useWebKit?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const live=process.argv.slice(2).find(arg=>arg.startsWith('http'));
+await withPreview({live,webKit:useWebKit},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -86,4 +81,4 @@ try{
   console.log('PASS',width,'px: ordinary and high-difficulty previews, filters, deep links, extra-affix GS, C4 T10');
   await context.close();
  }
-}finally{await browser?.close();await server?.close();}
+});

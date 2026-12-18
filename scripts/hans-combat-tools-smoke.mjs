@@ -1,13 +1,6 @@
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-const live=process.env.WIKI_SMOKE_URL;
-const server=live?null:await createServer({server:{host:'127.0.0.1',port:5199,strictPort:false}});
-let browser;
-try{
- await server?.listen();
- const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
  for(const width of [320,390,430,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500,locale:'zh-TW'});
   const page=await context.newPage();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -45,7 +38,10 @@ try{
   assert.match(await res.nth(1).innerText(),/5\.71 秒/);
   await cd.getByLabel('目前急速（點）').fill('100');
   assert.match(await res.nth(0).innerText(),/5 秒/);
-  await cd.getByRole('slider').focus();await cd.getByRole('slider').press('ArrowRight');
+  const slider=cd.getByRole('slider');
+  await page.waitForFunction(el=>el.value==='100',await slider.elementHandle());
+  await slider.focus();await slider.press('ArrowRight');
+  await page.waitForFunction(el=>el.value==='101',await cd.getByLabel('目前急速（點）').elementHandle(),{timeout:3000}).catch(()=>{});
   assert.equal(await cd.getByLabel('目前急速（點）').inputValue(),'101');
   await cd.getByRole('searchbox').fill('Abracadabra');
   await cd.getByRole('option',{name:/隨機技能/}).waitFor({state:'attached'});
@@ -107,4 +103,4 @@ try{
   assert.deepEqual(errors,[]);
   await context.close();console.log('PASS',width,'px, navigation, neutral calculator defaults, calculation results, legacy routes, no page errors');
  }
-}finally{await browser?.close();await server?.close();}
+});

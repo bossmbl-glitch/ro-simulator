@@ -1,15 +1,10 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cardSets} from '../src/card-abilities.ts';
 
 const {cards}=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
-const server=process.env.WIKI_SMOKE_URL?null:await preview({preview:{host:'127.0.0.1',port:5199,strictPort:false}});
-const base=process.env.WIKI_SMOKE_URL||'http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-try{
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
   try{
@@ -64,4 +59,4 @@ try{
    console.log('PASS '+width+'px: both links, calculator, FAQ, existing tab and card-set deep link');
   }finally{await ctx.close();}
  }
-}finally{await browser?.close();await server?.close();}
+});
