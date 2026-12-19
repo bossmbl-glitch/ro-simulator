@@ -231,7 +231,7 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
 }
 const CARD_DESKTOP='(min-width: 1024px)';
 const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
-const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v02827','#v02824','#v0282','#v0280'];
+const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-pressure','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v02831','#v02827','#v02824','#v0282','#v0280'];
 const pageHash=(page:Page)=>{
  const hash=location.hash;
  return (page==='cards'&&hash==='#card-sets')||(page==='events'&&EVENT_ANCHORS.includes(hash))?hash:'';
@@ -706,6 +706,11 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
  const [showAllGear,setShowAllGear]=useState(false);
  const [gearOpenManual,setGearOpenManual]=useState<boolean|null>(null);
  const rulesRef=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{
+  if(new URLSearchParams(location.search).get('rules')!=='1'||!rulesRef.current)return;
+  rulesRef.current.open=true;
+  rulesRef.current.scrollIntoView({block:'start'});
+ },[]);
  const embedded=page==='cards';
  const jobNames=new Map(data.lapRules.jobs.map(job=>[job.id,job.name]));
  const selectedSlot=kind!=='card'?normalizeEquipmentSlot(view.slot,view.job,data.items):view.slot;

@@ -192,5 +192,126 @@
         }
       ]
     }
-  ]
+  ],
+  "plus": {
+    "version": "0.28.31",
+    "date": "2026-12-20",
+    "source": {
+      "file": "main-BNOcv2PN.hz064db1cf.js",
+      "sha256": "67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b"
+    },
+    "defaults": {
+      "cap1": 60,
+      "cap2": 55,
+      "cap3": 50,
+      "capP1": 120,
+      "capP2": 110,
+      "capP3": 100,
+      "mobHp": 1.25,
+      "exp": 1.3,
+      "eliteMax": 4,
+      "bossMax": 3,
+      "midHp": 1.6,
+      "midDmg": 1.1,
+      "preHp": 0.35,
+      "preDmg": 0.9,
+      "lootP": 0.5
+    },
+    "ultimate": {
+      "1": {
+        "first": 30,
+        "cd": 45,
+        "warn": 2.5,
+        "r": 480,
+        "dmg": 0.6,
+        "kill": 0
+      },
+      "2": {
+        "first": 28,
+        "cd": 40,
+        "warn": 2.5,
+        "r": 480,
+        "dmg": 0.9,
+        "kill": 0
+      },
+      "3": {
+        "first": 25,
+        "cd": 35,
+        "warn": 2.2,
+        "r": 520,
+        "dmg": 0,
+        "kill": 1
+      },
+      "quiet": [
+        3,
+        1
+      ],
+      "jit": 3,
+      "pre": {
+        "after": 25,
+        "dmg": 0.6,
+        "warn": 2.5,
+        "r": 420
+      }
+    },
+    "pressure": {
+      "max": 5,
+      "hp": 0.1,
+      "bossDmg": 0.08,
+      "elite": 0.93,
+      "warn": 0.1,
+      "warnMin": 2,
+      "midAt": 3,
+      "qf": 0.03
+    },
+    "bonusLimit": 1,
+    "quality": [
+      1,
+      1.1,
+      1.2
+    ],
+    "chapter5": [
+      {
+        "id": "c5_sograt",
+        "name": "索格拉特沙漠・沙暴",
+        "gates": [
+          16900,
+          18450,
+          20150
+        ]
+      },
+      {
+        "id": "c5_anthell",
+        "name": "螞蟻地獄・女王巢穴",
+        "gates": [
+          17100,
+          18700,
+          20400
+        ]
+      },
+      {
+        "id": "c5_sphinx",
+        "name": "人面獅身像・王之試煉",
+        "gates": [
+          17300,
+          18900,
+          20650
+        ]
+      },
+      {
+        "id": "c5_rift",
+        "name": "次元裂縫・魔王甦醒",
+        "gates": [
+          17500,
+          19100,
+          20900
+        ]
+      }
+    ],
+    "revives5": [
+      3,
+      2,
+      1
+    ]
+  }
 }

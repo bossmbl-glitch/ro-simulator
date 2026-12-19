@@ -71,6 +71,14 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
    </ul>
    <p className="combat-note"><PendingBadge reason="announcement"/> 各獎品機率、保底點數怎麼累積、各來源給幾枚代幣，公告沒寫，以轉蛋機內顯示為準。</p>
   </section>
+  <section aria-labelledby="v02831">
+   <h3 id="v02831">V0.28.28～V0.28.31 新規則與圖鑑（12/19～12/20）</h3>
+   <ul>
+    <li><a href="?page=cards#card-sets">卡片套裝</a>與<a href="?page=items">第四、五章裝備</a>。變異的闇●劍士、電漿兩張卡只改名稱，效果不變。</li>
+    <li><a href="#hero-pressure">英雄壓力與大招</a>、<a href="?page=combat&merc=1#newsys">傭兵技能與配點</a>、<a href="?page=combat#reforge">洗鍊礦石</a>。</li>
+    <li><a href="?page=stages&raid=all&rules=1">團隊副本規則</a>、<a href="?page=combat&guild=1#newsys">公會戰與公會王</a>、<a href="?page=combat#trading">主城與回購</a>。</li>
+   </ul>
+  </section>
   <section aria-labelledby="v02827">
    <h3 id="v02827">V0.28.25～V0.28.27 對戰、公會與公開頻道（12/16）</h3>
    <ul>

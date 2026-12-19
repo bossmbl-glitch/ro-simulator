@@ -1,3 +1,4 @@
+import {mercenary as growth,guild as community} from './data/hans-v02831.json';
 import {useEffect, useRef, useState} from 'react';
 import {PendingBadge} from './PendingBadge';
 import {FUSION_SOURCE,feeMultiplierPending,formatFee,scaleFee} from './card-fusion';
@@ -39,8 +40,14 @@ export function NewSystemsGuide() {
  }, [selected]);
  return <div className="combat-guide">
   <h2>傭兵、掛網場與帳號養成</h2>
-  <details className="combat-details" {...linked('merc')}><summary>傭兵系統（V0.28.13～V0.28.26）</summary>
+  <details className="combat-details" {...linked('merc')}><summary>傭兵系統與養成（V0.28.29）</summary>
    <p>到廣場找「{merc.npc}」雇用，可隨你進入{merc.modes.join('、')}。客戶端預設雇用 {ratio.format(merc.defaultHireCost)}、更換 {ratio.format(merc.defaultSwapCost)} 卡普拉點數，實際費用以遊戲內伺服器設定為準。</p>
+   <ul className="combat-key-points">
+    <li><strong>等級與經驗</strong>　最高 Lv {growth.levelCap}。跟隊遠征取得經驗，不分走角色經驗。每日上限於台灣時間 {growth.resetHour} 點重置，額度以遊戲內為準。改版時原傭兵從 Lv 1 開始，保留四格裝備，仍不會受傷。</li>
+    <li><strong>配點與外觀</strong>　在「屬性」分配六圍。{growth.firstResetFree&&'首次重置免費，之後花費卡普拉點數，確認前會顯示價格。'}雇用時可選男女外觀，之後可在「屬性」免費切換。</li>
+    <li><strong>傭兵技能</strong>　每種傭兵有 {growth.skillsPerKind} 招，達指定等級後用技能點學習，遠征時自動施放已學的主動技。{growth.energyCoat}</li>
+    <li>切換種類後，各種類分別保留等級、配點和技能。</li>
+   </ul>
    <table className="combat-table" aria-label="傭兵職業與武器">
     <thead><tr><th scope="col">職業</th><th scope="col">攻擊類型／定位</th><th scope="col">可用武器</th></tr></thead>
     <tbody>{merc.classes.map(c=><tr key={c.id}><th scope="row">{c.name}</th><td>{c.damageType}{c.aoe?'（範圍）':c.role&&'（'+c.role+'）'}</td><td>{c.weapons.join('、')}</td></tr>)}</tbody>
@@ -65,8 +72,11 @@ export function NewSystemsGuide() {
    <p><strong>{codex.rules[1]}</strong></p>
    <p>{codex.rules[2]}圖鑑戰力倍率上限 ×{codex.gsMaxMult}。加成種類有{codex.bonusKinds.join('、')}。</p>
   </details>
-  <details className="combat-details" {...linked('guild')}><summary>公會系統升級與倉庫管理（V0.28.13～V0.28.26）</summary>
+  <details className="combat-details" {...linked('guild')}><summary>公會戰、公會王與倉庫管理（V0.28.28）</summary>
    <p>新增{guild.features.slice(0,3).join('、')}。公會戰每週一季，在公會頁報名後抽籤配對，同頁也有公會王入口。{guild.flag}</p>
+   <p><strong>公會戰</strong>　分數＝擊殺數 ÷ 對方人數，時間到時比較分數。重新整理後回場，卡片復活次數不重算。</p>
+   <p><strong>公會王</strong>　符合條件的線上成員會收到同意視窗，{community.consentSeconds} 秒內未回覆視為不同意，可勾選「這次不再詢問」。出發需 {community.minimum} 人同意。</p>
+   <p>成員列表顯示累計與本週捐獻，只有本人能看本週剩餘額度。好友上限 {community.friends} 人。</p>
    <p><strong>公會倉庫</strong>　{guild.storage}。{guild.cleanup}</p>
    <p>{guild.lastOnline}。</p>
   </details>

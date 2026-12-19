@@ -84,11 +84,11 @@
     "scope": "RO_JOBMULT.S target-specific multiplier; separate from the overall M table and the skill base damage."
   },
   "skillsSoul": {
-    "file": "soul_linker-DllBVIRO.hz46299086.js",
-    "sha256": "2f244288a618191f0d448212410d90cd9542bd51b3c2feeebcd1fc2b16f953b5",
-    "date": "2026-12-17",
-    "version": "0.28.27",
-    "directory": "hans-20261217"
+    "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+    "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+    "date": "2026-12-20",
+    "version": "0.28.31",
+    "directory": "hans-20261220"
   },
   "mechanicsLatest": {
     "date": "2026-12-20",
@@ -106,7 +106,7 @@
       "file": "manifest.json",
       "sha256": "f13f6682187dea2a10d7c2109f62f353a206970ca20a4b8342d434ad8b522c8c"
     },
-    "scope": "第四、五章卡片、英雄卡特殊效果、套裝、戰力與裝備掉落。",
+    "scope": "第四、五章卡片、英雄卡特殊效果、套裝、戰力與裝備掉落。V0.28.28～V0.28.31 公告、傭兵、英雄壓力、洗鍊、遠征副本、主城與交易。",
     "cardIds": [
       4013,
       4062,
@@ -417,6 +417,13 @@
       "date": "2026-12-17",
       "version": "0.28.27",
       "directory": "hans-20261217"
+    },
+    {
+      "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+      "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+      "date": "2026-12-20",
+      "version": "0.28.31",
+      "directory": "hans-20261220"
     }
   ],
   "gearSetsLatest": {

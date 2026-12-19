@@ -18,14 +18,17 @@ export function RaidRulesDrawer({detailsRef}: {detailsRef?: RefObject<HTMLDetail
    <small>人數・次數・入場費・難度倍率・8 關王血總表・擲骰與刻印</small>
   </summary>
   <div className="raid-rules-body">
-   <p>到廣場找「遠征副本管理員」。每團 {rulesData.v0270.minPlayers.normal}～{rulesData.v0270.minPlayers.max} 人（人數下限依難度：普通 {rulesData.v0270.minPlayers.normal}、惡夢 {rulesData.v0270.minPlayers.nightmare}、地獄 {rulesData.v0270.minPlayers.hell} 人；V0.27.0 前一律 6 人。配對池湊滿 {rulesData.v0270.matchmakingAutoStart} 人才自動開團，{rulesData.v0270.minPlayers.normal}～{rulesData.v0270.matchmakingAutoStart-1} 人要手動開團）<PendingBadge/>，須 Base Lv 50 且達到該關個人 GS。每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
+   <p>到廣場找「遠征副本管理員」。每團 {rulesData.v0270.minPlayers.normal}～{rulesData.v0270.minPlayers.max} 人（人數下限依難度：普通 {rulesData.v0270.minPlayers.normal}、惡夢 {rulesData.v0270.minPlayers.nightmare}、地獄 {rulesData.v0270.minPlayers.hell} 人；V0.27.0 前一律 6 人。配對池湊滿 {rulesData.v0270.matchmakingAutoStart} 人才自動開團，{rulesData.v0270.minPlayers.normal}～{rulesData.v0270.matchmakingAutoStart-1} 人要手動開團）<PendingBadge/>，須 Base Lv 50 且達到該關個人 GS。普通每天可挑戰次數：第 1～3 個副本各 3 次、第 4～5 個各 2 次、第 6～8 個各 1 次，失敗也計次。</p>
+   <p><strong>每日次數</strong>　{R.dailyNote}</p>
+   <p><strong>邀請公會</strong>　團長每 {R.roll.inviteCooldown} 秒可邀請一次，最多 {R.roll.inviteLimit} 位在線且符合副本資格的公會成員。</p>
+   <p><strong>擲骰結算</strong>　每件物品列出全員選擇與點數，包含放棄者，並標出得主。打倒首領且擲骰結束後，{R.roll.autoSeconds} 秒自動結算。<a href="?page=combat#reforge">地獄Ⅲ、Ⅳ洗鍊礦石</a></p>
    <p>補師（服事、祭司、大主教）有 ×1.3 加成。</p>
    <p>一般怪裝備拾取上限為 {V0221.gearPickupCap.raid} 件 × 隊伍人數，首領裝備與卡片另計。{V0221.raidDamageHint}</p>
    <p><strong>入場費（V0.18.0）</strong>　{raidFeeNote.announcement}各副本費用見副本列表。<strong>V0.27.0 公告入場費減半</strong>：{rulesData.v0270.entryFeeNote}<PendingBadge/></p>
    <p><strong>地獄與惡夢（V0.19.1）</strong>　已開放：通關普通後可挑戰惡夢，之後每通關一級解鎖下一級。每個副本、每個難度都有隊長戰力門檻（7,050 起，越難越高），以開團畫面為準。</p>
    <details className="raid-rules-sub">
     <summary>各難度倍率與 8 副本王血總表</summary>
-    <p>{R.dailyNote}下表裝備倍率為客戶端預覽，難度裝備附加 1 條隨機難度詞綴。</p>
+    <p>下表裝備倍率為客戶端預覽，難度裝備附加 1 條隨機難度詞綴。</p>
     <div className="table-scroll">
      <table className="combat-table">
       <thead>

@@ -1,10 +1,15 @@
 [
   {
     "date": "2026-12-20",
-    "title": "第四、五章卡片與裝備",
+    "title": "第四、五章圖鑑與英雄壓力",
     "items": [
       { "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力", "href": "?page=cards#card-sets" },
-      { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" }
+      { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" },
+      { "text": "新增英雄壓力、大招與中王規則", "href": "?page=events#hero-pressure" },
+      { "text": "新增傭兵配點與技能說明", "href": "?page=combat&merc=1#newsys" },
+      { "text": "新增洗鍊礦石取得與使用方式", "href": "?page=combat#reforge" },
+      { "text": "更新遠征副本每日次數與擲骰規則", "href": "?page=stages&raid=all&rules=1" },
+      { "text": "補上主城、回購與公會規則", "href": "?page=events#v02831" }
     ]
   },
   {
