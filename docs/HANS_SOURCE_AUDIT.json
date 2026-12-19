@@ -88,7 +88,8 @@
     "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
     "date": "2026-12-20",
     "version": "0.28.31",
-    "directory": "hans-20261220"
+    "directory": "hans-20261220",
+    "note": "40 職、246 招本體沿用 V0.28.27 基準，JSON.stringify([jobs, skills]) 的 SHA-256 為 a7637c79c736aa733179726a8b9ddd1a8173af811bdf8fcddea8aac324d207c6。"
   },
   "mechanicsLatest": {
     "date": "2026-12-20",
@@ -423,7 +424,8 @@
       "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
       "date": "2026-12-20",
       "version": "0.28.31",
-      "directory": "hans-20261220"
+      "directory": "hans-20261220",
+      "note": "40 職、246 招本體沿用 V0.28.27 基準，JSON.stringify([jobs, skills]) 的 SHA-256 為 a7637c79c736aa733179726a8b9ddd1a8173af811bdf8fcddea8aac324d207c6。"
     }
   ],
   "gearSetsLatest": {

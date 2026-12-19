@@ -23,7 +23,8 @@ test('四版公告原日期、條目數與來源鏈，40 職、246 招內容不�
  assert.deepEqual(snapshot.main,rules.source);
  assert.deepEqual(snapshot.main,hero.plus.source);
  const history=audit.skillHistory.find(s=>s.version===version);
- assert.deepEqual(history,{...snapshot.soul,date,version,directory:snapshot.directory});
+ assert.deepEqual(history,{...snapshot.soul,date,version,directory:snapshot.directory,note:audit.skillsSoul.note});
+ assert.ok(history.note.includes(createHash('sha256').update(JSON.stringify([skills.jobs,skills.skills])).digest('hex')));
  assert.deepEqual(audit.skillHistory.at(-1),audit.skillsSoul);
  assert.deepEqual(skills.source,{...snapshot.soul,relativeFile:snapshot.soul.file,version});
  assert.deepEqual([docs.checkedAt,balance.checkedAt,skills.reviewedAt],[date,date,date]);
@@ -71,7 +72,8 @@ test('團隊副本獨立計次、回購、公會門檻與查詢連結',()=>{
  const {dailyNote,roll}=raid.difficultyRules;
  assert.match(dailyNote,/地獄Ⅰ、Ⅱ、Ⅲ、Ⅳ每日次數各自計算/);
  assert.deepEqual(roll,{autoSeconds:5,inviteLimit:30,inviteCooldown:60});
- assert.deepEqual(rules.towns.map(t=>t.id),['geffen','prt_fild08']);
+ assert.deepEqual(rules.towns.map(t=>t.id),['geffen','prtsouth']);
+ assert.equal(rules.towns[1].map,'prt_fild08');
  assert.deepEqual(rules.buyback,{tier:10,refine:7,hours:1,priceMultiplier:2,limit:10});
  assert.deepEqual(rules.guild,{consentSeconds:60,minimum:15,friends:100});
  assert.equal(rules.lotteryMax,100);

@@ -102,7 +102,7 @@ function queryEffect(entry:SearchEntry,term:string):string|undefined{
  if(id)return statLine(entry,id);
  const attr=generalAliases[term]??(generalPatterns[term]?term:undefined);
  if(attr)return attributeLine(entry,attr);
- const sets='slot' in entry?[]:chapterSets.filter(set=>set.members.includes(entry.id)).map(set=>'套裝【'+set.name+'】');
+ const sets='slot' in entry?[]:chapterSets.filter(set=>set.members.includes(entry.id%1000000)).map(set=>'套裝【'+set.name+'】');
  return [...effectLines(entry),...specialLines(entry),...sets].find(line=>norm(line).includes(term));
 }
 export function queryMatches(entry:SearchEntry,query:string):boolean{

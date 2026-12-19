@@ -55,6 +55,12 @@ test('英雄小王卡沿用原卡機制，套裝分數與瘋●代價採用 MX �
  assert.deepEqual(mad.map(score),[69,76,89,68,76,72,89]);
 });
 
+test('卡片改造變體依原卡 ID 搜尋套裝',()=>{
+ const variant={...card(4352),id:5004352};
+ assert.equal(entryMatches(variant,'生體實驗體','all'),true);
+ assert.equal(entryMatches(variant,'瘋狂共鳴','all'),false);
+});
+
 test('八組套裝保留替代、配對、必要卡片與戰場限制，名稱可反查',()=>{
  assert.deepEqual(chapterSets.map(s=>s.tiers),[[3,6],[3,5],[3,5],[1,3,5],[4,7],[2,4],[3,4],[3,5,7]]);
  assert.deepEqual(chapterSets[0].alias,{4352:4346,4675:4351,4676:4349});

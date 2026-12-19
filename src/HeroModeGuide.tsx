@@ -11,7 +11,7 @@ const decimal=(n:number)=>Number(n.toFixed(3));
 
 function HeroPressure(){
  return <>
-  <h3 id="hero-pressure">第四、五章英雄壓力與大招</h3>
+  <h4 id="hero-pressure">第四、五章英雄壓力與大招</h4>
   <p>單人從壓力 0 開始，在同一關、同一英雄難度通關後，逐級解鎖至 {pressure.max}。組隊固定壓力 0。通關時間按壓力分榜，舊賽季紀錄封存。</p>
   <table className="wiki-mini-table" aria-label="英雄壓力各級倍率">
    <thead><tr><th scope="col">壓力</th><th scope="col">怪物 HP</th><th scope="col">王傷害</th><th scope="col">精英間隔</th></tr></thead>
