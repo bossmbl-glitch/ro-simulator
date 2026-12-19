@@ -1,3 +1,4 @@
+import expansion from './data/hans-card-sets.json' with {type:'json'};
 import {cardAbilities} from './card-combat-score.ts';
 import {OPENING_SKILL,PORING_ABILITY_TEXT} from './v0220.ts';
 
@@ -9,7 +10,7 @@ export type AbilityTrigger = keyof typeof abilityTriggers;
 export const abilityTags = {lifesteal:'吸血',burn:'燃燒',shield:'護盾',conditional:'條件增傷',openingSkill:'開場技能選擇'} as const;
 type AbilityTag = keyof typeof abilityTags;
 type Params = Record<string,number>;
-type Description = (p:Params)=>string;
+type Description = (p:Params,level?:number)=>string;
 interface Details {trigger:AbilityTrigger;tags?:AbilityTag[];describe:Description}
 const pct = (value:number)=>Number((value*100).toFixed(3))+'%';
 const num = (value:number)=>Number(value.toFixed(2));
@@ -75,9 +76,20 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4996:{trigger:'hurt',tags:['conditional'],describe:p=>`不死之心：HP 高於 1 時受到致命傷害會保留 1 HP，放出冰霜新星，${p.r} 公尺內受到平均單次傷害 ${num(p.mult)} 倍，非頭目凍結 ${p.secs} 秒（冷卻 ${p.cd} 秒；PVP、公會戰、主戰場、世界王傷害減半）。`},
  4997:{trigger:'critical',describe:p=>`火山爆竹：暴擊時點燃爆竹（每 ${p.cd} 秒最多一次），彈跳到 ${p.range} 公尺內 ${p.bounce} 隻敵人，每隻受到該次傷害 ${num(p.mult)} 倍（PVP、公會戰、主戰場、世界王減半）。`},
 };
-/** Hero MVP cards use their original card's mechanic with higher values. */
-export const HERO_BASE_CARD:Readonly<Record<number,number>>={4968:4359,4969:4363,4970:4236,4971:4990,4972:4374,4973:4403,4974:4357,4975:4365,4976:4121,4977:4146,4978:4148,4979:4989};
-for(const [hero,base] of Object.entries(HERO_BASE_CARD))(cardAbilityDetails as Record<number,Details>)[Number(hero)]=cardAbilityDetails[base]!;
+export const chapterSets=expansion.sets;
+export const HERO_BASE_CARD:Readonly<Record<number,number>>=expansion.hero;
+const triggers:Record<number,AbilityTrigger>={
+ 4242:'hurt',4342:'hurt',4352:'hit',4354:'dodge',4392:'interval',4669:'kill',
+ 4672:'dodge',4673:'hurt',4674:'hit',4675:'hit',4676:'hurt',4677:'interval',4678:'hit',4679:'hit',
+ 4681:'kill',4682:'hurt',4683:'hurt',4684:'kill',4685:'kill',4686:'kill',4687:'move',4688:'hit',
+ 4689:'interval',4690:'hurt',4691:'interval',4692:'hurt',
+};
+const detailsById=cardAbilityDetails as Record<number,Details>;
+for(const [key,lines] of Object.entries(expansion.special)){
+ const id=Number(key);
+ detailsById[id]={trigger:triggers[HERO_BASE_CARD[id]??id],describe:(_,level=1)=>lines[level-1]};
+}
+for(const [hero,base] of Object.entries(HERO_BASE_CARD))detailsById[Number(hero)]??=detailsById[base];
 export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},
  {sealed:4485,partner:4407,name:'夢魘',effect:(p:Params)=>`夢魘標記延長到 ${p.setSecs} 秒，對標記目標傷害加成提高至 ${pct(p.setDmg)}。`},
@@ -95,7 +107,7 @@ export function cardAbilityText(id:number,level:number){
  const ability=cardAbilities[id];
  const details=cardAbilityDetails[id];
  const params=ability?.levels[level-1];
- return params&&details?details.describe(params):undefined;
+ return params&&details?details.describe(params,level):undefined;
 }
 export function cardSetEffect(sealed:number,level:number){
  const params=cardAbilities[sealed]?.levels[level-1];

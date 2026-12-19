@@ -60,8 +60,8 @@ test('audited 70 MVP/special cards retain all 1540 Chinese descriptions',()=>{
   }
  }
 });
-test('70 card ability variants plus Poring openingSkill remain complete',()=>{
- assert.equal(Object.keys(cardAbilityDetails).length,71);
+test('101 card ability variants plus Poring openingSkill remain complete',()=>{
+ assert.equal(Object.keys(cardAbilityDetails).length,102);
  for(const id of Object.keys(cardAbilityDetails))for(let level=1;level<=22;level++)
   assert.doesNotMatch(cardAbilityText(Number(id),level),/undefined|NaN/);
 });

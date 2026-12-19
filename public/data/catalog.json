@@ -126,6 +126,22 @@
         "file": "manifest.json",
         "sha256": "4c052a6eaaa157aeb79b77374382c4e4f6627b92d89e3841db91287b25fc908c"
       }
+    },
+    "v02831": {
+      "version": "0.28.31",
+      "date": "2026-12-20",
+      "main": {
+        "file": "main-BNOcv2PN.hz064db1cf.js",
+        "sha256": "67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b"
+      },
+      "soul": {
+        "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+        "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c"
+      },
+      "manifest": {
+        "file": "manifest.json",
+        "sha256": "f13f6682187dea2a10d7c2109f62f353a206970ca20a4b8342d434ad8b522c8c"
+      }
     }
   },
   "policy": "HANS server only. Monster equipment table is sourced from HANS. Card drops follow the audited HANS killEnemy registry and non-story stage pools, including intruders. Lap tiers/GS and card effects derive from the audited HANS rules. No external game artwork shipped.",
@@ -2052,6 +2068,86 @@
       "chapterThree": true
     },
     {
+      "id": 1142,
+      "name": "尋寶之劍",
+      "originalName": "Jeweled Sword",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant",
+        "swordsman",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "frilldora",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:frilldora:1142"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_tatacho",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_tatacho:1142"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1142",
+        "officialPath": "items/1142_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1142",
+        "officialPath": "items/1142.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 104,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 68
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1143,
       "name": "尋礦之劍",
       "originalName": "Gaia Sword",
@@ -2936,6 +3032,84 @@
       "chapterThree": false
     },
     {
+      "id": 1169,
+      "name": "行刑者",
+      "originalName": "Executioner",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "vitata",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:vitata:1169"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_hillslion",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_hillslion:1169"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1169",
+        "officialPath": "items/1169_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1169",
+        "officialPath": "items/1169.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 155,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 48
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1170,
       "name": "亞藍斯之劍",
       "originalName": "Katzbalger",
@@ -3065,6 +3239,84 @@
       },
       "baseStats": {
         "atk": 175,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 48
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1171,
+      "name": "精製巨大雙手劍",
+      "originalName": "Refined Zweihander",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "dimik",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:dimik:1171"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_xmas_cookie",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_xmas_cookie:1171"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1171",
+        "officialPath": "items/1171_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1171",
+        "officialPath": "items/1171.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 200,
         "matk": 0,
         "def": 0,
         "wlv": 4,
@@ -4948,6 +5200,89 @@
       },
       "baseStats": {
         "atk": 50,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 36
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1236,
+      "name": "砂塵短劍",
+      "originalName": "Sucsamad",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "archer",
+        "mage",
+        "merchant",
+        "ninja",
+        "swordsman",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "zerom",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:zerom:1236"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_wild_rose",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_wild_rose:1236"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1236",
+        "officialPath": "items/1236_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1236",
+        "officialPath": "items/1236.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 140,
         "matk": 0,
         "def": 0,
         "wlv": 4,
@@ -7268,6 +7603,162 @@
       "chapterThree": false
     },
     {
+      "id": 1290,
+      "name": "特務拳刃",
+      "originalName": "Agent Katar",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "assassin"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "egnigem_cenia",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:egnigem_cenia:1290"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_peach_tree",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_peach_tree:1290"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1290",
+        "officialPath": "items/1290_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1290",
+        "officialPath": "items/1290.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 170,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1291,
+      "name": "斬首拳刃",
+      "originalName": "Guillotine Katar",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "assassin"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "pasana",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:pasana:1291"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_tamruan",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_tamruan:1291"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1291",
+        "officialPath": "items/1291_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1291",
+        "officialPath": "items/1291.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 179,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1301,
       "name": "斧",
       "originalName": "Axe",
@@ -7361,6 +7852,85 @@
       },
       "baseStats": {
         "atk": 38,
+        "matk": 0,
+        "def": 0,
+        "wlv": 1,
+        "elv": 3
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1303,
+      "name": "精製斧",
+      "originalName": "Refined Axe",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant",
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "kathryne_keyron",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:kathryne_keyron:1303"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_peach_tree",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_peach_tree:1303"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1303",
+        "officialPath": "items/1303_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1303",
+        "officialPath": "items/1303.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 130,
         "matk": 0,
         "def": 0,
         "wlv": 1,
@@ -8272,6 +8842,85 @@
       "chapterThree": true
     },
     {
+      "id": 1319,
+      "name": "TE攻城斧",
+      "originalName": "TE Woe Axe",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant",
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "desert_wolf",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:desert_wolf:1319"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_tatacho",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_tatacho:1319"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1319",
+        "officialPath": "items/1319_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1319",
+        "officialPath": "items/1319.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 130,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 40
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1351,
       "name": "巨斧",
       "originalName": "Battle Axe",
@@ -8418,6 +9067,84 @@
         "def": 0,
         "wlv": 3,
         "elv": 30
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1363,
+      "name": "血斧",
+      "originalName": "Bloody Axe",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_matyr",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5_matyr:1363"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_tamruan",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_tamruan:1363"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1363",
+        "officialPath": "items/1363_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1363",
+        "officialPath": "items/1363.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 200,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 44
       },
       "chapterThree": false
     },
@@ -9242,6 +9969,84 @@
         "elv": 60
       },
       "chapterThree": true
+    },
+    {
+      "id": 1384,
+      "name": "熟練者之斧",
+      "originalName": "Veteran Axe",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "plasma",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:plasma:1384"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_snowier",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_snowier:1384"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1384",
+        "officialPath": "items/1384_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1384",
+        "officialPath": "items/1384.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 215,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 80
+      },
+      "chapterThree": false
     },
     {
       "id": 1385,
@@ -10817,6 +11622,162 @@
       "chapterThree": true
     },
     {
+      "id": 1433,
+      "name": "帝國長矛",
+      "originalName": "Imperial Spear",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "sandman",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:sandman:1433"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_hillslion",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_hillslion:1433"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1433",
+        "officialPath": "items/1433_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1433",
+        "officialPath": "items/1433.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 180,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1435,
+      "name": "精製鈣礦石長矛",
+      "originalName": "Refined Cannon Spear",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "constant",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:constant:1435"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_dumpling",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_dumpling:1435"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1435",
+        "officialPath": "items/1435_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1435",
+        "officialPath": "items/1435.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 180,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1452,
       "name": "彎刃長矛",
       "originalName": "Guisarme",
@@ -11938,6 +12899,84 @@
       "chapterThree": true
     },
     {
+      "id": 1476,
+      "name": "精製死神之鐮",
+      "originalName": "Refined Crescent Scythe",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "ant_egg",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:ant_egg:1476"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_centipede",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_centipede:1476"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1476",
+        "officialPath": "items/1476_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1476",
+        "officialPath": "items/1476.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 180,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 48
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1477,
       "name": "妖怪的槍",
       "originalName": "Spectral Spear",
@@ -12185,6 +13224,84 @@
         "def": 0,
         "wlv": 4,
         "elv": 70
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1490,
+      "name": "守護巨人長矛",
+      "originalName": "Gigantic Lance",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "swordsman"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "wickebine_tres",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:wickebine_tres:1490"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_kapha",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_kapha:1490"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1490",
+        "officialPath": "items/1490_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1490",
+        "officialPath": "items/1490.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 180,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 99
       },
       "chapterThree": false
     },
@@ -13225,6 +14342,85 @@
       "chapterThree": false
     },
     {
+      "id": 1531,
+      "name": "鈑手",
+      "originalName": "Wrench",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "acolyte",
+        "merchant"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_verit",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5_verit:1531"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_wild_rose",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_wild_rose:1531"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1531",
+        "officialPath": "items/1531_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1531",
+        "officialPath": "items/1531.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 115,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 55
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1532,
       "name": "昏迷之錘",
       "originalName": "Stunner",
@@ -13832,6 +15028,85 @@
         "def": 0,
         "wlv": 3,
         "elv": 80
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1549,
+      "name": "精製衝擊椎",
+      "originalName": "Refined Pile Bunker",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "acolyte",
+        "merchant"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "howard_alt_eisen",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:howard_alt_eisen:1549"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_kapha",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_kapha:1549"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1549",
+        "officialPath": "items/1549_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1549",
+        "officialPath": "items/1549.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 165,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 99
       },
       "chapterThree": false
     },
@@ -14829,6 +16104,86 @@
       "chapterThree": false
     },
     {
+      "id": 1569,
+      "name": "精製地靈之書",
+      "originalName": "Refined Book of Mother Earth",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "sage",
+        "priest",
+        "star_gladiator"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "arclouze",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:arclouze:1569"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_kraben",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_kraben:1569"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1569",
+        "officialPath": "items/1569_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1569",
+        "officialPath": "items/1569.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 90,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 27
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1572,
       "name": "魔法經典",
       "originalName": "Principles of Magic",
@@ -15689,6 +17044,86 @@
       "chapterThree": true
     },
     {
+      "id": 1584,
+      "name": "寒氣篇魔法書",
+      "originalName": "Cold Magic Book",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "sage",
+        "priest",
+        "star_gladiator"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "photon_cannon",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:photon_cannon:1584"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_siroma",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_siroma:1584"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1584",
+        "officialPath": "items/1584_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1584",
+        "officialPath": "items/1584.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 100,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1601,
       "name": "手杖",
       "originalName": "Rod",
@@ -16191,6 +17626,85 @@
         "def": 0,
         "wlv": 4,
         "elv": 40
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1617,
+      "name": "生存的魔杖",
+      "originalName": "Survivor's Rod",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "mage",
+        "acolyte"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "marduk",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:marduk:1617"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_kraben",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_kraben:1617"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1617",
+        "officialPath": "items/1617_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1617",
+        "officialPath": "items/1617.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 50,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 24
       },
       "chapterThree": false
     },
@@ -17394,6 +18908,85 @@
       "chapterThree": false
     },
     {
+      "id": 1659,
+      "name": "元氣之光魔杖",
+      "originalName": "Light of Recovery",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "mage",
+        "acolyte"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "remover",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:remover:1659"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_dumpling",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_dumpling:1659"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1659",
+        "officialPath": "items/1659_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1659",
+        "officialPath": "items/1659.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 70,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1701,
       "name": "弓",
       "originalName": "Bow",
@@ -18424,6 +20017,85 @@
         "elv": 70
       },
       "chapterThree": true
+    },
+    {
+      "id": 1727,
+      "name": "精製貝利斯塔強弩",
+      "originalName": "Refined Ballista",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "archer",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "armeyer_dinze",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:armeyer_dinze:1727"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_spring_rabbit",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_spring_rabbit:1727"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1727",
+        "officialPath": "items/1727_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1727",
+        "officialPath": "items/1727.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 145,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 77
+      },
+      "chapterThree": false
     },
     {
       "id": 1730,
@@ -22773,6 +24445,84 @@
       "chapterThree": false
     },
     {
+      "id": 1902,
+      "name": "精製小提琴",
+      "originalName": "Refined Violin",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "bard"
+      ],
+      "gender": "m",
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "margaretha_sorin",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:margaretha_sorin:1902"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_spring_rabbit",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_spring_rabbit:1902"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1902",
+        "officialPath": "items/1902_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1902",
+        "officialPath": "items/1902.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 50,
+        "matk": 0,
+        "def": 0,
+        "wlv": 1,
+        "elv": 2
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1904,
       "name": "曼陀林",
       "originalName": "Mandolin",
@@ -23006,6 +24756,84 @@
       "fieldProvenance": {
         "registration": "official",
         "name": "official"
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1910,
+      "name": "精製豎琴",
+      "originalName": "Refined Harp",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "bard"
+      ],
+      "gender": "m",
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "giearth",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:giearth:1910"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_centipede_larva",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_centipede_larva:1910"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1910",
+        "officialPath": "items/1910_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1910",
+        "officialPath": "items/1910.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 114,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 27
       },
       "chapterThree": false
     },
@@ -25327,6 +27155,84 @@
       "chapterThree": false
     },
     {
+      "id": 1971,
+      "name": "電線",
+      "originalName": "Electric Wire",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "bard"
+      ],
+      "gender": "f",
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "venatu",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:venatu:1971"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_siroma",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_siroma:1971"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1971",
+        "officialPath": "items/1971_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1971",
+        "officialPath": "items/1971.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 110,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 30
+      },
+      "chapterThree": false
+    },
+    {
       "id": 1972,
       "name": "電鰻鞭",
       "originalName": "Electric Eel",
@@ -25494,6 +27400,84 @@
         "def": 0,
         "wlv": 4,
         "elv": 70
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 1976,
+      "name": "精製女王的鞭子",
+      "originalName": "Refined Queen's Whip",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "bard"
+      ],
+      "gender": "f",
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "requiem",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:requiem:1976"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_sea_otter",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_sea_otter:1976"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "1976",
+        "officialPath": "items/1976_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "1976",
+        "officialPath": "items/1976.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 140,
+        "matk": 0,
+        "def": 0,
+        "wlv": 4,
+        "elv": 65
       },
       "chapterThree": false
     },
@@ -36062,6 +38046,80 @@
       "chapterThree": false
     },
     {
+      "id": 2467,
+      "name": "鈦合金風靴",
+      "originalName": "Golden Rod Shoes",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "shoes",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "archdam",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:archdam:2467"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_cruiser",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_cruiser:2467"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2467",
+        "officialPath": "items/2467_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2467",
+        "officialPath": "items/2467.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
       "id": 2475,
       "name": "烏勒戰靴",
       "originalName": "Frostbound Ur's Greaves",
@@ -36115,6 +38173,154 @@
       "chapterThree": false
     },
     {
+      "id": 2476,
+      "name": "費歐茲戰靴",
+      "originalName": "Peuz's Greaves",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "shoes",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "kathryne_keyron",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:kathryne_keyron:2476"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_stone_shooter",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_stone_shooter:2476"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2476",
+        "officialPath": "items/2476_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2476",
+        "officialPath": "items/2476.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 2477,
+      "name": "沙巴赫戰靴",
+      "originalName": "Sapha Shoes",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "shoes",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_matyr",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5_matyr:2477"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_grove",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_grove:2477"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2477",
+        "officialPath": "items/2477_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2477",
+        "officialPath": "items/2477.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
       "id": 2478,
       "name": "納福戰靴",
       "originalName": "Lunar Fortune Boots",
@@ -36159,6 +38365,80 @@
       "fieldProvenance": {
         "registration": "official",
         "name": "official"
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 2480,
+      "name": "惡魔羽翼戰靴",
+      "originalName": "Black Wing Boots",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "shoes",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_minorous",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5_minorous:2480"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_grove",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_grove:2480"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2480",
+        "officialPath": "items/2480_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2480",
+        "officialPath": "items/2480.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
       },
       "baseStats": {
         "atk": 0,
@@ -37956,6 +40236,80 @@
       "chapterThree": true
     },
     {
+      "id": 2570,
+      "name": "審判披巾",
+      "originalName": "Shawl Of Judgement",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "garment",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "deniro",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:deniro:2570"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_tatacho",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_tatacho:2570"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2570",
+        "officialPath": "items/2570_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2570",
+        "officialPath": "items/2570.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
       "id": 2574,
       "name": "烏勒斗篷",
       "originalName": "Frostbound Ur's Manteau",
@@ -38005,6 +40359,80 @@
         "atk": 0,
         "matk": 0,
         "def": 3
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 2575,
+      "name": "費歐茲斗篷",
+      "originalName": "Peuz's Manteau",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "garment",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliot",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:aliot:2575"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_cruiser",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_cruiser:2575"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2575",
+        "officialPath": "items/2575_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2575",
+        "officialPath": "items/2575.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
       },
       "chapterThree": false
     },
@@ -38111,6 +40539,154 @@
         "atk": 0,
         "matk": 0,
         "def": 3
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 2580,
+      "name": "天使羽翼斗篷",
+      "originalName": "White Wing Manteau",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "garment",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "kavach_icarus",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:kavach_icarus:2580"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_stone_shooter",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_stone_shooter:2580"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2580",
+        "officialPath": "items/2580_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2580",
+        "officialPath": "items/2580.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 2581,
+      "name": "惡魔羽翼斗篷",
+      "originalName": "Black Wing Manteau",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "garment",
+      "jobs": [],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "hode",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:hode:2581"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_seal",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_seal:2581"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "2581",
+        "officialPath": "items/2581_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "2581",
+        "officialPath": "items/2581.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 0,
+        "matk": 0,
+        "def": 4
       },
       "chapterThree": false
     },
@@ -50988,6 +53564,167 @@
       "chapterThree": false
     },
     {
+      "id": 13061,
+      "name": "齒輪短劍",
+      "originalName": "Black Wing",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "archer",
+        "mage",
+        "merchant",
+        "ninja",
+        "swordsman",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliza",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:aliza:13061"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_snowier",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_snowier:13061"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13061",
+        "officialPath": "items/13061_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13061",
+        "officialPath": "items/13061.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 140,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 99
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 13100,
+      "name": "精製六輪發手槍",
+      "originalName": "Refined Six Shooter",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_mummy",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5_mummy:13100"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_sea_otter",
+          "stageRefs": [
+            {
+              "stageId": "c5f_lunar",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_sea_otter:13100"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13100",
+        "officialPath": "items/13100_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13100",
+        "officialPath": "items/13100.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 70,
+        "matk": 0,
+        "def": 0,
+        "wlv": 1,
+        "elv": 10
+      },
+      "chapterThree": false
+    },
+    {
       "id": 13101,
       "name": "六輪發手槍",
       "originalName": "Six Shooter",
@@ -51027,6 +53764,84 @@
       "fieldProvenance": {
         "registration": "official",
         "name": "official"
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 13102,
+      "name": "精製鮮紅閃電手槍",
+      "originalName": "Refined Crimson Bolt",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "alicel",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:alicel:13102"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_xmas_cookie",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_xmas_cookie:13102"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13102",
+        "officialPath": "items/13102_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13102",
+        "officialPath": "items/13102.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 70,
+        "matk": 0,
+        "def": 0,
+        "wlv": 2,
+        "elv": 35
       },
       "chapterThree": false
     },
@@ -52440,6 +55255,84 @@
       "chapterThree": false
     },
     {
+      "id": 13157,
+      "name": "漂流者格林機槍",
+      "originalName": "Drifter",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "anacondaq",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:anacondaq:13157"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_centipede_larva",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_centipede_larva:13157"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13157",
+        "officialPath": "items/13157_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13157",
+        "officialPath": "items/13157.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 150,
+        "matk": 0,
+        "def": 0,
+        "wlv": 2,
+        "elv": 55
+      },
+      "chapterThree": false
+    },
+    {
       "id": 13160,
       "name": "破壞者榴彈槍",
       "originalName": "Destroyer",
@@ -52468,6 +55361,162 @@
       "fieldProvenance": {
         "registration": "official",
         "name": "official"
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 13161,
+      "name": "精製破壞者榴彈槍",
+      "originalName": "Refined Destroyer",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "cecil_damon",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:cecil_damon:13161"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_leaf_cat",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_leaf_cat:13161"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13161",
+        "officialPath": "items/13161_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13161",
+        "officialPath": "items/13161.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 200,
+        "matk": 0,
+        "def": 0,
+        "wlv": 2,
+        "elv": 52
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 13162,
+      "name": "地獄榴彈槍",
+      "originalName": "Inferno",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "andre",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:andre:13162"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_seal",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_seal:13162"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13162",
+        "officialPath": "items/13162_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13162",
+        "officialPath": "items/13162.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 200,
+        "matk": 0,
+        "def": 0,
+        "wlv": 2,
+        "elv": 65
       },
       "chapterThree": false
     },
@@ -53895,6 +56944,84 @@
         "def": 0,
         "wlv": 4,
         "elv": 80
+      },
+      "chapterThree": false
+    },
+    {
+      "id": 13180,
+      "name": "新手專用來福槍",
+      "originalName": "Novice Rifle",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "gunslinger"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "errende_ebecee",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:errende_ebecee:13180"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_leaf_cat",
+          "stageRefs": [
+            {
+              "stageId": "c4f_newyear",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_leaf_cat:13180"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13180",
+        "officialPath": "items/13180_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13180",
+        "officialPath": "items/13180.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 150,
+        "matk": 0,
+        "def": 0,
+        "wlv": 1,
+        "elv": 1
       },
       "chapterThree": false
     },
@@ -55916,6 +59043,86 @@
       "chapterThree": false
     },
     {
+      "id": 13414,
+      "name": "四大屬性魔劍",
+      "originalName": "Elemental Sword",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "merchant",
+        "swordsman",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "archdam",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:archdam:13414"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c4f_cruiser",
+          "stageRefs": [
+            {
+              "stageId": "c4f_dongzhi",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c4f_cruiser:13414"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "13414",
+        "officialPath": "items/13414_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "13414",
+        "officialPath": "items/13414.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 105,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 70
+      },
+      "chapterThree": false
+    },
+    {
       "id": 13420,
       "name": "紅蓮劍",
       "originalName": "Honglyun's Sword",
@@ -56310,6 +59517,85 @@
         "elv": 50
       },
       "chapterThree": true
+    },
+    {
+      "id": 18111,
+      "name": "束縛之弓",
+      "originalName": "Creeper Bow",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official"
+      },
+      "slot": "weapon",
+      "jobs": [
+        "archer",
+        "thief"
+      ],
+      "gender": null,
+      "bonuses": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "scorpion",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:scorpion:18111"
+          },
+          "detail": "此關英雄模式也可掉落，實際機率未公開。",
+          "rawRate": 5
+        },
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5f_centipede",
+          "stageRefs": [
+            {
+              "stageId": "c5f_frost",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "UA:c5f_centipede:18111"
+          },
+          "rawRate": 5
+        }
+      ],
+      "image": {
+        "assetId": "18111",
+        "officialPath": "items/18111_art.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "icon": {
+        "assetId": "18111",
+        "officialPath": "items/18111.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      },
+      "baseStats": {
+        "atk": 150,
+        "matk": 0,
+        "def": 0,
+        "wlv": 3,
+        "elv": 99
+      },
+      "chapterThree": false
     },
     {
       "id": 18505,
@@ -57161,6 +60447,62 @@
         "effects": "official"
       },
       "bossRank": "normal"
+    },
+    {
+      "id": 4013,
+      "name": "蟻卵卡片",
+      "originalName": "Andre Egg Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "ant_egg",
+      "equipSlot": "shield",
+      "bonuses": [
+        "最大 HP +6%",
+        "傷害減免 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.06
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "ant_egg",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4013"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4013",
+        "officialPath": "cards/4013.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
     },
     {
       "id": 4014,
@@ -58948,6 +62290,118 @@
       "bossRank": "normal"
     },
     {
+      "id": 4062,
+      "name": "黃蛇卡片",
+      "originalName": "Anacondaq Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "anacondaq",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +5%",
+        "暈眩機率 +1%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.05
+        },
+        {
+          "stat": "stunChance",
+          "value": 0.01
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "anacondaq",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4062"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4062",
+        "officialPath": "cards/4062.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4064,
+      "name": "傑洛米卡片",
+      "originalName": "Zerom Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "zerom",
+      "equipSlot": "accessory",
+      "bonuses": [
+        "DEX +3",
+        "急速 +3"
+      ],
+      "effects": [
+        {
+          "stat": "dex",
+          "value": 3
+        },
+        {
+          "stat": "haste",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "zerom",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4064"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4064",
+        "officialPath": "cards/4064.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
       "id": 4065,
       "name": "卡浩卡片",
       "originalName": "Kaho Card",
@@ -59051,6 +62505,62 @@
         "effects": "official"
       },
       "bossRank": "normal"
+    },
+    {
+      "id": 4068,
+      "name": "蠍子卡片",
+      "originalName": "Scorpion Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "scorpion",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +5%",
+        "暴擊率 +1%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.05
+        },
+        {
+          "stat": "critChance",
+          "value": 0.01
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "scorpion",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4068"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4068",
+        "officialPath": "cards/4068.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
     },
     {
       "id": 4069,
@@ -59373,6 +62883,62 @@
       "bossRank": "normal"
     },
     {
+      "id": 4081,
+      "name": "蚯蚓卡片",
+      "originalName": "Hode Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "hode",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "傷害減免 +4%",
+        "閃避 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.04
+        },
+        {
+          "stat": "flee",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "hode",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4081"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4081",
+        "officialPath": "cards/4081.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
       "id": 4082,
       "name": "沙漠之狼卡片",
       "originalName": "Desert Wolf Card",
@@ -59587,6 +63153,118 @@
         "effects": "official"
       },
       "bossRank": "normal"
+    },
+    {
+      "id": 4087,
+      "name": "基爾瑟卡片",
+      "originalName": "Giearth Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "giearth",
+      "equipSlot": "armor",
+      "bonuses": [
+        "傷害減免 +5%",
+        "護甲 +1"
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.05
+        },
+        {
+          "stat": "armor",
+          "value": 1
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "giearth",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4087"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4087",
+        "officialPath": "cards/4087.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4088,
+      "name": "傘蜥卡片",
+      "originalName": "Frilldora Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "frilldora",
+      "equipSlot": "garment",
+      "bonuses": [
+        "閃避 +5%",
+        "移動速度 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.05
+        },
+        {
+          "stat": "speedMult",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "frilldora",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4088"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4088",
+        "officialPath": "cards/4088.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
     },
     {
       "id": 4089,
@@ -60308,6 +63986,62 @@
         "effects": "official"
       },
       "bossRank": "normal"
+    },
+    {
+      "id": 4104,
+      "name": "諾可伊卡片",
+      "originalName": "Requiem Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "requiem",
+      "equipSlot": "armor",
+      "bonuses": [
+        "暈眩機率 +5%",
+        "傷害 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "stunChance",
+          "value": 0.05
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "requiem",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4104"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4104",
+        "officialPath": "cards/4104.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
     },
     {
       "id": 4106,
@@ -65573,6 +69307,62 @@
       }
     },
     {
+      "id": 4242,
+      "name": "阿修羅機械戰士卡片",
+      "originalName": "Apocalipse Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "apocalipse",
+      "equipSlot": "armor",
+      "bonuses": [
+        "HP +70",
+        "護甲 +2"
+      ],
+      "effects": [
+        {
+          "stat": "maxHp",
+          "value": 70
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "apocalipse",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4242"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4242",
+        "officialPath": "cards/4242.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
       "id": 4243,
       "name": "安東尼奧卡片",
       "originalName": "Antonio Card",
@@ -68383,6 +72173,556 @@
       "bossRank": "normal"
     },
     {
+      "id": 4342,
+      "name": "RSX-0806卡片",
+      "originalName": "RSX-0806 Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "rsx_0806",
+      "equipSlot": "armor",
+      "bonuses": [
+        "護甲 +3",
+        "HP +60"
+      ],
+      "effects": [
+        {
+          "stat": "armor",
+          "value": 3
+        },
+        {
+          "stat": "maxHp",
+          "value": 60
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "rsx_0806",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4342"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4342",
+        "officialPath": "cards/4342.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4346,
+      "name": "闇●劍士卡片",
+      "originalName": "Egnigem Cenia Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "egnigem_cenia",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +4%",
+        "最大 HP +3%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        },
+        {
+          "stat": "maxHpPct",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "egnigem_cenia",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4346"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4346",
+        "officialPath": "cards/4346.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4347,
+      "name": "闇●商人卡片",
+      "originalName": "Armeyer Dinze Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "armeyer_dinze",
+      "equipSlot": "accessory",
+      "bonuses": [
+        "Zeny 獲得 +10%",
+        "傷害 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "zenyMult",
+          "value": 0.1
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "armeyer_dinze",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4347"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4347",
+        "officialPath": "cards/4347.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4348,
+      "name": "闇●盜賊卡片",
+      "originalName": "Wickebine Tres Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "wickebine_tres",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "雙倍投擲 +5%",
+        "傷害 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "doubleChance",
+          "value": 0.05
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "wickebine_tres",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4348"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4348",
+        "officialPath": "cards/4348.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4349,
+      "name": "闇●服事卡片",
+      "originalName": "Errende Ebecee Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "errende_ebecee",
+      "equipSlot": "accessory",
+      "bonuses": [
+        "暈眩機率 +5%",
+        "傷害減免 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "stunChance",
+          "value": 0.05
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "errende_ebecee",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4349"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4349",
+        "officialPath": "cards/4349.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4350,
+      "name": "闇●魔法師卡片",
+      "originalName": "Laurell Weinder Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "laurell_weinder",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +6%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "laurell_weinder",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4350"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4350",
+        "officialPath": "cards/4350.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4351,
+      "name": "闇●弓箭手卡片",
+      "originalName": "Kavach Icarus Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "kavach_icarus",
+      "equipSlot": "garment",
+      "bonuses": [
+        "閃避 +6%"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.06
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "kavach_icarus",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4351"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4351",
+        "officialPath": "cards/4351.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4352,
+      "name": "變異的闇●劍士卡片",
+      "originalName": "Mutated Egnigem Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "mutated_egnigem",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "急速 +5",
+        "最大 HP +7%"
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.05
+        },
+        {
+          "stat": "maxHpPct",
+          "value": 0.07
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "mutated_egnigem",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4352"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4352",
+        "officialPath": "cards/4352.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4353,
+      "name": "消防魔卡片",
+      "originalName": "Remover Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "remover",
+      "equipSlot": "armor",
+      "bonuses": [
+        "最大 HP +6%",
+        "HP 回復 +0.5 HP/s"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.06
+        },
+        {
+          "stat": "regen",
+          "value": 0.5
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "remover",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4353"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4353",
+        "officialPath": "cards/4353.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4354,
+      "name": "雙子星-S58卡片",
+      "originalName": "Gemini-S58 Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "gemini_s58",
+      "equipSlot": "headgear",
+      "bonuses": [
+        "護甲 +3",
+        "傷害減免 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "armor",
+          "value": 3
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "gemini_s58",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4354"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4354",
+        "officialPath": "cards/4354.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
       "id": 4357,
       "name": "闇●騎士領主 賽依連卡片",
       "originalName": "Lord Knight Seyren Card",
@@ -70057,6 +74397,62 @@
       "bossRank": "normal"
     },
     {
+      "id": 4389,
+      "name": "電漿卡片",
+      "originalName": "Plasma Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "plasma",
+      "equipSlot": "accessory",
+      "bonuses": [
+        "傷害 +4%",
+        "暴擊率 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        },
+        {
+          "stat": "critChance",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "plasma",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4389"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4389",
+        "officialPath": "cards/4389.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
       "id": 4391,
       "name": "代行刑者卡片",
       "originalName": "Baroness of Retribution Card",
@@ -70109,6 +74505,62 @@
         "registration": "official",
         "name": "official",
         "effects": "official"
+      }
+    },
+    {
+      "id": 4392,
+      "name": "監視者卡片",
+      "originalName": "Dame of Sentinel Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "dame_of_sentinel",
+      "equipSlot": "armor",
+      "bonuses": [
+        "傷害減免 +5%",
+        "最大 HP +3.5%"
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.05
+        },
+        {
+          "stat": "maxHpPct",
+          "value": 0.035
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "dame_of_sentinel",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4392"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4392",
+        "officialPath": "cards/4392.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
       }
     },
     {
@@ -70504,6 +74956,174 @@
         "registration": "official",
         "name": "official",
         "effects": "official"
+      }
+    },
+    {
+      "id": 4400,
+      "name": "愛麗莎卡片",
+      "originalName": "Aliza Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "aliza",
+      "equipSlot": "armor",
+      "bonuses": [
+        "暈眩機率 +5%",
+        "傷害減免 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "stunChance",
+          "value": 0.05
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliza",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4400"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4400",
+        "officialPath": "cards/4400.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4401,
+      "name": "愛麗瑟卡片",
+      "originalName": "Alicel Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "alicel",
+      "equipSlot": "armor",
+      "bonuses": [
+        "閃避 +5%",
+        "護甲 +2"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.05
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "alicel",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4401"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4401",
+        "officialPath": "cards/4401.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4402,
+      "name": "愛麗俄卡片",
+      "originalName": "Aliot Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "aliot",
+      "equipSlot": "garment",
+      "bonuses": [
+        "最大 HP +5%",
+        "急速 +3"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.05
+        },
+        {
+          "stat": "haste",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliot",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4402"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4402",
+        "officialPath": "cards/4402.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
       }
     },
     {
@@ -74089,6 +78709,1350 @@
         "registration": "official",
         "name": "official",
         "effects": "official"
+      }
+    },
+    {
+      "id": 4669,
+      "name": "莫內慕斯卡片",
+      "originalName": "Monemus Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "monemus",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +6%",
+        "持續傷害 +5%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        },
+        {
+          "stat": "dotDmg",
+          "value": 0.05
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "monemus",
+          "stageRefs": [
+            {
+              "stageId": "c4_juperos",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4669"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4669",
+        "officialPath": "cards/4669.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4670,
+      "name": "康斯坦特卡片",
+      "originalName": "Constant Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "constant",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "急速 +4",
+        "傷害減免 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "haste",
+          "value": 0.04
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "constant",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4670"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4670",
+        "officialPath": "cards/4670.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4671,
+      "name": "光子砲卡片",
+      "originalName": "Photon Cannon Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "photon_cannon",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +4%",
+        "穿透率 +5%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        },
+        {
+          "stat": "pierceChance",
+          "value": 0.05
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "photon_cannon",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4671"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4671",
+        "officialPath": "cards/4671.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4672,
+      "name": "愛麗瑟原型機卡片",
+      "originalName": "Alicel Prototype Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "alicel_prototype",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "閃避 +7%",
+        "移動速度 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.07
+        },
+        {
+          "stat": "speedMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "alicel_prototype",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4672"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4672",
+        "officialPath": "cards/4672.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4673,
+      "name": "愛麗俄守衛卡片",
+      "originalName": "Aliot Guardian Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "aliot_guardian",
+      "equipSlot": "garment",
+      "bonuses": [
+        "最大 HP +7%",
+        "傷害 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.07
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliot_guardian",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4673"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4673",
+        "officialPath": "cards/4673.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4674,
+      "name": "愛麗莎女僕長卡片",
+      "originalName": "Aliza Head Maid Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "aliza_head_maid",
+      "equipSlot": "armor",
+      "bonuses": [
+        "暈眩機率 +6%",
+        "傷害減免 +5%"
+      ],
+      "effects": [
+        {
+          "stat": "stunChance",
+          "value": 0.06
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.05
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "aliza_head_maid",
+          "stageRefs": [
+            {
+              "stageId": "c4_kiel",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4674"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4674",
+        "officialPath": "cards/4674.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4675,
+      "name": "變異的闇●弓箭手卡片",
+      "originalName": "Mutated Kavach Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "mutated_kavach",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +6%",
+        "暴擊率 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "mutated_kavach",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4675"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4675",
+        "officialPath": "cards/4675.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4676,
+      "name": "變異的闇●服事卡片",
+      "originalName": "Mutated Errende Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "mutated_errende",
+      "equipSlot": "shield",
+      "bonuses": [
+        "傷害減免 +6%",
+        "HP 回復 +0.5 HP/s"
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.06
+        },
+        {
+          "stat": "regen",
+          "value": 0.5
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "mutated_errende",
+          "stageRefs": [
+            {
+              "stageId": "c4_biolab3",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4676"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4676",
+        "officialPath": "cards/4676.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4677,
+      "name": "沙漠之狼首領卡片",
+      "originalName": "Desert Wolf Alpha Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "desert_wolf_alpha",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +6%",
+        "暴擊率 +2%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        },
+        {
+          "stat": "critChance",
+          "value": 0.02
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "desert_wolf_alpha",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4677"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4677",
+        "officialPath": "cards/4677.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4678,
+      "name": "傘蜥王卡片",
+      "originalName": "Frilldora King Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "frilldora_king",
+      "equipSlot": "garment",
+      "bonuses": [
+        "閃避 +6%",
+        "暴擊傷害 +12%"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.06
+        },
+        {
+          "stat": "critMult",
+          "value": 0.12
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "frilldora_king",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4678"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4678",
+        "officialPath": "cards/4678.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4679,
+      "name": "泥人巨像卡片",
+      "originalName": "Sandman Colossus Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "sandman_colossus",
+      "equipSlot": "shield",
+      "bonuses": [
+        "最大 HP +8%",
+        "護甲 +2"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.08
+        },
+        {
+          "stat": "armor",
+          "value": 2
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "sandman_colossus",
+          "stageRefs": [
+            {
+              "stageId": "c5_sograt",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4679"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4679",
+        "officialPath": "cards/4679.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4680,
+      "name": "紅蟻卡片",
+      "originalName": "Deniro Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "deniro",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +4%",
+        "STR +3"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        },
+        {
+          "stat": "str",
+          "value": 3
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "deniro",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4680"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4680",
+        "officialPath": "cards/4680.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4681,
+      "name": "兵蟻隊長卡片",
+      "originalName": "Soldier Ant Captain Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "soldier_ant_captain",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +6%",
+        "範圍 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        },
+        {
+          "stat": "areaMult",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "soldier_ant_captain",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4681"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4681",
+        "officialPath": "cards/4681.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4682,
+      "name": "巨卵巢卡片",
+      "originalName": "Ant Egg Nest Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "ant_egg_nest",
+      "equipSlot": "shield",
+      "bonuses": [
+        "最大 HP +7%",
+        "傷害減免 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.07
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "ant_egg_nest",
+          "stageRefs": [
+            {
+              "stageId": "c5_anthell",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4682"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4682",
+        "officialPath": "cards/4682.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4683,
+      "name": "瘋●伊希斯卡片",
+      "originalName": "Mad Isis Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_isis",
+      "equipSlot": "armor",
+      "bonuses": [
+        "傷害減免 +5%",
+        "閃避 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "damageReduction",
+          "value": 0.05
+        },
+        {
+          "stat": "flee",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_isis",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4683"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4683",
+        "officialPath": "cards/4683.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4684,
+      "name": "瘋●牛頭人卡片",
+      "originalName": "Mad Minorous Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_minorous",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +7%",
+        "對頭目與菁英怪傷害 +5%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.07
+        },
+        {
+          "stat": "bossEliteMult",
+          "value": 0.05
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_minorous",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4684"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4684",
+        "officialPath": "cards/4684.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4685,
+      "name": "瘋●狂暴木乃伊卡片",
+      "originalName": "Mad Ancient Mummy Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_ancient_mummy",
+      "equipSlot": "shield",
+      "bonuses": [
+        "HP 回復 +1.2 HP/s",
+        "HP +40"
+      ],
+      "effects": [
+        {
+          "stat": "regen",
+          "value": 1.2
+        },
+        {
+          "stat": "maxHp",
+          "value": 40
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_ancient_mummy",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4685"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4685",
+        "officialPath": "cards/4685.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4686,
+      "name": "瘋●邪惡箱卡片",
+      "originalName": "Mad Mimic Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_mimic",
+      "equipSlot": "accessory",
+      "bonuses": [
+        "Zeny 獲得 +15%",
+        "對頭目與菁英怪傷害 +10%"
+      ],
+      "effects": [
+        {
+          "stat": "zenyMult",
+          "value": 0.15
+        },
+        {
+          "stat": "bossEliteMult",
+          "value": 0.1
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_mimic",
+          "stageRefs": [
+            {
+              "stageId": "c5_sphinx",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4686"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4686",
+        "officialPath": "cards/4686.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4687,
+      "name": "瘋●黑狐卡片",
+      "originalName": "Mad Matyr Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_matyr",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "移動速度 +5%",
+        "HP +60"
+      ],
+      "effects": [
+        {
+          "stat": "speedMult",
+          "value": 0.05
+        },
+        {
+          "stat": "maxHp",
+          "value": 60
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_matyr",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4687"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4687",
+        "officialPath": "cards/4687.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4688,
+      "name": "瘋●木乃伊卡片",
+      "originalName": "Mad Mummy Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_mummy",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "穿透率 +8%",
+        "傷害 +6%"
+      ],
+      "effects": [
+        {
+          "stat": "pierceChance",
+          "value": 0.08
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.06
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_mummy",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4688"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4688",
+        "officialPath": "cards/4688.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4689,
+      "name": "瘋●木乃伊犬卡片",
+      "originalName": "Mad Verit Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "c5_verit",
+      "equipSlot": "shoes",
+      "bonuses": [
+        "HP +60",
+        "傷害 +4%"
+      ],
+      "effects": [
+        {
+          "stat": "maxHp",
+          "value": 60
+        },
+        {
+          "stat": "damageMult",
+          "value": 0.04
+        }
+      ],
+      "bossRank": "normal",
+      "gsFloorRank": "normal",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "c5_verit",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": false,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4689"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4689",
+        "officialPath": "cards/4689.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4690,
+      "name": "莫洛克化身・憤怒卡片",
+      "originalName": "Morocc Incarnation (Wrath) Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "morocc_incarnation_1",
+      "equipSlot": "weapon",
+      "bonuses": [
+        "傷害 +7%",
+        "暴擊率 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "damageMult",
+          "value": 0.07
+        },
+        {
+          "stat": "critChance",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "morocc_incarnation_1",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4690"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4690",
+        "officialPath": "cards/4690.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4691,
+      "name": "莫洛克化身・暗影卡片",
+      "originalName": "Morocc Incarnation (Shadow) Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "morocc_incarnation_2",
+      "equipSlot": "garment",
+      "bonuses": [
+        "閃避 +6%",
+        "傷害減免 +3%"
+      ],
+      "effects": [
+        {
+          "stat": "flee",
+          "value": 0.06
+        },
+        {
+          "stat": "damageReduction",
+          "value": 0.03
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "morocc_incarnation_2",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4691"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4691",
+        "officialPath": "cards/4691.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
+      }
+    },
+    {
+      "id": 4692,
+      "name": "莫洛克化身・不死卡片",
+      "originalName": "Morocc Incarnation (Undying) Card",
+      "fieldProvenance": {
+        "registration": "official",
+        "name": "official",
+        "effects": "official"
+      },
+      "monsterId": "morocc_incarnation_3",
+      "equipSlot": "armor",
+      "bonuses": [
+        "最大 HP +6%",
+        "HP 回復 +1 HP/s"
+      ],
+      "effects": [
+        {
+          "stat": "maxHpPct",
+          "value": 0.06
+        },
+        {
+          "stat": "regen",
+          "value": 1
+        }
+      ],
+      "bossRank": "mini",
+      "gsFloorRank": "mini",
+      "tags": [],
+      "sources": [
+        {
+          "sourceType": "monsterDrop",
+          "monsterId": "morocc_incarnation_3",
+          "stageRefs": [
+            {
+              "stageId": "c5_rift",
+              "boss": true,
+              "verified": true,
+              "verificationState": "official"
+            }
+          ],
+          "verificationState": "official",
+          "evidence": {
+            "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+            "hash": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+            "kind": "hans-static-registration",
+            "key": "Me:4692"
+          }
+        }
+      ],
+      "image": {
+        "assetId": "4692",
+        "officialPath": "cards/4692.png",
+        "rights": "not-cleared",
+        "renderAllowed": false
       }
     },
     {

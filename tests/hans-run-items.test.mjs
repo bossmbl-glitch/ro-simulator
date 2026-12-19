@@ -34,7 +34,6 @@ test('藥水與生機之神的品質數值',()=>{
 });
 
 test('寶箱道具更新與全站搜尋連結',()=>{
- assert.equal(updates[0].date,'2026-12-18');
- assert.equal(updates[0].items[0].href,href);
+ assert.equal(updates.find(u=>u.date==='2026-12-18').items[0].href,href);
  for(const {name} of items)assert.ok(findLookupResults([],name).some(r=>r.href===href),name);
 });

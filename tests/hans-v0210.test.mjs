@@ -9,9 +9,9 @@ import {CHAPTER4_ENHANCED,CHAPTER4_ENHANCED_PREVIEW,gearEffectiveTier,gearDiffic
 import {equipmentVersionOptions} from '../src/tier.ts';
 const rules=catalog.lapRules, card=id=>catalog.cards.find(c=>c.id===id);
 const classes={normal:[[2.6,3.05,3.5,3.95,4.4,4.85],[7.15,9.3,11.45,13.6,15.75]],mini:[[2.95,3.45,3.95,4.5,5,5.5],[7.9,11.85,15.8,19.75,23.7]],mvp:[[3.25,3.9,4.55,5.2,5.8,6.3],[8.65,14.7,22.05,28.65,34.4]],hidden:[[2.35,2.8,3.25,3.65,4.1,4.55],[6.5,11.05,16.6,21.6,25.9]]};
-test('V0.21.0 + 12/10 all 21 Chapter 4 cards use absolute lap and fusion multipliers',()=>{
+test('V0.28.31 all 45 Chapter 4 cards use absolute lap and fusion multipliers',()=>{
  const ch4Entries=Object.entries(CHAPTER4_LIVE.cards.classes).filter(([,tier])=>!/^c[45]h_|^c5_/.test(tier));
- assert.equal(ch4Entries.length,21);
+ assert.equal(ch4Entries.length,45);
  for(const [id,tier] of ch4Entries){
   const c=card(+id);assert.ok(c,id);assert.equal(chapter4CardClass(+id),tier);assert.equal(fusionTier(c),tier);
   assert.deepEqual([1,2,3,4,5,6].map(l=>cardMultiplier(c,rules,l)),classes[tier][0]);

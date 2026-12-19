@@ -1,5 +1,5 @@
-import {abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText} from './card-abilities.ts';
-import {OPENING_SKILL} from './v0220.ts';
+import {cardAbilities} from './card-combat-score.ts';
+import {chapterSets,abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText} from './card-abilities.ts';
 import type {Card,Equipment} from './types';
 import {equipmentSearchEffects} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
@@ -56,7 +56,7 @@ function specialLines(entry:SearchEntry):string[]{
  const id=entry.id%1000000;
  const details=cardAbilityDetails[id];
  if(!details)return [];
- return [...(id===OPENING_SKILL.cardId?[]:['發現率（尋寶率）']),abilityTriggers[details.trigger],...(details.tags||[]).map(tag=>abilityTags[tag]),cardAbilityText(id,1)||''];
+ return [...(cardAbilities[id]?.discovery?['發現率（尋寶率）']:[]),abilityTriggers[details.trigger],...(details.tags||[]).map(tag=>abilityTags[tag]),cardAbilityText(id,1)||''];
 }
 function attributeLine(entry:SearchEntry,attr:string):string|undefined{
  if(attr==='special')return specialLines(entry).at(-1);
@@ -102,7 +102,8 @@ function queryEffect(entry:SearchEntry,term:string):string|undefined{
  if(id)return statLine(entry,id);
  const attr=generalAliases[term]??(generalPatterns[term]?term:undefined);
  if(attr)return attributeLine(entry,attr);
- return [...effectLines(entry),...specialLines(entry)].find(line=>norm(line).includes(term));
+ const sets='slot' in entry?[]:chapterSets.filter(set=>set.members.includes(entry.id)).map(set=>'套裝【'+set.name+'】');
+ return [...effectLines(entry),...specialLines(entry),...sets].find(line=>norm(line).includes(term));
 }
 export function queryMatches(entry:SearchEntry,query:string):boolean{
  const names=[entry.name,entry.originalName,'#'+entry.id,...(entry.nameAliases||[])].join(' ');

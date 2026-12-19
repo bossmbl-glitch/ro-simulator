@@ -103,7 +103,7 @@ test('Chapter 4 festival stages (c4f_dongzhi, c4f_newyear) and T10 sword 1187 ar
  }
  assert.equal(isChapter4FestivalStage('c4_biolab3'),false);
  assert.equal(catalog.monsters.filter(m=>m.id.startsWith('c4f_')).length,22);
- assert.equal(catalog.items.filter(i=>i.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,74);
+ assert.equal(catalog.items.filter(i=>i.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,95);
  assert.equal(catalog.cards.filter(c=>c.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,4);
 
  // Glorious Claymore #1187 replaces #1168 on seyren_windsor.

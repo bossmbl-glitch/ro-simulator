@@ -1,3 +1,4 @@
+import sets from './data/hans-card-sets.json' with {type:'json'};
 import type {Card,Catalog,Kind} from './types';
 
 import {hasConfirmedAcquisition} from './acquisition.ts';
@@ -28,6 +29,7 @@ export const LOOKUP_SHORTCUTS=[
 export const LOOKUP_DIRECTORY=[
  {label:'圖鑑',routes:[
   route('裝備','?page=items','裝備圖鑑'),
+  route('卡片套裝','?page=cards#card-sets','卡片套裝效果',...sets.sets.map(s=>s.name)),
   route('套裝','?page=sets','裝備套裝','套裝效果','沙之王朝','沙之王朝套裝'),
   route('卡片','?page=cards','卡片圖鑑','卡冊','魔王之軀'),
   route('關卡','?page=stages','地圖','遠征','怪物圖鑑','第五章'),

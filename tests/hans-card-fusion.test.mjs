@@ -31,7 +31,7 @@ test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
 });
 
 test('audited fusion tiers retain the prior entries and include Chapter 4 & 5 client classifications',()=>{
-  assert.equal(fusion.tiers.mini.length,103);
+  assert.equal(fusion.tiers.mini.length,129);
   assert.equal(fusion.tiers.mvp.length,62);
   assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361,4138,4198,4203].includes(id)),[4138,4198,4203,4358,4360,4361]);
   assert.deepEqual(fusion.tiers.mvp.filter(id=>[4121,4146,4148,4236,4357,4359,4363,4365,4367,4374,4403,4989,4990,4992,4994].includes(id)),[4121,4146,4148,4236,4357,4359,4363,4365,4374,4403,4989,4990,4992,4994]);

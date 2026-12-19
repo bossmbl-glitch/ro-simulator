@@ -9,7 +9,9 @@ const data=read('src/data/hans-v02824.json');
 const date='2026-12-17',version='0.28.27',directory='hans-20261217';
 
 test('V0.28.27 來源鏈與技能版本',()=>{
- const {mechanicsLatest:a,skillsSoul,skillHistory}=read('docs/HANS_SOURCE_AUDIT.json');
+ const {mechanicsLatest,skillsSoul,skillHistory}=read('docs/HANS_SOURCE_AUDIT.json');
+ let a=mechanicsLatest;
+ while(a&&a.version!==version)a=a.previous;
  assert.deepEqual([a.version,a.date,a.directory,a.previous.version],[version,date,directory,'0.28.24']);
  assert.deepEqual(a.main,{file:'main-BNOcv2PN.hz175e7415.js',sha256:'75585139837e67ccf73411316cd78a9846f72e7e1b32ac4a23a78e3bb2571893'});
  assert.deepEqual(a.soul,{file:'soul_linker-DllBVIRO.hz46299086.js',sha256:'2f244288a618191f0d448212410d90cd9542bd51b3c2feeebcd1fc2b16f953b5'});

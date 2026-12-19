@@ -20,8 +20,8 @@ assert.equal(deployed.server,'hans','Refuse publishing any non-HANS catalog');
 assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
-assert.ok(deployed.items.length===764,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===344,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.items.length===806,'Unexpectedly incomplete HANS equipment');
+assert.ok(deployed.cards.length===392,'Unexpectedly incomplete HANS cards');
 assert.ok(deployed.stages.length===33,'Unexpectedly incomplete HANS stage list');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4[source].sha256,chapter4[source].sha256,'Chapter 4 source hash drift');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter5[source].sha256,chapter5[source].sha256,'Chapter 5 source hash drift');
@@ -51,7 +51,12 @@ assert.equal(skills.jobs.reduce((n,j)=>n+j.skills.length,0),246);
 const balance=JSON.parse(readFileSync(path.join(root,'data/balance.json'),'utf8'));
 assert.equal(balance.checkedAt,skills.reviewedAt,'Balance and skill verification dates differ');
 const latestBalance=balance.releases[0];
-const mechanics=audited.mechanicsLatest;
+const expansion=audited.mechanicsLatest;
+assert.equal(expansion.version,'0.28.31');
+assert.equal(expansion.main.sha256,'67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b');
+assert.equal(expansion.soul.sha256,'111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c');
+assert.equal(expansion.manifest.sha256,'f13f6682187dea2a10d7c2109f62f353a206970ca20a4b8342d434ad8b522c8c');
+const mechanics=expansion.previous;
 assert.equal(mechanics.version,'0.28.27');
 assert.equal(latestBalance.version,mechanics.version);
 assert.equal(skills.source.version,mechanics.version);
@@ -69,6 +74,15 @@ assert.equal(thirdSkillIds.size,96,'Incomplete HANS third-job skill list');
 assert.ok([...thirdSkillIds].every(id=>/[\u3400-\u9fff]/.test(skillById.get(id)?.name||'')),
  'Third-job skill titles must use HANS native Chinese translation table');
 assert.ok(skills.skills.every(s=>/^[a-z0-9_-]+$/i.test(s.icon)&&!s.image&&!s.url));
+for(const key of ['main','soul','manifest'])assert.deepEqual(deployed.official.v02831[key],expansion[key]);
+for(const [field,ids,count] of [['cards',expansion.cardIds,48],['items',expansion.itemIds,42]]){
+ const entries=deployed[field].filter(e=>ids.includes(e.id));
+ assert.equal(entries.length,count);
+ assert.ok(entries.every(e=>e.sources.length&&e.sources.every(s=>s.evidence.hash===expansion.soul.sha256&&s.stageRefs.length)));
+}
+const groups=JSON.parse(readFileSync('src/data/hans-card-sets.json','utf8')).sets;
+assert.deepEqual(groups.map(g=>g.id),['S1','S2','S3','S4','S5','S6','S7','S8']);
+for(const group of groups)assert.ok(group.members.every(id=>deployed.cards.some(c=>c.id===id))&&group.text.includes('主戰場、世界王、PVP'));
 const stages=new Map(deployed.stages.map(stage=>[stage.id,stage]));
 for(const entry of [...deployed.items,...deployed.cards]){
  assert.ok(entry.name&&entry.originalName,'HANS source names missing');
@@ -89,7 +103,8 @@ for(const entry of [...deployed.items,...deployed.cards]){
   const newFest=(deployed.cards.includes(entry)&&[...v0260.cardIds,...v0260.heroCardIds].includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5f_'))||(deployed.items.includes(entry)&&v0260.itemIds.includes(entry.id))?[v0260.soul]:[];
   // 2026-12-12 V0.28.0: Chapter 4/5 UA drops of the re-imported monsters cite the v0280 snapshot.
   const v0280Drop=deployed.items.includes(entry)&&source.sourceType==='monsterDrop'&&v0280.dropMonsters.includes(source.monsterId)?[v0280.soul]:[];
-  const registered=[...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
+  const added=(deployed.cards.includes(entry)?expansion.cardIds:expansion.itemIds).includes(entry.id)?[expansion.soul]:[];
+  const registered=[...added,...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }
@@ -115,6 +130,8 @@ for (const [iconRel,expectedHash] of Object.entries(ALLOWED_PWA_ICON_HASHES)) {
 }
 const manifestPath=path.join(root,'manifest.webmanifest');
 assert.ok(existsSync(manifestPath),'Public build missing manifest.webmanifest');
+const bundles=shipped.filter(file=>file.endsWith('.js')).map(file=>readFileSync(path.join(root,file),'utf8')).join('\n');
+for(const group of groups)assert.ok(bundles.includes(group.name),'Missing card set: '+group.id);
 const webManifest=JSON.parse(readFileSync(manifestPath,'utf8'));
 assert.equal(webManifest.id,'./','Web manifest id mismatch');
 assert.equal(webManifest.start_url,'./','Web manifest start_url mismatch');

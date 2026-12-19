@@ -22,8 +22,8 @@ test('C4 V0.21.0 T10 is conditional in laps 2-3 and guaranteed tier in laps 4-6'
   for(let lap=4;lap<=6;lap++)assert.deepEqual(stageEquipmentTiers(stages.get(id),lap),[10]);
  }
  const items=catalog.items.filter(i=>i.sources.some(c4));
- assert.equal(items.length,210);
- assert.equal(items.flatMap(i=>i.sources.filter(c4).flatMap(s=>s.stageRefs.filter(r=>CHAPTER4_LOOT.stages.includes(r.stageId)))).length,224);
+ assert.equal(items.length,231);
+ assert.equal(items.flatMap(i=>i.sources.filter(c4).flatMap(s=>s.stageRefs.filter(r=>CHAPTER4_LOOT.stages.includes(r.stageId)))).length,245);
  for(const item of items){
   assert.deepEqual(equipmentVersionOptions(item,stages,1,c4),[normal(9)]);
   assert.deepEqual(equipmentVersionOptions(item,stages,2,c4),[normal(9),normal(10)]);

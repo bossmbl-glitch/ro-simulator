@@ -8,7 +8,7 @@ const rules=catalog.lapRules,cards=catalogCardVariants(catalog.cards,rules);
 const base={cardNormal:true,cardRaidMax:'0',cardRank:'all',cardUnique:false,cardNoHero:true};
 test('defaults: 一般卡片＋普通副本卡, no nightmare+ and no Hero cards',()=>{
  assert.deepEqual(defaultCardQuick(),base);
- assert.equal(cards.filter(c=>matchesCardQuick(c,base)).length,345-41);
+ assert.equal(cards.filter(c=>matchesCardQuick(c,base)).length,393-41);
  for(const c of cards)assert.equal(matchesCardQuick(c,base),cardVersion(c)!=='hard'&&!isHeroCard(c.id));
 });
 test('副本卡「以下」lists every difficulty from 普通 up to the chosen one',()=>{

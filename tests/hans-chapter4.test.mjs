@@ -1,3 +1,6 @@
+import audit31 from '../docs/HANS_SOURCE_AUDIT.json' with {type:'json'};
+let expansion=audit31.mechanicsLatest;
+while(expansion.version!=='0.28.31')expansion=expansion.previous;
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -35,14 +38,15 @@ test('Chapter 4 stages, gates, base tiers and bosses are complete and open',()=>
 
 test('Chapter 4 card registrations and equipment drop relationships retain source evidence',()=>{
  const cards=catalog.cards.filter(fromChapter4);
- assert.deepEqual(cards.map(c=>c.id).sort((a,b)=>a-b),[4357,4358,4359,4360,4361,4362,4363,4364,4365,4366,4367,4368,4369,4370,4371,4374,4403]);
- assert.equal(catalog.items.filter(fromChapter4).length,210);
+ assert.deepEqual(cards.map(c=>c.id).sort((a,b)=>a-b),[4242,4342,4346,4347,4348,4349,4350,4351,4352,4353,4354,4357,4358,4359,4360,4361,4362,4363,4364,4365,4366,4367,4368,4369,4370,4371,4374,4389,4392,4400,4401,4402,4403,4669,4670,4671,4672,4673,4674,4675,4676]);
+ assert.equal(catalog.items.filter(fromChapter4).length,231);
  const links=catalog.items.flatMap(item=>item.sources.flatMap(source=>source.stageRefs.filter(ref=>stageIds.has(ref.stageId))));
- assert.equal(links.length,224);
- for(const stage of stages)assert.equal(links.filter(ref=>ref.stageId===stage.id).length,56);
+ assert.equal(links.length,245);
+ for(const stage of stages)assert.equal(links.filter(ref=>ref.stageId===stage.id).length,stage.id==='c4_juperos'?62:61);
  for(const entry of [...cards,...catalog.items.filter(fromChapter4)]){
   assert.ok(entry.image);
   for(const source of entry.sources.filter(source=>source.stageRefs.some(ref=>stageIds.has(ref.stageId)))){
+   if([...expansion.cardIds,...expansion.itemIds].includes(entry.id)){assert.equal(source.evidence.hash,expansion.soul.sha256);continue;}
    if(v0280.dropMonsters.includes(source.monsterId)&&source.evidence.key?.startsWith('UA:')){assert.equal(source.evidence.hash,v0280.soul.sha256);continue;}
    assert.equal(source.evidence.hash,entry.id===1187?'6460d329dfa7b5c3007ea62ae7b5618b138a8c734175a6a291cad3626cd2cf08':'ecb9f54664575e28940a0b7d8a9da7c8fb245eba7ff275a46d092d9ef058be24');
   }

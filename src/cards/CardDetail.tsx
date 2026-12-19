@@ -6,12 +6,12 @@ import {cardGsContribution,rankCardsByGs} from '../card-ranking';
 import {baseCardId,highestCardVersions} from '../card-quick-filters';
 import {canFuse,feeMultiplier,feeMultiplierPending,formatFee,fusionTier,levelCost,plusMax,TIER_LABELS} from '../card-fusion';
 import {PendingBadge} from '../PendingBadge';
-import {cardSets,cardSetEffect} from '../card-abilities';
+import {chapterSets,cardSets,cardSetEffect} from '../card-abilities';
 import {RAID_DIFFICULTIES,cardAbilityLevel} from '../raid-difficulties';
 import {RAID_GS_RULES,osirisPlusEstimated} from '../card-gs-rules';
 import {RaidDifficultyFusion} from '../RaidDifficultyFusion';
 import {useFusionPrices} from '../fusion-prices';
-import {CardAbilityPanel} from '../CardAbilityPanel';
+import {CardAbilityPanel,ChapterSet} from '../CardAbilityPanel';
 import {cardSlot,Chip} from './controls';
 import shieldRules from '../data/hans-shield-onehand.json';
 
@@ -114,6 +114,11 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
    {(card.equipSlot==='weapon'||card.equipSlot==='shield')&&<p className="card-gs-note">V0.28.0／V0.28.1：{card.equipSlot==='shield'?`鑲在盾牌上（且不是拿雙手武器）時卡片效果 ×${shieldRules.shield.cardMultiplier}（V0.28.1 由 ×${shieldRules.shieldCardMultiplierBefore} 調整），盾牌戰力 ×${shieldRules.shield.gsMultiplier}`:`鑲在單手武器上時卡片效果 ×${shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算），拿盾牌時武器戰力另 ×${shieldRules.oneHandWithShield.gsMultiplier}；雙手武器與左手武器（雙刀）不加成`}。上方 GS 是卡片本身的分數，未含這項加成。</p>}
   </section>
   <CardAbilityPanel card={card} lap={lap} baseId={baseId} plus={plus}/>
+  {chapterSets.filter(set=>set.members.includes(baseId)).map(set=>
+   <details key={set.id} className="combat-details">
+    <summary>套裝【{set.name}】 · {set.tiers.join('／')}{set.pairs?' 對':' 件'}</summary>
+    <ChapterSet set={set} cards={new Map(allCards.map(c=>[c.id,c]))} open={onRelated} current={baseId}/>
+   </details>)}
   {sets.length>0&&<section className="card-gs-section">
    <h3>王卡套裝</h3>
    {sets.map(set=><details className="combat-details" key={set.sealed}>

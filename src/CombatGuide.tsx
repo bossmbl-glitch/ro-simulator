@@ -13,7 +13,7 @@ import {RecyclerGuide} from './RecyclerGuide';
 import {TradingGuide} from './TradingGuide';
 import {NewSystemsGuide} from './NewSystemsGuide';
 import {PendingBadge} from './PendingBadge';
-import {cardAbilityDetails,cardSets} from './card-abilities';
+import {cardAbilityDetails,cardSets,chapterSets} from './card-abilities';
 import {groupLayers,mergeThresholds} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
 import {DamageGuide} from './DamageGuide';
@@ -288,7 +288,7 @@ export function CombatGuide() {
       <p>{OPENING_SKILL_LIMIT_TEXT} <a href={`?page=cards&detail=card:${OPENING_SKILL.cardId}`}>查看波利卡片</a></p>
       <ul className="combat-key-points">
         <li><strong>{Object.keys(cardAbilityDetails).length} 張特殊能力卡</strong> · 可依命中、暴擊、閃避等條件篩選。</li>
-        <li><strong>{cardSets.length} 組套裝</strong> · 同時裝上指定的兩張卡才啟動。</li>
+        <li><strong>{cardSets.length} 組雙卡套裝、{chapterSets.length} 組多卡套裝</strong> · 依指定搭配或件數啟動。</li>
       </ul>
       <div className="combat-jump">
         <a href="?page=cards&attr=special">查特殊能力與改造效果</a>
