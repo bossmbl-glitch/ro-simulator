@@ -115,6 +115,23 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await page.goBack();
    await page.waitForFunction(()=>new URL(location.href).searchParams.get('sort')!=='gs-asc');
 
+   // 選單開著時重新載入（等同 Android 分頁被回收後還原）→ 選值 → 上一頁：網址與畫面一致。
+   await page.goto(new URL('?page=cards',base).href,{waitUntil:'domcontentloaded'});
+   await rows.first().waitFor();
+   const lapBefore=await menuValue(lap);
+   await lap.click();await list.waitFor();
+   await page.reload({waitUntil:'domcontentloaded'});
+   await rows.first().waitFor();
+   assert.equal(await page.evaluate(()=>history.state?.selectMenu),true,'reload keeps the menu history entry');
+   await choose(lap,'4');
+   assert.equal(params().get('lap'),'4');
+   await page.goBack();
+   await page.waitForFunction(()=>new URL(location.href).searchParams.get('lap')!=='4');
+   await page.waitForTimeout(300);
+   const urlLap=params().get('lap')??'1';
+   assert.equal(await menuValue(lap),urlLap,'trigger value follows the URL after going back');
+   assert.equal(await menuValue(lap),lapBefore);
+
    // 篩選面板：快篩（版本、類型、同卡只留最高 GS）在面板內；內層選單的 Esc 只關選單。
    await filter.click();
    const panel=page.locator('#card-advanced-filters');

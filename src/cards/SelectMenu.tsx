@@ -17,8 +17,8 @@ const swallowed:Array<(()=>void)|undefined>=[];
 if(typeof window!=='undefined')window.addEventListener('popstate',event=>{
  if(swallowed.length){event.stopImmediatePropagation();swallowed.shift()?.();return;}
  if(sheetPop){const close=sheetPop;sheetPop=null;event.stopImmediatePropagation();close();return;}
- // 選單關閉後留下的同網址紀錄只在按「下一頁」時才會回到；直接再退一筆，不讓頁面停在重複紀錄上。
- if((history.state as {selectMenu?:boolean}|null)?.selectMenu){event.stopImmediatePropagation();swallowed.push(undefined);history.back();}
+ // 選單關閉後留下的同網址紀錄（或選單開著時重新載入留下的紀錄）：直接再退一筆。退回後的 popstate 交給頁面重讀網址，畫面才會跟網址一致。
+ if((history.state as {selectMenu?:boolean}|null)?.selectMenu){event.stopImmediatePropagation();history.back();}
 });
 /** 退回選單推入的那筆歷史紀錄；退回完成後才執行 after（例如套用選值）。 */
 function popMenuEntry(after?:()=>void){swallowed.push(after);history.back();}
