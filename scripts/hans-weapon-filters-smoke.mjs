@@ -1,11 +1,12 @@
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
+import {choose,menuValue,menuOptions,menuGroups} from './select-menu-helper.mjs';
 const live=process.argv[2];
 await withPreview({live},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const opts=locator=>locator.locator('option').evaluateAll(xs=>xs.map(x=>x.value));
+  const opts=menuOptions;
 
   const pickJob=async(scope,label,family,branch)=>{
    const trigger=scope.locator('.job-picker-trigger').filter({hasText:label}).first();
@@ -26,27 +27,27 @@ await withPreview({live},async (browser,base)=>{
    await pickJob(scope,jobLabel,'劍士');
    assert.ok((await opts(slot)).includes('weapon:twohand-sword'));
    assert.ok(!(await opts(slot)).includes('weapon:staff'));
-   await slot.selectOption('weapon:twohand-sword');
+   await choose(slot,'weapon:twohand-sword');
    await pickJob(scope,jobLabel,'法師','巫師／咒術');
-   assert.equal(await slot.inputValue(),'weapon');
+   assert.equal(await menuValue(slot),'weapon');
    assert.ok((await opts(slot)).includes('weapon:staff'));
    assert.ok(!(await opts(slot)).includes('weapon:twohand-sword'));
    assert.ok((await opts(slot)).includes('shoes'));
    await pickJob(scope,jobLabel,'服事','武道家／修羅');
    assert.ok((await opts(slot)).includes('weapon:knuckle'));
-   await slot.selectOption('weapon:knuckle');
+   await choose(slot,'weapon:knuckle');
    const box=await slot.boundingBox();assert.ok(box.height>=44);
-   assert.equal(await slot.locator('optgroup').count(),2);
+   assert.equal((await menuGroups(slot)).length,2);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   };
 
   // 1. Equipment page: 9-family picker + weapon normalization + favorite persistence
   await page.goto(base+'?page=items',{waitUntil:'domcontentloaded'});
-  await check(page,page.getByLabel('裝備部位',{exact:true}),'職業');
+  await check(page,page.getByRole('combobox',{name:'裝備部位',exact:true}),'職業');
   assert.equal(new URL(page.url()).searchParams.get('slot'),'weapon:knuckle');
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.getByLabel('裝備部位',{exact:true}).waitFor();
-  assert.equal(await page.getByLabel('裝備部位',{exact:true}).inputValue(),'weapon:knuckle');
+  await page.getByRole('combobox',{name:'裝備部位',exact:true}).waitFor();
+  assert.equal(await menuValue(page.getByRole('combobox',{name:'裝備部位',exact:true})),'weapon:knuckle');
   const result=page.locator('.result-card').filter({hasText:'拳套'}).first();await result.waitFor();
   await result.click();assert.match(await page.getByRole('dialog').innerText(),/拳套/);
   await page.getByRole('dialog').getByRole('button',{name:'關閉',exact:true}).click();
@@ -90,16 +91,16 @@ await withPreview({live},async (browser,base)=>{
   const section=page.locator('#stage-c2_clock');await section.waitFor();
   await section.getByRole('button',{name:'裝備',exact:true}).click();
   await section.getByRole('group',{name:'關卡部位快篩'}).waitFor();
-  await check(section,section.getByLabel('關卡部位',{exact:true}),'關卡職業');
+  await check(section,section.getByRole('combobox',{name:'關卡部位',exact:true}),'關卡職業');
   await section.getByRole('button',{name:'卡片',exact:true}).click();
-  assert.equal(await section.getByLabel('關卡卡片部位',{exact:true}).inputValue(),'all');
+  assert.equal(await menuValue(section.getByRole('combobox',{name:'關卡卡片部位',exact:true})),'all');
   await section.getByRole('button',{name:'裝備',exact:true}).click();
-  assert.equal(await section.getByLabel('關卡部位',{exact:true}).inputValue(),'weapon:knuckle');
+  assert.equal(await menuValue(section.getByRole('combobox',{name:'關卡部位',exact:true})),'weapon:knuckle');
 
   // 3. Raid browser (item mode)
   await page.evaluate(()=>localStorage.clear());
   await page.goto(base+'?page=items&mode=stages&raid=all',{waitUntil:'domcontentloaded'});
-  await check(page,page.getByLabel('副本裝備部位',{exact:true}),'副本職業');
+  await check(page,page.getByRole('combobox',{name:'副本裝備部位',exact:true}),'副本職業');
 
   // 4. Raid browser (stages all-drops mode): difficulty switch keeps gear collapsed, local picker + slot pills + compact cards without duplicate difficulty text
   await page.evaluate(()=>localStorage.clear());

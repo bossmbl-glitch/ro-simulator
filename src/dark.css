@@ -76,7 +76,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .stage-heading[aria-expanded=true]{background:#355046}
 .stage-body{background:#202b30;border-color:var(--wiki-border)}
 .stage-controls label{color:var(--wiki-muted)}
-.stage-controls select{background:#172429;color:var(--wiki-text);border-color:var(--wiki-border)}
+.stage-controls :is(select,.select-trigger){background:#172429;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-item{background:transparent;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-results{background:transparent}
 .stage-no-results,.search-hint{color:var(--wiki-muted)}

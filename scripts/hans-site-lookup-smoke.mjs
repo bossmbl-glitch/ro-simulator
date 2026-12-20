@@ -153,8 +153,13 @@ await withPreview({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFO
     await filters.waitFor();
     assert.equal(await filters.getAttribute('aria-expanded'),'false');
     await page.locator('.card-quick-status').waitFor();
+    // 手機首屏只留已套用的篩選膠囊，快篩在「篩選」面板裡。
+    assert.equal(await panel.count(),0);
+    await page.getByRole('button',{name:'移除篩選：類型：MVP'}).waitFor();
+    await press(filters);
     assert.equal(await panel.getByRole('button',{name:'MVP',exact:true}).getAttribute('aria-pressed'),'true');
     assert.ok(await panel.getByRole('checkbox',{name:'一般卡片'}).isChecked());
+    await page.getByRole('button',{name:'關閉篩選'}).click();
    }
 
    await go('?page=cards&mode=gs&q='+encodeURIComponent('獸人英雄'));

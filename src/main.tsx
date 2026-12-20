@@ -151,11 +151,10 @@ function pathFor(v:View){
 function EquipmentSlotSelect({label,items,job,value,onChange}:{label:string;items:readonly Equipment[];job:string;value:string;onChange:(slot:string)=>void}){
  const options=useMemo(()=>weaponOptions(items,job),[items,job]);
  const selected=isWeaponSubtype(value)&&!options.some(([key])=>key===value)?'weapon':value;
- return <label className="catalog-select"><span>{label}</span><select aria-label={label} value={selected} onChange={e=>onChange(e.target.value)}>
-  <option value="all">全部部位</option>
-  <optgroup label="武器"><option value="weapon">全部武器</option>{options.map(([key,name])=><option key={key} value={key}>{name}</option>)}</optgroup>
-  <optgroup label="其他裝備">{Object.entries(SLOTS).filter(([key])=>key!=='weapon').map(([key,name])=><option key={key} value={key}>{name}</option>)}</optgroup>
- </select><ChevronDown aria-hidden="true" size={16}/></label>;
+ return <CatalogSelect label={label} value={selected} onChange={onChange} options={[['all','全部部位']]} groups={[
+  {label:'武器',options:[['weapon','全部武器'],...options]},
+  {label:'其他裝備',options:Object.entries(SLOTS).filter(([key])=>key!=='weapon')},
+ ]}/>;
 }
 function CardGsBadge({score}:{score:number|null}){
  return <span className="ranking-score" aria-label={score===null?'此卡片尚無可計算的 GS':'卡片 GS 貢獻 +'+score+' GS'}>
@@ -383,6 +382,7 @@ function App(){
   if(!sheet)return;
   if(!sheet.contains(document.activeElement))detailCloseRef.current?.focus({preventScroll:true});
   const onDialogKey=(event:KeyboardEvent)=>{
+   if(document.querySelector('[data-select-menu-open]'))return;
    if(event.key==='Escape'){
     event.preventDefault();
     detailCloseRef.current?.click();
@@ -808,10 +808,8 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <div className="stage-controls raid-controls">
     {kind==='item'&&<EquipmentJobPicker label="副本職業" value={view.job} compact onChange={job=>onChange({job,slot:normalizeEquipmentSlot(selectedSlot,job,data.items)})}/>}
     {filterOptions}
-    {kind!=='card'&&<label>裝備等級<select aria-label="副本裝備等級" value={view.tier} onChange={e=>onChange({tier:e.target.value})}>{TIER_FILTER_OPTIONS.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>}
-    <label>屬性<select value={view.attr} onChange={event=>onChange({attr:event.target.value})}>
-     <option value="all">全部屬性</option>{ATTRIBUTE_GROUPS.map(group=><optgroup key={group.label} label={group.label}>{group.options.map(([id,label])=><option key={id} value={id}>{label}</option>)}</optgroup>)}
-    </select></label>
+    {kind!=='card'&&<CatalogSelect label="裝備等級" value={view.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>onChange({tier})}/>}
+    <CatalogSelect label="屬性" value={view.attr} options={[['all','全部屬性']]} groups={ATTRIBUTE_GROUPS} onChange={attr=>onChange({attr})}/>
     {filtered&&<button type="button" className="search-more" onClick={()=>{if(view.job!=='all')pauseAutoEquipmentJob();onChange({query:'',slot:'all',job:'all',tier:'all',attr:'all',raidDifficulty:'all'})}}>清除篩選</button>}
    </div>
    <div className="raid-diff-bar" role="group" aria-label="副本難度">
@@ -975,10 +973,10 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
       {([['all','全部'],['item','裝備'],['card','卡片']] as const).map(([value,label])=><Chip key={value} active={kind===value} onClick={()=>setKind(value)}>{label}</Chip>)}
      </div>
      <div className="stage-controls">
-       {kind==='card'?<label>鑲嵌部位<select aria-label="關卡卡片部位" value={localCardSlot} onChange={e=>setLocalCardSlot(e.target.value)}><option value="all">全部部位</option>{Object.entries(CARD_SLOTS).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>:
+       {kind==='card'?<CatalogSelect label="關卡卡片部位" value={localCardSlot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={setLocalCardSlot}/>:
         <><EquipmentJobPicker label="關卡職業" value={localJob} compact onChange={job=>changeGear(normalizeEquipmentSlot(effectiveSlot,job,data.items),job)}/>
         <EquipmentSlotSelect label="關卡部位" items={data.items} job={localJob} value={effectiveSlot} onChange={slot=>changeGear(slot,localJob)}/></>}
-      <label>屬性<select aria-label="關卡屬性" value={localAttr} onChange={e=>setLocalAttr(e.target.value)}><option value="all">全部屬性</option>{ATTRIBUTE_GROUPS.map(group=><optgroup key={group.label} label={group.label}>{group.options.map(([key,label])=><option key={key} value={key}>{label}</option>)}</optgroup>)}</select></label>
+      <CatalogSelect label="關卡屬性" value={localAttr} options={[['all','全部屬性']]} groups={ATTRIBUTE_GROUPS} onChange={setLocalAttr}/>
      </div>
      {kind!=='card'&&(()=>{
       const stageNames=initialKind==='all'?[stage.name,...[...stage.normalMonsterIds,...stage.bossMonsterIds].map(id=>monsterMap.get(id)?.name||'')]:[];

@@ -4,6 +4,7 @@
     "title": "第四、五章圖鑑與英雄壓力",
     "items": [
       { "text": "介面調整：卡片套裝改為獨立分頁，裝備標出固定詞綴並可快篩主屬性", "href": "?page=cards&mode=sets" },
+      { "text": "介面調整：手機卡片頁首屏精簡，下拉選單改為底部選單", "href": "?page=cards" },
       { "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力", "href": "?page=cards&mode=sets" },
       { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" },
       { "text": "新增英雄壓力、大招與中王規則", "href": "?page=events#hero-pressure" },

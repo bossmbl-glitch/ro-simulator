@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Check,Search,SlidersHorizontal,X} from 'lucide-react';
 import {FilterSheet} from '../FilterSheet';
 import {ATTRIBUTE_GROUPS,toggleAttribute} from '../search';
@@ -6,12 +6,14 @@ import {abilityTags,abilityTriggers} from '../card-abilities';
 import {CARD_SOURCES} from '../card-sources';
 import type {CardSource} from '../card-sources';
 import {RAID_MAX_VALUES} from '../card-quick-filters';
+import {quickFilterChips} from '../card-quick-filters';
 import type {CardQuickFilters,CardRaidMax,CardRank} from '../card-quick-filters';
 import {effectiveCardSort} from '../card-sort';
 import type {CardSort} from '../card-sort';
 import {sortStatsFor} from '../search';
 import {RAID_DIFFICULTIES} from '../raid-difficulties';
 import type {LapRules} from '../types';
+import {GS_SCALING_LABELS,gsRepresentativeJob,gsScalingForJob} from '../laps';
 import {CARD_SLOTS,CatalogSelect,Chip,GsClassPicker} from './controls';
 
 const raidMaxLabel=(value:CardRaidMax)=>value==='none'?'不顯示':value==='0'?'普通':RAID_DIFFICULTIES[Number(value)].name+'以下';
@@ -31,6 +33,14 @@ function CardQuickBar({filters,onChange}:{filters:CardQuickFilters;onChange:(pat
  </section>;
 }
 
+/** 手機與平板（≤1023px）：首屏只留搜尋、瀏覽方式、部位與一排精簡膠囊。 */
+const COMPACT_QUERY='(max-width: 1023px)';
+function useCompact(){
+ const [compact,setCompact]=useState(()=>typeof matchMedia==='function'&&matchMedia(COMPACT_QUERY).matches);
+ useEffect(()=>{const media=matchMedia(COMPACT_QUERY),sync=()=>setCompact(media.matches);sync();media.addEventListener('change',sync);return ()=>media.removeEventListener('change',sync);},[]);
+ return compact;
+}
+
 type CardMode='list'|'gs'|'stages'|'sets';
 type ToolbarState=CardQuickFilters&{
  query:string;mode:CardMode;sort:CardSort;raidDifficulty:string;slot:string;lap:number;gsJob:string;attr:string;source:string;
@@ -43,6 +53,7 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
  onChange:(patch:Partial<ToolbarState>,replace?:boolean)=>void;onClear:()=>void;
 }){
  const [expanded,setExpanded]=useState(false);
+ const compact=useCompact();
  const locations=view.mode==='stages', sets=view.mode==='sets', gs=view.mode==='gs';
  const sortable=sortStatsFor(view.attr)!==null;
  const difficultyName=RAID_DIFFICULTIES.find(d=>String(d.id)===view.raidDifficulty)?.name;
@@ -58,7 +69,15 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
   ...(gs&&view.allLaps?[{label:'全週目',patch:{allLaps:false,includePlus:false}}]:[]),
   ...(gs&&view.allLaps&&view.includePlus?[{label:'加列合成',patch:{includePlus:false}}]:[]),
  ];
- return <section className="card-toolbar" aria-label="本頁搜尋與篩選">
+ // 手機版快篩收進篩選面板，與預設不同時在首屏顯示可清除的膠囊。
+ if(compact&&!locations)applied.push(...quickFilterChips(view,raidMaxLabel).map(({label,patch})=>({label,patch})));
+ const lapSelect=<CatalogSelect label="週目" showLabel={!compact} value={view.plus&&!locations&&!(gs&&view.allLaps)?'p'+view.plus:String(view.lap)} options={[...rules.labels.map((label,i)=>[String(i+1),label] as const),...(locations||gs&&view.allLaps?[]:[1,2,3,4,5].map(n=>['p'+n,'改⁵＋'+n+' 以下'] as const))]} onChange={value=>onChange(value.startsWith('p')?{plus:Number(value.slice(1)),lap:rules.max}:{lap:Number(value),plus:0})}/>;
+ const sortSelect=gs&&<CatalogSelect label="排序" showLabel={!compact} value={effectiveCardSort(view.sort,view.attr)} options={[['gs','GS 高→低'],['gs-asc','GS 低→高'],...(sortable?[['attr',attributeName+' 高→低'],['attr-asc',attributeName+' 低→高']] as const:[])]} onChange={value=>onChange({sort:value as CardSort})}/>;
+ const uniqueToggle=gs&&<label className="card-quick-unique"><input type="checkbox" checked={view.cardUnique} onChange={e=>onChange({cardUnique:e.target.checked})}/><span className="unique-long">同卡片僅顯示最高 GS 版本</span><span className="unique-short">同卡只留最高 GS</span></label>;
+ const gsScaling=gsScalingForJob(rules,view.gsJob)??'';
+ const filterButton=<button type="button" id="card-filter-trigger" className={'search-more filter-trigger card-filter-trigger'+(applied.length?' has-active':'')} aria-haspopup="dialog" aria-expanded={expanded} aria-controls={expanded?"card-advanced-filters":undefined} aria-describedby={applied.length?"card-filter-applied":undefined} onClick={()=>setExpanded(true)}><SlidersHorizontal size={16} aria-hidden="true"/>篩選{applied.length>0&&<span className="filter-count" aria-hidden="true">{applied.length}</span>}</button>;
+ const appliedList=applied.length>0&&<ul className="applied-chips" aria-label="已套用篩選">{applied.map(({label,patch},index)=><li key={index}><button type="button" className="chip selected applied-chip" onClick={()=>onChange(patch)} aria-label={'移除篩選：'+label}>{label}<X size={14} aria-hidden="true"/></button></li>)}</ul>;
+ return <section className={'card-toolbar'+(compact?' is-compact':'')} aria-label="本頁搜尋與篩選">
   <div className="card-toolbar-primary">
    <div className="search-field">
     <Search size={20} aria-hidden="true"/>
@@ -75,24 +94,31 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
    <div className="segment card-slot-strip" role="group" aria-label="鑲嵌部位">
     {[['all','全部'],...Object.entries(CARD_SLOTS)].map(([slot,label])=><button key={slot} type="button" className={view.slot===slot?'on':''} aria-pressed={view.slot===slot} onClick={()=>onChange({slot})}>{label}</button>)}
    </div>
-   <div className="card-toolbar-score">
-    <CatalogSelect label="週目" value={view.plus&&!locations&&!(gs&&view.allLaps)?'p'+view.plus:String(view.lap)} options={[...rules.labels.map((label,i)=>[String(i+1),label] as const),...(locations||gs&&view.allLaps?[]:[1,2,3,4,5].map(n=>['p'+n,'改⁵＋'+n+' 以下'] as const))]} onChange={value=>onChange(value.startsWith('p')?{plus:Number(value.slice(1)),lap:rules.max}:{lap:Number(value),plus:0})}/>
+   {!compact&&<div className="card-toolbar-score">
+    {lapSelect}
     <GsClassPicker rules={rules} gsJob={view.gsJob} onChange={gsJob=>onChange({gsJob})}/>
-   </div>
+   </div>}
   </div>
-  {!locations&&<CardQuickBar filters={view} onChange={onChange}/>}
+  {compact&&<div className="card-pill-row" role="group" aria-label="週目、GS 類型與排序">
+   {lapSelect}
+   <CatalogSelect label="GS 計算類型" showLabel={false} value={gsScaling} options={[...(gsScaling?[]:[['','請選擇'] as const]),...GS_SCALING_LABELS.map(({id,label})=>[id,label] as const)]} onChange={id=>{const job=gsRepresentativeJob(rules,id);if(job)onChange({gsJob:job});}}/>
+   {sortSelect}
+   {filterButton}
+  </div>}
+  {!locations&&!compact&&<CardQuickBar filters={view} onChange={onChange}/>}
   {!locations&&view.plus>0&&!(gs&&view.allLaps)&&<p className="card-gs-note card-plus-note">每張卡取能合到的最高等級，最多改⁵＋{view.plus}：一般卡、小王卡最高＋3（卡崙卡片＋5），王卡、隱藏王最高＋5，普通副本卡首領＋5、精英＋3；惡夢以上能否合成＋N 未證實，GS 維持原分數。卡片列會標出實際採用的等級。</p>}
   <div className="card-toolbar-status">
    <div className="card-quick-status" role="status"><strong>{count.toLocaleString('zh-TW')} 筆結果</strong></div>
-   {gs&&<div className="card-sort"><CatalogSelect label="排序" value={effectiveCardSort(view.sort,view.attr)} options={[['gs','GS 高→低'],['gs-asc','GS 低→高'],...(sortable?[['attr',attributeName+' 高→低'],['attr-asc',attributeName+' 低→高']] as const:[])]} onChange={value=>onChange({sort:value as CardSort})}/></div>}
-   <div className="card-status-actions">
-    {gs&&<label className="card-quick-unique"><input type="checkbox" checked={view.cardUnique} onChange={e=>onChange({cardUnique:e.target.checked})}/><span className="unique-long">同卡片僅顯示最高 GS 版本</span><span className="unique-short">同卡只留最高 GS</span></label>}
-    <button type="button" id="card-filter-trigger" className={'search-more filter-trigger card-filter-trigger'+(applied.length?' has-active':'')} aria-haspopup="dialog" aria-expanded={expanded} aria-controls={expanded?"card-advanced-filters":undefined} aria-describedby={applied.length?"card-filter-applied":undefined} onClick={()=>setExpanded(true)}><SlidersHorizontal size={16} aria-hidden="true"/>篩選{applied.length>0&&<span className="filter-count" aria-hidden="true">{applied.length}</span>}</button>
-    {applied.length>0&&<span id="card-filter-applied" className="card-sr-only">已套用 {applied.length} 項篩選</span>}
-   </div>
-   {applied.length>0&&<ul className="applied-chips" aria-label="已套用篩選">{applied.map(({label,patch},index)=><li key={index}><button type="button" className="chip selected applied-chip" onClick={()=>onChange(patch)} aria-label={'移除篩選：'+label}>{label}<X size={14} aria-hidden="true"/></button></li>)}</ul>}
+   {!compact&&sortSelect&&<div className="card-sort">{sortSelect}</div>}
+   {!compact&&<div className="card-status-actions">
+    {uniqueToggle}
+    {filterButton}
+   </div>}
+   {applied.length>0&&<span id="card-filter-applied" className="card-sr-only">已套用 {applied.length} 項篩選</span>}
+   {appliedList}
   </div>
   <FilterSheet id="card-advanced-filters" triggerId="card-filter-trigger" open={expanded} count={count} onClose={()=>setExpanded(false)} onClear={onClear}>
+   {compact&&!locations&&<div className="filter-block card-sheet-quick"><div className="filter-label">卡片版本與類型</div><CardQuickBar filters={view} onChange={onChange}/>{uniqueToggle}</div>}
    {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([attr,label])=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:toggleAttribute(view.attr,attr)})}>{label}</Chip>)}</div></div>)}
    <div className="filter-block"><div className="filter-label">卡片特殊效果</div><div className="chips">{Object.values(abilityTags).map(attr=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:view.attr===attr?'all':attr})}>{attr}</Chip>)}</div></div>
    {!locations&&<>

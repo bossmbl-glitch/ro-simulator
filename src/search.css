@@ -59,7 +59,7 @@
 .stage-monster-chips button:focus-visible{outline:2px solid #70bf9c;outline-offset:1px}
 .stage-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 .stage-controls label{display:grid;gap:4px;color:#71877d;font-size:12px}
-.stage-controls select{min-width:0;width:100%;border:1px solid #dde8df;background:white;color:#2c4940;border-radius:10px;padding:9px 6px;font-size:13px;min-height:42px}
+.stage-controls :is(select,.select-trigger){min-width:0;width:100%;border:1px solid #dde8df;background:white;color:#2c4940;border-radius:10px;padding:9px 6px;font-size:13px;min-height:42px}
 .stage-body .compact-item{width:100%;text-align:left}
 .stage-body .compact-copy small{display:block}
 .primary-filters{display:grid;gap:11px}
@@ -84,7 +84,7 @@
 .art-credits p{margin:3px 0}
 .art-inline-credit{display:block;font-size:10px;line-height:1.35;color:#8a9b91;margin-top:6px;overflow-wrap:anywhere}
 .art-credits a{color:#326d62;text-decoration:underline;text-underline-offset:2px}
-@media(max-width:380px){.stage-controls{gap:6px}.stage-controls select{font-size:12px}.search-filter-row{gap:5px}.search-filter-row .chip{padding:6px 8px}}
+@media(max-width:380px){.stage-controls{gap:6px}.stage-controls :is(select,.select-trigger){font-size:12px}.search-filter-row{gap:5px}.search-filter-row .chip{padding:6px 8px}}
 
 /* Ranking mode reuses the existing card filters and scoring weights. */
 .card-view-tabs{width:100%;max-width:440px;min-width:0}

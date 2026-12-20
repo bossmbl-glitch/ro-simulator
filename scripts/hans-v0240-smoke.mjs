@@ -1,5 +1,6 @@
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
+import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
 import path from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {latestAnnouncement,latestBalance} from './balance-versions.mjs';
@@ -34,7 +35,7 @@ await withPreview({live},async (browser,base)=>{
       await visit('?page=items&detail=item:1187');
       await page.getByRole('dialog').waitFor();
       assert.match(await page.getByRole('dialog').innerText(),/勇士十字巨劍[\s\S]*對頭目與不死系傷害 \+27%[\s\S]*賽依連/);
-      await page.getByRole('dialog').getByLabel('裝備版本').selectOption({label:'T10'});
+      await choose(page.getByRole('dialog').getByLabel('裝備版本'),{label:'T10'});
       assert.match(await page.getByRole('dialog').innerText(),/對頭目與不死系傷害 \+30%/);
       await page.getByRole('dialog').getByText('查看可出現的隨機詞綴').click();
       await page.getByRole('dialog').getByRole('group',{name:'預覽洗鍊角色職業'}).getByRole('button',{name:'盧恩騎士'}).click();
@@ -219,7 +220,7 @@ await withPreview({live},async (browser,base)=>{
       await visit('?page=items&detail=item:5166');
       await page.getByRole('dialog').waitFor();
       assert.match(await page.getByRole('dialog').innerText(),/人面獅身帽[\s\S]*沙之王朝套裝[\s\S]*限 T10・第五章/);
-      await page.getByRole('dialog').getByLabel('裝備版本').selectOption({label:'T10・第五章（精良品）'});
+      await choose(page.getByRole('dialog').getByLabel('裝備版本'),{label:'T10・第五章（精良品）'});
       assert.match(await page.getByRole('dialog').innerText(),/人面獅身帽・T10・第五章/);
       await page.getByRole('dialog').locator('details.gear-set summary').click();
       assert.match(await page.getByRole('dialog').innerText(),/此版本符合套裝計件條件/);

@@ -1,6 +1,7 @@
 // Local or deployed browser regression for equipment previews and tier filters.
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
+import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
 const useWebKit=process.argv.includes('--webkit');
 const live=process.argv.slice(2).find(arg=>arg.startsWith('http'));
 await withPreview({live,webKit:useWebKit},async (browser,base)=>{
@@ -10,19 +11,19 @@ await withPreview({live,webKit:useWebKit},async (browser,base)=>{
   await page.goto(base+'?q='+encodeURIComponent('陰暗步行長靴'),{waitUntil:'domcontentloaded'});
   const row=page.locator('.result-card').filter({hasText:'陰暗步行長靴'}).first();
   await row.waitFor();
-  const filter=page.getByLabel('裝備等級',{exact:true});
-  await filter.selectOption('5');await row.waitFor({state:'detached'});
-  await filter.selectOption('8');await row.waitFor();
+  const filter=page.getByRole('combobox',{name:'裝備等級',exact:true});
+  await choose(filter,'5');await row.waitFor({state:'detached'});
+  await choose(filter,'8');await row.waitFor();
   assert.equal(new URL(page.url()).searchParams.get('tier'),'8');
   await page.reload({waitUntil:'domcontentloaded'});await row.waitFor();
   await row.click();
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.innerText(),/DEF \+16/);
   assert.match(await dialog.innerText(),/傷害減免 \+8%/);
-  await dialog.getByLabel('裝備版本',{exact:true}).selectOption('normal:6');
+  await choose(dialog.getByRole('combobox',{name:'裝備版本',exact:true}),'normal:6');
   assert.match(await dialog.innerText(),/DEF \+12/);
   assert.match(await dialog.innerText(),/傷害減免 \+6%/);
-  await dialog.getByLabel('裝備品質',{exact:true}).selectOption('4');
+  await choose(dialog.getByRole('combobox',{name:'裝備品質',exact:true}),'4');
   assert.match(await dialog.innerText(),/INT \+6/);
   assert.match(await dialog.innerText(),/急速 \+6(?!%)/);
   assert.match(await dialog.innerText(),/傳說可洗鍊指定詞綴/);
@@ -31,8 +32,8 @@ await withPreview({live,webKit:useWebKit},async (browser,base)=>{
   await row.waitFor();
   assert.match(await row.innerText(),/地獄Ⅳ/);
   await row.click();await dialog.waitFor();
-  const version=dialog.getByLabel('裝備版本',{exact:true});
-  assert.equal(await version.inputValue(),'raid:8:5');
+  const version=dialog.getByRole('combobox',{name:'裝備版本',exact:true});
+  assert.equal(await menuValue(version),'raid:8:5');
   assert.match(await dialog.innerText(),/DEF \+20.3/);
   assert.match(await dialog.innerText(),/傷害減免 \+10.17%/);
   const affixes=dialog.getByRole('region',{name:'額外難度詞綴'});
@@ -53,29 +54,29 @@ await withPreview({live,webKit:useWebKit},async (browser,base)=>{
   await comparison.click();
   const gs=dialog.locator('.equipment-gs-list dd').first();
   const initial=Number(await gs.innerText());
-  await dialog.getByLabel('難度詞綴試算').selectOption('str');
+  await choose(dialog.getByRole('combobox',{name:'難度詞綴試算',exact:true}),'str');
   assert.ok(Number(await gs.innerText())>initial);
-  await dialog.getByLabel('難度詞綴試算').selectOption('critDmg');
+  await choose(dialog.getByRole('combobox',{name:'難度詞綴試算',exact:true}),'critDmg');
   assert.equal(Number(await gs.innerText()),initial);
   await dialog.getByLabel(/原始額外暴擊傷害/).fill('20');
   assert.ok(Number(await gs.innerText())>initial);
   for(let d=1;d<=5;d++){
-   await version.selectOption('raid:8:'+d);
+   await choose(version,'raid:8:'+d);
    assert.equal(new URL(page.url()).searchParams.get('gv'),'raid:8:'+d);
   }
-  await version.selectOption('raid:8:2');
+  await choose(version,'raid:8:2');
   assert.match(await primary.innerText(),/STR[\s\S]*\+11/);
-  assert.equal(await dialog.getByLabel('難度詞綴試算').inputValue(),'');
-  await version.selectOption('raid:8:5');
+  assert.equal(await menuValue(dialog.getByRole('combobox',{name:'難度詞綴試算',exact:true})),'');
+  await choose(version,'raid:8:5');
   await page.reload({waitUntil:'domcontentloaded'});await dialog.waitFor();
-  assert.equal(await version.inputValue(),'raid:8:5');
+  assert.equal(await menuValue(version),'raid:8:5');
   await page.goto(base+'?page=items&ch=4&tier=10&q='+encodeURIComponent('擊刺長劍'),{waitUntil:'domcontentloaded'});
   const c4=page.locator('.result-card').filter({hasText:'擊刺長劍'}).first();
   await c4.waitFor();assert.match(await c4.innerText(),/四章T10/);
   await c4.click();await dialog.waitFor();
-  assert.equal(await version.inputValue(),'normal:10');
+  assert.equal(await menuValue(version),'normal:10');
   assert.match(await dialog.innerText(),/二、三週目 T9 裝備分別有 1%、3% 升為 T10/);
-   await version.selectOption('c4:10:6');assert.match(await dialog.innerText(),/當前客戶端開關關閉/);
+   await choose(version,'c4:10:6');assert.match(await dialog.innerText(),/當前客戶端開關關閉/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'px: ordinary and high-difficulty previews, filters, deep links, extra-affix GS, C4 T10');

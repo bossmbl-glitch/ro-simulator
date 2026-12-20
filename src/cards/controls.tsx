@@ -1,4 +1,4 @@
-import {ChevronDown} from 'lucide-react';
+import {SelectMenu} from './SelectMenu';
 import type {ReactNode} from 'react';
 import type {Card,LapRules} from '../types';
 import {gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS} from '../laps';
@@ -6,12 +6,12 @@ import {gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS} from '../laps';
 export const CARD_SLOTS:Record<string,string>={weapon:'武器',armor:'盔甲',shield:'盾牌',garment:'披肩',shoes:'鞋子',accessory:'飾品',headgear:'頭飾'};
 export const cardSlot=(card:Card)=>CARD_SLOTS[card.equipSlot||'']||card.equipSlot||'部位未確認';
 
-export function CatalogSelect({label,value,options,onChange}:{
- label:string;value:string;options:ReadonlyArray<readonly [string,string]>;onChange:(value:string)=>void;
+/** 站內共用的下拉選單：外觀與鍵盤操作見 SelectMenu（手機為底部面板）。groups 對應原生 optgroup。 */
+export function CatalogSelect({label,value,options,groups,onChange,className,showLabel}:{
+ label:string;value:string;options?:ReadonlyArray<readonly [string,string]>;groups?:ReadonlyArray<{label:string;options:ReadonlyArray<readonly [string,string]>}>;
+ onChange:(value:string)=>void;className?:string;showLabel?:boolean;
 }){
- return <label className="catalog-select"><span>{label}</span><select aria-label={label} value={value} onChange={event=>onChange(event.target.value)}>
-  {options.map(([id,name])=><option key={id} value={id}>{name}</option>)}
- </select><ChevronDown aria-hidden="true" size={16}/></label>;
+ return <SelectMenu label={label} value={value} options={options} groups={groups} onChange={onChange} className={className} showLabel={showLabel}/>;
 }
 
 export function Chip({active,children,onClick}:{active:boolean;children:ReactNode;onClick:()=>void}){

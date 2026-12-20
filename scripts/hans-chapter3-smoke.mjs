@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
 import {withPreview} from './preview-browser.mjs';
 
 await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
@@ -46,7 +47,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
 
    await go('?page=cards&lap=6&mode=gs');
    await page.getByRole('button',{name:'篩選',exact:true}).click();
-   await page.getByLabel('特殊能力').selectOption('trigger:dodge');
+   await choose(page.getByRole('combobox',{name:'特殊能力',exact:true}),'trigger:dodge');
    await page.getByRole('button',{name:'關閉篩選'}).click();
    const sealed=page.locator('.loot-result').filter({hasText:'封印月夜貓'});
    await sealed.waitFor();
