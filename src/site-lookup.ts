@@ -82,6 +82,7 @@ export const LOOKUP_DIRECTORY=[
   route('遊俠獵鷹與座狼','?page=combat#terms','自由獵鷹','閃電衝擊','座狼突襲','狼突擊'),
   route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','穿透率','詠唱溢出','施法速度溢出'),
   route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒'),
+  route('經驗值計算','?page=combat#experience','經驗','經驗值','經驗計算','經驗計算機','練等','升級'),
  ]},
 ];
 

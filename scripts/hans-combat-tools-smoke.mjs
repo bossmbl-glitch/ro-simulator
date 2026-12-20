@@ -6,7 +6,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
   const page=await context.newPage();page.setDefaultTimeout(12000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'?page=combat',{waitUntil:'domcontentloaded'});
   const nav=page.getByRole('navigation',{name:'遊戲機制目錄'});
-  const sections=[['timing','急速與冷卻'],['cast','詠唱速度'],['geometry','範圍與距離'],['defense','承傷與減傷'],['merge','怪物合體'],['refine','裝備強化'],['worldboss','世界王'],['run-items','寶箱道具圖鑑'],['library','圖書館速查']];
+  const sections=[['timing','急速與冷卻'],['cast','詠唱速度'],['geometry','範圍與距離'],['defense','承傷與減傷'],['merge','怪物合體'],['refine','裝備強化'],['worldboss','世界王'],['run-items','寶箱道具圖鑑'],['library','圖書館速查'],['experience','經驗值計算']];
   async function choose(id){
    const label=sections.find(([key])=>key===id)[1];
    const button=nav.getByRole('button',{name:label,exact:true});
@@ -91,11 +91,16 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),id+' at '+width);
    for(const [key] of sections)assert.equal(await page.locator('#'+key).isVisible(),key===id);
   }
+  await choose('experience');
+  const xp=page.locator('#experience');
+  await xp.locator('.xp-list li').first().waitFor();
+  assert.equal(await xp.getByRole('heading',{name:'經驗值計算',exact:true}).isVisible(),true);
+  assert.equal(await xp.locator('.xp-return',{hasText:'關卡圖鑑'}).count(),0);
   await choose('timing');
   const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(size.scroll<=size.width+2,JSON.stringify(size));assert.deepEqual(errors,[]);
   await page.screenshot({path:'evidence/combat-tools-'+width+'.png',fullPage:true});
-  for(const [from,to] of [['?page=experience','?page=stages'],['?page=combat#gs','?page=cards&mode=gs'],['?page=combat#sets','?page=sets']]){
+  for(const [from,to] of [['?page=experience','?page=combat#experience'],['?page=combat#gs','?page=cards&mode=gs'],['?page=combat#sets','?page=sets']]){
    await page.goto(base+from,{waitUntil:'domcontentloaded'});
    await page.waitForURL(base+to);
    await page.locator('h1').first().waitFor();

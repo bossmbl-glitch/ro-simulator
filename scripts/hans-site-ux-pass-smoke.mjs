@@ -35,7 +35,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,ba
   assert.equal(await nav.getByRole('button').count(),15);
   const more=drawer.locator('.combat-more-topics>summary');
   if(mobile)await more.tap();else await more.click();
-  assert.equal(await nav.getByRole('button').count(),24);
+  assert.equal(await nav.getByRole('button').count(),25);
   await nav.getByRole('button',{name:'交易與拍賣'}).click();
   assert.equal(await drawer.getAttribute('open'),null);
   await p.locator('#trading').waitFor();

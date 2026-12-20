@@ -11,7 +11,10 @@
       { "text": "新增傭兵配點與技能說明", "href": "?page=combat&merc=1#newsys" },
       { "text": "新增洗鍊礦石取得與使用方式", "href": "?page=combat#reforge" },
       { "text": "更新遠征副本每日次數與擲骰規則", "href": "?page=stages&raid=all&rules=1" },
-      { "text": "補上主城、回購與公會規則", "href": "?page=events#v02831" }
+      { "text": "補上主城、回購與公會規則", "href": "?page=events#v02831" },
+      { "text": "經驗值計算回到「遊戲機制 → 更多主題」", "href": "?page=combat#experience" },
+      { "text": "精煉與升星表標出每級數值倍率", "href": "?page=combat#refine" },
+      { "text": "詞條說明補上穿透、光環、遠程打擊與地面範圍的實際判定，技能頁可直接連過去", "href": "?page=combat#terms" }
     ]
   },
   {

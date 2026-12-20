@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react';
 import cosmeticsData from './data/hans-cosmetics.json';
 import update20261210 from './data/hans-20261210.json';
 import v0282 from './data/hans-v0282.json';
+import {REFINE_STEPS,refineMultiplier,starMultiplier} from './equipment-upgrade';
 
 const NEW_BOSS_IDS = new Set([
   'dracula',
@@ -262,8 +263,13 @@ const WORLD_BOSS_BOXES = [
   ['寵物 天使波利', '3%', '1%', '0.2%'],
 ] as const;
 
+const levelOf = (label: string) => Number(label.replace(/[^\d]/g, ''));
+
 const REFINE_ROWS = [
-  ['+1～+4', '100%', '鈽岩石', '50'],
+  ['+1', '100%', '鈽岩石', '50'],
+  ['+2', '100%', '鈽岩石', '50'],
+  ['+3', '100%', '鈽岩石', '50'],
+  ['+4', '100%', '鈽岩石', '50'],
   ['+5', '90%', '鋁原石', '1,000'],
   ['+6', '80%', '鋁原石', '1,000'],
   ['+7', '60%', '鋁原石', '1,000'],
@@ -273,7 +279,10 @@ const REFINE_ROWS = [
 ] as const;
 
 const STAR_ROWS = [
-  ['★1～★4', '100%', '濃縮神之金屬／濃縮鋁', '50'],
+  ['★1', '100%', '濃縮神之金屬／濃縮鋁', '50'],
+  ['★2', '100%', '濃縮神之金屬／濃縮鋁', '50'],
+  ['★3', '100%', '濃縮神之金屬／濃縮鋁', '50'],
+  ['★4', '100%', '濃縮神之金屬／濃縮鋁', '50'],
   ['★5', '90%', '濃縮神之金屬／濃縮鋁', '1,000'],
   ['★6', '80%', '高濃縮神之金屬／高濃縮鋁', '1,000'],
   ['★7', '60%', '高濃縮神之金屬／高濃縮鋁', '1,000'],
@@ -370,11 +379,13 @@ export function RefineGuide() {
       <p className="combat-lead">精煉、升星、洗鍊與裝備商人</p>
       <h3>精煉（鐵匠）</h3>
       <p>礦石售價（礦石商人）：鈽岩石 75、鋁原石 200、鋁 1,250、神之金屬 1,750 卡普拉點數。+5 以上精煉失敗裝備與打孔消失，但鑲嵌卡片會先退回卡冊不會消失。V0.27.0 起精煉 +8 以上（到 +9、+10）可勾選「鐵匠的祝福」：失敗時裝備不會損壞、精煉值不變，每次消耗 1 個，成功也消耗；轉蛋可抽到，也能交易。V0.28.2 起打孔改用「{v0282.holePunch.name}」：遠征副本管理員「兌換」分頁每個 {v0282.holePunch.medalPrice} 枚遠征勳章、不限每週次數，打 1 孔用 1 個（各孔價格相同）。</p>
+      <p>精煉倍率是逐級累加：+1～+4 每級 +4%、+5～+7 每級 +6%、+8～+10 每級 +12%，+10 合計 ×1.70；武器與防具倍率相同。可精煉部位為武器、身體、盾牌、上段頭飾、披肩與鞋子（飾品、中段／下段頭飾與初始裝備不可精煉）。</p>
       <div className="card-upgrade-scroll" role="region" aria-label="裝備精煉表" tabIndex={0}>
         <table className="combat-table">
           <thead>
             <tr>
               <th scope="col">等級</th>
+              <th scope="col">數值倍率</th>
               <th scope="col">成功率</th>
               <th scope="col">礦石（每次 1 個）</th>
               <th scope="col">手續費</th>
@@ -384,6 +395,7 @@ export function RefineGuide() {
             {REFINE_ROWS.map(([lv, rate, ore, fee]) => (
               <tr key={lv}>
                 <th scope="row">{lv}</th>
+                <td>×{refineMultiplier(levelOf(lv)).toFixed(2)} <small>（本級 +{Math.round(REFINE_STEPS[levelOf(lv) - 1] * 100)}%）</small></td>
                 <td>{rate}</td>
                 <td>{ore}</td>
                 <td>{fee}</td>
@@ -393,12 +405,14 @@ export function RefineGuide() {
         </table>
       </div>
       <h3>升星（鐵匠 → 升星／洗鍊）</h3>
-      <p>每星使裝備基礎值、裝備加成、詞綴與技能詞綴傷害 ×1.05（與精煉相乘，★10 約 ×1.63）。失敗僅掉 1 星，裝備與卡片不消失；所有部位皆可升星。</p>
+      <p>每星 ×1.05，逐星相乘（★10 = 1.05¹⁰ ≈ ×1.629）。失敗僅掉 1 星，裝備與卡片不消失；初始裝備以外的所有部位（含飾品）皆可升星。</p>
+      <p className="combat-note">計算順序：裝備最終倍率 = 精煉倍率 × 升星倍率（再乘難度裝備本身的倍率），同時套用在基礎 ATK／MATK／DEF、裝備固定效果、隨機與難度詞綴、技能詞綴傷害；鑲嵌卡片不吃精煉與升星。例：+10★10 = 1.70 × 1.629 ≈ ×2.77。依 2026-12-20 HANS 客戶端（精煉表 <code>[.04×4, .06×3, .12×3]</code>、升星 <code>1.05^星數</code>）。</p>
       <div className="card-upgrade-scroll" role="region" aria-label="裝備升星表" tabIndex={0}>
         <table className="combat-table">
           <thead>
             <tr>
               <th scope="col">星數</th>
+              <th scope="col">數值倍率</th>
               <th scope="col">成功率</th>
               <th scope="col">材料（每次 1 個）</th>
               <th scope="col">手續費</th>
@@ -408,6 +422,7 @@ export function RefineGuide() {
             {STAR_ROWS.map(([lv, rate, mat, fee]) => (
               <tr key={lv}>
                 <th scope="row">{lv}</th>
+                <td>×{starMultiplier(levelOf(lv)).toFixed(3)}</td>
                 <td>{rate}</td>
                 <td>{mat}</td>
                 <td>{fee}</td>

@@ -15,7 +15,7 @@ await withPreview({},async (browser,origin)=>{
   const more=nav.locator('.combat-more-topics>summary');
   assert.ok((await more.boundingBox()).height>=44);
   if(width<500)await more.tap();else await more.click();
-  assert.equal(await nav.getByRole('button').count(),24);
+  assert.equal(await nav.getByRole('button').count(),25);
   assert.equal(await nav.locator('.combat-nav-group').count(),2);
   const navSizes=await nav.getByRole('button').evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height})));
   assert.ok(navSizes.every(({w,h})=>w>=44&&h>=44),JSON.stringify(navSizes));
