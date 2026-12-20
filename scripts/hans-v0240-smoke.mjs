@@ -224,6 +224,7 @@ await withPreview({live},async (browser,base)=>{
       assert.match(await page.getByRole('dialog').innerText(),/人面獅身帽・T10・第五章/);
       await page.getByRole('dialog').locator('details.gear-set summary').click();
       assert.match(await page.getByRole('dialog').innerText(),/此版本符合套裝計件條件/);
+      assert.equal(await page.getByRole('dialog').getByRole('link',{name:'看完整成員與取得方式'}).getAttribute('href'),'?page=sets&set=sand_dynasty');
       if(shotsDir&&width===1280)await page.screenshot({path:path.join(shotsDir,'v0250-item-5166-1280.png'),fullPage:false});
       await page.getByRole('dialog').getByRole('button',{name:'關閉',exact:true}).click();
       await fits('item-5166');

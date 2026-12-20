@@ -262,3 +262,49 @@
  #run-items td:last-child{font-size:.85rem;color:var(--wiki-muted)}
  #run-items td span{display:inline}
 }
+
+.gear-guide{gap:.65rem;grid-template-columns:minmax(0,1fr);color:var(--wiki-text);font-variant-numeric:tabular-nums}
+.gear-guide .gear-set-tools,.gear-guide .combat-details{margin:0}
+.gear-guide .gear-set-tools{grid-template-columns:minmax(0,1fr)}
+.gear-guide input{min-width:0;font-size:1rem}
+.gear-filters,.gear-title{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.gear-guide button,.gear-guide a{min-height:44px}
+.gear-guide a{display:inline-flex;align-items:center;color:var(--wiki-accent)}
+.gear-guide .chip{padding:6px 12px;border-radius:999px}
+.gear-set-count,.gear-title>span:last-child{margin-left:auto;white-space:nowrap;color:var(--wiki-muted);font-size:.82rem;font-weight:500}
+.gear-guide .gear-set-list{display:grid;gap:.55rem;grid-template-columns:minmax(0,1fr)}
+.gear-guide .combat-details{padding:.4rem .8rem;scroll-margin-top:6rem}
+.gear-guide summary{padding:.2rem 0}
+.gear-guide .gear-set summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.25rem .6rem}
+.gear-guide .gear-set summary::-webkit-details-marker{display:none}
+.gear-guide .gear-set summary::after{content:"";width:7px;height:7px;border:solid var(--wiki-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 3px 3px 0;grid-area:1/2}
+.gear-guide .gear-set[open] summary::after{transform:rotate(225deg)}
+.gear-guide .gear-set[open]{border-color:var(--wiki-accent)}
+.gear-pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--wiki-accent-soft);color:var(--wiki-accent);font-size:.78rem;font-weight:650;line-height:1.55;text-align:center}
+.gear-total,.gear-hint{display:block;color:var(--wiki-muted);font-size:.85rem;line-height:1.65}
+.gear-total{grid-column:1/-1;font-weight:500}
+.gear-total span{display:inline-block}
+.gear-guide h3{margin:.8rem 0 .45rem;padding-top:.65rem;border-top:1px solid var(--wiki-border);font-size:.95rem}
+.gear-guide .gear-set-pieces{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));gap:0 1rem;list-style:none;padding:0}
+.gear-guide .gear-set-pieces li{display:grid;grid-template-columns:3.2rem 1fr;align-items:baseline;gap:.5rem;margin:0}
+.gear-set-get li{line-height:1.7;margin-bottom:.35rem}
+.gear-set-get ul{padding-left:1rem}
+.gear-rates{width:100%;border-collapse:collapse;font-size:.88rem}
+.gear-rates :is(td,th,caption){padding:.4rem;text-align:left;border-bottom:1px solid var(--wiki-border)}
+.gear-rates :is(td,th):not(:first-child){white-space:nowrap;text-align:center}
+@media(max-width:480px){
+ .gear-guide .chip{padding:4px 7px;font-size:12px;flex:1}
+ .gear-filters{gap:4px}
+ .gear-set-count{font-size:12px;padding-left:3px}
+ .gear-title{font-size:.94rem;gap:4px}
+ .gear-title .gear-pill{padding:2px 5px;font-size:12px}
+ .gear-guide .combat-details{padding:.45rem .6rem}
+}
+@media(max-width:360px){
+ .gear-guide .chip{padding:4px 3px}
+ .gear-title{font-size:14px}
+ .gear-title>span:last-child{font-size:12px}
+}
+@media(min-width:850px){
+ .gear-guide .gear-set-tools{grid-template-columns:minmax(0,1fr) 1.35fr;gap:1rem}
+}
