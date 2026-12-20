@@ -37,9 +37,8 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await detail.waitFor({state:'hidden'});
 
    await go('?page=items');
-   await page.getByRole('button',{name:'更多篩選'}).click();await page.getByRole('button',{name:'第三章',exact:true}).click();
+   await choose(page.getByRole('combobox',{name:'掉落來源',exact:true}),'ch:3');
    assert.match(page.url(),/ch=3/);
-   await page.getByRole('button',{name:'關閉篩選'}).click();
    await page.getByRole('textbox',{name:'搜尋裝備、卡片或屬性'}).fill('狐狸面具');
    await page.locator('.loot-result').filter({hasText:'狐狸面具・三章T8'}).first().waitFor();
    console.log('Equipment filter passed at '+width+'px');
