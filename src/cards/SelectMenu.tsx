@@ -16,7 +16,9 @@ let sheetPop:null|(()=>void)=null;
 const swallowed:Array<(()=>void)|undefined>=[];
 if(typeof window!=='undefined')window.addEventListener('popstate',event=>{
  if(swallowed.length){event.stopImmediatePropagation();swallowed.shift()?.();return;}
- if(sheetPop){const close=sheetPop;sheetPop=null;event.stopImmediatePropagation();close();}
+ if(sheetPop){const close=sheetPop;sheetPop=null;event.stopImmediatePropagation();close();return;}
+ // 選單關閉後留下的同網址紀錄只在按「下一頁」時才會回到；直接再退一筆，不讓頁面停在重複紀錄上。
+ if((history.state as {selectMenu?:boolean}|null)?.selectMenu){event.stopImmediatePropagation();swallowed.push(undefined);history.back();}
 });
 /** 退回選單推入的那筆歷史紀錄；退回完成後才執行 after（例如套用選值）。 */
 function popMenuEntry(after?:()=>void){swallowed.push(after);history.back();}
@@ -156,7 +158,7 @@ export function SelectMenu({label,name,value,options,groups,onChange,className,s
    <span className="select-trigger-value">{current?.label??'—'}</span>
   </button>
   <ChevronDown aria-hidden="true" size={16}/>
-  {open&&createPortal(sheet?<div className="select-menu-backdrop" onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();finish();}}}>
+  {open&&createPortal(sheet?<div className="select-menu-backdrop" onClick={event=>{if(event.target===event.currentTarget)finish();}}>
    <section className="select-menu-sheet" role="dialog" aria-modal="true" aria-labelledby={labelId+'-sheet'}>
     <header className="select-menu-head"><span className="sheet-grab" aria-hidden="true"/><h2 id={labelId+'-sheet'}>{label}</h2></header>
     {listbox}

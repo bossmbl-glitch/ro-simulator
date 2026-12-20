@@ -62,16 +62,34 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await page.waitForFunction(el=>document.activeElement===el,await lap.elementHandle());
    assert.equal(page.url(),startUrl);
 
+   // 關閉後按「下一頁」不會停在選單留下的同網址紀錄。
+   await page.goForward().catch(()=>{});
+   await page.waitForTimeout(300);
+   assert.notEqual(await page.evaluate(()=>history.state?.selectMenu),true,'forward does not stop on the menu entry');
+   assert.equal(page.url(),startUrl);
+   assert.equal(await list.count(),0);
+
    // Tab 關閉底部選單並回到觸發鈕（不跳出頁面）。
    await lap.click();await list.waitFor();
    await page.keyboard.press('Tab');
    await list.waitFor({state:'detached'});
    await page.waitForFunction(el=>document.activeElement===el,await lap.elementHandle());
 
-   // 點背景關閉。
+   // 觸控點背景關閉：點在背景後方的控制項（依關卡看；畫面較矮時改點頁首的全站搜尋），只關閉選單、不會點穿。
+   const stagesTab=page.getByRole('group',{name:'瀏覽方式'}).getByRole('button',{name:'依關卡看',exact:true});
+   const siteSearch=page.getByRole('button',{name:/全站搜尋/}).first();
+   const centers=[];
+   for(const el of [stagesTab,siteSearch]){const box=await el.boundingBox();if(box&&box.y>=0)centers.push([el,box.x+box.width/2,box.y+box.height/2]);}
    await lap.click();await list.waitFor();
-   await page.mouse.click(10,10);
+   const sheetTop=(await sheet.boundingBox()).y;
+   const target=centers.find(([,,y])=>y<sheetTop-8);
+   assert.ok(target,'a control sits behind the backdrop above the sheet');
+   const dialogs=await page.getByRole('dialog').count();
+   await page.touchscreen.tap(target[1],target[2]);
    await list.waitFor({state:'detached'});
+   await page.waitForTimeout(400);
+   assert.equal(await stagesTab.getAttribute('aria-pressed'),'false','backdrop tap must not reach 依關卡看');
+   assert.equal(await page.getByRole('dialog').count(),dialogs-1,'backdrop tap must not open site search');
    assert.equal(page.url(),startUrl);
 
    // 返回鍵只關閉選單，不離開卡片頁。
@@ -109,6 +127,17 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    const raidList=page.getByRole('listbox',{name:'副本卡'});
    await raidList.waitFor();
    await shot('filter-menu');
+   // 篩選面板內：觸控點背景後方「英雄卡」的位置，只關閉選單，英雄卡勾選狀態不變。
+   const heroBox=await quick.getByRole('checkbox',{name:'英雄卡'}).locator('xpath=..').boundingBox();
+   const heroBefore=await quick.getByRole('checkbox',{name:'英雄卡'}).isChecked();
+   assert.ok(heroBox.y+heroBox.height/2<(await page.locator('.select-menu-sheet').boundingBox()).y,'英雄卡 sits above the menu sheet');
+   await page.touchscreen.tap(heroBox.x+heroBox.width/2,heroBox.y+heroBox.height/2);
+   await raidList.waitFor({state:'detached'});
+   await page.waitForTimeout(400);
+   assert.equal(await quick.getByRole('checkbox',{name:'英雄卡'}).isChecked(),heroBefore,'backdrop tap must not toggle 英雄卡');
+   assert.ok(await panel.isVisible(),'backdrop tap keeps the filter sheet open');
+   await raid.click();
+   await raidList.waitFor();
    await page.keyboard.press('Escape');
    await raidList.waitFor({state:'detached'});
    assert.ok(await panel.isVisible(),'Esc in a nested menu keeps the filter sheet open');

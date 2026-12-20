@@ -13,7 +13,12 @@ export async function choose(combobox,value){
  await list.waitFor({state:'detached'});
  if(typeof value==='string')await combobox.page().waitForFunction(([el,v])=>el.getAttribute('data-value')===v,[trigger,value]);
 }
-export const menuValue=combobox=>combobox.getAttribute('data-value');
+/** 目前值；同時確認觸發鈕顯示的是選項文字（值不在選項中時會顯示「—」）。 */
+export async function menuValue(combobox){
+ const shown=(await combobox.locator('.select-trigger-value').innerText()).trim();
+ if(shown==='—')throw new Error('select menu value is not one of its options');
+ return combobox.getAttribute('data-value');
+}
 async function peek(combobox,read){
  const {list}=await open(combobox);
  const result=await read(list);
