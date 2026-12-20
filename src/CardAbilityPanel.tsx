@@ -1,11 +1,10 @@
-import {useState} from 'react';
-import type {Card,Kind} from './types';
-import {chapterSets,abilityTriggers,cardAbilityDetails,cardAbilityText,cardSets,cardSetEffect} from './card-abilities';
+import type {Card} from './types';
+import {chapterSets,abilityTriggers,cardAbilityDetails,cardAbilityText} from './card-abilities';
 import {cardAbilities} from './card-combat-score';
 import {RAID_DIFFICULTIES,cardAbilityLevel} from './raid-difficulties';
 import {OPENING_SKILL,PORING_ABILITY_TEXT,OPENING_SKILL_LIMIT_TEXT} from './v0220';
 
-const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':level>=18?'副本 +'+(level-17):level>=13?RAID_DIFFICULTIES[level-12].name:level>=8?'改⁵＋'+(level-7):'改 '+(level-1);
+export const levelLabel=(level:number)=>level===1?'未改造':level===7?'副本版':level>=18?'副本 +'+(level-17):level>=13?RAID_DIFFICULTIES[level-12].name:level>=8?'改⁵＋'+(level-7):'改 '+(level-1);
 
 export function CardAbilityPanel({card,lap,baseId,plus=0}:{card:Card;lap:number;baseId:number;plus?:number}){
  if(baseId===OPENING_SKILL.cardId)return <div className="card-gs-section"><h3>特殊能力 · {OPENING_SKILL.title}</h3><p><strong>觸發</strong> · 進場</p><p>{PORING_ABILITY_TEXT}</p><p>{OPENING_SKILL_LIMIT_TEXT}</p><details className="combat-details"><summary>固定能力說明</summary><p className="card-gs-note">固定特殊能力，未納入額外 GS 加分；不提供王卡尋寶率。<a href="?page=combat#abilities">查看開場技能選擇機制</a></p></details></div>;
@@ -41,25 +40,4 @@ export function ChapterSet({set,cards,open,current}:{set:typeof chapterSets[numb
   {set.pairs?set.pairs.map(pair=><div key={pair[0]} className="chips">{pair.map(member)}</div>):
    <div className="chips">{set.members.map(member)}</div>}
  </>;
-}
-
-export function CardSetPreview({cards,lap,openDetail}:{cards:Map<number,Card>;lap:number;openDetail:(kind:Kind,id:number)=>void}){
- const [index,setIndex]=useState(0);
- const combo=cardSets[index];
- const group=chapterSets[index-cardSets.length];
- const viaLink=location.hash==='#card-sets';
- return <details className="combat-details card-set-preview" id="card-sets" open={viaLink||undefined}>
-  <summary>王卡套裝與效果預覽</summary>
-  <div className="combat-tool-controls">
-   <label className="combat-field">套裝<select aria-label="套裝" value={index} onChange={event=>setIndex(Number(event.target.value))}>{cardSets.map((set,i)=>
-    <option key={set.sealed} value={i}>{set.name}</option>
-   )}{chapterSets.map((set,i)=><option key={set.id} value={i+cardSets.length}>{set.id} · {set.name}</option>)}</select></label>
-  </div>
-  {group?<ChapterSet set={group} cards={cards} open={id=>openDetail('card',id)}/>:<>
-  <p><strong>主卡 {levelLabel(lap)}</strong> · {cardSetEffect(combo.sealed,lap)}</p>
-  <p className="combat-note">同時裝備下方兩張卡即生效。搭檔卡不限改造等級。</p>
-  <div className="chips">{[combo.sealed,combo.partner].map(id=><button key={id} className="search-more" type="button" onClick={()=>openDetail('card',id)}>
-   {cards.get(id)?.name||'卡片 #'+id}
-  </button>)}</div></>}
- </details>;
 }

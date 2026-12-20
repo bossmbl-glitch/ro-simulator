@@ -292,7 +292,7 @@ export function CombatGuide() {
       </ul>
       <div className="combat-jump">
         <a href="?page=cards&attr=special">查特殊能力與改造效果</a>
-        <a href="?page=cards#card-sets">看王卡套裝</a>
+        <a href="?page=cards&mode=sets">看卡片套裝</a>
         <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>

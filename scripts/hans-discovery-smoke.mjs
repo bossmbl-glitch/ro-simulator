@@ -42,17 +42,21 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
     assert.equal(await page.locator('#timing').isVisible(),true);
    }
    await page.goto(base+'?page=combat#abilities');
-   await page.getByRole('link',{name:'看王卡套裝',exact:true}).click();
-   await page.waitForURL(url=>url.searchParams.get('page')==='cards'&&url.hash==='#card-sets');
+   // 舊連結 #card-sets 轉成卡片套裝分頁，且不保留 hash。
+   await page.goto(base+'?page=cards#card-sets',{waitUntil:'domcontentloaded'});
+   await page.locator('.card-workbench-list #card-sets').waitFor();
+   await page.waitForURL(url=>url.searchParams.get('mode')==='sets'&&!url.hash);
+   await page.goto(base+'?page=combat#abilities');
+   await page.getByRole('link',{name:'看卡片套裝',exact:true}).click();
+   await page.waitForURL(url=>url.searchParams.get('page')==='cards'&&url.searchParams.get('mode')==='sets');
    const sets=page.locator('.card-workbench-list #card-sets');
-   await sets.getByText('王卡套裝與效果預覽',{exact:true}).waitFor();
-   assert.equal(await sets.evaluate(section=>section.open),true,'The card-set deep link opens the overview');
-   const setPicker=sets.getByRole('combobox',{name:'套裝',exact:true});
-   await setPicker.waitFor();
+   await sets.getByRole('heading',{name:/^多卡套裝/}).waitFor();
+   await sets.getByRole('heading',{name:/^王卡套裝/}).waitFor();
+   assert.equal(await sets.locator('.card-set-entry').count(),18,'18 card sets');
    const combo=cardSets[1];
-   await setPicker.selectOption({label:combo.name});
    const partner=cards.find(card=>card.id===combo.partner);
-   await sets.getByRole('button',{name:partner.name,exact:true}).click();
+   const entry=sets.locator('.card-set-entry').filter({has:page.getByRole('heading',{name:combo.name,exact:true})});
+   await entry.getByRole('button',{name:new RegExp(partner.name)}).click();
    const detail=width>=1024?page.locator('.card-workbench-detail .card-inspector'):page.getByRole('dialog',{name:'詳細資訊',exact:true}).locator('.card-inspector');
    assert.equal(await detail.getByRole('heading',{name:partner.name,exact:true}).innerText(),partner.name);
    assert.deepEqual(errors,[]);

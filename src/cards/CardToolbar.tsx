@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Check,Search,SlidersHorizontal,X} from 'lucide-react';
 import {FilterSheet} from '../FilterSheet';
-import {ATTRIBUTE_GROUPS} from '../search';
+import {ATTRIBUTE_GROUPS,toggleAttribute} from '../search';
 import {abilityTags,abilityTriggers} from '../card-abilities';
 import {CARD_SOURCES} from '../card-sources';
 import type {CardSource} from '../card-sources';
@@ -31,19 +31,19 @@ function CardQuickBar({filters,onChange}:{filters:CardQuickFilters;onChange:(pat
  </section>;
 }
 
-type CardMode='list'|'gs'|'stages';
+type CardMode='list'|'gs'|'stages'|'sets';
 type ToolbarState=CardQuickFilters&{
  query:string;mode:CardMode;sort:CardSort;raidDifficulty:string;slot:string;lap:number;gsJob:string;attr:string;source:string;
  cardSources:readonly CardSource[];plus:number;minGs:string;allLaps:boolean;includePlus:boolean;stage:string|null;
 };
-const MODES:ReadonlyArray<readonly [CardMode,string]>=[['gs','卡片列表'],['stages','依關卡看']];
+const MODES:ReadonlyArray<readonly [CardMode,string]>=[['gs','卡片列表'],['stages','依關卡看'],['sets','卡片套裝']];
 
 export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
  view:ToolbarState;rules:LapRules;count:number;sources:Record<string,string>;
  onChange:(patch:Partial<ToolbarState>,replace?:boolean)=>void;onClear:()=>void;
 }){
  const [expanded,setExpanded]=useState(false);
- const locations=view.mode==='stages', gs=!locations;
+ const locations=view.mode==='stages', sets=view.mode==='sets', gs=view.mode==='gs';
  const sortable=sortStatsFor(view.attr)!==null;
  const difficultyName=RAID_DIFFICULTIES.find(d=>String(d.id)===view.raidDifficulty)?.name;
  const attributeName=ATTRIBUTE_GROUPS.flatMap<readonly [string,string]>(group=>group.options).find(([id])=>id===view.attr)?.[1]
@@ -62,12 +62,15 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
   <div className="card-toolbar-primary">
    <div className="search-field">
     <Search size={20} aria-hidden="true"/>
-    <input aria-label="搜尋卡片或屬性" placeholder="搜尋卡名、原名、別名或屬性" value={view.query} onChange={e=>onChange({query:e.target.value,stage:null},true)}/>
+    <input aria-label={sets?'搜尋卡片套裝':'搜尋卡片或屬性'} placeholder={sets?'搜尋套裝名、卡名或效果':'搜尋卡名、原名、別名或屬性'} value={view.query} onChange={e=>onChange({query:e.target.value,stage:null},true)}/>
     {view.query&&<button type="button" className="search-clear" aria-label="清除搜尋" onClick={()=>onChange({query:'',stage:null},true)}><X size={18}/></button>}
    </div>
    <div className="segment card-view-tabs" role="group" aria-label="瀏覽方式">{MODES.map(([mode,label])=>
     <button type="button" key={mode} aria-pressed={view.mode===mode} className={view.mode===mode?'on':''} onClick={()=>onChange({mode,...(mode==='stages'?{}:{source:'all'})})}>{label}</button>)}</div>
   </div>
+  {sets?<div className="card-toolbar-secondary card-sets-toolbar">
+   <div className="card-toolbar-score"><CatalogSelect label="週目" value={String(view.lap)} options={rules.labels.map((label,i)=>[String(i+1),label] as const)} onChange={value=>onChange({lap:Number(value),plus:0})}/></div>
+  </div>:<>
   <div className="card-toolbar-secondary">
    <div className="segment card-slot-strip" role="group" aria-label="鑲嵌部位">
     {[['all','全部'],...Object.entries(CARD_SLOTS)].map(([slot,label])=><button key={slot} type="button" className={view.slot===slot?'on':''} aria-pressed={view.slot===slot} onClick={()=>onChange({slot})}>{label}</button>)}
@@ -90,7 +93,7 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
    {applied.length>0&&<ul className="applied-chips" aria-label="已套用篩選">{applied.map(({label,patch},index)=><li key={index}><button type="button" className="chip selected applied-chip" onClick={()=>onChange(patch)} aria-label={'移除篩選：'+label}>{label}<X size={14} aria-hidden="true"/></button></li>)}</ul>}
   </div>
   <FilterSheet id="card-advanced-filters" triggerId="card-filter-trigger" open={expanded} count={count} onClose={()=>setExpanded(false)} onClear={onClear}>
-   {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([attr,label])=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:view.attr===attr?'all':attr})}>{label}</Chip>)}</div></div>)}
+   {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([attr,label])=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:toggleAttribute(view.attr,attr)})}>{label}</Chip>)}</div></div>)}
    <div className="filter-block"><div className="filter-label">卡片特殊效果</div><div className="chips">{Object.values(abilityTags).map(attr=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:view.attr===attr?'all':attr})}>{attr}</Chip>)}</div></div>
    {!locations&&<>
     <CatalogSelect label="特殊能力" value={view.attr==='special'||view.attr.startsWith('trigger:')?view.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>onChange({attr})}/>
@@ -117,5 +120,6 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
     <div className="filter-block"><div className="filter-label">取得方式</div><div className="chips">{['all','monsterDrop','bossDrop','event','raid'].map(source=><Chip key={source} active={view.source===source} onClick={()=>onChange({source})}>{sources[source]??'全部'}</Chip>)}</div></div>
    </>}
   </FilterSheet>
+  </>}
  </section>;
 }

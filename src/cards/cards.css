@@ -179,3 +179,29 @@ html:has(.card-zoom[open]) {overflow:hidden}
  .card-quick-raid .catalog-select {flex:1}
  .card-quick-raid .catalog-select select {flex:1;min-height:40px}
 }
+
+/* 卡片套裝分頁與列表標籤 */
+.card-set-tag {display:inline-block;margin-left:.4rem;padding:0 .35rem;border:1px solid var(--wiki-border);border-radius:6px;font-size:.68rem;line-height:1.45;color:var(--wiki-subtle);vertical-align:1px;white-space:nowrap}
+.card-sets-toolbar {justify-content:flex-start}
+.card-sets-view {display:grid;gap:1rem;min-width:0}
+.card-sets-intro {margin:0;color:var(--wiki-muted);font-size:.85rem}
+.card-sets-section {display:grid;gap:.6rem;min-width:0}
+.card-sets-section>h2 {margin:.2rem 0 0;font-size:1.05rem;color:var(--wiki-text)}
+.card-sets-section>h2 small {margin-left:.4rem;font-size:.78rem;font-weight:500;color:var(--wiki-muted)}
+.card-sets-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:.6rem}
+.card-set-entry {display:flex;flex-direction:column;gap:.5rem;min-width:0;padding:.75rem .85rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);background:var(--wiki-raised)}
+.card-set-entry header {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.card-set-entry h3 {margin:0;font-size:.98rem;color:var(--wiki-text);display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.card-set-code {font-size:.72rem;font-weight:700;color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+.card-set-tiers {flex:none;padding:.1rem .45rem;border-radius:99px;background:var(--wiki-accent-soft);color:var(--wiki-accent);font-size:.74rem;font-weight:700;white-space:nowrap}
+.card-set-effects {margin:0;padding-left:1.1rem;display:grid;gap:.3rem;font-size:.84rem;line-height:1.5;color:var(--wiki-text)}
+.card-set-note {margin:0;font-size:.78rem;color:var(--wiki-muted)}
+.card-set-limit {margin:0;padding:.45rem .55rem;border-radius:var(--wiki-radius-control);background:var(--wiki-field);font-size:.76rem;line-height:1.5;color:var(--wiki-muted)}
+.card-set-limit strong {color:var(--wiki-subtle)}
+.card-set-members {display:flex;flex-wrap:wrap;gap:.35rem}
+.card-set-pair {display:flex;flex-wrap:wrap;gap:.35rem;width:100%}
+.card-set-member {display:inline-flex;align-items:baseline;gap:.3rem;min-height:36px;padding:.35rem .6rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface);color:var(--wiki-text);font-size:.8rem;text-align:left}
+.card-set-member:hover {border-color:var(--wiki-accent)}
+.card-set-member.on {border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+.card-set-role {color:var(--wiki-accent);font-size:.7rem;font-weight:700}
+.card-set-member-slot {color:var(--wiki-muted);font-size:.7rem}

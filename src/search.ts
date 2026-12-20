@@ -1,5 +1,5 @@
 import {cardAbilities} from './card-combat-score.ts';
-import {chapterSets,abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText} from './card-abilities.ts';
+import {abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText,cardSetsOf} from './card-abilities.ts';
 import type {Card,Equipment} from './types';
 import {equipmentSearchEffects} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
@@ -102,7 +102,7 @@ function queryEffect(entry:SearchEntry,term:string):string|undefined{
  if(id)return statLine(entry,id);
  const attr=generalAliases[term]??(generalPatterns[term]?term:undefined);
  if(attr)return attributeLine(entry,attr);
- const sets='slot' in entry?[]:chapterSets.filter(set=>set.members.includes(entry.id%1000000)).map(set=>'套裝【'+set.name+'】');
+ const sets='slot' in entry?[]:cardSetsOf(entry.id%1000000).map(set=>'套裝【'+set.name+'】');
  return [...effectLines(entry),...specialLines(entry),...sets].find(line=>norm(line).includes(term));
 }
 export function queryMatches(entry:SearchEntry,query:string):boolean{
@@ -124,3 +124,6 @@ export function matchedEffect(entry:SearchEntry,query:string,attr:string):string
  }
  return null;
 }
+/** 主屬性快篩（STR～LUK）與「更多篩選」共用同一個 attr 狀態：再點一次同一項就取消。 */
+export const PRIMARY_ATTRIBUTES=ATTRIBUTE_GROUPS[0].options;
+export const toggleAttribute=(current:string,key:string)=>current===key?'all':key;

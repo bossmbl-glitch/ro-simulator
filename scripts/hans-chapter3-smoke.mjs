@@ -63,9 +63,11 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    assert.ok(await cardArt.evaluate(image=>image.naturalWidth>0));
    await page.keyboard.press('Escape');
    await cardDetail.waitFor({state:'hidden'});
-   await press(page.getByText('王卡套裝與效果預覽',{exact:true}));
-   await page.getByLabel('套裝',{exact:true}).selectOption('2');
-   assert.match(await page.locator('.card-set-preview').innerText(),/火柱傷害提高至 120%/);
+   await press(page.getByRole('group',{name:'瀏覽方式'}).getByRole('button',{name:'卡片套裝',exact:true}));
+   assert.match(page.url(),/mode=sets/);
+   const flame=page.locator('.card-set-entry').filter({has:page.getByRole('heading',{name:'焰王',exact:true})});
+   await flame.waitFor();
+   assert.match(await flame.innerText(),/火柱傷害提高至 120%/);
    console.log('Cards passed at '+width+'px');
    assert.ok(await fits(),'cards at '+width);
 

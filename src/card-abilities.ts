@@ -113,3 +113,17 @@ export function cardSetEffect(sealed:number,level:number){
  const params=cardAbilities[sealed]?.levels[level-1];
  return params&&cardSets.find(set=>set.sealed===sealed)?.effect(params);
 }
+/** 一張卡（傳原卡 ID，即 id % 1000000）屬於哪些卡片套裝：多卡套裝 S1～S8 與王卡雙卡套裝。英雄卡依資料列出的成員判斷，不自行換算原卡。 */
+export type CardSetRef={kind:'group';id:string;name:string}|{kind:'pair';id:string;name:string};
+export function cardSetsOf(baseId:number):CardSetRef[]{
+ return [
+  ...chapterSets.filter(set=>set.members.includes(baseId)).map(set=>({kind:'group' as const,id:set.id,name:set.name})),
+  ...cardSets.filter(set=>set.sealed===baseId||set.partner===baseId).map(set=>({kind:'pair' as const,id:'K'+set.sealed,name:set.name})),
+ ];
+}
+/** 多卡套裝的說明拆成效果與「主戰場、世界王、PVP」限制兩段；資料沒寫限制時 limit 為 null。 */
+export function splitSetText(text:string):{effect:string;limit:string|null}{
+ const body=text.replace(/^套裝【[^】]+】（[^）]+）：/,'');
+ const at=body.indexOf('主戰場、世界王、PVP：');
+ return at<0?{effect:body,limit:null}:{effect:body.slice(0,at).trim(),limit:body.slice(at+'主戰場、世界王、PVP：'.length).trim()};
+}

@@ -80,6 +80,6 @@ test('團隊副本獨立計次、回購、公會門檻與查詢連結',()=>{
  for(const [term,href] of Object.entries({
   洗鍊礦石:'?page=combat#reforge','#7542':'?page=combat#reforge',英雄壓力:'?page=events#hero-pressure',
   回購:'?page=combat#trading',吉芬:'?page=combat#trading',傭兵技能:'?page=combat&merc=1#newsys',
-  卡片套裝:'?page=cards#card-sets',邀請公會:'?page=stages&raid=all&rules=1',公會戰:'?page=combat&guild=1#newsys',
+  卡片套裝:'?page=cards&mode=sets',邀請公會:'?page=stages&raid=all&rules=1',公會戰:'?page=combat&guild=1#newsys',
  }))assert.equal(findLookupResults([],term,'route')[0]?.href,href,term);
 });

@@ -132,3 +132,14 @@
 @media(prefers-reduced-motion:reduce){.filter-sheet{animation:none}}
 .stage-notes>summary::before{content:"▸";display:inline-block;transition:transform .15s}
 .stage-notes[open]>summary::before{transform:rotate(90deg)}
+
+/* 裝備頁主屬性快篩：與「更多篩選」的屬性共用同一個篩選狀態 */
+.primary-attr-filter{display:flex;align-items:center;gap:.5rem;min-width:0}
+.primary-attr-label{flex:none;font-size:12px;font-weight:700;color:var(--wiki-muted)}
+.primary-attr-strip{flex-wrap:wrap}
+.primary-attr-strip button{min-width:3.2rem;min-height:36px;padding:6px 10px;font-weight:700;letter-spacing:.02em}
+/* 固定詞綴膠囊：與灰字的 ATK／DEF 類別分開，數值依版本 Tier 計算 */
+.fixed-affixes{display:flex;flex-wrap:wrap;gap:4px}
+.fixed-affix{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid #5b77a6;border-radius:99px;background:#24324a;color:#d6e4ff;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
+.loot-result-compact .fixed-affix{font-size:11px;padding:0 6px}
+@media(max-width:420px){.primary-attr-strip button{min-width:0;flex:1;padding:6px 4px}.primary-attr-filter{width:100%}.primary-attr-strip{flex:1}}

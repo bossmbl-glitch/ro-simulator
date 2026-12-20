@@ -145,3 +145,20 @@ export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,gri
  return [...primaryKeys.map(k=>make(k,'主屬性')),make('crit','攻擊'),make('critDmg','攻擊'),make('area','攻擊'),...(canPierce(r)?[make('pierce','攻擊')]:[]),
   ...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense.map(k=>make(k,'防禦'))];
 }
+/** 裝備的固定詞綴（規則資料 records[id].fixed）。給定版本時依 Tier／難度算出數值；多個版本列出最小～最大；沒有版本資訊只給屬性名，不推定數值。 */
+export interface FixedAffix{key:string;stat:string;name:string;value:string|null}
+export function fixedAffixes(item:Equipment,options:readonly GearTierOption[]=[]):FixedAffix[]{
+ const record=gearRecord(item);
+ if(!record)return [];
+ return record.fixed.map(key=>{
+  const values=[...new Set(options.map(option=>scaledValue(key,fixedValues[key]*gearEffectiveTier(option),gearDifficultyMultiplier(option))))].sort((a,b)=>a-b);
+  const value=!values.length?null:values.length===1?formatEffectValue(key,values[0])
+   :formatEffectValue(key,values[0])+'～'+formatEffectValue(key,values[values.length-1]).replace(/^\+/,'');
+  return {key,stat:equipmentStatId(key),name:statName(key),value};
+ });
+}
+/** 固定詞綴以外的效果名稱（目錄附加效果與 ATK／MATK／DEF 類別），列表灰字用，避免與固定詞綴膠囊重複。 */
+export function equipmentOtherEffects(item:Equipment):string[]{
+ const fixed=new Set(fixedAffixes(item).map(affix=>affix.name));
+ return equipmentSearchEffects(item).filter(line=>!fixed.has(line));
+}
