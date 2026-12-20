@@ -11,7 +11,7 @@ export function usageEvents(prev:UsageView|null,next:UsageView):string[]{
  }
  if(prev&&next.query.trim()&&next.query!==prev.query&&!prev.query.trim())out.push('search:'+next.page);
  // 只算同一頁內切換檢視；從別頁進卡片頁時 mode 由 list 改成 gs 不算一次使用。
- if(prev&&prev.page===next.page&&next.mode!==prev.mode&&(next.mode==='gs'||next.mode==='stages'||next.mode==='sets'))out.push('mode:'+next.mode);
+ if(prev&&prev.page===next.page&&next.mode!==prev.mode&&(next.mode==='gs'||next.mode==='stages'))out.push('mode:'+next.mode);
  if(prev&&next.stage&&next.stage!==prev.stage)out.push('stage:open');
  if(prev&&next.skillId&&next.skillId!==prev.skillId)out.push('skills:open');
  if(prev&&next.page==='talents'&&next.t&&next.t!==prev.t)out.push('talents:build');

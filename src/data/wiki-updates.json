@@ -3,8 +3,7 @@
     "date": "2026-12-20",
     "title": "第四、五章圖鑑與英雄壓力",
     "items": [
-      { "text": "新增卡片套裝分頁，18 組套裝分多卡、王卡兩區列出成員與效果", "href": "?page=cards&mode=sets" },
-      { "text": "裝備與關卡掉落標出固定詞綴數值，裝備頁新增主屬性快篩", "href": "?page=items&attr=int" },
+      { "text": "介面調整：卡片套裝改為獨立分頁，裝備標出固定詞綴並可快篩主屬性", "href": "?page=cards&mode=sets" },
       { "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力", "href": "?page=cards&mode=sets" },
       { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" },
       { "text": "新增英雄壓力、大招與中王規則", "href": "?page=events#hero-pressure" },
@@ -247,7 +246,7 @@
       },
       {
         "text": "新增第五章 17 張卡片（含 7 張王卡特殊能力與【魔王之軀】套裝），卡片總數更新至 297 張",
-        "href": "?page=cards#card-sets"
+        "href": "?page=cards&mode=sets"
       },
       {
         "text": "新增第五章 8 件裝備、224 筆第五章掉落、T10・第五章精良品預覽與「沙之王朝套裝」",

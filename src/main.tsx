@@ -129,7 +129,7 @@ function pathFor(v:View){
   if(sources)q.set('sources',sources);
  }
  if(v.query.trim())q.set('q',v.query.trim());
- if(v.attr!=='all')q.set('attr',v.attr);
+ if(v.attr!=='all'&&!(v.page==='cards'&&v.mode==='sets'))q.set('attr',v.attr);
  if(v.mode==='stages')q.set('mode','stages');
  if(v.page==='cards'&&v.mode==='sets')q.set('mode','sets');
  if(v.page==='cards'&&v.mode==='gs'&&v.sort!=='auto')q.set('sort',v.sort);
@@ -580,7 +580,7 @@ function App(){
        </div>}{inspectedCard?renderCardDetail(inspectedCard,preview):<EmptyState>找不到這筆資料</EmptyState>}</>}
        list={state.mode==='stages'?<>
         {raidSwitch}{showRaids?renderRaid():renderStages()}
-       </>:state.mode==='sets'?<CardSetsView cards={cards} lap={state.lap} query={state.query} active={inspectedCard?.id} open={id=>openDetail('card',id)}/>
+       </>:state.mode==='sets'?<CardSetsView cards={cards} lap={state.lap} query={state.query} active={inspectedCard?.id} open={(id,keyboard)=>{openDetail('card',id);if(desktop&&keyboard)requestAnimationFrame(()=>inspectorRef.current?.focus({preventScroll:true}));}}/>
        :<CardList rows={cardRows} count={visibleCount} total={cardCount} rules={catalog.lapRules} ranked={state.mode==='gs'&&effectiveCardSort(state.sort,state.attr)==='gs'}
         active={inspectedCard?{id:inspectedCard.id,lap:preview?.lap??state.lap,plus:preview?.plus??state.plus}:undefined} onOpen={(row,trigger,keyboard)=>{
          chooseCard(row.card,row.lap,allLaps?row.plus:state.plus,trigger);

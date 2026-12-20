@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import catalog from '../public/data/catalog.json' with {type:'json'};
-import {cardSets,chapterSets,cardSetsOf,splitSetText} from '../src/card-abilities.ts';
+import {cardSets,chapterSets,cardSetsOf,splitSetText,setTierLines,chapterSetNotes} from '../src/card-abilities.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import {entryMatches,queryMatches,PRIMARY_ATTRIBUTES,toggleAttribute} from '../src/search.ts';
 import {fixedAffixes,equipmentOtherEffects,equipmentSearchEffects} from '../src/equipment-stats.ts';
@@ -86,4 +86,19 @@ test('主屬性快篩與更多篩選共用同一個 attr：披肩＋INT 篩出�
  const garments=catalog.items.filter(i=>i.slot==='garment'&&hasConfirmedAcquisition(i)&&entryMatches(i,'','int')).map(i=>i.id);
  assert.ok(garments.includes(2581)&&garments.includes(2546),String(garments));
  assert.ok(garments.every(id=>fixedAffixes(item(id)).some(a=>a.key==='int')||item(id).bonuses.some(b=>/^INT/.test(b))));
+});
+
+test('套裝分頁每個門檻各一行，必要卡片與變異版說明取自資料',()=>{
+ for(const set of chapterSets){
+  const lines=setTierLines(splitSetText(set.text).effect);
+  assert.equal(lines.length,set.tiers.length,set.id+' '+lines.join(' | '));
+  set.tiers.slice(1).forEach((n,i)=>assert.match(lines[i+1],new RegExp('^'+n+' (件|對)[（：]'),set.id));
+ }
+ const ants=chapterSets.find(s=>s.id==='S5');
+ const lines=setTierLines(splitSetText(ants.text).effect);
+ assert.match(lines[0],/^4 件：/);assert.match(lines[1],/^7 件（要有蟻后卡）：/);
+ const name=id=>catalog.cards.find(c=>c.id===id)?.name??'#'+id;
+ assert.deepEqual(chapterSetNotes(ants,name),['7 件效果需包含「'+name(4146)+'」。']);
+ assert.deepEqual(chapterSetNotes(chapterSets.find(s=>s.id==='S1'),name),['變異版與同職業原卡合計一件。']);
+ assert.deepEqual(chapterSetNotes(chapterSets.find(s=>s.id==='S4'),name),[]);
 });

@@ -127,3 +127,11 @@ export function splitSetText(text:string):{effect:string;limit:string|null}{
  const at=body.indexOf('主戰場、世界王、PVP：');
  return at<0?{effect:body,limit:null}:{effect:body.slice(0,at).trim(),limit:body.slice(at+'主戰場、世界王、PVP：'.length).trim()};
 }
+/** 「3 件：…；6 件：…」拆成每個門檻一行；門檻後可帶附註，如「7 件（要有蟻后卡）：」。S4 第一段「每湊齊一對」即第 1 對。 */
+export const setTierLines=(effect:string)=>effect.split(/；(?=\d+ (?:件|對)[（：])/).map(line=>line.trim()).filter(Boolean);
+/** 多卡套裝的補充說明：必要卡片（need）與變異版合計（alias）。nameOf 取卡名。 */
+export function chapterSetNotes(set:typeof chapterSets[number],nameOf:(id:number)=>string):string[]{
+ const unit=set.pairs?'對':'件';
+ const need='need' in set&&set.need?Object.entries(set.need as Record<string,number>):[];
+ return [...need.map(([count,id])=>`${count} ${unit}效果需包含「${nameOf(id)}」。`),...('alias' in set&&set.alias?['變異版與同職業原卡合計一件。']:[])];
+}

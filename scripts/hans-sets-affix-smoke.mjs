@@ -23,11 +23,22 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    assert.equal(await view.locator('.card-set-entry').count(),18);
    const s3=view.locator('.card-set-entry').filter({hasText:'沙之王朝的詛咒'});
    assert.match(await s3.innerText(),/3 件／5 件[\s\S]*主戰場、世界王、PVP/);
+   const s5=view.locator('.card-set-entry').filter({hasText:'蟻之帝國'});
+   const s5Lines=await s5.locator('.card-set-effects li').allInnerTexts();
+   assert.equal(s5Lines.length,2,'S5 tiers split');
+   assert.match(s5Lines[0],/^4 件：/);assert.match(s5Lines[1],/^7 件（要有蟻后卡）：/);
+   for(const entry of await view.locator('.card-set-entry').all())assert.ok(await entry.locator('.card-set-effects li').count()>=1);
    await page.getByRole('textbox',{name:'搜尋卡片套裝'}).fill('焰王');
    await page.waitForFunction(()=>document.querySelectorAll('.card-set-entry').length===1);
    assert.ok(await fits(),'sets at '+width);
    await tabs.getByRole('button',{name:'卡片列表'}).click();
    await page.waitForURL(url=>url.searchParams.get('mode')!=='sets');
+
+   await go('?page=cards&attr=int');
+   await tabs.getByRole('button',{name:'卡片套裝'}).click();
+   await page.waitForURL(url=>url.searchParams.get('mode')==='sets'&&!url.searchParams.has('attr'));
+   await tabs.getByRole('button',{name:'卡片列表'}).click();
+   await page.waitForURL(url=>url.searchParams.get('attr')==='int');
 
    // 卡片列表套裝小標籤。
    await go('?page=cards&q=%E7%94%9F%E9%AB%94%E5%AF%A6%E9%A9%97%E9%AB%94');
