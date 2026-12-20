@@ -70,7 +70,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.equal(Number((await page.locator('.heading-count').innerText()).trim()),allEquipmentCount);
  await page.getByRole('textbox',{name:'搜尋裝備、卡片或屬性'}).fill('天使之翼');
  await page.locator('.cards-list .result-card').filter({hasText:'天使之翼'}).first().click();
- assert.ok((await page.getByRole('dialog').innerText()).includes('HANS 裝備等級'));
+ assert.ok((await page.getByRole('dialog').innerText()).includes('基礎能力'));
  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'關閉','Dialog receives visible keyboard focus');
  await page.keyboard.press('Escape');
  assert.equal(await page.getByRole('dialog').count(),0,'Escape closes detail dialog');
