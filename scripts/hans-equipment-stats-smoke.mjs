@@ -1,7 +1,7 @@
 // Local or deployed browser regression for equipment previews and tier filters.
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
+import {choose,menuValue} from './select-menu-helper.mjs';
 const useWebKit=process.argv.includes('--webkit');
 const live=process.argv.slice(2).find(arg=>arg.startsWith('http'));
 await withPreview({live,webKit:useWebKit},async (browser,base)=>{

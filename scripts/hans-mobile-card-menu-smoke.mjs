@@ -62,6 +62,12 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await page.waitForFunction(el=>document.activeElement===el,await lap.elementHandle());
    assert.equal(page.url(),startUrl);
 
+   // Tab 關閉底部選單並回到觸發鈕（不跳出頁面）。
+   await lap.click();await list.waitFor();
+   await page.keyboard.press('Tab');
+   await list.waitFor({state:'detached'});
+   await page.waitForFunction(el=>document.activeElement===el,await lap.elementHandle());
+
    // 點背景關閉。
    await lap.click();await list.waitFor();
    await page.mouse.click(10,10);

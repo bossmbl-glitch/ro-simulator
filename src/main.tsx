@@ -808,7 +808,7 @@ function RaidBrowser({selected,items,cards,page,view,data,onChange,onSelect,open
    <div className="stage-controls raid-controls">
     {kind==='item'&&<EquipmentJobPicker label="副本職業" value={view.job} compact onChange={job=>onChange({job,slot:normalizeEquipmentSlot(selectedSlot,job,data.items)})}/>}
     {filterOptions}
-    {kind!=='card'&&<CatalogSelect label="裝備等級" value={view.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>onChange({tier})}/>}
+    {kind!=='card'&&<CatalogSelect label="裝備等級" name="副本裝備等級" value={view.tier} options={TIER_FILTER_OPTIONS} onChange={tier=>onChange({tier})}/>}
     <CatalogSelect label="屬性" value={view.attr} options={[['all','全部屬性']]} groups={ATTRIBUTE_GROUPS} onChange={attr=>onChange({attr})}/>
     {filtered&&<button type="button" className="search-more" onClick={()=>{if(view.job!=='all')pauseAutoEquipmentJob();onChange({query:'',slot:'all',job:'all',tier:'all',attr:'all',raidDifficulty:'all'})}}>清除篩選</button>}
    </div>
@@ -973,10 +973,10 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
       {([['all','全部'],['item','裝備'],['card','卡片']] as const).map(([value,label])=><Chip key={value} active={kind===value} onClick={()=>setKind(value)}>{label}</Chip>)}
      </div>
      <div className="stage-controls">
-       {kind==='card'?<CatalogSelect label="關卡卡片部位" value={localCardSlot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={setLocalCardSlot}/>:
+       {kind==='card'?<CatalogSelect label="鑲嵌部位" name="關卡卡片部位" value={localCardSlot} options={[['all','全部部位'],...Object.entries(CARD_SLOTS)]} onChange={setLocalCardSlot}/>:
         <><EquipmentJobPicker label="關卡職業" value={localJob} compact onChange={job=>changeGear(normalizeEquipmentSlot(effectiveSlot,job,data.items),job)}/>
         <EquipmentSlotSelect label="關卡部位" items={data.items} job={localJob} value={effectiveSlot} onChange={slot=>changeGear(slot,localJob)}/></>}
-      <CatalogSelect label="關卡屬性" value={localAttr} options={[['all','全部屬性']]} groups={ATTRIBUTE_GROUPS} onChange={setLocalAttr}/>
+      <CatalogSelect label="屬性" name="關卡屬性" value={localAttr} options={[['all','全部屬性']]} groups={ATTRIBUTE_GROUPS} onChange={setLocalAttr}/>
      </div>
      {kind!=='card'&&(()=>{
       const stageNames=initialKind==='all'?[stage.name,...[...stage.normalMonsterIds,...stage.bossMonsterIds].map(id=>monsterMap.get(id)?.name||'')]:[];

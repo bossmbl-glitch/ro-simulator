@@ -3,7 +3,7 @@ import {withPreview} from './preview-browser.mjs';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
+import {choose} from './select-menu-helper.mjs';
 import {hasConfirmedAcquisition} from '../src/acquisition.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import {attributeMatches,queryMatches} from '../src/search.ts';

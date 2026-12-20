@@ -20,15 +20,15 @@ if(typeof window!=='undefined')window.addEventListener('popstate',event=>{
 });
 /** 退回選單推入的那筆歷史紀錄；退回完成後才執行 after（例如套用選值）。 */
 function popMenuEntry(after?:()=>void){swallowed.push(after);history.back();}
-/** 選單是否開啟：外層篩選面板、詳情視窗的 Esc／Tab 處理會先讓給選單。 */
-export const selectMenuOpen=()=>typeof document!=='undefined'&&!!document.querySelector('[data-select-menu-open]');
 
 /**
  * 與深色主題一致的自訂下拉選單（WAI-ARIA select-only combobox＋listbox）。
  * 桌機貼齊觸發鈕向下（空間不足時向上）展開；手機（≤1023px）改為底部面板，有標題、可捲動、點背景／Esc／返回鍵關閉，焦點回到觸發鈕。
+ * name 為與畫面標籤不同的無障礙名稱（例如畫面寫「屬性」、讀成「關卡屬性」）。
+ * 外層篩選面板、詳情視窗看到 [data-select-menu-open] 時，Esc／Tab 先讓給選單。
  */
-export function SelectMenu({label,value,options,groups,onChange,className,showLabel=true}:{
- label:string;value:string;options?:ReadonlyArray<MenuOption>;groups?:ReadonlyArray<MenuGroup>;onChange:(value:string)=>void;className?:string;showLabel?:boolean;
+export function SelectMenu({label,name,value,options,groups,onChange,className,showLabel=true}:{
+ label:string;name?:string;value:string;options?:ReadonlyArray<MenuOption>;groups?:ReadonlyArray<MenuGroup>;onChange:(value:string)=>void;className?:string;showLabel?:boolean;
 }){
  const id=useId();
  const entries=menuEntries(options,groups);
@@ -114,39 +114,50 @@ export function SelectMenu({label,value,options,groups,onChange,className,showLa
  const onKey=(event:ReactKeyboardEvent)=>{
   const action=menuKey({open,active},event.key,entries,selected,event.altKey);
   if(action.type==='none')return;
-  if(!(action.type==='close'&&event.key==='Tab'))event.preventDefault();
+  // 桌機焦點留在觸發鈕，Tab 照常移到下一個控制項；手機底部面板的焦點在面板內，Tab 關閉後回到觸發鈕，不跳出外層篩選面板或詳情視窗。
+  const nativeTab=event.key==='Tab'&&!sheet;
+  if(!nativeTab)event.preventDefault();
   event.stopPropagation();
   if(action.type==='open')openMenu(action.active);
   else if(action.type==='move')setActive(action.active);
   else if(action.type==='select')choose(action.index);
-  else finish(undefined,event.key!=='Tab');
+  else finish(undefined,!nativeTab);
  };
 
  const current=entries[selected];
- const listbox=<div ref={list} id={listId} role="listbox" aria-labelledby={labelId} tabIndex={-1}
+ const nameProps=name?{'aria-label':name}:{'aria-labelledby':labelId};
+ const option=(index:number)=>{
+  const entry=entries[index];
+  return <div key={entry.value} id={optionId(index)} role="option" aria-selected={index===selected} data-value={entry.value}
+   className={'select-menu-option'+(index===active?' is-active':'')+(index===selected?' is-selected':'')}
+   onPointerMove={()=>{if(active!==index)setActive(index);}} onClick={()=>choose(index)}>
+   <span>{entry.label}</span>{index===selected&&<Check size={17} aria-hidden="true"/>}
+  </div>;
+ };
+ // 連續同組的選項包成 role=group，組名由螢幕閱讀器讀出（對應原生 optgroup）。
+ const runs:Array<{group?:string;start:number;indexes:number[]}>=[];
+ entries.forEach((entry,index)=>{
+  const last=runs[runs.length-1];
+  if(last&&last.group===entry.group)last.indexes.push(index);else runs.push({group:entry.group,start:index,indexes:[index]});
+ });
+ const listbox=<div ref={list} id={listId} role="listbox" {...nameProps} tabIndex={-1}
   aria-activedescendant={sheet&&active>=0?optionId(active):undefined} onKeyDown={onKey}
   className={'select-menu-list'+(sheet?' is-sheet':'')} style={sheet?undefined:place}>
-  {entries.map((entry,index)=>{
-   const heading=entry.group&&entry.group!==entries[index-1]?.group;
-   return [heading&&<div key={'g'+index} className="select-menu-group" role="presentation">{entry.group}</div>,
-    <div key={entry.value} id={optionId(index)} role="option" aria-selected={index===selected} data-value={entry.value}
-     className={'select-menu-option'+(index===active?' is-active':'')+(index===selected?' is-selected':'')}
-     onPointerMove={()=>{if(active!==index)setActive(index);}} onClick={()=>choose(index)}>
-     <span>{entry.label}</span>{index===selected&&<Check size={17} aria-hidden="true"/>}
-    </div>];
-  })}
+  {runs.map(run=>run.group?<div key={'g'+run.start} role="group" aria-labelledby={id+'-g'+run.start}>
+   <div id={id+'-g'+run.start} className="select-menu-group">{run.group}</div>{run.indexes.map(option)}
+  </div>:run.indexes.map(option))}
  </div>;
 
  return <div className={'catalog-select'+(className?' '+className:'')} data-select-menu-open={open||undefined}>
   <span id={labelId} className={showLabel?undefined:'card-sr-only'} onClick={()=>trigger.current?.focus()}>{label}</span>
-  <button ref={trigger} type="button" role="combobox" className="select-trigger" data-value={value} aria-labelledby={labelId} aria-haspopup="listbox"
+  <button ref={trigger} type="button" role="combobox" className="select-trigger" data-value={value} {...nameProps} aria-haspopup="listbox"
    aria-expanded={open} aria-controls={open?listId:undefined} aria-activedescendant={open&&!sheet&&active>=0?optionId(active):undefined}
    onClick={()=>open?finish():openMenu(selected<0?0:selected)} onKeyDown={onKey}>
    <span className="select-trigger-value">{current?.label??'—'}</span>
   </button>
   <ChevronDown aria-hidden="true" size={16}/>
   {open&&createPortal(sheet?<div className="select-menu-backdrop" onPointerDown={event=>{if(event.target===event.currentTarget){event.preventDefault();finish();}}}>
-   <section className="select-menu-sheet" aria-labelledby={labelId+'-sheet'}>
+   <section className="select-menu-sheet" role="dialog" aria-modal="true" aria-labelledby={labelId+'-sheet'}>
     <header className="select-menu-head"><span className="sheet-grab" aria-hidden="true"/><h2 id={labelId+'-sheet'}>{label}</h2></header>
     {listbox}
    </section>

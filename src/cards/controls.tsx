@@ -7,11 +7,11 @@ export const CARD_SLOTS:Record<string,string>={weapon:'武器',armor:'盔甲',sh
 export const cardSlot=(card:Card)=>CARD_SLOTS[card.equipSlot||'']||card.equipSlot||'部位未確認';
 
 /** 站內共用的下拉選單：外觀與鍵盤操作見 SelectMenu（手機為底部面板）。groups 對應原生 optgroup。 */
-export function CatalogSelect({label,value,options,groups,onChange,className,showLabel}:{
- label:string;value:string;options?:ReadonlyArray<readonly [string,string]>;groups?:ReadonlyArray<{label:string;options:ReadonlyArray<readonly [string,string]>}>;
+export function CatalogSelect({label,name,value,options,groups,onChange,className,showLabel}:{
+ label:string;name?:string;value:string;options?:ReadonlyArray<readonly [string,string]>;groups?:ReadonlyArray<{label:string;options:ReadonlyArray<readonly [string,string]>}>;
  onChange:(value:string)=>void;className?:string;showLabel?:boolean;
 }){
- return <SelectMenu label={label} value={value} options={options} groups={groups} onChange={onChange} className={className} showLabel={showLabel}/>;
+ return <SelectMenu label={label} name={name} value={value} options={options} groups={groups} onChange={onChange} className={className} showLabel={showLabel}/>;
 }
 
 export function Chip({active,children,onClick}:{active:boolean;children:ReactNode;onClick:()=>void}){

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {choose,menuValue,menuOptions} from './select-menu-helper.mjs';
+import {choose} from './select-menu-helper.mjs';
 import {withPreview} from './preview-browser.mjs';
 
 await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
