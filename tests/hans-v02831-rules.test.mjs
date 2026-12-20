@@ -30,8 +30,9 @@ test('四版公告原日期、條目數與來源鏈，40 職、246 招內容不�
  assert.deepEqual([docs.checkedAt,balance.checkedAt,skills.reviewedAt],[date,date,date]);
  assert.deepEqual([skills.jobs.length,skills.skills.length],[40,246]);
  assert.equal(createHash('sha256').update(JSON.stringify([skills.jobs,skills.skills])).digest('hex'),'a7637c79c736aa733179726a8b9ddd1a8173af811bdf8fcddea8aac324d207c6');
- const releases=docs.releases.slice(0,4);
- assert.deepEqual(releases,balance.releases.slice(0,4));
+ const releases=docs.releases.slice(4,8);
+ assert.deepEqual(docs.releases.slice(0,4).map(r=>r.version),['0.28.35','0.28.34','0.28.33','0.28.32']);
+ assert.deepEqual(docs.releases.slice(0,8),balance.releases.slice(0,8));
  assert.deepEqual(releases.map(r=>[r.version,r.date,r.notes.length]),[
   ['0.28.31',date,2],['0.28.30',date,19],['0.28.29',date,23],['0.28.28','2026-12-19',14],
  ]);

@@ -5,6 +5,7 @@
     "items": [
       { "text": "介面調整：卡片套裝改為獨立分頁，裝備標出固定詞綴並可快篩主屬性，手機卡片頁精簡", "href": "?page=cards&mode=sets" },
       { "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力", "href": "?page=cards&mode=sets" },
+      { "text": "更新監視者卡片砲台數量，補上 V0.28.32～V0.28.35 公告（七張卡改造成長已恢復）", "href": "?page=cards" },
       { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" },
       { "text": "新增英雄壓力、大招與中王規則", "href": "?page=events#hero-pressure" },
       { "text": "新增傭兵配點與技能說明", "href": "?page=combat&merc=1#newsys" },

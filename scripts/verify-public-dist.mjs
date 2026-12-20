@@ -52,16 +52,17 @@ const balance=JSON.parse(readFileSync(path.join(root,'data/balance.json'),'utf8'
 assert.equal(balance.checkedAt,skills.reviewedAt,'Balance and skill verification dates differ');
 const latestBalance=balance.releases[0];
 const expansion=audited.mechanicsLatest;
-assert.equal(expansion.version,'0.28.31');
-assert.equal(expansion.main.sha256,'67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b');
-assert.equal(expansion.soul.sha256,'111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c');
-assert.equal(expansion.manifest.sha256,'f13f6682187dea2a10d7c2109f62f353a206970ca20a4b8342d434ad8b522c8c');
+assert.equal(expansion.version,'0.28.35');
+assert.equal(expansion.main.sha256,'1c32c5aefec0b28f2407d7b3271f173bfe99a0cd16b03ee95cc0016365a1c1b7');
+assert.equal(expansion.soul.sha256,'1d10291981ab3eb82a0a94b8a8e1fb3473c99b45e9812397f318822ae0fe8799');
+assert.equal(expansion.manifest.sha256,'b57087ac3a8088c1a25af1a8ce516fa26de3131ec705e1b89c94648b3e46b5e0');
 assert.equal(latestBalance.version,expansion.version);
-assert.equal(skills.source.version,expansion.version);
-assert.equal(skills.reviewedAt,expansion.date);
-assert.equal(skills.source.sha256,expansion.soul.sha256);
+let skillSnap=expansion;while(skillSnap.version!=='0.28.31')skillSnap=skillSnap.previous;
+assert.equal(skills.source.version,skillSnap.version);
+assert.equal(skills.reviewedAt,skillSnap.date);
+assert.equal(skills.source.sha256,skillSnap.soul.sha256);
 assert.deepEqual(audited.skillHistory.at(-1),audited.skillsSoul);
-assert.deepEqual(balance.releases.slice(0,4).map(r=>[r.version,r.notes.length]),[['0.28.31',2],['0.28.30',19],['0.28.29',23],['0.28.28',14]]);
+assert.deepEqual(balance.releases.slice(4,8).map(r=>[r.version,r.notes.length]),[['0.28.31',2],['0.28.30',19],['0.28.29',23],['0.28.28',14]]);
 assert.equal(deployed.monsters.length,398);
 assert.equal(balance.releases.find(r=>r.version==='0.22.1').families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
 assert.ok(skills.skills.every(s=>s.description),'Missing HANS Chinese skill descriptions');
@@ -71,11 +72,11 @@ assert.equal(thirdSkillIds.size,96,'Incomplete HANS third-job skill list');
 assert.ok([...thirdSkillIds].every(id=>/[\u3400-\u9fff]/.test(skillById.get(id)?.name||'')),
  'Third-job skill titles must use HANS native Chinese translation table');
 assert.ok(skills.skills.every(s=>/^[a-z0-9_-]+$/i.test(s.icon)&&!s.image&&!s.url));
-for(const key of ['main','soul','manifest'])assert.deepEqual(deployed.official.v02831[key],expansion[key]);
-for(const [field,ids,count] of [['cards',expansion.cardIds,48],['items',expansion.itemIds,42]]){
+for(const key of ['main','soul','manifest'])assert.deepEqual(deployed.official.v02831[key],skillSnap[key]);
+for(const [field,ids,count] of [['cards',skillSnap.cardIds,48],['items',skillSnap.itemIds,42]]){
  const entries=deployed[field].filter(e=>ids.includes(e.id));
  assert.equal(entries.length,count);
- assert.ok(entries.every(e=>e.sources.length&&e.sources.every(s=>s.evidence.hash===expansion.soul.sha256&&s.stageRefs.length)));
+ assert.ok(entries.every(e=>e.sources.length&&e.sources.every(s=>s.evidence.hash===skillSnap.soul.sha256&&s.stageRefs.length)));
 }
 const groups=JSON.parse(readFileSync('src/data/hans-card-sets.json','utf8')).sets;
 assert.deepEqual(groups.map(g=>g.id),['S1','S2','S3','S4','S5','S6','S7','S8']);
@@ -100,7 +101,7 @@ for(const entry of [...deployed.items,...deployed.cards]){
   const newFest=(deployed.cards.includes(entry)&&[...v0260.cardIds,...v0260.heroCardIds].includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5f_'))||(deployed.items.includes(entry)&&v0260.itemIds.includes(entry.id))?[v0260.soul]:[];
   // 2026-12-12 V0.28.0: Chapter 4/5 UA drops of the re-imported monsters cite the v0280 snapshot.
   const v0280Drop=deployed.items.includes(entry)&&source.sourceType==='monsterDrop'&&v0280.dropMonsters.includes(source.monsterId)?[v0280.soul]:[];
-  const added=(deployed.cards.includes(entry)?expansion.cardIds:expansion.itemIds).includes(entry.id)?[expansion.soul]:[];
+  const added=(deployed.cards.includes(entry)?expansion.cardIds:expansion.itemIds).includes(entry.id)?[skillSnap.soul]:[];
   const registered=[...added,...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
