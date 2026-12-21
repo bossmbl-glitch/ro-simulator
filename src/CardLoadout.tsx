@@ -187,6 +187,18 @@ function readStorage(cards:Card[]):Storage {
   };
  } catch { return {}; }
 }
+const inventoryLinkPrefix = '#inventory=';
+function readInventoryLink(hash:string) {
+ const encoded = hash.slice(inventoryLinkPrefix.length);
+ if (!encoded || encoded.length>40000) return null;
+ const entries = new Map<string,number>();
+ for (const pair of encoded.split(',')) {
+  const match = /^(\d+:\d+(?::\d+)?)=(\d+)$/.exec(pair);
+  if (!match || !countValue(Number(match[2])) || entries.has(match[1])) return null;
+  entries.set(match[1],Number(match[2]));
+ }
+ return entries;
+}
 function readDamagePanel(hash:string,rules:LapRules) {
  const match = /^#damage-panel=([a-z0-9_]+),(.+)$/.exec(hash);
  if (!match || !rules.jobs.some(job=>job.id===match[1])) return null;
@@ -222,7 +234,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
  const [locked,setLocked] = useState<Record<string,boolean>>(initial?.locked ?? {});
- const [showInventory,setShowInventory] = useState(false);
+ const [showInventory,setShowInventory] = useState(()=>location.hash.startsWith(inventoryLinkPrefix));
+ const [inventoryLink,setInventoryLink] = useState(()=>location.hash.startsWith(inventoryLinkPrefix) ? location.hash : null);
+ useEffect(() => {
+  const updateInventoryLink = () => {
+   const hash = location.hash.startsWith(inventoryLinkPrefix) ? location.hash : null;
+   setInventoryLink(hash);
+   if (hash) setShowInventory(true);
+  };
+  window.addEventListener('hashchange',updateInventoryLink);
+  return () => window.removeEventListener('hashchange',updateInventoryLink);
+ },[]);
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
  const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
@@ -658,7 +680,16 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    return a?.card?.key === b?.card?.key ? [] : [{id, name:(b ?? a)!.name+' 第 '+((b ?? a)!.index+1)+' 孔',
     from:a?.card?.name ?? '空孔', to:b?.card?.name ?? '空孔'}];
   }) : [];
+ function clearInventoryLink() {
+  setInventoryLink(null);
+  if (location.hash.startsWith(inventoryLinkPrefix)) {
+   history.replaceState(history.state,'',location.pathname+location.search);
+  }
+ }
  if (showInventory) {
+  const importedCounts = inventoryLink ? readInventoryLink(inventoryLink) : null;
+  const canImport = importedCounts && [...importedCounts.keys()].every(key=>byKey.has(key));
+
   const inventory = Object.entries(available).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
    .map(([key,stock]) => {
     const count = owned[key] ?? 0;
@@ -696,8 +727,37 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   return <section className="loadout" aria-label="我的庫存">
    <div className="loadout-summary">
     <h2>我的庫存</h2>
-    <button onClick={() => setShowInventory(false)}>返回模擬插卡</button>
+    <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </div>
+   {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
+    <h3>庫存更新預覽</h3>
+    {canImport ? <>
+     <p>將更新 {importedCounts.size} 個卡片版本，合計 {[...importedCounts.values()].reduce((sum,count)=>sum+count,0)} 張。只更新清單中的卡冊張數。</p>
+     <details>
+      <summary>查看卡名與張數</summary>
+      <ul>{[...importedCounts].map(([key,count])=>{
+       const option = byKey.get(key);
+       return <li key={key}>{option?.card.name}・{inventoryVersion(option)}　{owned[key] ?? 0} → {count} 張</li>;
+      })}</ul>
+     </details>
+     <button type="button" className="loadout-primary" onClick={()=>{
+      setOwned(previous=>{
+       const updated = {...previous};
+       for (const [key,count] of importedCounts) {
+        if (count===0) delete updated[key];
+        else updated[key]=count;
+       }
+       return updated;
+      });
+      stopFit();
+      setFit(null);setDiagnostics(null);setUndo(null);
+      setInventoryQuery('');
+      setInventoryNotice('已更新 '+importedCounts.size+' 個卡片版本的卡冊張數。');
+      clearInventoryLink();
+     }}>套用庫存更新</button>
+    </> : <p role="alert">庫存更新連結含有無法辨識的卡片版本或張數。</p>}
+    <button type="button" onClick={clearInventoryLink}>關閉預覽</button>
+   </section>}
    <p>卡冊 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · 已插 {equippedTotal.toLocaleString('zh-TW')} 張 · 可用 {usableTotal.toLocaleString('zh-TW')} 張</p>
    <small>已插張數依目前配裝。可用張數包含未鎖定、可拔下的已插卡。</small>
    <div className="loadout-fields"><button type="button" className="loadout-primary"
