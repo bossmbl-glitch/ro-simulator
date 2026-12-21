@@ -4,6 +4,7 @@ import type {CostInput, PlanCost} from './loadout-cost.ts';
 import {cardAbilities} from './card-combat-score.ts';
 import {cardAbilityText} from './card-abilities.ts';
 import {plusLimit, plusMultiplier, RAID_GS_RULES} from './card-gs-rules.ts';
+import {chapter4CardClass} from './chapter4-live.ts';
 import {cardGsContribution} from './card-ranking.ts';
 import {cardEffects, cardName, cardScore, plusCardScore} from './laps.ts';
 import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
@@ -70,6 +71,9 @@ export type CardOption = ReturnType<typeof cardOptions>[number];
 
 export function cardWithinChapter(card:Card, stages:ReadonlyMap<string,Stage>, maxChapter:number) {
  if (maxChapter === 0 || card.raidVariant) return true;
+ const cardClass = chapter4CardClass(card.id);
+ if (cardClass?.startsWith('c4h_')) return maxChapter>=4;
+ if (cardClass?.startsWith('c5h_')) return maxChapter>=5;
  return card.sources.some(source => source.stageRefs.some(ref => {
   const stage = stages.get(ref.stageId);
   return ref.verified && stage?.open && stage.chapter <= maxChapter;
@@ -104,6 +108,7 @@ export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
  minimums:Minimum[]; mode:'max'|'attribute'|'target'|'damage'; priority:string; damage?:LoadoutDamage; copyLimit?:{count:number;cardStep:number};
  target:number; base:number; cost?:CostInput; maxOpenings?:number; requiredOnly?:string[];
+ ranking?:'damage'|'gs'|'attribute'; banned?:{ids:number[];cardStep:number};
 };
 
 type Solution = {cards:(CardOption|null)[]; gs:number; changes:number; attribute:number; opened:number; damage?:number; cost?:PlanCost};
@@ -140,7 +145,13 @@ export function optimizeCards(input:FitInput, options:SearchOptions = {}):FitRes
     const preferred = searchCards({...input,slots:stageSlots,candidates:modest},options,phase);
     if (preferred.best || !preferred.complete) return {...preferred,phase,preserved,modest:true};
    }
-   return {...searchCards({...input,slots:stageSlots},options,phase,seed),phase,preserved,modest:false};
+   const stage = {...input,slots:stageSlots};
+   const needsTargetSeed = input.mode==='damage' && (input.ranking ?? 'damage')==='damage' &&
+    input.target>input.base && !seed;
+   const targetSeed = needsTargetSeed
+    ? searchCards({...stage,ranking:'gs'},{...options,timeLimitMs:Math.min(250,options.timeLimitMs ?? 250)},phase).best
+    : seed;
+   return {...searchCards(stage,options,phase,targetSeed),phase,preserved,modest:false};
   };
   if (slots.some(protect)) {
    const preferred = run(slots.map(slot => protect(slot) ? {...slot,locked:true} : slot),true);
@@ -265,7 +276,12 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const copyLimit = input.copyLimit;
  const copies = new Map<number,number>();
  const damage = mode === 'damage' ? input.damage : undefined;
- const dimensions = [...new Set([...minimums.map(floor => floor.key),...(mode === 'attribute' ? [priority] : []),...(damage ? [...damageStats,...damageAbilityStats] : [])])];
+ const ranking = input.ranking ?? 'damage';
+ const prioritizeAttribute = mode === 'attribute' || !!damage && ranking === 'attribute';
+ const bannedIds = new Set(input.banned?.ids);
+ const isBanned = (card:CardOption|null|undefined) =>
+  !!card && !!input.banned && bannedIds.has(card.card.id % input.banned.cardStep);
+ const dimensions = [...new Set([...minimums.map(floor => floor.key),...(prioritizeAttribute ? [priority] : []),...(damage ? [...damageStats,...damageAbilityStats] : [])])];
  const maxStat = dimensions.map(isDamageAbilityStat);
  const mergeStat = (a:number,b:number,dim:number)=>maxStat[dim] ? Math.max(a,b) : a+b;
  const scoreDamage = damage && ((stats:number[],bound?:number[])=>loadoutDamage(damage,key=>{
@@ -275,10 +291,11 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const floors = dimensions.map(key => Math.max(-Infinity,...minimums.filter(floor => floor.key === key).map(floor => floor.value)));
  const priorityIndex = dimensions.indexOf(priority);
  const remaining = new Map(Object.entries(inventory ?? {}));
- const eligible = candidates.filter(card => card.gs !== null && (!inventory || (remaining.get(card.key) ?? 0) > 0));
+ const eligible = candidates.filter(card => card.gs !== null && !isBanned(card) && (!inventory || (remaining.get(card.key) ?? 0) > 0));
  const eligibleKeys = new Set(eligible.map(card => card.key));
  const requiredOnly = new Set(input.requiredOnly);
  if (slots.some(({id,required,current,locked,type}) => {
+  if (isBanned(required ?? (locked ? current : null))) return true;
   if (!required) return false;
   if (required.card.equipSlot !== type) return true;
   if (required.key === current?.key) return false;
@@ -305,7 +322,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    ? key === 'effect:'+slot.current?.key : (slot.current?.metrics.get(key) ?? 0)>0);
   const favorChanges = mode === 'target' && (!live?.preferGs || protectsAttribute);
   const options = slot.required ? [slot.required] : slot.locked ? [slot.current] :
-   [slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
+   [isBanned(slot.current) ? null : slot.current,...eligible.filter(card => card.card.equipSlot === slot.type && card.key !== slot.current?.key),...(slot.current ? [null] : [])];
   const seen = new Set<string>();
   return options.map(card => {
    const change = Number(card?.key !== slot.current?.key);
@@ -317,9 +334,11 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
      ? Number(fitsCostConditions(visitCost(b.card),input.cost))-Number(fitsCostConditions(visitCost(a.card),input.cost)) ||
       Number(!!b.card && (input.cost.stock[b.card.key] ?? 0)>0)-Number(!!a.card && (input.cost.stock[a.card.key] ?? 0)>0) || b.gs-a.gs
      : 0) ||
-    (affordable ? affordable(b.card)-affordable(a.card) : 0) || b.damage-a.damage ||
+    (affordable ? affordable(b.card)-affordable(a.card) : 0) ||
+    (damage && ranking==='gs' ? b.gs-a.gs : 0) ||
+    (damage && prioritizeAttribute ? b.stats[priorityIndex]-a.stats[priorityIndex] : 0) || b.damage-a.damage ||
     (isolatedEstimate ? comparePlanCost(visitCost(a.card),visitCost(b.card)) : 0) ||
-    (mode === 'attribute' ? b.stats[priorityIndex] - a.stats[priorityIndex] : 0) || b.gs - a.gs)
+    (mode==='attribute' ? b.stats[priorityIndex]-a.stats[priorityIndex] : 0) || b.gs-a.gs)
    .filter(option => {
     const signature = inventory || estimate || copyLimit ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
     if (seen.has(signature)) return false;
@@ -368,6 +387,8 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const better = (gs:number,changes:number,attribute:number,opened:number,cost?:PlanCost,hit?:number) => {
   if (!best) return true;
   if (hit !== undefined && best.damage !== undefined) {
+   if (ranking==='gs' && gs!==best.gs) return gs>best.gs;
+   if (ranking==='attribute' && Math.abs(attribute-best.attribute)>1e-8) return attribute>best.attribute;
    if (hit !== best.damage) return hit > best.damage;
    if (changes !== best.changes) return changes < best.changes;
    if (opened !== best.opened) return opened < best.opened;
@@ -403,7 +424,12 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const min = gs + lowerGs[index];
    if (!reaches(max) || (!estimate && best && maxChanges === best.changes && (min > best.gs || (min === best.gs && opened >= best.opened)))) return;
   } else if (mode === 'damage' && scoreDamage) {
-   if (!reaches(max) || (best?.damage !== undefined && scoreDamage(stats,bound) < best.damage-1e-8)) return;
+   if (!reaches(max)) return;
+   if (best?.damage !== undefined) {
+    const maxAttribute = (stats[priorityIndex] ?? 0)+(bound[priorityIndex+1] ?? 0);
+    const primaryGap = ranking==='gs' ? max-best.gs : ranking==='attribute' ? maxAttribute-best.attribute : 0;
+    if (primaryGap < -1e-8 || (primaryGap<=1e-8 && scoreDamage(stats,bound)<best.damage-1e-8)) return;
+   }
   } else if (best) {
    if (mode === 'attribute') {
     const maxAttribute = stats[priorityIndex] + bound[priorityIndex+1];

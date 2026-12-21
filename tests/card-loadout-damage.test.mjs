@@ -69,3 +69,24 @@ test('uncarded boss bonuses combine additively with cards within each separate b
  assert.ok(Math.abs(loadoutDamage(config,stat)/attackPower(100,2)-1.705*1.375)<1e-8);
  assert.equal(loadoutDamage({...config,target:'normal'},stat),attackPower(100,2));
 });
+
+test('combined goals require total GS and attributes before ranking the damage result',()=>{
+ const highGs=weapon('high',4,1000,{'areaMult%':40});
+ const highDamage=weapon('damage',5,400,{str:30,'areaMult%':30});
+ const underGs=weapon('below',6,399,{str:60,'areaMult%':30});
+ const underAttribute=weapon('wrong-attribute',7,700,{str:80,'areaMult%':29});
+ const fit={...input,slots:[slot('one')],base:2000,target:2400,priority:'areaMult%',
+  minimums:[{key:'areaMult%',value:30}],candidates:[highGs,highDamage,underGs,underAttribute]};
+ assert.equal(optimizeCards(fit).best.cards[0],highDamage);
+ assert.equal(optimizeCards({...fit,ranking:'gs'}).best.cards[0],highGs);
+ assert.equal(optimizeCards({...fit,ranking:'attribute'}).best.cards[0],highGs);
+});
+
+test('bans exclude upgraded and raid versions, including the fitted card',()=>{
+ const otherVersion=weapon('str+2',2,500,{str:60});
+ const fit={...input,slots:[slot('one',strengthRaid)],candidates:[strength,otherVersion,boss],
+  banned:{ids:[2],cardStep:100}};
+ assert.deepEqual(optimizeCards(fit).best.cards,[boss]);
+ assert.equal(optimizeCards({...fit,slots:[slot('one',strengthRaid,true)]}).best,undefined);
+ assert.equal(optimizeCards({...fit,slots:[{...slot('one'),required:otherVersion}]}).best,undefined);
+});

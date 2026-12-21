@@ -13,7 +13,7 @@ import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
@@ -40,9 +40,9 @@ function Panel({title,children,onClose,headerAction,headerNote}:{
  </dialog>;
 }
 
-const pickerKinds = [['all','全部'],['hero','英雄卡'],['normal','一般卡'],['raid','副本卡']] as const;
-type PickerKind = typeof pickerKinds[number][0];
-const pickerKindOf = (card:Card) => card.raidVariant ? 'raid' : isHeroCard(card.id) ? 'hero' : 'normal';
+const cardKinds = [['all','全部'],['hero','英雄卡'],['normal','一般卡'],['raid','副本卡']] as const;
+type PickerKind = typeof cardKinds[number][0];
+const cardKindOf = (card:Card) => card.raidVariant ? 'raid' : isHeroCard(card.id) ? 'hero' : 'normal';
 
 function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,number>}) {
  const keys = [...new Set([...totals.keys(),...(before?.keys() ?? [])])];
@@ -57,12 +57,12 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
 
 type Settings = {
  damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageBossElite?:number; damageBossUndead?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean; damageMarked?:boolean; damageBurning?:boolean; damageLinks?:number;
- mode:'max'|'attribute'|'target'|'damage'; priority:string; source:'all'|'owned'; kind:string;
+ mode:'max'|'attribute'|'target'|'damage'; ranking?:'damage'|'gs'|'attribute'; bannedCards?:number[]; priority:string; source:'all'|'owned'; kind:string;
  maxPlus:number; maxChapter?:number; allowOpen?:boolean; maxOpenings?:number; costAware?:boolean; maxPoints?:number; baseline:string; baselineCardGs:number|null; target:string; baselineCards?:Equipped;
 };
 const defaultMaxPlus = 2;
 const defaultSettings:Settings = {
- mode:'max',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:defaultMaxPlus,baseline:'',baselineCardGs:null,target:''
+ mode:'damage',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:defaultMaxPlus,baseline:'',baselineCardGs:null,target:''
 };
 
 type Equipped = Record<string,string|undefined>;
@@ -147,6 +147,8 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
     isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
    ['max','attribute','target','damage'].includes(String(settings.mode)) &&
+   (settings.ranking===undefined || ['damage','gs','attribute'].includes(String(settings.ranking))) &&
+   (settings.bannedCards === undefined || (Array.isArray(settings.bannedCards) && settings.bannedCards.every(countValue))) &&
    (settings.source === 'all' || settings.source === 'owned') &&
    [settings.priority,settings.kind,settings.baseline,settings.target].every(stringValue) &&
    [settings.damageAtk,settings.damageBonus,settings.damageCrit,settings.damageCritBonus,settings.damageBossElite,settings.damageBossUndead]
@@ -287,9 +289,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned:Record<string,number>})|null>(null);
  const [storageError,setStorageError] = useState(false);
  const [expanded,setExpanded] = useState<number|null>(null);
- const diagnosis = useRef(0);
- const [diagnosing,setDiagnosing] = useState(false);
- const [diagnostics,setDiagnostics] = useState<{label:string;gs:number|null;complete:boolean}[]|null>(null);
+ const [banQuery,setBanQuery] = useState('');
  const [notice,setNotice] = useState('');
  const [sharedPanel,setSharedPanel] = useState(()=>readDamagePanel(location.hash,rules));
  const [showFit,setShowFit] = useState(()=>!!sharedPanel);
@@ -300,8 +300,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [fit,setFit] = useState<ReturnType<typeof optimizeCards>|null>(null);
  const fitWorker = useRef<Worker|null>(null);
  const [searching,setSearching] = useState(false);
- const [hasWaited,setHasWaited] = useState(false);
- const [round,setRound] = useState<Extract<FitMessage,{type:'progress'}>|null>(null);
  const [fitError,setFitError] = useState('');
  useEffect(() => () => fitWorker.current?.terminate(),[]);
 
@@ -352,10 +350,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const part = layout.find(item => item.id === active?.part);
  const slot = part?.holes[active?.hole ?? 0];
  const picked = byKey.get(pick);
- const matchesKind = (option:CardOption,filter:string) =>
-  filter === 'all' || !!option.card.raidVariant === (filter === 'raid');
+ const matchesKind = (card:Card,filter:string) => filter==='all' || cardKindOf(card)===filter;
  const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
-  (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && (kind==='all' || pickerKindOf(option.card)===kind) && entryMatches(option.card,query,attr)) : [];
+  (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && matchesKind(option.card,kind) && entryMatches(option.card,query,attr)) : [];
  const byGs = (a:CardOption,b:CardOption) => (b.gs ?? -Infinity) - (a.gs ?? -Infinity);
  const groups = new Map<number,CardOption[]>();
  for (const option of filtered) {
@@ -377,7 +374,19 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const openingLimit = Math.min(settings.maxOpenings ?? (settings.allowOpen ? availableOpenings.length : 0),availableOpenings.length);
  const fitSlots = [...slots,...availableOpenings.filter(hole => hole.index < hole.socketIndex+openingLimit)];
  const best = useAlternate && fit?.alternate ? fit.alternate : fit?.best;
- const damageMode = settings.mode === 'damage';
+ const ranking = settings.ranking ?? (settings.mode==='attribute' ? 'attribute' : 'damage');
+ const bannedCards = settings.bannedCards ?? [];
+ const bannedIds = new Set(bannedCards);
+ const banChoices = useMemo(()=>{
+  const choices = new Map<number,Card>();
+  for (const card of cards) {
+   const id = baseCardId(card,rules);
+   if (!choices.has(id) || !card.raidVariant) choices.set(id,card);
+  }
+  return choices;
+ },[cards,rules]);
+ const banMatches = banQuery.trim() ? [...banChoices].filter(([id,card])=>
+  !bannedIds.has(id) && entryMatches(card,banQuery.trim(),'all')).slice(0,12) : [];
  const damageCopyLimit = settings.damageCopyLimit ?? 1;
  const jobInfo = rules.jobs.find(item=>item.id===context.job);
  const jobKind = jobInfo?.scaling;
@@ -412,7 +421,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   ['暴擊溢出增傷',overflowCritDamage(statPlan.panel.crit ?? panelCrit),overflowCritDamage(panel.crit ?? panelCrit+plannedLuck*.3),'%'],
   ['單次命中倍率',loadoutDamage(baseDamage,rawDamageStat),loadoutDamage(damage,rawDamageStat),'×'],
  ] as const;
- const costAware = settings.mode === 'target' || (damageMode && settings.maxPoints !== undefined);
+ const hasTarget = settings.target.trim()!=='';
+ const hasGsBaseline = settings.baseline!=='' && countValue(Number(settings.baseline)) &&
+  settings.baselineCardGs!==null && Number(settings.baseline)>=settings.baselineCardGs;
+ const baseGs = hasGsBaseline ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0;
+ const costAware = hasTarget || settings.maxPoints !== undefined;
  const budget = costAware ? settings.maxPoints : undefined;
  const openings = new Map<string,{name:string;count:number}>();
  const changes = best ? fitSlots.flatMap((hole,index) => {
@@ -428,8 +441,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   return hole.current?.key === card?.key ? [] : [{...hole,card,newHole:false}];
  }) : [];
  const recommendedTotals = best ? totalMetrics(best.cards) : new Map<string,number>();
- const damageBefore = damageMode && best ? loadoutDamageStats(equipped) : undefined;
- const damageAfter = damageMode && best ? loadoutDamageStats(best.cards) : undefined;
+ const damageBefore = best ? loadoutDamageStats(equipped) : undefined;
+ const damageAfter = best ? loadoutDamageStats(best.cards) : undefined;
  const abilityFactors = damageAfter ? modeledAbilityFactors(damage,key=>damageAfter.get(key) ?? 0).filter(({factor})=>factor>1) : [];
  const minimumResults = minimums.map(minimum => {
   const value = recommendedTotals.get(minimum.key) ?? 0;
@@ -459,7 +472,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   return groups;
  },[]);
  const forMaterials = new Set(planCost?.pulled.map(card => card.id));
- const fitTotal = best ? settings.mode === 'target' ? Number(settings.baseline) - (settings.baselineCardGs ?? 0) + best.gs : best.gs : 0;
+ const fitTotal = best ? baseGs+best.gs : 0;
  const update = <K extends keyof Settings>(key:K,value:Settings[K]) => {
   setSettings(previous => ({...previous,[key]:value}));
   setFit(null);
@@ -475,7 +488,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  }
  const inventory = settings.source === 'owned' && !costAware ? available : null;
  const candidateRestriction = (option:CardOption,checkChapter=true) => {
-  if (!matchesKind(option,settings.kind)) return 'kind';
+  if (bannedIds.has(baseCardId(option.card,rules))) return 'banned';
+  if (!matchesKind(option.card,settings.kind)) return 'kind';
   if (checkChapter && !cardWithinChapter(option.card,stages,settings.maxChapter ?? 0)) return 'chapter';
   if (option.lap !== null && option.lap > context.lap &&
    (settings.source !== 'owned' || (available[option.key] ?? 0) === 0)) return 'lap';
@@ -493,10 +507,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   }),
   inventory,
   cost:costAware ? costInput : undefined,
-  mode:settings.mode,priority:settings.priority || metrics[0],minimums:floors,
-  damage:damageMode ? damage : undefined,
-  copyLimit:damageMode && damageCopyLimit ? {count:damageCopyLimit,cardStep:rules.cardStep} : undefined,
-  target:damageMode ? settings.damageMinGs ?? 0 : Number(settings.target),base:settings.mode === 'target' ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0,
+  mode:'damage' as const,ranking,priority:settings.priority || metrics[0],minimums:floors,damage,
+  copyLimit:damageCopyLimit ? {count:damageCopyLimit,cardStep:rules.cardStep} : undefined,
+  banned:bannedCards.length ? {ids:bannedCards,cardStep:rules.cardStep} : undefined,
+  target:Math.max(hasTarget ? Number(settings.target) : 0,baseGs+(settings.damageMinGs ?? 0)),base:baseGs,
  };
  const fixedCopies = new Map<number,number>();
  for (const hole of slots) {
@@ -506,17 +520,26 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    fixedCopies.set(id,(fixedCopies.get(id) ?? 0)+1);
   }
  }
- const exceedsCopyLimit = damageMode && damageCopyLimit>0 &&
+ const exceedsCopyLimit = damageCopyLimit>0 &&
   [...fixedCopies.values()].some(count=>count>damageCopyLimit);
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
  const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const bannedEffect = preserve.some(key=>{
+  const option = byKey.get(key);
+  return option && bannedIds.has(baseCardId(option.card,rules));
+ });
+ const bannedFixed = slots.filter(({required,current,locked})=>{
+  const card = required ?? (locked ? current : null);
+  return card && bannedIds.has(baseCardId(card.card,rules));
+ });
  const forcingConflicts = specifiedSlots.flatMap<{hole:typeof slots[number];message:string}>(hole => {
   const card = hole.required;
   if (card.card.equipSlot !== hole.type) return [{hole,message:'這個卡片版本無法插在此部位。'}];
   if (card.key === hole.current?.key) return [];
   if (card.gs === null) return [{hole,message:'指定卡的 GS 未確認，請改選可計算的版本。'}];
   switch (candidateRestriction(card,!locked[hole.id])) {
+   case 'banned': return [];
    case 'kind': return [{hole,message:'指定卡的類型不符合「卡片類型」，可改選「全部」。'}];
    case 'chapter': return [{hole,message:'指定卡在目前章節範圍內沒有已確認的取得來源，請調整「最遠可打到的章節」。'}];
    case 'lap': return [{hole,message:`指定版本需要第 ${card.lap} 週目，請調整模擬插卡的週目。`}];
@@ -562,7 +585,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    return next;
   });
   stopFit();
-  setFit(null);setDiagnostics(null);setUndo(null);
+  setFit(null);setUndo(null);
  }
  function changePrice(key:string,value:string) {
   const price = Number(value);
@@ -580,18 +603,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   fitWorker.current = null;
   setSearching(false);
  }
- useEffect(() => {
-  if (!searching || !costAware) return;
-  const timer = window.setTimeout(() => setHasWaited(true),8000);
-  return () => window.clearTimeout(timer);
- },[searching,costAware]);
  function runFit() {
   stopFit();
-  setFit(null);setUseAlternate(false);setHasWaited(false);
+  setFit(null);setUseAlternate(false);
   setPricesDirty(false);
-  setDiagnostics(null);
   setFitError('');
-  setRound(null);
   try {
    // Keep the page and worker on the same version even if Pages deploys while the tab is open.
    const worker = new CardLoadoutWorker();
@@ -599,8 +615,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    setSearching(true);
    worker.onmessage = ({data}:MessageEvent<FitMessage>) => {
     if (fitWorker.current !== worker) return;
-    if (data.type === 'progress') setRound(data);
-    else {
+    if (data.type !== 'progress') {
      setFit(data.result);
      if (data.type === 'result') stopFit();
     }
@@ -611,38 +626,17 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     stopFit();
     setFitError('背景配卡搜尋中斷，已保留設定與收到的結果。重新整理頁面後可再試一次。');
    };
-   worker.postMessage({input:fitInput,timeLimitMs:damageMode ? 3000 : 700});
+   worker.postMessage({input:fitInput,timeLimitMs:3000});
   } catch {
    stopFit();
    setFitError('無法啟動背景搜尋，請重新計算。');
   }
  }
- useEffect(() => {
-  diagnosis.current++;
-  setDiagnosing(false);setDiagnostics(null);
- },[fit,showFit]);
- async function diagnose() {
-  const id = ++diagnosis.current;
-  setDiagnosing(true);setDiagnostics(null);
-  const runs = [{label:'保留全部條件',filters:floors},...floors.map((floor,index) => ({
-   label:'放寬 '+(floor.key.startsWith('effect:') ? (byKey.get(floor.key.slice(7))?.name ?? '特殊效果') : metricLabel(floor.key)),
-   filters:floors.filter((_,i) => index !== i),
-  }))];
-  const results = [];
-  for (const run of runs) {
-   await new Promise(resolve => window.setTimeout(resolve,0));
-   if (diagnosis.current !== id) return;
-   const result = optimizeCards({...fitInput,slots:fit?.phase === 'existing' ? slots : fitInput.slots,mode:'max',cost:undefined,minimums:run.filters});
-   results.push({label:run.label,gs:result.best ? fitInput.base+result.best.gs : null,complete:result.complete});
-   setDiagnostics(results.slice());
-  }
-  setDiagnosing(false);
- }
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setEquipmentGs(data.equipmentGs ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
-  setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);setDiagnostics(null);
+  setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);
  }
  function load(save:Save) {
   loadDraft(save.draft);
@@ -769,7 +763,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
        return updated;
       });
       stopFit();
-      setFit(null);setDiagnostics(null);setUndo(null);
+      setFit(null);setUndo(null);
       setInventoryQuery('');
       setInventoryNotice('已更新 '+importedCounts.size+' 個卡片版本的卡冊張數。');
       clearInventoryLink();
@@ -841,7 +835,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <div className="loadout-summary-actions">
     <button type="button" onClick={()=>setShowAscension(true)}>升階目標</button>
-   <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
+   <button className="loadout-primary" onClick={() => {setFit(null);setShowFit(true);}}>自動配卡</button>
    </div>
   </div>
   {showAscension&&<Panel title="升階目標" onClose={()=>setShowAscension(false)}>
@@ -993,9 +987,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      const next = event.currentTarget.value as PickerKind;
      setKind(next);
      setExpanded(null);
-     if (picked && next!=='all' && pickerKindOf(picked.card)!==next) setPick('');
+     if (picked && !matchesKind(picked.card,next)) setPick('');
     }}>
-     {pickerKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+     {cardKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select></label>
     <label>卡片週目<select aria-label="卡片週目" value={pickerLap} onChange={event => {
      const value = Number(event.target.value);
@@ -1085,17 +1079,46 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <p>從連結帶入{rules.jobs.find(job=>job.id===sharedPanel.job)?.name}的未插卡基準。請核對估算值，再按「計算配法」。</p>
     <button type="button" onClick={()=>{
      setContext(previous=>({...previous,job:sharedPanel.job}));
-     setSettings(previous=>({...previous,...sharedPanel.values,mode:'damage',damageKind:undefined,damageTarget:'boss',
+     setSettings(previous=>({...previous,...sharedPanel.values,mode:'damage',ranking:'damage',damageKind:undefined,damageTarget:'boss',
       damageLinks:0,damageMarked:false,damageBurning:false,damageCanCrit:true,baselineCardGs:null,baselineCards:undefined}));
      history.replaceState(history.state,'',location.pathname+location.search);
      setSharedPanel(null);setFit(null);
     }}>套用面板基準</button>
    </div>}
-   <div className="loadout-fields">
-    <label>配卡目標<select value={settings.mode} onChange={event => update('mode',event.target.value as Settings['mode'])}>
-     <option value="max">最高 GS</option><option value="damage">高傷害（單次命中試算）</option><option value="attribute">指定屬性優先</option><option value="target">目標 GS</option>
+   <div className="loadout-fields" role="group" aria-label="配卡目標">
+    <label>目標 GS<input type="number" min="0" value={settings.target} placeholder="不限"
+     onChange={event=>update('target',event.currentTarget.value)}/></label>
+    <label>結果排序<select aria-label="結果排序" value={ranking} onChange={event=>{
+     update('ranking',event.currentTarget.value as Settings['ranking']);
+    }}>
+     <option value="damage">傷害優先</option><option value="gs">GS 優先</option><option value="attribute">指定屬性優先</option>
     </select></label>
-    {damageMode && <>
+    {ranking==='attribute'&&<label>優先屬性<select value={settings.priority} onChange={event=>update('priority',event.currentTarget.value)}>
+     {metrics.map(key=><option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
+    </select></label>}
+    <label>同款卡上限（各版本合計）<input type="number" min="0" value={settings.damageCopyLimit ?? ''}
+     placeholder="1" onChange={event=>{
+      const value=event.currentTarget.value;
+      if (value==='' || countValue(Number(value))) update('damageCopyLimit',value==='' ? undefined : Number(value));
+     }}/></label>
+   </div>
+   {hasTarget&&<>
+    <div className="loadout-fields">
+     <label>目前總 GS<input type="number" min="0" value={settings.baseline} onChange={event=>{
+      const baseline=event.currentTarget.value;
+      setSettings(previous=>({...previous,baseline,baselineCardGs:null,baselineCards:undefined}));setFit(null);
+     }}/></label>
+     <button type="button" disabled={!settings.baseline || unknown || !countValue(Number(settings.baseline)) || Number(settings.baseline)<totalGs} onClick={()=>{
+      setSettings(previous=>({...previous,baselineCardGs:totalGs,
+       baselineCards:Object.fromEntries(slots.map(hole=>[hole.id,hole.current?.key]))}));
+      setFit(null);
+     }}>記錄目前配裝</button>
+    </div>
+    <p className="loadout-effects">填遊戲面板的目前總 GS，記錄配裝後即可用總 GS 判斷是否達標。</p>
+   </>}
+   <details className="loadout-stat-baseline">
+    <summary>傷害試算設定</summary>
+    <div className="loadout-fields">
      <label>傷害目標<select value={damage.target} onChange={event=>update('damageTarget',event.target.value as LoadoutDamage['target'])}>
       <option value="boss">頭目</option><option value="normal">一般怪（非不死系）</option>
      </select></label>
@@ -1110,11 +1133,10 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       ['damageBossElite','未插卡對頭目與菁英怪傷害（%）',damage.bossElite],
       ['damageBossUndead','未插卡對頭目與不死系傷害（%）',damage.bossUndead],
       ['damageMinGs','最低卡片 GS',settings.damageMinGs],
-      ['damageCopyLimit','同款卡上限（各版本合計）',settings.damageCopyLimit],
      ] as const).map(([key,label,value])=>{
-      const whole = key==='damageMinGs' || key==='damageCopyLimit';
+      const whole = key==='damageMinGs';
       return <label key={key}>{label}
-      <input type="number" inputMode={whole?'numeric':'decimal'} min="0" step={whole?1:'any'} value={settings[key] ?? ''} placeholder={key==='damageCopyLimit' ? '1' : String(value ?? 0)}
+      <input type="number" inputMode={whole?'numeric':'decimal'} min="0" step={whole?1:'any'} value={settings[key] ?? ''} placeholder={String(value ?? 0)}
        onChange={event=>{
         const input = event.currentTarget;
         if (!input.validity.badInput && (input.value==='' || (whole?countValue:ratingValue)(input.valueAsNumber)))
@@ -1128,28 +1150,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       <option value={0}>0（單一目標）</option>
       {[1,2,3,4].map(count=><option key={count} value={count}>{count} 隻</option>)}
      </select></label>
-    </>}
-    {settings.mode === 'attribute' && <label>優先屬性<select value={settings.priority} onChange={event => update('priority',event.target.value)}>
-     {metrics.map(key => <option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
-    </select></label>}
-    {settings.mode === 'target' && <>
-     <label>目前總 GS<input type="number" min="0" value={settings.baseline} onChange={event => {
-      const baseline = event.target.value;
-      setSettings(previous => ({...previous,baseline,baselineCardGs:null,baselineCards:undefined}));setFit(null);
-     }}/></label>
-     <button disabled={!settings.baseline || unknown || Number(settings.baseline)<totalGs} onClick={() => {
-      setSettings(previous => ({...previous,baselineCardGs:totalGs,
-       baselineCards:Object.fromEntries(slots.map(hole => [hole.id,hole.current?.key]))}));
-      setFit(null);
-     }}>記錄目前配裝</button>
-     <label>目標 GS<input type="number" min="0" value={settings.target} onChange={event => update('target',event.target.value)}/></label>
-    </>}
-   </div>
-   {damageMode && <p className="loadout-effects">以同一技能的直接命中比較。填配點基準時的未插卡面板數值，卡片提供的 STR／DEX／INT 會換算威力，並計入通用傷害、對王加成和暴擊溢出。空白欄使用提示的範例值。同款卡預設 1 張，包含鎖定孔位與各版本，填 0 代表不限。夢魘、死靈騎士和貝思波依勾選情境試算，每類取最強一張。其他特殊觸發、持續傷害與武器／盾牌修正仍未換算。</p>}
-   {settings.mode === 'target' && <p className="loadout-effects">裝備固定。先登錄已插的卡片與遊戲總 GS，再按「記錄目前配裝」。
-    已記錄的原始卡片 GS：{settings.baselineCardGs ?? '—'}。</p>
-   }
-   {settings.mode === 'target' && settings.baselineCardGs !== null && settings.baselineCards && <details>
+    </div>
+    <p className="loadout-effects">同一技能、同一目標的單次命中試算。空白欄使用範例值。夢魘、死靈騎士和貝思波依所選情境計入，持續傷害與武器／盾牌修正尚未換算。</p>
+   </details>
+   <p className="loadout-effects">先滿足目標 GS 和最低屬性要求，再依選定方式排序。GS 或屬性相同時比較預估傷害。同款卡上限填 0 代表不限。</p>
+   {hasTarget && settings.baselineCardGs !== null && settings.baselineCards && <details>
     <summary>查看基準插卡</summary>
     {Object.values(settings.baselineCards).filter(Boolean).length ? <ul>{Object.entries(settings.baselineCards).map(([id,key]) => {
      const hole = slots.find(item => item.id === id);
@@ -1160,8 +1165,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <label>卡片來源<select value={settings.source} onChange={event => update('source',event.target.value as Settings['source'])}>
      <option value="all">全圖鑑</option><option value="owned">僅用持有卡</option>
     </select></label>
-    <label>卡片類型<select value={settings.kind} onChange={event => update('kind',event.target.value)}>
-     <option value="all">全部</option><option value="normal">僅一般卡</option><option value="raid">僅副本卡</option>
+    <label>卡片類型<select aria-label="卡片類型" value={settings.kind} onChange={event => update('kind',event.target.value)}>
+     {cardKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select></label>
     <label>最遠可打到的章節<select aria-label="最遠可打到的章節" value={settings.maxChapter ?? 0} onChange={event => update('maxChapter',Number(event.target.value))}>
      <option value="0">不限章節</option>{['一','二','三','四','五'].map((label,index) =>
@@ -1171,18 +1176,27 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
     </select></label>
    </div>
-   {(costAware || damageMode) && <>
-    <div className="loadout-fields">
+   <details className="loadout-stat-baseline">
+    <summary>禁用卡片{bannedCards.length>0 && '（'+bannedCards.length+'）'}</summary>
+    <div className="loadout-fields"><label>搜尋要禁用的卡片<input type="search" value={banQuery}
+     onChange={event=>setBanQuery(event.currentTarget.value)}/></label></div>
+    {banMatches.length>0&&<div className="loadout-ban-buttons">{banMatches.map(([id,card])=>
+     <button type="button" key={id} onClick={()=>{update('bannedCards',[...bannedCards,id]);setBanQuery('');}}>禁用 {card.name}</button>)}</div>}
+    {banQuery.trim()&&!banMatches.length&&<p className="loadout-effects">找不到符合的可禁用卡片。</p>}
+    {bannedCards.length>0&&<div className="loadout-ban-buttons" aria-label="已禁用卡片">{bannedCards.map(id=>
+     <button type="button" key={id} onClick={()=>update('bannedCards',bannedCards.filter(cardId=>cardId!==id))}>解除禁用 {banChoices.get(id)?.name ?? id}</button>)}</div>}
+    <p className="loadout-effects">禁用會排除該卡的所有改造與副本版本。</p>
+   </details>
+   <div className="loadout-fields">
      <label>最多花多少點<input type="number" min="0" step="1" value={settings.maxPoints ?? ''} placeholder="不限"
       onChange={event => {
        const value = event.target.value;
        if (value === '' || countValue(Number(value))) update('maxPoints',value === '' ? undefined : Number(value));
       }}/></label>
     </div>
-    <p className="loadout-effects">{damageMode ? '預算含補卡、合成及打孔折算。符合條件後優先比傷害。' : '符合目標 GS 和屬性後，優先選折算總成本最低的配法。'} 每孔用一個打孔器（{SOCKET_MEDAL_FEE} 枚遠征勳章）。每枚勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
+    <p className="loadout-effects">預算含補卡、合成及打孔折算。每孔用一個打孔器（{SOCKET_MEDAL_FEE} 枚遠征勳章）。每枚勳章按 {formatPrice(SOCKET_MEDAL_POINT_ESTIMATE)} 點推估。</p>
     <p className="loadout-effects">均價被截掉時採用截圖最低掛價。沒有價格的改⁵單卡按 45 萬推估。</p>
     {budget !== undefined && <p className="loadout-effects">補卡與合成的點數預算上限 {formatPrice(budget)} 點。有改⁵估價的方案會標示，無法估價的方案先略過。</p>}
-   </>}
    <div className="loadout-fields">
     <label>最多新開幾孔<select aria-label="最多新開幾孔" value={openingLimit}
      onChange={event => update('maxOpenings',Number(event.target.value))}>
@@ -1192,7 +1206,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </select></label>
    </div>
    <p className="loadout-effects">這是整套配裝的新開孔上限。每個部位最多額外開 2 孔。</p>
-   {!!settings.maxChapter && <p className="loadout-effects">章節限制用於搜尋一般卡。已插的卡與鎖定的指定卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
+   {!!settings.maxChapter && <p className="loadout-effects">章節限制用於搜尋一般卡及英雄卡。已插的卡與鎖定的指定卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">可在「我的庫存」或選卡面板修改卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
     <h3>指定試算卡</h3>
@@ -1216,7 +1230,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      </li>;
      })}</ul>
      <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}
-      {settings.mode === 'target' && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
+      {hasTarget && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
      {!!minimums.length && <>
       <small>僅套用指定卡的屬性（搜尋前）</small>
       <dl className="loadout-stats">{minimums.map((minimum,index) =>
@@ -1251,15 +1265,18 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </label>)}
    </details>}
    {exceedsCopyLimit && <p role="status">鎖定或指定的卡片已超過同款卡上限，請調高上限或解除部分鎖定／指定。</p>}
-   {damageMode && remainingAttributePoints(statPlan)<0 && <p role="status">請先將角色素質配點調回預算內。</p>}
+   {remainingAttributePoints(statPlan)<0 && <p role="status">請先將角色素質配點調回預算內。</p>}
+   {bannedEffect&&<p role="status">禁用卡片有勾選必須保留的效果，請先取消該效果或解除禁用。</p>}
+   {bannedFixed.length>0&&<p role="status">禁用卡片仍有鎖定或指定孔位，請解除鎖定或取消指定後再計算。</p>}
    {unknown && <p role="status">請先移除 GS 未確認的卡片，才能精確估算。</p>}
    <button className="loadout-primary loadout-wide" onClick={() => runFit()}
-    disabled={forcingConflicts.length > 0 || exceedsCopyLimit || unknown || (damageMode && remainingAttributePoints(statPlan)<0) || (settings.mode === 'target' && (!settings.baseline || !settings.target || settings.baselineCardGs === null || Number(settings.baseline)<settings.baselineCardGs || Number(settings.target)<0))}>
+    disabled={forcingConflicts.length>0 || bannedFixed.length>0 || bannedEffect || exceedsCopyLimit || unknown ||
+     remainingAttributePoints(statPlan)<0 || (hasTarget && (!hasGsBaseline || !countValue(Number(settings.target))))}>
     計算配法
    </button>
    </fieldset>
    {searching && <div className="loadout-fields" role="status">
-    <span>{costAware ? (hasWaited ? '已搜尋 8 秒，仍在背景找配法…' : '正在背景搜尋配法…') : round === null ? '正在搜尋配法…' : (round.phase === 'existing' ? '現有孔位' : '含額外打孔')+'：正在搜尋變更 '+round.changes+' 孔的配法…'}</span>
+    <span>正在背景搜尋符合條件的配法…</span>
     <button onClick={stopFit}>停止搜尋</button>
    </div>}
    {fitError && <p role="alert">{fitError}</p>}
@@ -1275,23 +1292,22 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {plan.cost!.estimatedCards > 0 && ' · '+plan.cost!.estimatedCards+' 張推估'}
      </button>)}
     </div>}
-    {settings.mode === 'target' && !fit.complete && <p>{searching ? (best ? '已找到達標配法，正在找更省的。' : '還在找符合預算和屬性的達標配法。') : '搜尋已停止，保留目前結果。'}</p>}
     {!best && fit.closestGs !== undefined && <p>符合預算和屬性條件的最高已找到 GS 為 <strong>{fitInput.base+fit.closestGs}</strong>，距目標還差 {Number(settings.target)-fitInput.base-fit.closestGs} GS。</p>}
     {costAware && planCost && (planCost.unpricedCards > 0 || planCost.unknownFees > 0) &&
      <p>這套的費用還沒算齊。可以先補上成交均價，再重新比較。</p>}
-    {settings.mode !== 'target' && !fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
-    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : settings.mode === 'target' ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : costAware ? (searching ? '尚未找到達標方案。' : '停止前尚未找到達標方案。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
-     <p>{settings.mode === 'target' ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
-     {damageMode && best.damage !== undefined && <p>預估單次命中倍率 <strong>
+    {!fit.complete && <p>搜尋已達時間上限，結果尚未證明是最優解。</p>}
+    {!best ? <p>{fit.complete ? (budget !== undefined ? '預算內沒有能算出費用的達標方案。' : hasTarget ? '目前條件下無法達到目標 GS。' : '目前條件下無解。') : costAware ? (searching ? '尚未找到達標方案。' : '停止前尚未找到達標方案。') : '搜尋期限內未找到符合條件的配法。'}</p> : <>
+     <p>{hasGsBaseline ? '預估總 GS' : '預估卡片總 GS'} <strong>{fitTotal}</strong> · 變更 {best.changes} 孔{slots.some(hole => hole.locked) && ' · 保留鎖定 ' + slots.filter(hole => hole.locked).length + ' 孔'}</p>
+     {best.damage !== undefined && <p>預估單次命中倍率 <strong>
       ×{formatValue(loadoutDamage(damage,key=>damageBefore?.get(key) ?? 0))} → ×{formatValue(best.damage)}
      </strong>（{damage.linkedTargets ? '含能量線轉移的合計傷害' : '同一技能、同一目標'}）</p>}
      {abilityFactors.length>0&&<p>已計入的特殊效果 {abilityFactors.map(({name,factor})=>name+' ×'+formatValue(factor)).join('、')}</p>}
-     {damageMode&&best.cards.some(card=>card?.special.length)&&<details>
+     {best.cards.some(card=>card?.special.length)&&<details>
       <summary>推薦配裝的特殊效果</summary>
       <ul>{[...new Map(best.cards.filter(card=>card?.special.length).map(card=>[card!.key,card!])).values()].map(card=>
        <li key={card.key}><LoadoutCardEffects card={card} fallback={card.name}/></li>)}</ul>
      </details>}
-     {settings.mode === 'target' && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
+     {hasTarget && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
 
      {!!minimums.length && <section aria-label="完整配法的屬性條件">
       <h4>完整配法的屬性條件</h4>
@@ -1405,9 +1421,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       setShowFit(false);
      }}>套用配卡</button>
     </>}
-    {settings.mode === 'target' && budget === undefined && !searching && fit.complete && !best && <button disabled={searching || diagnosing} onClick={diagnose}>{diagnosing ? '診斷中…' : '查看目前條件下的最高 GS'}</button>}
-    {diagnostics && <dl className="loadout-stats">{diagnostics.map(({label,gs,complete},index) =>
-     <div key={index}><dt>{label}</dt><dd>{gs === null ? complete ? '無解' : '未找到' : gs+' GS'}{!complete && '（未證明最高）'}</dd></div>)}</dl>}
+
    </section>}
   </Panel>}
  </section>;

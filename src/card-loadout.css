@@ -186,3 +186,5 @@
 .loadout-picker-title {min-width:0;overflow-wrap:anywhere}
 .loadout-picker-title small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .loadout-picker-actions {display:flex;flex:none;align-items:center;gap:6px;white-space:nowrap}
+
+.loadout-ban-buttons {display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
