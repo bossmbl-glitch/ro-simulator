@@ -22,9 +22,9 @@ import {TalentSimulator} from './TalentSimulator';
 import {SkillsEncyclopedia} from './SkillsEncyclopedia';
 import {CombatGuide} from './CombatGuide';
 import {BalanceHistory} from './BalanceHistory';
-import {equipmentTier,equipmentVersionOptions,equipmentMatchesVersion,formatEquipmentTiers,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
+import {equipmentTier,equipmentEnhancedPreviews,equipmentVersionOptions,equipmentMatchesVersion,formatEquipmentTiers,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
 import type {GearTierOption} from './tier';
-import {CHAPTER4_LOOT,CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER4_ENHANCED_PREVIEW,CHAPTER5_LOOT,CHAPTER5_T10_TEXT,CHAPTER5_FESTIVAL_T10_TEXT,isChapter5Festival,CHAPTER5_ENHANCED_PREVIEW,chapter4LapLootText,chapter4GearTierText,chapter5LapLootText,chapter5StageMechanics,gearVersionKey,gearVersionLabel,gearVersionSuffix,raidGearDifficulty,stageEquipmentTiers,gearSetPieceEligible,isChapter4FestivalStage} from './equipment-difficulty';
+import {CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER5_T10_TEXT,CHAPTER5_FESTIVAL_T10_TEXT,isChapter5Festival,chapter4LapLootText,chapter4GearTierText,chapter5LapLootText,chapter5StageMechanics,gearVersionKey,gearVersionLabel,gearVersionSuffix,raidGearDifficulty,stageEquipmentTiers,gearSetPieceEligible,isChapter4FestivalStage} from './equipment-difficulty';
 import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
 import {equipmentBaseStats,fixedEquipmentEffects,fixedAffixes,equipmentOtherEffects,equipmentAffixPools,difficultyAffixOptions,gearRecord,isOneHandedGear,type OneHandGrip,EQUIPMENT_QUALITIES,HELL_AFFIX_RANGES} from './equipment-stats';
@@ -583,7 +583,7 @@ function App(){
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} stages={stages} rules={catalog.lapRules}
+    {state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
@@ -1112,9 +1112,7 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
 function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
- const hasChapter4=item.sources.some(s=>s.sourceType==='monsterDrop'&&s.verificationState==='official'&&s.stageRefs.some(r=>r.verified&&CHAPTER4_LOOT.stages.includes(r.stageId)));
- const hasChapter5=item.sources.some(s=>s.sourceType==='monsterDrop'&&s.verificationState==='official'&&s.stageRefs.some(r=>r.verified&&(CHAPTER5_LOOT.stages.includes(r.stageId)||isChapter5Festival(r.stageId))));
- const previews=[...options,...(hasChapter4?[CHAPTER4_ENHANCED_PREVIEW]:[]),...(hasChapter5?[CHAPTER5_ENHANCED_PREVIEW]:[])];
+ const previews=[...options,...equipmentEnhancedPreviews(item)];
  const matching=options.filter(x=>(tierFilter==='all'||String(x.tier)===tierFilter)&&(raidDifficulty==='all'||x.raid&&String(x.difficulty??0)===raidDifficulty));
  const first=(tierFilter!=='all'||raidDifficulty!=='all'?matching[0]:undefined)??equipmentVersionOptions(item,stages,lap)[0]??options[0];
  const [quality,setQuality]=useState(4);

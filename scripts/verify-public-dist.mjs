@@ -112,19 +112,20 @@ const files=(folder)=>readdirSync(folder,{withFileTypes:true}).flatMap(entry=>{
  return entry.isDirectory()?files(full):[full];
 });
 const shipped=files(root).map(f=>path.relative(root,f).replaceAll('\\','/'));
-const ALLOWED_PWA_ICON_HASHES={
+const ALLOWED_IMAGE_HASHES={
+ 'illustrations/loadout-knight.png':'4ceee5428bb6931f8523a76baacf11a7fca2664156637b81e92f35cec0505fc5',
  'icons/apple-touch-icon.png':'9b23f69665f0828bbbdc8e2c69ba2a66550a4d852564efaca28f99d06fc9493d',
  'icons/icon-192.png':'35a083c5736b34f792f8570e7f415adb5a7f85ecbef34227360e3670c8d57714',
  'icons/icon-512.png':'c5f42f1092e5dcff2483238a991eee338ae17d89be2edcaf756e240435e7bf27',
 };
 const images=shipped.filter(f=>/\.(?:png|webp|jpe?g|gif|svg|avif)$/i.test(f)).sort();
-assert.deepEqual(images,Object.keys(ALLOWED_PWA_ICON_HASHES).sort(),'Only designated PWA icons may ship');
+assert.deepEqual(images,Object.keys(ALLOWED_IMAGE_HASHES).sort(),'Only reviewed site images may ship');
 const realRoot=realpathSync(root);
-for (const [iconRel,expectedHash] of Object.entries(ALLOWED_PWA_ICON_HASHES)) {
- const iconFull=realpathSync(path.join(root,iconRel));
- assert.ok(iconFull.startsWith(realRoot+path.sep),'PWA icon resolves outside dist root: '+iconRel);
- const actualHash=createHash('sha256').update(readFileSync(iconFull)).digest('hex');
- assert.equal(actualHash,expectedHash,'PWA icon hash mismatch: '+iconRel);
+for (const [imageRel,expectedHash] of Object.entries(ALLOWED_IMAGE_HASHES)) {
+ const imageFull=realpathSync(path.join(root,imageRel));
+ assert.ok(imageFull.startsWith(realRoot+path.sep),'Image resolves outside dist root: '+imageRel);
+ const actualHash=createHash('sha256').update(readFileSync(imageFull)).digest('hex');
+ assert.equal(actualHash,expectedHash,'Image hash mismatch: '+imageRel);
 }
 const manifestPath=path.join(root,'manifest.webmanifest');
 assert.ok(existsSync(manifestPath),'Public build missing manifest.webmanifest');

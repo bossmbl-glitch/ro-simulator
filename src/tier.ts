@@ -1,5 +1,5 @@
 import type {Equipment,Source,Stage} from './types.ts';
-import {expandGearVersions,stageEquipmentTiers} from './equipment-difficulty.ts';
+import {CHAPTER4_LOOT,CHAPTER4_ENHANCED_PREVIEW,CHAPTER5_LOOT,CHAPTER5_ENHANCED_PREVIEW,expandGearVersions,isChapter5Festival,stageEquipmentTiers} from './equipment-difficulty.ts';
 
 export type TierStatus='verified'|'candidate'|'unknown';
 export interface EquipmentTier {text:string;status:TierStatus;levels:number[]}
@@ -37,6 +37,14 @@ export function equipmentMatchesTier(item:Equipment,stages:Map<string,Stage>,fil
 /** Difficulty describes an equipment instance, not a new base ID. */
 export function equipmentVersionOptions(item:Equipment,stages:Map<string,Stage>,lap?:number,sourceFilter:(s:Source)=>boolean=()=>true,difficulty='all'):GearTierOption[]{
  return expandGearVersions(equipmentTierOptions(item,stages,lap,sourceFilter),difficulty);
+}
+export function equipmentEnhancedPreviews(item:Equipment):GearTierOption[]{
+ const verifiedStages=item.sources.filter(source=>source.sourceType==='monsterDrop'&&source.verificationState==='official')
+  .flatMap(source=>source.stageRefs.filter(ref=>ref.verified).map(ref=>ref.stageId));
+ return [
+  ...(verifiedStages.some(id=>CHAPTER4_LOOT.stages.includes(id))?[CHAPTER4_ENHANCED_PREVIEW]:[]),
+  ...(verifiedStages.some(id=>CHAPTER5_LOOT.stages.includes(id)||isChapter5Festival(id))?[CHAPTER5_ENHANCED_PREVIEW]:[]),
+ ];
 }
 export function equipmentMatchesVersion(item:Equipment,stages:Map<string,Stage>,tier:string,difficulty:string,sourceFilter:(s:Source)=>boolean=()=>true,lap?:number):boolean{
  if(difficulty==='all')return equipmentMatchesTier(item,stages,tier,sourceFilter,lap);

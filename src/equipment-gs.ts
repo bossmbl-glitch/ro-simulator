@@ -27,38 +27,39 @@ const POINT_STATS=new Set(['haste','castHaste']);
 const weight=(cls:GsClass,stat:string)=>({...BASE,...CLASS[cls]})[stat]??0;
 
 export interface EquipmentBaseGs{values:Record<GsClass,number>;partial:boolean}
+export type EquipmentAdjustment={multiplier:number;affixes:string[]};
 /**
  * 雙手武器（V0.27.0）：額外難度詞綴 ×2、樂器與鞭子基本攻擊改用弓的權重；戰力取 max(更新前 ×1.75, 更新後 ×1.3)，不會低於更新前。
  * 公式照用戶端 or()：Math.max(round(舊×1.75), round(新×1.3))；這裡不含卡片。
  * 盾牌與單手武器（V0.28.0）見 shieldBonus()：盾牌與不拿盾的單手武器額外難度詞綴 ×1.5；盾牌與拿盾的單手武器戰力 ×1.11；取更新前與更新後較大者。
  */
-export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number},grip:OneHandGrip='shield'):EquipmentBaseGs|null{
- const next=equipmentBaseGsWith(item,option,quality,extra,false);
+export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number},grip:OneHandGrip='shield',adjustment?:EquipmentAdjustment):EquipmentBaseGs|null{
+ const next=equipmentBaseGsWith(item,option,quality,extra,false,undefined,adjustment);
  if(!next)return next;
  const bonus=shieldBonus(item,grip);
  if(bonus){
   // V0.28.0 盾牌／單手武器（用戶端 RO_SHB.or）：max(更新前, round(詞綴×k 後的分數×gk))；這裡不含卡片。
-  const legacy=equipmentBaseGsWith(item,option,quality,extra,true,1),boosted=equipmentBaseGsWith(item,option,quality,extra,false,bonus.affixMultiplier);
+  const legacy=equipmentBaseGsWith(item,option,quality,extra,true,1,adjustment),boosted=equipmentBaseGsWith(item,option,quality,extra,false,bonus.affixMultiplier,adjustment);
   if(!legacy||!boosted)return next;
   const values={} as Record<GsClass,number>;
   for(const [cls] of GS_CLASSES)values[cls]=Math.max(legacy.values[cls],Math.round(boosted.values[cls]*bonus.gsMultiplier));
   return {values,partial:next.partial};
  }
  if(!isTwoHandedGear(item))return next;
- const legacy=equipmentBaseGsWith(item,option,quality,extra,true);
+ const legacy=equipmentBaseGsWith(item,option,quality,extra,true,undefined,adjustment);
  if(!legacy)return next;
  const values={} as Record<GsClass,number>;
  for(const [cls] of GS_CLASSES)values[cls]=Math.max(Math.round(legacy.values[cls]*twoHanded.gs.legacy),Math.round(next.values[cls]*twoHanded.gs.next));
  return {values,partial:next.partial};
 }
-export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,legacy:boolean,affixMultiplier?:number):EquipmentBaseGs|null{
+export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,legacy:boolean,affixMultiplier?:number,adjustment?:EquipmentAdjustment):EquipmentBaseGs|null{
  const record=gearRecord(item),base=equipmentBaseValues(item,option,quality,legacy);
  if(!record||!base)return null;
  const factor=gearEffectiveTier(option);
  let partial=false;
  const deltas:Array<[string,number]>=[];
  for(const text of item.bonuses){
-  const m=/^(.+?) ([+-])([\d.]+)(%| HP\/s)?$/.exec(text);
+  const m=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
   const stat=m&&LABEL_STAT[m[1]];
   if(!m||!stat){partial=true;continue;}
   deltas.push([stat,(m[2]==='-'?-1:1)*Number(m[3])/(m[4]==='%'||POINT_STATS.has(stat)?100:1)]);
@@ -67,11 +68,19 @@ export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality
  if(extra&&option.raid&&option.difficulty&&Number.isFinite(extra.value)&&extra.value>0)deltas.push([extra.stat,extra.value*(affixMultiplier??(!legacy&&isTwoHandedGear(item)?twoHanded.affixMultiplier:1))]);
  const multiplier=gearDifficultyMultiplier(option);
  const flat=record.starter?0:TIER_FLAT*factor*(1+QUALITY_STEP*quality);
+ const affixes:Array<[string,number]>=[];
+ for(const text of adjustment?.affixes ?? []){
+  const match=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
+  const stat=match&&LABEL_STAT[match[1]];
+  if(!match||!stat||!Number.isFinite(Number(match[3]))){partial=true;continue;}
+  affixes.push([stat,(match[2]==='-'?-1:1)*Number(match[3])/(match[4]==='%'||POINT_STATS.has(stat)?100:1)]);
+ }
  const values={} as Record<GsClass,number>;
  for(const [cls] of GS_CLASSES){
   const gear=weight(cls,'atk')*base.atk+weight(cls,'matk')*base.matk+DEF_WEIGHT*base.def;
   const effects=deltas.reduce((sum,[stat,value])=>sum+weight(cls,stat)*(PRIMARY.has(stat)?Math.round(value):value),0)*multiplier;
-  values[cls]=Math.max(0,Math.round(gear+effects+flat));
+  const affixGs=affixes.reduce((sum,[stat,value])=>sum+weight(cls,stat)*value,0);
+  values[cls]=Math.max(0,Math.round((gear+effects+affixGs)*(adjustment?.multiplier ?? 1)+flat));
  }
  return {values,partial};
 }

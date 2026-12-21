@@ -25,3 +25,14 @@ test('equipment and pet haste use point units',()=>{
  assert.equal(petEffectText({stat:'haste',value:0.03},1),'急速 +3');
  assert.equal(petEffectText({stat:'castHaste',value:0.05},1),'詠唱速度 +5');
 });
+
+test('manual equipment GS keeps the base at zero upgrades and counts known affixes',()=>{
+ const weapon=item(1107), version={tier:3,raid:false};
+ const base=equipmentBaseGs(weapon,version);
+ const preview=(multiplier,affixes=[])=>equipmentBaseGs(weapon,version,0,undefined,'shield',{multiplier,affixes});
+ assert.deepEqual(preview(1),base);
+ assert.ok(preview(1.5).values.melee>base.values.melee);
+ const withStrength=preview(1.5,['STR +8']);
+ assert.ok(withStrength.values.melee>preview(1.5).values.melee);
+ assert.deepEqual(preview(1.5,['STR +8','STR +1..2','效果待確認']),{...withStrength,partial:true});
+});

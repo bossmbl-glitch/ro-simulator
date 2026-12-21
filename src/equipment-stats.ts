@@ -26,10 +26,10 @@ export const equipmentStatId=(key:string)=>({crit:'critChance',cd:'haste',spd:'s
 const primaryKeys=['str','agi','vit','int','dex','luk'];
 const isPrimary=(key:string)=>primaryKeys.includes(key);
 const scaledValue=(key:string,value:number,mult:number)=>isPrimary(key)?Math.round(value*mult):value*mult;
-function scaleBonus(text:string,mult:number):string{
+export function scaleEquipmentEffect(text:string,mult:number):string{
  if(mult===1)return text;
- const m=/^(.+?) ([+-])([\d.]+)(%| HP\/s)?$/.exec(text);
- if(!m)return text;
+ const m=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
+ if(!m||!Number.isFinite(Number(m[3])))return text;
  const value=Number(m[3])*mult;
  return m[1]+' '+m[2]+number(isPrimary(m[1].toLowerCase())?Math.round(value):value)+(m[4]??'');
 }
@@ -49,7 +49,7 @@ export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):str
  if(!record)return item.bonuses;
  const factor=option?gearEffectiveTier(option):undefined;
  const mult=gearDifficultyMultiplier(option);
- return [...item.bonuses.map(text=>scaleBonus(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
+ return [...item.bonuses.map(text=>scaleEquipmentEffect(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
 }
 export interface EquipmentBaseValues{atk:number;matk:number;def:number}
 const TWO_HAND_TYPES=new Set<string>(twoHanded.types);
@@ -59,11 +59,11 @@ export const isTwoHandedGear=(item:Equipment)=>{const r=gearRecord(item);return 
 export const isOneHandedGear=(item:Equipment)=>{const r=gearRecord(item);return !!r&&!r.starter&&r.slot==='weapon'&&!TWO_HAND_TYPES.has(r.weaponType??'');};
 export const isShieldGear=(item:Equipment)=>{const r=gearRecord(item);return !!r&&!r.starter&&r.slot==='shield';};
 /** 單手武器的搭配：拿盾（shield）或不拿盾（bare）。 */
-export type OneHandGrip='shield'|'bare';
+export type OneHandGrip='shield'|'bare'|'dual';
 /** V0.28.0 盾牌／單手武器的加成參數；其他裝備回傳 null。 */
 export function shieldBonus(item:Equipment,grip:OneHandGrip='shield'){
  if(isShieldGear(item))return shieldRules.shield;
- if(isOneHandedGear(item))return grip==='bare'?shieldRules.oneHandWithoutShield:shieldRules.oneHandWithShield;
+ if(isOneHandedGear(item)&&grip!=='dual')return grip==='bare'?shieldRules.oneHandWithoutShield:shieldRules.oneHandWithShield;
  return null;
 }
 /** 詞綴（隨機詞綴、額外難度詞綴）倍率：雙手武器 ×2；盾牌 ×1.5；單手武器不拿盾 ×1.5。 */
