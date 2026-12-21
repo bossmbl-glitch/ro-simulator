@@ -105,7 +105,7 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
    {filterButton}
   </div>}
   {!locations&&!compact&&<CardQuickBar filters={view} onChange={onChange}/>}
-  {!locations&&view.plus>0&&!(gs&&view.allLaps)&&<p className="card-gs-note card-plus-note">每張卡取能合到的最高等級，最多改⁵＋{view.plus}：一般卡、小王卡最高＋3（卡崙卡片＋5），王卡、隱藏王最高＋5，普通副本卡首領＋5、精英＋3；惡夢以上能否合成＋N 未證實，GS 維持原分數。卡片列會標出實際採用的等級。</p>}
+  {!locations&&view.plus>0&&!(gs&&view.allLaps)&&<p className="card-gs-note card-plus-note">每張卡取能合到的最高等級，最多改⁵＋{view.plus}：Jerry 一般卡、小王、MVP 與隱藏王最高＋5，普通副本卡首領＋5、精英＋3；惡夢以上能否合成＋N 未證實，GS 維持原分數。卡片列會標出實際採用的等級。</p>}
   <div className="card-toolbar-status">
    <div className="card-quick-status" role="status"><strong>{count.toLocaleString('zh-TW')} 筆結果</strong></div>
    {!compact&&sortSelect&&<div className="card-sort">{sortSelect}</div>}
@@ -137,7 +137,7 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
      <label className="combat-field">最低 GS<input type="number" inputMode="numeric" min="0" value={view.minGs} placeholder="不限" onChange={e=>onChange({minGs:e.target.value},true)}/></label>
      <label className="gs-all-laps"><input type="checkbox" checked={view.allLaps} onChange={e=>onChange({allLaps:e.target.checked,includePlus:e.target.checked&&view.includePlus})}/> 同時列出所有週目（一般～改5）</label>
      {view.allLaps&&<label className="gs-all-laps"><input type="checkbox" checked={view.includePlus} onChange={e=>onChange({includePlus:e.target.checked})}/> 加列合成＋1～＋5（試算）</label>}
-     {view.allLaps&&view.includePlus&&<p className="card-gs-note">依 V0.19.2 客戶端試算。一般卡、小王卡最高 ＋3（卡崙卡片 ＋5），MVP、隱藏王最高 ＋5；普通副本卡首領最高 ＋5、精英最高 ＋3。點卡片可看該級效果，遊戲面板分數仍待逐張驗證。</p>}
+     {view.allLaps&&view.includePlus&&<p className="card-gs-note">效果沿用維基既有資料試算。Jerry 一般卡、小王、MVP 與隱藏王最高 ＋5；普通副本卡首領最高 ＋5、精英最高 ＋3。點卡片可看該級效果，遊戲面板分數仍待逐張驗證。</p>}
     </div>}
    </>}
    {locations&&<>

@@ -4,7 +4,7 @@ import type {Card,LapRules} from '../types';
 import {cardEffects,cardId,cardMultiplier,cardName,cardPlusLimit,cardPlusMultiplier,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,hpPenaltyOverflow,plusCardScore} from '../laps';
 import {cardGsContribution,rankCardsByGs} from '../card-ranking';
 import {baseCardId,highestCardVersions} from '../card-quick-filters';
-import {canFuse,feeMultiplier,feeMultiplierPending,formatFee,fusionTier,levelCost,plusMax,TIER_LABELS} from '../card-fusion';
+import {canFuse,formatFee,fusionTier,levelCost,plusMax,TIER_LABELS} from '../card-fusion';
 import {PendingBadge} from '../PendingBadge';
 import {chapterSets,cardSets,cardSetEffect} from '../card-abilities';
 import {RAID_DIFFICULTIES,cardAbilityLevel} from '../raid-difficulties';
@@ -162,8 +162,7 @@ function CardUpgradeTable({card,rules,gsJob,plus,levels,onLevel,pending}:{
  const costs=canFuse(card);
  const material=costs?observedCardPrice(cardVersionKey(card,rules.max,0)):undefined;
  const price=prices[card.id]??material?.value??0;
- const baseId=card.raidVariant?card.id%rules.cardStep:card.id;
- const cardMaxPlus=plusMax(tier,baseId);
+ const cardMaxPlus=plusMax();
  const rows=costs?Array.from({length:Math.max(levels.length,cardMaxPlus+1)},(_,index)=>index):levels;
  return <section className="card-upgrades">
   <h3 className="sheet-section">{raid?'副本合成':'合成'}</h3>
@@ -178,7 +177,7 @@ function CardUpgradeTable({card,rules,gsJob,plus,levels,onLevel,pending}:{
      const preview=levels.includes(level);
      const mult=level?cardPlusMultiplier(card,rules,level):raid?card.raid!.mult:cardMultiplier(card,rules,rules.max);
      const gs=preview?scoreFor(card,rules,rules.max,level,gsJob):null;
-     const cost=costs&&level<=cardMaxPlus?levelCost(level,tier,baseId):null;
+     const cost=costs&&level<=cardMaxPlus?levelCost(level,tier):null;
      const label=level?'＋'+level:raid?'副本':'改⁵';
      return <tr key={level} className={'plus-row'+(plus===level?' is-active':'')}>
       <th scope="row">{preview?<button type="button" className="chip" aria-pressed={plus===level} onClick={()=>onLevel(level)}>{label}</button>:label}</th>
@@ -188,6 +187,6 @@ function CardUpgradeTable({card,rules,gsJob,plus,levels,onLevel,pending}:{
     })}</tbody>
    </table>
   </div>
-  {costs&&feeMultiplier(tier)!==1&&<p className="card-upgrade-note">手續費已套用卡片合成師的{TIER_LABELS[tier]}卡倍率 ×{feeMultiplier(tier)}（原價見<a href="?page=combat&fusion=1#newsys">遊戲機制「卡片合成師」</a>）。{feeMultiplierPending(tier)&&<><PendingBadge/> 這個倍率只在用戶端程式註解看到，尚未在遊戲內核對。</>}</p>}
+  {costs&&<p className="card-upgrade-note">改⁵ 張數與手續費依 Jerry 12/15 公告累計。<a href="?page=combat&fusion=1#newsys">查看逐階需求</a>。</p>}
  </section>;
 }

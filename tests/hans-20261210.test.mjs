@@ -12,7 +12,7 @@ import {EQUIPMENT_JOB_FAMILIES,canonicalEquipmentJob,equipmentJobLabel} from '..
 import {fixedEquipmentEffects} from '../src/equipment-stats.ts';
 import {checkBuild,createCareer,decodeCareer,encodeCareer,talentBudget} from '../src/talents.ts';
 import {petData,petGsContribution,petMultiplier} from '../src/pets.ts';
-import {plusMax,levelCost,levelMultiplier,fusionTier} from '../src/card-fusion.ts';
+import {plusMax,levelMultiplier,fusionTier} from '../src/card-fusion.ts';
 import {cardAbilityText,cardSets,cardSetEffect} from '../src/card-abilities.ts';
 import {cardAbilities} from '../src/card-combat-score.ts';
 import {chapter4CardClass,CHAPTER4_LIVE} from '../src/chapter4-live.ts';
@@ -134,18 +134,11 @@ test('Pet catalog has all 56 pets (4 Ch.4 + 4 Ch.5 + 8 new rare) and exact 3-pro
  assert.ok(petGsContribution(dexPet,1,'ranged')>petGsContribution(dexPet,1,'melee'));
 });
 
-test('Hatii Card 4324 +5 fusion exception preserves mini-boss cost & multiplier while other mini cards stay +3',()=>{
- assert.equal(plusMax('mini',4324),5);
+test('Hatii retains its effect multipliers with the same Jerry ascension limit as other mini cards',()=>{
  assert.equal(plusLimit(4324),5);
- assert.equal(plusMax('mini',4047),3);
- assert.equal(plusLimit(4047),3);
+ assert.equal(plusLimit(4047),5);
  assert.equal(levelMultiplier('mini',4,4324),17.5);
  assert.equal(levelMultiplier('mini',5,4324),21);
- assert.equal(levelCost(4,'mini',4324).cards,625);
- assert.equal(levelCost(4,'mini',4324).fee,26480000);
- assert.equal(levelCost(5,'mini',4324).cards,3125);
- assert.equal(levelCost(5,'mini',4324).fee,132700000);
- assert.equal(levelCost(5,'mini',4047).cards,125);
  assert.equal(plusMultiplier(4324,5),21);
  assert.equal(plusMultiplier(4324,99),21);
  assert.equal(plusMultiplier(4324,0),3.5);
@@ -181,7 +174,7 @@ test('Chapter 4 exclusive festival cards (4992-4995) and their two sets match 20
   assert.equal(c.gsFloorRank,spec.gsFloor);
   assert.equal(chapter4CardClass(spec.id),spec.cls);
   assert.equal(fusionTier(c),spec.cls);
-  assert.equal(plusMax(spec.cls,spec.id),5);
+  assert.equal(plusMax(),5);
   assert.equal(c.sources[0].stageRefs[0].stageId,spec.stage);
   assert.equal(c.sources[0].stageRefs[0].boss,true);
   assert.equal(cardAbilities[spec.id].discovery,spec.disc);

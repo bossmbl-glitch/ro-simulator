@@ -83,7 +83,7 @@ test('Chapter 5 41 cards, c5_* multipliers, 7 MVP abilities, Demon Body set, pet
   assert.ok(c,'missing c5 card '+id);
   assert.equal(chapter4CardClass(id),cls);
   assert.equal(fusionTier(c),expectedFusion[cls]);
-  assert.equal(plusMax(expectedFusion[cls],id),cls==='c5_mvp'||cls==='c5_hidden'?5:3);
+  assert.equal(plusMax(),5);
   const mults=CHAPTER4_LIVE.cards.multipliers[cls];
   assert.deepEqual([1,2,3,4,5,6].map(l=>cardMultiplier(c,rules,l)),mults.slice(0,6));
   assert.deepEqual([1,2,3,4,5].map(p=>plusMultiplier(id,p)),mults.slice(7,12));

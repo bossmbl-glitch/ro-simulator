@@ -98,13 +98,13 @@ await withPreview({live},async (browser,base)=>{
   await rows.first().waitFor();
   await choose(page.getByRole('combobox',{name:'週目',exact:true}),'p5');
   await page.locator('.card-plus-note').waitFor();
-  assert.match(await rows.first().innerText(),/狂暴蟻后.*\+3/s,'小王卡在「＋5 以下」取最高 ＋3');
+  assert.match(await rows.first().innerText(),/狂暴蟻后.*\+5/s,'小王卡在「＋5 以下」取最高 ＋5');
   assert.equal(new URL(page.url()).searchParams.get('plus'),'5');
   await rows.first().click();
   await page.waitForURL(u=>new URL(u).searchParams.has('detail'));
   assert.equal(new URL(page.url()).searchParams.get('plus'),'5','opening a capped card keeps the 「＋5 以下」 choice');
   const detail=width<1024?page.getByRole('dialog',{name:'詳細資訊'}):page.getByRole('complementary',{name:'卡片詳情'});
-  assert.equal(await detail.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:'＋3',exact:true}).getAttribute('aria-pressed'),'true','detail shows the card’s own cap');
+  assert.equal(await detail.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:'＋5',exact:true}).getAttribute('aria-pressed'),'true','detail shows the card’s own cap');
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'px: defaults, independent filters, difficulty, dedup, detail, URL, persistence, view switching');
   await context.close();

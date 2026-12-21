@@ -1,7 +1,8 @@
 import {mercenary as growth,guild as community} from './data/hans-v02831.json';
 import {useEffect, useRef, useState} from 'react';
 import {PendingBadge} from './PendingBadge';
-import {FUSION_SOURCE,feeMultiplierPending,formatFee,scaleFee} from './card-fusion';
+import {jerryAscension} from './jerry-card-ascension';
+import {FUSION_LEVELS,formatFee,levelMultiplier} from './card-fusion';
 import {RAID_FUSION_PREVIEW,RAID_FUSION_SOURCE,getRaidFusionPreview} from './raid-fusion-preview';
 import type {RaidFusionKind} from './raid-fusion-preview';
 import twoHanded from './data/hans-two-handed.json';
@@ -12,10 +13,6 @@ import {mergeThresholds} from './monster-merge';
 
 // 卡片合成師：數字取自遊戲內公告 V0.18.2／V0.18.3／V0.18.7／V0.18.8 與伺服器合成設定 V0.18.8（2026-12-01）；打孔、個人副本取自客戶端與更新說明（V0.18.1）。公告沒寫的標待驗證。
 // 原價（王卡／隱藏王）；V0.27.0 起一般卡 ×0.1、小王卡 ×0.2（待驗證），倍率來自 hans-card-fusion.json 的 feeMul。
-const synthFees = [['・改', 50000], ['・改²', 100000], ['・改³', 200000], ['・改⁴', 400000], ['・改⁵', 600000], ['・改⁵+1', 800000], ['・改⁵+2', 1000000], ['・改⁵+3', 1200000], ['・改⁵+4', 1400000], ['・改⁵+5', 1500000]] as const;
-// 一般卡與小王卡預設最高到 ・改⁵+3；卡崙卡片（4324）為小王卡特例，2026-12-10 開放至 ・改⁵+5（×17.5／×21）。
-const plusMult = [['・改⁵', '3.5', '3.5', '3.5'], ['・改⁵+1', '7', '7', '7'], ['・改⁵+2', '9.1', '10.5', '11.9'], ['・改⁵+3', '11.2', '14', '17.85'], ['・改⁵+4', '—', '17.5（僅卡崙）', '23.205'], ['・改⁵+5', '—', '21（僅卡崙）', '27.86']] as const;
-const showMult = (value: string) => (value === '—' ? '—' : '×' + value);
 // V0.28.2 前的勳章打孔價格（第 1～8 孔），只做新舊對照。
 const holePrice = twoHanded.holePrice;
 const punch = v0282.holePunch;
@@ -110,19 +107,20 @@ export function NewSystemsGuide() {
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
   <details className="combat-details" id="card-fusion-rules" {...linked('fusion')}><summary>卡片合成師</summary>
-   <p>卡冊裡「同一張卡、同一個等級」合成高一級，一次只升一級：一般卡 6 張、小王卡 5 張、MVP 卡 3 張、隱藏王卡 3 張合成 1 張（改¹～改⁵ 與 ・改⁵＋N 張數都一樣）；手續費每合成 1 張收卡普拉點數；<strong>V0.27.0（12/12）起一般卡手續費降低</strong>（下表一般卡欄，約為原價的 1/10，改⁵→+1 為 8 萬）。張數與手續費已與公告（V0.18.7／V0.18.8）及伺服器設定（V0.18.8）核對；成功率公告沒寫，遊戲內說明未提到失敗。<PendingBadge/> 想依屬性比較哪張卡最划算，在卡片頁選屬性（會依該屬性排序），再把週目切到「改⁵＋N 以下」。</p>
-   <table className="combat-table" aria-label="卡片合成手續費">
-    <thead><tr><th scope="col">合成後等級</th><th scope="col">王卡／隱藏王（原價）</th><th scope="col">一般卡</th><th scope="col">小王卡{feeMultiplierPending('mini')&&<PendingBadge/>}</th></tr></thead>
-    <tbody>{synthFees.map(([level,fee])=><tr key={level}><th scope="row">{level}</th><td>{formatFee(fee)}</td><td>{formatFee(scaleFee(fee,'normal'))}</td><td>{formatFee(scaleFee(fee,'mini'))}</td></tr>)}</tbody>
+   <p>依 Jerry 12/15 公告，使用同名、同階的卡片合成 1 張下一階卡片。最高為改⁵＋5，手續費以卡普拉點數計。</p>
+   <table className="combat-table" aria-label="卡片升階合成需求與手續費">
+    <thead><tr><th scope="col">升階後等級</th><th scope="col">一般／小王／MVP</th><th scope="col">隱藏王</th><th scope="col">單次手續費</th></tr></thead>
+    <tbody>{jerryAscension.map((step,index)=><tr key={index}>
+     <th scope="row">改⁵＋{index+1}</th><td>{step.cards} 張</td><td>{step.hiddenCards} 張</td><td>{formatFee(step.fee)}</td>
+    </tr>)}</tbody>
    </table>
-   <p><strong>・改⁵＋N</strong>　・改⁵ 之後可繼續合成：一般卡與小王卡預設最高到 ・改⁵＋3（<strong>2026-12-10 特例：卡崙卡片 4324 開放至 ・改⁵＋5，維持小王卡 5 張材料與小王倍率 ×17.5／×21</strong>），MVP 卡與隱藏王卡最高到 ・改⁵＋5；<strong>節慶卡片（含第四章冬至／新年）亦開放合成與 ＋N</strong>。效果倍率（相對卡片原值）依卡片分級不同，V0.18.3 起生效，V0.19.2 起隱藏王卡列入 MVP 倍率。一般路線的特殊能力王卡用 MVP 欄，能力數值與觸發率一併放大（觸發率上限 100%，部分控制、治療、護盾另有上限），已合成的 ＋N 卡自動套用。</p>
-   <table className="combat-table" aria-label="・改⁵＋N 倍率與張數">
-    <thead><tr><th scope="col">等級</th><th scope="col">一般（6 張）</th><th scope="col">小王（5 張）</th><th scope="col">王卡（3 張）</th></tr></thead>
-    <tbody>{plusMult.map(([lv,a,b,c])=><tr key={lv}><th scope="row">{lv}</th><td>{showMult(a)}</td><td>{showMult(b)}</td><td>{showMult(c)}</td></tr>)}</tbody>
+   <p className="combat-note">公告提供改⁵＋1 至＋5 的材料和費用。效果倍率沿用維基既有資料，供試算參考。個別卡片和副本卡的效果請看卡片詳情。</p>
+   <table className="combat-table" aria-label="改⁵＋N 效果倍率試算">
+    <thead><tr><th scope="col">等級</th><th scope="col">一般</th><th scope="col">小王</th><th scope="col">MVP／隱藏王</th></tr></thead>
+    <tbody>{FUSION_LEVELS.map((label,index)=><tr key={label}><th scope="row">{label}</th>
+     {(['normal','mini','mvp'] as const).map(tier=><td key={tier}>×{levelMultiplier(tier,index)}</td>)}
+    </tr>)}</tbody>
    </table>
-   <p className="combat-note">「・改⁵＋」卡只能合成得到，不能給卡片回收員回收；俄塞里斯卡片依 12/6 公告已可合成到 ・改⁵＋，數值見卡片頁。客戶端另有「每帳號每日合成上限」欄位，預設 0，實際由伺服器設定，上限數字未公開。<PendingBadge/> 卡片頁週目選「改⁵＋1～＋5 以下」可列出 ・改⁵＋N（試算）：用上述分級倍率套進同一套算法，一般卡與小王卡只列到 ＋3；已納入王卡特殊能力和閃避卡；「・副本」與難度專屬版本不套用這條改⁵路線。試算尚未與遊戲內「分數」逐張比對。</p>
-   <p className="combat-note">一般卡手續費 ×0.1（改⁵→+1 為 8 萬）已與遊戲內顯示一致；小王卡 ×0.2 只在用戶端程式的註解看到，公告沒寫，尚未在遊戲視窗核對。節慶卡（聖誕節、元宵燈會與第四章冬至／新年）皆可正常合成與做到 ＋N。個別卡片若有伺服器另訂的分級例外，會與這裡不同。</p>
-   <p className="combat-note">資料：{FUSION_SOURCE.version} 伺服器合成設定（{FUSION_SOURCE.fetchedAt}），之後可能調整。第四、五章分級、倍率與特殊能力已依 V0.25.0 客戶端更新，合成資格沿用上次伺服器設定，尚待同版確認。</p>
   </details>
   <details className="combat-details"><summary>副本卡合成</summary>
    <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準（V0.27.0 的手續費倍率是否同樣套用在副本卡上，尚未核對）；不用一般卡改⁵的公式。各級效果、GS 與難度升階試算在<a href="?page=cards&cv=none&rm=0">副本卡</a>的卡片詳情。</p>

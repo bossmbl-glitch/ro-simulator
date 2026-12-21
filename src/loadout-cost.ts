@@ -1,4 +1,4 @@
-import {canFuse, fusionTier, FUSION_RULES, scaleFee} from './card-fusion.ts';
+import {ascensionStep, canFuse, fusionTier, scaleFee} from './card-fusion.ts';
 import {RAID_DIFFICULTY_FEES, RAID_FUSION_COUNTS, RAID_PLUS_FEES} from './raid-fusion-preview.ts';
 import {raidCardId} from './card-ranking.ts';
 import type {LapRules} from './types';
@@ -31,10 +31,9 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
   }
   if (!canFuse(card) || !plus) return [];
   const previous = plus === 1 ? card.id+':0:6' : card.id+':'+(plus-1);
-  const fee = FUSION_RULES.plus.fees[plus-1];
-  const tier = fusionTier(card);
-  return byKey.has(previous) && fee !== undefined
-   ? [{source:previous,output:key,count:FUSION_RULES.need[tier],fee:scaleFee(fee,tier),level:plus}] : [];
+  const step = ascensionStep(plus,fusionTier(card));
+  return byKey.has(previous) && step
+   ? [{source:previous,output:key,count:step.cards,fee:step.fee,level:plus}] : [];
  });
 }
 

@@ -7,27 +7,23 @@ const fusion=JSON.parse(readFileSync(new URL('../src/data/hans-card-fusion.json'
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const card=id=>catalog.cards.find(item=>item.id===id&&!item.raidVariant);
 
-test('cumulative cost from 改⁵ follows the V0.18.8 per-tier card counts and fees',()=>{
-  assert.deepEqual([1,2,3,4,5].map(level=>levelCost(level,'mvp')),[
-    {cards:3,fee:800000},{cards:9,fee:3400000},{cards:27,fee:11400000},{cards:81,fee:35600000},{cards:243,fee:108300000}
+test('Jerry 12/15 cumulative ascension costs for each tier',()=>{
+  const levels=[1,2,3,4,5];
+  const regular=[{cards:5,fee:2_000_000},{cards:20,fee:11_000_000},{cards:60,fee:37_000_000},
+    {cards:120,fee:79_000_000},{cards:240,fee:164_000_000}];
+  for(const tier of ['normal','mini','mvp']) assert.deepEqual(levels.map(level=>levelCost(level,tier)),regular);
+  assert.deepEqual(levels.map(level=>levelCost(level,'hidden')),[
+    {cards:3,fee:2_000_000},{cards:9,fee:9_000_000},{cards:27,fee:31_000_000},
+    {cards:81,fee:98_000_000},{cards:243,fee:300_000_000}
   ]);
-  assert.deepEqual([1,2,3].map(level=>levelCost(level,'mini')),[
-    {cards:5,fee:160000},{cards:25,fee:1000000},{cards:125,fee:5240000}
-  ]);
-  assert.deepEqual([1,2,3].map(level=>levelCost(level,'normal')),[
-    {cards:6,fee:80000},{cards:36,fee:580000},{cards:216,fee:3600000}
-  ]);
-  assert.deepEqual(levelCost(5,'hidden'),levelCost(5,'mvp'));
   assert.deepEqual(levelCost(0,'normal'),{cards:1,fee:0});
 });
 
-test('+N is capped per tier: 一般／小王 +3，王卡／隱藏王 +5',()=>{
-  assert.deepEqual(['normal','mini','mvp','hidden'].map(plusMax),[3,3,5,5]);
-  assert.deepEqual(levelCost(5,'normal'),levelCost(3,'normal'));
-  assert.deepEqual(levelCost(5,'mini'),levelCost(3,'mini'));
+test('Jerry ascension reaches +5 for all eligible tiers',()=>{
+  assert.equal(plusMax(),5);
   const poring=card(4001);
-  assert.equal(fusionRow(poring,'critChance').max,3);
-  assert.equal(topValue(fusionRow(poring,'critChance')),22.4);
+  assert.equal(fusionRow(poring,'critChance').max,5);
+  assert.equal(topValue(fusionRow(poring,'critChance')),30.8);
 });
 
 test('audited fusion tiers retain the prior entries and include Chapter 4 & 5 client classifications',()=>{
@@ -127,7 +123,4 @@ test('V0.27.0 fusion fee multiplier: 一般 ×0.1 (改⁵→+1 = 8萬), 小王 �
   assert.equal(scaleFee(0,'normal'),0);
   // 與伺服器 feeOf 相同：至少 1
   assert.equal(scaleFee(3,'normal'),1);
-  // 舊價格（王卡）逐級不變
-  assert.deepEqual([1,2,3].map(level=>levelCost(level,'mvp').fee),[800000,3400000,11400000]);
-  assert.deepEqual([1,2,3].map(level=>levelCost(level,'normal').fee),[80000,580000,3600000]);
 });

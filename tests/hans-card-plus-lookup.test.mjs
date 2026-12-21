@@ -14,7 +14,7 @@ test('card plus lookup covers raid variants and normal cards',async()=>{
  assert.ok(Math.abs(cardPlusMultiplier(mvp,rules,1)-8.4)<1e-9);
  assert.ok(Math.abs(cardPlusMultiplier(mvp,rules,5)-33.432)<1e-9);
  assert.ok(Math.abs(cardPlusMultiplier(mini,rules,3)-16.8)<1e-9);
- const normal=catalog.cards.find(c=>!c.raid&&cardPlusLimit(c,rules)===3);
+ const normal=catalog.cards.find(c=>!c.raid&&cardPlusLimit(c,rules)===5);
  assert.ok(normal&&cardPlusMultiplier(normal,rules,1)>1);
 });
 test('raid card plus reads the raid plus ability level, not the normal card ladder',async()=>{

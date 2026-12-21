@@ -8,10 +8,9 @@ const rules=catalog.lapRules,cards=catalogCardVariants(catalog.cards,rules);
 const byId=id=>cards.find(c=>c.id===id);
 
 test('「改⁵＋N 以下」 caps each card at the highest level it can reach',()=>{
-  const mini=byId(4198);// 狂暴蟻后卡片，小王最高 ＋3
-  assert.equal(cardPlusLimit(mini,rules),3);
-  for(const n of [1,2,3])assert.equal(cappedPlus(mini,rules,n,'swordsman',true),n);
-  for(const n of [4,5])assert.equal(cappedPlus(mini,rules,n,'swordsman',true),3);
+  const mini=byId(4198);// 狂暴蟻后卡片
+  assert.equal(cardPlusLimit(mini,rules),5);
+  for(const n of [1,2,3,4,5])assert.equal(cappedPlus(mini,rules,n,'swordsman',true),n);
   const mvp=cards.find(c=>!c.raidVariant&&c.bossRank==='mvp'&&cardPlusLimit(c,rules)===5&&c.id!==4144&&plusCardScore(c,rules,5,'swordsman')!==null);
   assert.equal(cappedPlus(mvp,rules,5,'swordsman',true),5);
   assert.equal(cappedPlus(mvp,rules,4,'swordsman',true),4);

@@ -221,7 +221,7 @@ test('raid card variants are searchable and rank by the same score shown in deta
 test('・改⁵+N GS estimate: monotonic, tracks multiplier ratio and respects ineligible cards',async()=>{
  const {plusCardScore,cardScore,gsRepresentativeJob}=await import('../src/laps.ts');
  const {plusMultiplier,plusLimit}=await import('../src/card-gs-rules.ts');
- assert.deepEqual([4001,4047,4123,4485].map(plusLimit),[3,3,5,5]);
+ assert.deepEqual([4001,4047,4123,4485].map(plusLimit),[5,5,5,5]);
  assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4001,n)),[7,9.1,11.2,13.3,15.4]);
  assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4047,n)),[7,10.5,14,17.5,21]);
  assert.deepEqual([1,2,3,4,5].map(n=>plusMultiplier(4123,n)),[7,11.9,17.85,23.205,27.86]);

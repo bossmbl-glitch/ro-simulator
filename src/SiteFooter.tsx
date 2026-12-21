@@ -60,7 +60,7 @@ export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
 export function SiteFooter({publicMode}:{publicMode:boolean}){
  return <footer className="site-footer" aria-label="網站聲明">
   <div className="site-footer-inner">
-   <p className="site-footer-lead">HANS 粉絲維基 · 免費 · 非官方</p>
+   <p className="site-footer-lead">Jerry 粉絲維基 · 免費 · 非官方</p>
    <p className="site-footer-intro">本站專門整理 HANS 漢斯服的《RO 倖存者》裝備、卡片、怪物、關卡與職業天賦資訊；本網站由玩家獨立製作，與 HANS 伺服器營運團隊、遊戲開發者及權利人均無隸屬或合作關係。與其他版本的遊戲資料不混用。</p>
    <details className="site-footer-disclosure">
     <summary>資料來源與著作權聲明 <ChevronDown size={16} aria-hidden="true"/></summary>

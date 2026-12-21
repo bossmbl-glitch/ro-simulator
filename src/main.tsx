@@ -570,8 +570,8 @@ function App(){
   <SiteTopLinks feedbackHref={reportHref}/>
   <header className="topbar">
    <div className="top-inner">
-    <span className="brand-mark" aria-hidden="true">H</span>
-    <span className="brand-names"><strong>RO 倖存者｜HANS 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
+    <span className="brand-mark" aria-hidden="true">J</span>
+    <span className="brand-names"><strong>RO 倖存者｜Jerry 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <SiteLookup index={lookupIndex} error={error} blocked={!!modalDetail} onSelect={selectLookupResult}/>
     {categoryNav('bottom-nav-desktop')}
    </div>
