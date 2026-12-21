@@ -325,7 +325,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   const current = byKey.get(selected[hole.id] ?? '') ?? null;
   const required = byKey.get(requiredCards[hole.id] ?? '');
   // A locked, explicitly specified card is fixed by the solver's required assignment.
-  return {...hole,current,required,locked:!!locked[hole.id] && (!required || required.key === current?.key)};
+  const isLocked = !!locked[hole.id];
+  return {...hole,current,required,copyLimitExempt:isLocked,locked:isLocked && (!required || required.key === current?.key)};
  });
  const layout = parts.map(([id]) => {
   const holes = slots.filter(hole => hole.part === id);
@@ -366,7 +367,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const availableOpenings = layout.flatMap(part => {
   const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
    const index = part.holes.length+offset;
-   return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,required:undefined,unopened:true};
+   return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,copyLimitExempt:false,required:undefined,unopened:true};
   });
   const firstLocked = holes.findIndex(hole => locked[hole.id]);
   return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
@@ -514,7 +515,8 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  };
  const fixedCopies = new Map<number,number>();
  for (const hole of slots) {
-  const card = hole.required ?? (hole.locked ? hole.current : null);
+  if (hole.copyLimitExempt) continue;
+  const card = hole.required;
   if (card) {
    const id = baseCardId(card.card,rules);
    fixedCopies.set(id,(fixedCopies.get(id) ?? 0)+1);
@@ -1096,7 +1098,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     {ranking==='attribute'&&<label>優先屬性<select value={settings.priority} onChange={event=>update('priority',event.currentTarget.value)}>
      {metrics.map(key=><option key={key} value={key}>{metricLabel(key)} {metricUnit(key)}</option>)}
     </select></label>}
-    <label>同款卡上限（各版本合計）<input type="number" min="0" value={settings.damageCopyLimit ?? ''}
+    <label>同款卡上限（未鎖定孔位）<input type="number" min="0" value={settings.damageCopyLimit ?? ''}
      placeholder="1" onChange={event=>{
       const value=event.currentTarget.value;
       if (value==='' || countValue(Number(value))) update('damageCopyLimit',value==='' ? undefined : Number(value));
@@ -1153,7 +1155,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     </div>
     <p className="loadout-effects">同一技能、同一目標的單次命中試算。空白欄使用範例值。夢魘、死靈騎士和貝思波依所選情境計入，持續傷害與武器／盾牌修正尚未換算。</p>
    </details>
-   <p className="loadout-effects">先滿足目標 GS 和最低屬性要求，再依選定方式排序。GS 或屬性相同時比較預估傷害。同款卡上限填 0 代表不限。</p>
+   <p className="loadout-effects">先滿足目標 GS 和最低屬性要求，再依選定方式排序。GS 或屬性相同時比較預估傷害。同款卡各版本合計，鎖定孔位不計。上限填 0 代表不限。</p>
    {hasTarget && settings.baselineCardGs !== null && settings.baselineCards && <details>
     <summary>查看基準插卡</summary>
     {Object.values(settings.baselineCards).filter(Boolean).length ? <ul>{Object.entries(settings.baselineCards).map(([id,key]) => {
@@ -1264,7 +1266,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
      }}/>保留 {byKey.get(key)?.name} 的特殊效果
     </label>)}
    </details>}
-   {exceedsCopyLimit && <p role="status">鎖定或指定的卡片已超過同款卡上限，請調高上限或解除部分鎖定／指定。</p>}
+   {exceedsCopyLimit && <p role="status">未鎖定孔位指定的同款卡已超過上限，請取消部分指定或調高上限。</p>}
    {remainingAttributePoints(statPlan)<0 && <p role="status">請先將角色素質配點調回預算內。</p>}
    {bannedEffect&&<p role="status">禁用卡片有勾選必須保留的效果，請先取消該效果或解除禁用。</p>}
    {bannedFixed.length>0&&<p role="status">禁用卡片仍有鎖定或指定孔位，請解除鎖定或取消指定後再計算。</p>}

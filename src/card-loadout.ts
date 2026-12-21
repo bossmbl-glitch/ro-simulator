@@ -102,7 +102,7 @@ export function loadoutDamageStats(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; socketIndex?:number; unopened?:boolean; required?:CardOption};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; socketIndex?:number; unopened?:boolean; required?:CardOption; copyLimitExempt?:boolean};
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
@@ -154,7 +154,7 @@ export function optimizeCards(input:FitInput, options:SearchOptions = {}):FitRes
    return {...searchCards(stage,options,phase,targetSeed),phase,preserved,modest:false};
   };
   if (slots.some(protect)) {
-   const preferred = run(slots.map(slot => protect(slot) ? {...slot,locked:true} : slot),true);
+   const preferred = run(slots.map(slot => protect(slot) ? {...slot,locked:true,copyLimitExempt:slot.copyLimitExempt ?? slot.locked} : slot),true);
    if (preferred.best || !preferred.complete) return preferred;
   }
   return run(slots,false);
@@ -275,6 +275,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const estimate = input.cost ? loadoutCostEstimator(input.cost,slots) : undefined;
  const copyLimit = input.copyLimit;
  const copies = new Map<number,number>();
+ const copyLimitExempt = slots.map(slot=>slot.copyLimitExempt ?? slot.locked);
  const damage = mode === 'damage' ? input.damage : undefined;
  const ranking = input.ranking ?? 'damage';
  const prioritizeAttribute = mode === 'attribute' || !!damage && ranking === 'attribute';
@@ -351,7 +352,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   const previous = slots[index-1];
   return (mode === 'target' || mode === 'damage') && previous && slot.type === previous.type &&
    slot.current?.key === previous.current?.key && slot.required?.key === previous.required?.key && slot.locked === previous.locked &&
-   !!slot.unopened === !!previous.unopened;
+   copyLimitExempt[index]===copyLimitExempt[index-1] && !!slot.unopened === !!previous.unopened;
  });
  const upper = Array.from({length:slots.length + 1},() =>
   Array.from({length:slots.length + 1},() => Array(dimensions.length + 1).fill(0) as number[]));
@@ -464,9 +465,9 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    const key = option.card?.key;
    const available = key ? remaining.get(key) ?? 0 : 0;
    if (inventory && key && available <= 0) continue;
-   const baseId = copyLimit && option.card ? option.card.card.id%copyLimit.cardStep : undefined;
+   const baseId = copyLimit && !copyLimitExempt[index] && option.card ? option.card.card.id%copyLimit.cardStep : undefined;
    const used = baseId === undefined ? 0 : copies.get(baseId) ?? 0;
-   if (copyLimit && used >= copyLimit.count) continue;
+   if (copyLimit && baseId !== undefined && used >= copyLimit.count) continue;
    if (inventory && key) remaining.set(key,available-1);
    if (baseId !== undefined) copies.set(baseId,used+1);
    path.push(option.card);

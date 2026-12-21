@@ -26,9 +26,18 @@ test('damage ranking uses stat conversion and target multipliers, with GS only a
  assert.ok(guarded.cards.includes(boss));
 });
 
-test('damage search counts locked cards and different versions towards the same-card limit',()=>{
- const best=optimizeCards({...input,slots:[slot('a',strength,true),slot('b')],copyLimit:{count:1,cardStep:100}}).best;
- assert.deepEqual(best.cards,[strength,boss]);
+test('same-card limit exempts locked sockets and counts unlocked variants together',()=>{
+ const fit={...input,copyLimit:{count:1,cardStep:100}};
+ const best=optimizeCards({...fit,slots:[slot('a',strength,true),slot('b',strengthRaid,true),slot('c'),slot('d')]}).best;
+ assert.deepEqual(best.cards.slice(0,2),[strength,strengthRaid]);
+ assert.equal(best.cards.slice(2).filter(card=>card?.card.id%100===2).length,1);
+ assert.ok(best.cards.slice(2).includes(boss));
+
+ const lockedAssignment={...slot('a'),required:strength,copyLimitExempt:true};
+ const result=optimizeCards({...fit,slots:[lockedAssignment,slot('b')]}).best;
+ assert.deepEqual(result.cards,[strength,strength]);
+ const counted=optimizeCards({...fit,slots:[{...lockedAssignment,copyLimitExempt:false},slot('b')]}).best;
+ assert.deepEqual(counted.cards,[strength,boss]);
 });
 
 test('damage mode enforces folded opening costs, and keeps equally strong cards installed',()=>{
