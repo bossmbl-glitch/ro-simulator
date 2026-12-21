@@ -177,3 +177,12 @@
 .loadout-ascension-stats dd {font-size:1.15rem}
 .loadout-ascension-table :is(td span,td small) {display:block}
 .loadout-ascension-table :is(th,td) {overflow-wrap:anywhere}
+
+.loadout-panel .loadout-picker-header {
+  position:sticky;inset-block-start:-14px;z-index:2;
+  margin:-14px -14px 0;padding:10px 14px;
+  background:var(--wiki-surface);border-bottom:1px solid var(--wiki-border);
+}
+.loadout-picker-title {min-width:0;overflow-wrap:anywhere}
+.loadout-picker-title small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loadout-picker-actions {display:flex;flex:none;align-items:center;gap:6px;white-space:nowrap}

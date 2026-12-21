@@ -11,7 +11,7 @@ import type {RaidRecipe} from './loadout-cost';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
-import {baseCardId} from './card-quick-filters';
+import {baseCardId,isHeroCard} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
 import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
@@ -23,14 +23,26 @@ import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
 
-function Panel({title,children,onClose}:{title:string;children:ReactNode;onClose:()=>void}) {
+function Panel({title,children,onClose,headerAction,headerNote}:{
+ title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;
+}) {
  const dialog = useRef<HTMLDialogElement>(null);
  useEffect(() => { dialog.current?.showModal(); }, []);
+ const close = <button type="button" aria-label="關閉" onClick={onClose}><X size={20}/></button>;
  return <dialog ref={dialog} className="loadout-panel" aria-label={title} onCancel={onClose}>
-  <header><h2>{title}</h2><button aria-label="關閉" onClick={onClose}><X size={20}/></button></header>
+  {headerAction ? <header className="loadout-picker-header">
+   <div className="loadout-picker-title"><h2>{title}</h2>
+    {headerNote&&<small title={headerNote}>{headerNote}</small>}
+   </div>
+   <div className="loadout-picker-actions">{headerAction}{close}</div>
+  </header> : <header><h2>{title}</h2>{close}</header>}
   {children}
  </dialog>;
 }
+
+const pickerKinds = [['all','全部'],['hero','英雄卡'],['normal','一般卡'],['raid','副本卡']] as const;
+type PickerKind = typeof pickerKinds[number][0];
+const pickerKindOf = (card:Card) => card.raidVariant ? 'raid' : isHeroCard(card.id) ? 'hero' : 'normal';
 
 function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,number>}) {
  const keys = [...new Set([...totals.keys(),...(before?.keys() ?? [])])];
@@ -260,7 +272,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [pick,setPick] = useState('');
  const [query,setQuery] = useState('');
  const [attr,setAttr] = useState('all');
- const [kind,setKind] = useState('all');
+ const [kind,setKind] = useState<PickerKind>('all');
  const [sortGs,setSortGs] = useState(false);
  const [pickerMaxPlus,setPickerMaxPlus] = useState(defaultMaxPlus);
  const [pickerLap,setPickerLap] = useState(initial?.lap ?? lap);
@@ -343,7 +355,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const matchesKind = (option:CardOption,filter:string) =>
   filter === 'all' || !!option.card.raidVariant === (filter === 'raid');
  const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
-  (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && matchesKind(option,kind) && entryMatches(option.card,query,attr)) : [];
+  (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && (kind==='all' || pickerKindOf(option.card)===kind) && entryMatches(option.card,query,attr)) : [];
  const byGs = (a:CardOption,b:CardOption) => (b.gs ?? -Infinity) - (a.gs ?? -Infinity);
  const groups = new Map<number,CardOption[]>();
  for (const option of filtered) {
@@ -929,7 +941,9 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
    </aside>
   </div>
 
-  {active && part && slot && <Panel title={part.label+'｜選卡與打孔'} onClose={() => setActive(null)}>
+  {active && part && slot && <Panel title={part.label+'｜選卡與打孔'} onClose={() => setActive(null)}
+   headerNote={canPick && picked ? '第 '+(slot.index+1)+' 孔 · 已選 '+picked.name : undefined}
+   headerAction={<button type="button" className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>}>
    <div className="loadout-fields">
     {part.id === 'off' && <label>副手類型<select value={off} onChange={event => {
      const nextOff = event.target.value as typeof off;
@@ -975,8 +989,13 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
       {group.options.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
      </optgroup>)}
     </select></label>
-    <label>卡片類型<select value={kind} onChange={event => setKind(event.target.value)}>
-     <option value="all">全部</option><option value="normal">一般卡</option><option value="raid">副本卡</option>
+    <label>卡片類型<select aria-label="卡片類型" value={kind} onChange={event => {
+     const next = event.currentTarget.value as PickerKind;
+     setKind(next);
+     setExpanded(null);
+     if (picked && next!=='all' && pickerKindOf(picked.card)!==next) setPick('');
+    }}>
+     {pickerKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
     </select></label>
     <label>卡片週目<select aria-label="卡片週目" value={pickerLap} onChange={event => {
      const value = Number(event.target.value);
@@ -1033,7 +1052,6 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
     <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
     <button disabled={!canPick || picked?.gs === null} onClick={() => specifyCard(slot.id,!!locked[slot.id])}>指定給自動配卡</button>
     <button disabled={!canPick || picked?.gs === null || !!locked[slot.id]} onClick={() => specifyCard(slot.id,true)}>指定並鎖定</button>
-    <button className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>
    </footer>
   </Panel>}
   <section className="loadout-section" aria-label="配裝存檔碼">
