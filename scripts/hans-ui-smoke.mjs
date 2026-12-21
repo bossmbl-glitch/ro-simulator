@@ -55,7 +55,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  await page.locator('.result-card img.art-image, .result-card img.art-icon-image').first().waitFor({timeout:14000});
  assert.ok(await page.locator('.result-card img').first().evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'Equip artwork loaded from HANS source');
  checks.push({art:'equipment',loaded:true});
- assert.match(await page.locator('.topbar').innerText(),/HANS/);
+ assert.match(await page.locator('.topbar').innerText(),/Jerry 粉絲維基/);
  const mobileCategoryNav=page.getByRole('navigation',{name:'主要分類'});
  assert.equal(await mobileCategoryNav.getByRole('button').count(),5);
  assert.ok(await mobileCategoryNav.isVisible(),'Mobile category navigation stays visible');

@@ -79,11 +79,11 @@ await withPreview({live},async (browser,base)=>{
         assert.match(await page.locator('main').innerText(),/卡崙卡片[\s\S]*\+5/);
       }
 
-      // 3b. Card detail fusion table for Hatii #4324 must show 625 / 3125 cards for +4 / +5
+      // 3b. Jerry Hatii #4324 cumulative material counts for +4 and +5
       await visit('?page=cards&detail=card:4324');
       const costTable=page.getByRole('region',{name:'各級效果與費用'});
       await costTable.waitFor();
-      assert.match(await costTable.innerText(),/625[\s\S]*3125/);
+      assert.deepEqual(await costTable.locator('tbody tr').evaluateAll(rows=>rows.slice(-2).map(row=>row.cells[3].textContent)),['120','240']);
       await fits('fusion-hatii');
 
       // 4. Skills & Talents: Super Novice
