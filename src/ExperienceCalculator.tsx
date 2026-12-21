@@ -1,11 +1,12 @@
 import {useMemo,useState} from 'react';
 import {NumberInput} from './NumberInput';
-import {defaultExperienceOptions,estimateExperience,eventIntervals,experienceData,groupEquivalentLaps,rankExperience} from './experience';
+import {defaultExperienceOptions,estimateExperience,eventIntervals,experienceData,groupEquivalentLaps,isClosedStage,rankExperience} from './experience';
 import type {ExperienceOptions} from './experience';
 import {ExperienceFormula} from './ExperienceFormula';
 import {ExperienceCalibration} from './ExperienceCalibration';
 import {predictedKills} from './experience-calibration';
 import {BarTrack} from './components/visual/Bars';
+import './experience.css';
 
 const number=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0});
 const decimal=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:1});
@@ -23,7 +24,7 @@ function sliderMultiplier(value:string,max:number){
   return Math.round((optionalNumber(value,100,max*100)??100)/5)/20;
 }
 
-export function ExperienceCalculator({onClose}:{onClose:()=>void}){
+export function ExperienceCalculator({onClose}:{onClose?:()=>void}){
   const [level,setLevel]=useState(String(defaultExperienceOptions.baseLevel));
   const [target,setTarget]=useState<Metric>('base');
   const [options,setOptions]=useState({...defaultExperienceOptions,baseProgress:0,jobProgress:0});
@@ -61,7 +62,7 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
   };
   const practical=target==='base'?baseLevel!==experienceData.base.max:model.jobLevel<jobLimit;
   return <section className="xp-panel" aria-label="經驗計算機">
-    <button type="button" className="xp-return" onClick={onClose}>關卡圖鑑</button>
+    {onClose&&<button type="button" className="xp-return" onClick={onClose}>關卡圖鑑</button>}
     <div className="segment xp-target" role="group" aria-label="練等目標">
       <button type="button" className={target==='base'?'on':''} aria-pressed={target==='base'} onClick={()=>setTarget('base')}>Base 經驗</button>
       <button type="button" className={target==='job'?'on':''} aria-pressed={target==='job'} onClick={()=>setTarget('job')}>Job 經驗</button>
@@ -97,6 +98,7 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
         </select></label>
       </div>
       <label className="xp-checkbox"><input type="checkbox" checked={options.season} onChange={event=>update('season',event.target.checked)}/>納入活動關卡（依遊戲開放狀態）</label>
+      <label className="xp-checkbox"><input type="checkbox" checked={options.includeClosed??false} disabled={!options.season} onChange={event=>update('includeClosed',event.target.checked)}/>也列出目前未開放的活動關卡（參考用）</label>
     </details>
 
     {best?<div className="xp-results">
@@ -108,7 +110,7 @@ export function ExperienceCalculator({onClose}:{onClose:()=>void}){
         {grouped.slice(0,all?undefined:5).map(({preferred:row,variants})=><li key={row.stage.id+'-'+row.lap}>
           <div className="xp-rank-line">
             <div className="xp-rank-info"><strong>{row.stage.name}</strong>
-              <small>{laps[row.lap-1]}週目 · 門檻 {number.format(row.stage.gs[row.lap-1]??0)} GS{row.stage.pending?' · 開放待確認':''}</small>
+              <small>{laps[row.lap-1]}週目 · 門檻 {number.format(row.stage.gs[row.lap-1]??0)} GS{row.stage.pending?' · 開放待確認':''}{isClosedStage(row.stage)?' · 未開放':''}</small>
             </div>
             <div className="xp-score"><strong>{number.format(row[target])}<small>／場</small></strong></div>
           </div>

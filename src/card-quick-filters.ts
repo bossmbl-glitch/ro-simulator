@@ -89,3 +89,15 @@ export function saveCardQuick(filters:CardQuickFilters){
  try{const q=new URLSearchParams();writeCardQuick(q,filters);localStorage.setItem(STORAGE_KEY,q.toString())}catch{}
 }
 export const CARD_QUICK_KEYS=['cardNormal','cardRaidMax','cardRank','cardUnique','cardNoHero'] as const;
+/** 手機版把版本、類型與「同卡只留最高 GS」收進篩選面板；與預設不同的條件在首屏列成可清除的膠囊。 */
+export function quickFilterChips(f:CardQuickFilters,raidLabel:(value:CardRaidMax)=>string):{key:string;label:string;patch:Partial<CardQuickFilters>}[]{
+ const d=defaultCardQuick();
+ const ranks:Record<CardRank,string>={all:'全部',normal:'小怪',mini:'小王',mvp:'MVP'};
+ return [
+  ...(f.cardNormal!==d.cardNormal?[{key:'normal',label:'不含一般卡片',patch:{cardNormal:d.cardNormal}}]:[]),
+  ...(f.cardNoHero!==d.cardNoHero?[{key:'hero',label:'含英雄卡',patch:{cardNoHero:d.cardNoHero}}]:[]),
+  ...(f.cardRaidMax!==d.cardRaidMax?[{key:'raid',label:'副本卡：'+raidLabel(f.cardRaidMax),patch:{cardRaidMax:d.cardRaidMax}}]:[]),
+  ...(f.cardRank!==d.cardRank?[{key:'rank',label:'類型：'+ranks[f.cardRank],patch:{cardRank:d.cardRank}}]:[]),
+  ...(f.cardUnique!==d.cardUnique?[{key:'unique',label:'同卡只留最高 GS',patch:{cardUnique:d.cardUnique}}]:[]),
+ ];
+}

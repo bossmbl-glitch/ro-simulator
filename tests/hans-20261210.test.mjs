@@ -20,7 +20,6 @@ import cardModel from '../src/data/hans-card-model.json' with {type:'json'};
 import c4fSource from '../docs/HANS_V20261210_C4F_SOURCE.json' with {type:'json'};
 import {plusLimit,plusMultiplier} from '../src/card-gs-rules.ts';
 import {isChapter4FestivalStage,chapter4LapLootText,chapter4GearTierText,stageEquipmentTiers} from '../src/equipment-difficulty.ts';
-import {experienceData} from '../src/experience.ts';
 import {mergeThresholds} from '../src/monster-merge.ts';
 import {findLookupResults} from '../src/site-lookup.ts';
 
@@ -101,11 +100,10 @@ test('Chapter 4 festival stages (c4f_dongzhi, c4f_newyear) and T10 sword 1187 ar
   assert.equal(chapter4GearTierText(stage,5,'all'),'四章節慶 T10');
   assert.deepEqual(stageEquipmentTiers(stage,2),[9]);
   assert.deepEqual(stageEquipmentTiers(stage,5),[10]);
-  assert.ok(experienceData.stages.some(x=>x.id===stage.id));
  }
  assert.equal(isChapter4FestivalStage('c4_biolab3'),false);
  assert.equal(catalog.monsters.filter(m=>m.id.startsWith('c4f_')).length,22);
- assert.equal(catalog.items.filter(i=>i.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,74);
+ assert.equal(catalog.items.filter(i=>i.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,95);
  assert.equal(catalog.cards.filter(c=>c.sources.some(s=>s.stageRefs.some(r=>r.stageId.startsWith('c4f_')))).length,4);
 
  // Glorious Claymore #1187 replaces #1168 on seyren_windsor.

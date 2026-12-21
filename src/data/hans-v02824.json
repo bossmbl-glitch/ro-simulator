@@ -1,0 +1,73 @@
+{
+  "version": "0.28.24",
+  "date": "2026-12-15",
+  "source": "HANS V0.28.3～V0.28.24 公告與 main-BNOcv2PN.hz83bbb9be.js（RO_MERC、RO_IDLE、RO_SOLOX、RO_DBOSS、RO_SCDX、RO_GDX、RO_GEM、RO_FOV、RO_SKK）、soul_linker-DllBVIRO.hz55d94807.js（solo_dg4、solo_dg5、dboss_*）、manifest.json。V0.28.25～V0.28.27 規則依 main-BNOcv2PN.hz175e7415.js 繁中公告更新。客戶端預設值以遊戲內／伺服器實際為準。",
+  "rulesUpdate": {
+    "version": "0.28.27",
+    "date": "2026-12-17",
+    "stealth": "1v1、公會戰與主戰場中，偽裝、隱匿、假爆彈在隱身結束後共用 5 秒冷卻，原冷卻較長者照原值。攻擊會解除隱身，已修正隱身中仍被對手打到扣血的問題。一般關卡、遠征、無限之塔與劇情不受影響。",
+    "cards": "一般卡片改在結算時統一擲卡發放，組隊也一樣，實際入帳以卡冊為準。",
+    "chat": "公開頻道發言過快、短時間發言過多或重複傳送相同或相似內容，會暫時禁言並提示原因。新帳號須完成一場遊戲才能在大廳與新手頻道發言，密語、公會與隊伍頻道不受影響。"
+  },
+  "medals": { "weeklyCap": 2500, "normalStageDropRange": [1, 8], "raidIncreased": true, "thornsMarker": "🌵" },
+  "mercenary": {
+    "cardPath": "角色面板 →「傭兵」視窗 → 點選裝備 →「插卡」",
+    "npc": "傭兵團長",
+    "defaultHireCost": 300000,
+    "defaultSwapCost": 50000,
+    "gsSharePercent": 30,
+    "modes": ["單人遠征", "個人副本"],
+    "slots": ["武器", "身體", "飾品", "頭上"],
+    "rules": ["休息中也計入，適用關卡門檻、副本、世界王、組隊與排行。", "穿戴後不佔背包格數，卸下回背包並保留卡片。插卡目前只提高傭兵戰力，不影響傭兵傷害。沒穿武器也能出戰。"],
+    "classes": [
+      { "id": "warrior", "name": "戰士傭兵", "damageType": "物理", "aoe": false, "weapons": ["單手劍", "雙手劍", "單手矛", "雙手矛"] },
+      { "id": "mage", "name": "法師傭兵", "damageType": "魔法", "aoe": true, "weapons": ["杖"] },
+      { "id": "archer", "name": "弓箭手傭兵", "damageType": "物理", "aoe": false, "weapons": ["弓"] },
+      { "id": "thief", "name": "盜賊傭兵", "damageType": "物理", "aoe": false, "weapons": ["短劍"] },
+      { "id": "priest", "name": "牧師傭兵", "damageType": "魔法／輔助", "aoe": false, "role": "補血、祝福與加速術", "weapons": ["鈍器", "杖"] }
+    ]
+  },
+  "idleGrounds": {
+    "guideNpc": "掛網場嚮導",
+    "location": "主城轉生師左邊或斐揚",
+    "places": [
+      { "id": "mine", "name": "挖礦場", "npc": "礦場工頭", "action": "開始挖礦" },
+      { "id": "fish", "name": "釣魚場（獸人村湖畔）", "npc": "漁夫", "action": "開始釣魚" }
+    ],
+    "defaults": { "onlineMinutes": 6, "offlineMinutes": 15, "dailyLimit": 60, "weeklyLimit": 300, "offlineHoldHours": 12 },
+    "rewards": ["礦石", "卡片", "裝備", "遠征勳章", "轉蛋代幣"],
+    "rules": ["按「開始挖礦」或「開始釣魚」坐下才會收穫，按「結束」即可移動。", "離開掛網場會暫停收穫。已開始後斷線或關閉網頁，才改算離線收穫。掛網場與主城同頻道。"]
+  },
+  "soloRaidV2": {
+    "chaptersAdded": [4, 5],
+    "finalStages": [
+      { "id": "c4_biolab3", "name": "生體工學研究所・最深處" },
+      { "id": "c5_rift", "name": "次元裂縫・魔王甦醒" }
+    ],
+    "difficultiesAdded": ["惡夢", "地獄"],
+    "dailyPerDifficulty": 1,
+    "rules": "與普通分開計次。復活次數與遊戲時間有限，勝利時套裝部件品質較佳，另有機會透過信件獲得難度卡。"
+  },
+  "dailyBoss": {
+    "tabName": "每日王",
+    "stageCount": 26,
+    "dailyLimit": 1,
+    "scaling": "強度與掉落依帳號已通關的章節與周目決定",
+    "winRewards": ["保底 1 件可交易裝備（信件寄出）", "遠征勳章", "進階精煉材料", "MVP 卡"],
+    "failReward": "失敗亦有安慰獎"
+  },
+  "setCodex": {
+    "totalSets": 19,
+    "gsMaxMult": 1.1,
+    "bonusKinds": ["傷害", "對頭目與菁英的傷害", "暴擊傷害", "最大 HP", "減傷", "閃避"],
+    "rules": ["從背包或卡普拉倉庫選套裝部件，先脫下、拆卡、解鎖，再用「淬鍊」登錄格子收藏冊。每個部位登錄一次。", "淬鍊後裝備消失，無法還原。精煉、升星、打孔、刻印都不退還。", "集滿整套後，帳號全角色獲得永久小額加成並計入戰力。"]
+  },
+  "guildUpgrades": {
+    "features": ["公會點數", "公會圖徽（顯示於公會名稱後）", "主城前三名公會戰旗", "公會戰每週一季抽籤配對報名", "公會王入口"],
+    "storage": "倉庫上方顯示今日剩餘領取次數（會長不限）；會長、副會長可批量清理（刪除）物品（有每日上限，刪除後無法復原）",
+    "cleanup": "清理卡片時，張數會依當日剩餘清理額度自動調整，確認視窗會顯示實際刪除張數。",
+    "flag": "主城普隆德拉的公會旗已移至轉生師下方。",
+    "lastOnline": "V0.28.26 已移除「隱藏我的上線時間」選項。公會成員與好友列表固定顯示最近上線時間（1 小時內／N 小時前／N 天前），線上玩家顯示「在線」"
+  },
+  "fleeOverflow": { "selfCapPercent": 50, "pvpFactor": 0.5, "serverControlled": true }
+}

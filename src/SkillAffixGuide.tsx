@@ -1,3 +1,4 @@
+import {ore} from './data/hans-v02831.json';
 import {useMemo,useState} from 'react';
 import type {Equipment} from './types';
 import {equipmentUsableBy,WEAPON_TYPES} from './weapon-filters';
@@ -126,7 +127,17 @@ export function ReforgeAffixGuide(){
  const {reforgeCost}=SKILL_AFFIX_RULES;
 
  return <div className="combat-section">
-  <h2 id="reforge-title">傳說技能詞綴與三轉洗鍊速查</h2>
+  <h2 id="reforge-title">洗鍊礦石與三轉技能詞綴</h2>
+  <section className="combat-card" aria-label="洗鍊礦石">
+   <h3>{ore.name} #{ore.id}</h3>
+   <p>鐵匠 →「升星／洗鍊」→「{ore.tab}」。適用地獄、英雄或章節裝備，先從倉庫取出。{ore.description}。確認後無法復原。</p>
+   <p>每次消耗 1 顆{ore.boundFirst&&'（優先扣綁定）'}與卡普拉點數。公告手續費 {ore.announcedFee.toLocaleString('en-US')} 點，實際依伺服器設定，確認前請核對視窗金額。每條詞條有洗鍊次數上限，以遊戲內視窗顯示為準。</p>
+   <ul>
+    <li>可交易的礦石由地獄Ⅲ、Ⅳ副本王機率掉落，機率未公開。</li>
+    <li>綁定帳號的礦石可向遠征副本管理員「兌換」，每週用 {ore.medals} 枚遠征勳章換 {ore.weekly} 顆。</li>
+   </ul>
+  </section>
+  <h3>傳說技能詞綴與三轉洗鍊速查</h3>
   <p className="combat-lead">
    傳說裝備第 5 條詞綴為隨機技能傷害 <strong>+{reforgeCost.minPct}%～{reforgeCost.maxPct}%</strong>。
    <strong>T1～T2</strong> 僅出一轉技能；<strong>T3 以上</strong>出二轉技能，且由<strong>三轉角色</strong>取得或洗鍊時，會額外把該職業的三轉傷害技加入詞綴池（洗鍊以當下操作角色職業為準）。

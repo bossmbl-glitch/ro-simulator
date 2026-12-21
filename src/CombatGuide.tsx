@@ -1,9 +1,10 @@
 import {PetGuide} from './PetGuide';
-import {CosmeticsGuide,LibraryTablesGuide} from './LibraryReferenceGuide';
+import {RunItemsGuide} from './RunItemsGuide';
+import {CosmeticsGuide,LibraryTablesGuide,RefineGuide,WorldBossGuide} from './LibraryReferenceGuide';
 import {ReforgeAffixGuide} from './SkillAffixGuide';
 import {OverflowDamageGuide} from './OverflowDamageGuide';
-import {EquipmentGsTool} from './EquipmentGsTool';
-import {useEffect, useId, useRef, useState} from 'react';
+import {mainTopics,moreTopics} from './combat-topics';
+import {lazy, Suspense, useEffect, useId, useRef, useState} from 'react';
 import compatibility from './combat-compatibility.json';
 import './combat.css';
 import {CooldownTool, CastTool, RangeTool, DefenseTool} from './CombatTools';
@@ -13,7 +14,7 @@ import {RecyclerGuide} from './RecyclerGuide';
 import {TradingGuide} from './TradingGuide';
 import {NewSystemsGuide} from './NewSystemsGuide';
 import {PendingBadge} from './PendingBadge';
-import {cardAbilityDetails,cardSets} from './card-abilities';
+import {cardAbilityDetails,cardSets,chapterSets} from './card-abilities';
 import {groupLayers,mergeThresholds} from './monster-merge';
 import {TermsGuide} from './TermsGuide';
 import {DamageGuide} from './DamageGuide';
@@ -144,29 +145,8 @@ export function SkillCompatibility({skillId, skillName}: {skillId: string; skill
   </section>;
 }
 
-const combatSections = [
-  ['formula', '傷害公式'],
-  ['overflow', '溢出轉傷害'],
-  ['timing', '急速與冷卻'],
-  ['cast', '詠唱速度'],
-  ['geometry', '範圍與距離'],
-  ['defense', '承傷與減傷'],
-  ['terms', '詞條說明'],
-  ['discovery', '尋寶率與掉落'],
-  ['boss-card-drop', '王卡掉落率計算機'],
-  ['merge', '怪物合體'],
-  ['party', '組隊與掉落'],
-  ['recycler', '卡片回收員'],
-  ['trading', '交易與拍賣'],
-  ['newsys', '背包、上鎖與合成'],
-  ['sets', '裝備套裝'],
-  ['abilities', '卡片特殊能力'],
-  ['gs', '裝備 GS 試算'],
-  ['pets', '寵物圖鑑'],
-  ['cosmetics', '外觀與成就'],
-  ['reforge', '三轉洗鍊詞綴'],
-  ['library', '圖書館速查'],
-] as const;
+const combatSections = [...mainTopics[0][1], ...mainTopics[1][1], ...moreTopics];
+const ExperienceCalculator = lazy(() => import('./ExperienceCalculator').then(module => ({default: module.ExperienceCalculator})));
 type CombatSection = typeof combatSections[number][0];
 function readCombatSection(): CombatSection {
   return combatSections.find(([id]) => '#'+id === location.hash)?.[0] ?? 'timing';
@@ -175,8 +155,11 @@ function readCombatSection(): CombatSection {
 export function CombatGuide() {
   const [active, setActive] = useState<CombatSection>(readCombatSection);
   const catalogRef=useRef<HTMLDetailsElement>(null);
-  const quick=['timing','discovery','gs'] as const;
+  const quick=['timing','discovery','run-items'] as const;
   const currentLabel=combatSections.find(([id])=>id===active)?.[1];
+  // Load the experience data only after the topic is opened, then keep its inputs while switching topics.
+  const experienceOpened=useRef(false);
+  if(active==='experience')experienceOpened.current=true;
   useEffect(() => {
     const sync = () => setActive(readCombatSection());
     window.addEventListener('popstate', sync);
@@ -191,6 +174,16 @@ export function CombatGuide() {
     // Keep a shareable deep link without triggering the app's history scroll restoration.
     history.replaceState(history.state, '', '#'+section);
   }
+  function topicButtons(topics: readonly (typeof combatSections[number])[]) {
+    return <div className="combat-nav-items">{topics.map(([id,label]) =>
+      <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>{
+        selectSection(id);
+        if(catalogRef.current){
+          catalogRef.current.open=false;
+          catalogRef.current.querySelector('summary')?.focus({preventScroll:true});
+        }
+      }}>{label}</button>)}</div>;
+  }
   return <div className="combat-guide">
     <nav aria-label="遊戲機制目錄" className="combat-tool-nav combat-compact-nav">
       <div className="combat-quick-topics">
@@ -200,15 +193,15 @@ export function CombatGuide() {
       <details className="combat-topic-catalog" ref={catalogRef}>
        <summary>全部主題 <small>{currentLabel}</small></summary>
        <div className="combat-topic-catalog-list">
-        {([['戰鬥', ['formula','overflow','timing','cast','geometry','defense','terms']], ['遠征與掉落', ['discovery','boss-card-drop','merge','party','recycler']], ['養成與交易', ['trading','newsys','abilities','sets','gs','pets','cosmetics','reforge','library']]] as const).map(([group, ids]) =>
+        {mainTopics.map(([group,topics]) =>
          <div key={group} className="combat-nav-group">
           <span className="combat-nav-label">{group}</span>
-          <div className="combat-nav-items">{combatSections.filter(([id])=>(ids as readonly CombatSection[]).includes(id)&&!(quick as readonly CombatSection[]).includes(id)).map(([id,label])=>
-           <button key={id} type="button" aria-pressed={active===id} aria-controls={id} onClick={()=>{
-            selectSection(id);
-            if(catalogRef.current){catalogRef.current.open=false;catalogRef.current.querySelector('summary')?.focus({preventScroll:true});}
-           }}>{label}</button>)}</div>
+          {topicButtons(topics)}
          </div>)}
+        <details className="combat-more-topics">
+          <summary>更多主題</summary>
+          {topicButtons(moreTopics)}
+        </details>
        </div>
       </details>
     </nav>
@@ -290,6 +283,7 @@ export function CombatGuide() {
 
     <section id="discovery" hidden={active !== 'discovery'} aria-labelledby="discovery-title"><DiscoveryGuide/></section>
     <section id="boss-card-drop" hidden={active !== 'boss-card-drop'} aria-labelledby="boss-card-drop-title"><BossCardDropCalculator/></section>
+    <section id="run-items" hidden={active !== 'run-items'} aria-labelledby="run-items-title"><RunItemsGuide/></section>
     <section id="recycler" hidden={active !== 'recycler'} aria-label="卡片回收員"><RecyclerGuide/></section>
     <section id="trading" hidden={active !== 'trading'} aria-label="交易與拍賣"><TradingGuide/></section>
     <section id="abilities" hidden={active !== 'abilities'} aria-labelledby="abilities-title">
@@ -300,21 +294,28 @@ export function CombatGuide() {
       <p>{OPENING_SKILL_LIMIT_TEXT} <a href={`?page=cards&detail=card:${OPENING_SKILL.cardId}`}>查看波利卡片</a></p>
       <ul className="combat-key-points">
         <li><strong>{Object.keys(cardAbilityDetails).length} 張特殊能力卡</strong> · 可依命中、暴擊、閃避等條件篩選。</li>
-        <li><strong>{cardSets.length} 組套裝</strong> · 同時裝上指定的兩張卡才啟動。</li>
+        <li><strong>{cardSets.length} 組雙卡套裝、{chapterSets.length} 組多卡套裝</strong> · 依指定搭配或件數啟動。</li>
       </ul>
       <div className="combat-jump">
         <a href="?page=cards&attr=special">查特殊能力與改造效果</a>
-        <a href="?page=cards#card-sets">看王卡套裝</a>
+        <a href="?page=cards&mode=sets">看卡片套裝</a>
         <button className="search-more" type="button" onClick={()=>selectSection('discovery')}>看尋寶率</button>
       </div>
     </section>
-    <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、上鎖與卡片合成"><NewSystemsGuide/></section>
-    <section id="sets" hidden={active !== 'sets'} aria-label="裝備套裝"><div className="combat-guide"><h2>裝備套裝</h2><p className="combat-lead">套裝已移到裝備頁。<a href="?page=sets">前往「裝備 → 套裝」</a></p></div></section>
-    <section id="gs" hidden={active !== 'gs'} aria-label="裝備 GS 試算"><EquipmentGsTool/></section>
+    <section id="newsys" hidden={active !== 'newsys'} aria-label="背包、傭兵與新系統"><NewSystemsGuide/></section>
     <section id="pets" hidden={active !== 'pets'} aria-labelledby="pets-title"><PetGuide/></section>
     <section id="cosmetics" hidden={active !== 'cosmetics'} aria-labelledby="cosmetics-title"><CosmeticsGuide/></section>
     <section id="reforge" hidden={active !== 'reforge'} aria-labelledby="reforge-title"><ReforgeAffixGuide/></section>
+    <section id="refine" hidden={active !== 'refine'} aria-labelledby="refine-title"><RefineGuide/></section>
+    <section id="worldboss" hidden={active !== 'worldboss'} aria-labelledby="worldboss-title"><WorldBossGuide/></section>
     <section id="library" hidden={active !== 'library'} aria-labelledby="library-title"><LibraryTablesGuide/></section>
+    <section id="experience" hidden={active !== 'experience'} aria-labelledby="experience-title">
+      <div className="combat-guide">
+        <h2 id="experience-title">經驗值計算</h2>
+        <p className="combat-lead">依 HANS 客戶端的怪物經驗、週目與地圖倍率，試算各關卡單場 Base／Job 經驗排行。</p>
+        {experienceOpened.current&&<Suspense fallback={<p role="status">讀取中…</p>}><ExperienceCalculator/></Suspense>}
+      </div>
+    </section>
     <details className="combat-details"><summary>11/25 平衡更新：能力點（V0.28.2 上限 300）、閃避與暴擊</summary><ul><li>單項能力分配上限 300（STR／AGI／INT／DEX；11/25 時為 150，V0.28.2 調升至 300）；AGI 冷卻縮短參考：99 點約 −40%、150 點約 −50%、300 點約 −67%。自行分配的 STR／INT／DEX 超過 99 的點數對 ATK／MATK 的貢獻減半，不是全部面板屬性或施法 DEX 減半。</li><li>自身閃避上限 50%，含增益後 PvE 75%、PvP／公會戰 50%。</li><li>暴擊率超過 100% 時，每超過 1 個百分點，暴擊傷害增加 5 個百分點；PvP／公會戰增加 2.5 個百分點。例如 120% 暴擊率額外增加 100% 暴擊傷害（PvP 50%）。</li></ul><p><a href="?page=skills">查看技能平衡紀錄</a></p></details>
     <p className="combat-note">試算依已核對的 HANS 客戶端公式；召喚、持續傷害等可能有獨立計時（<a href="?page=skills&sk=ruwach">光獵例</a>）。</p>
   </div>;

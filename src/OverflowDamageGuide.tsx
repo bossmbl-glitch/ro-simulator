@@ -1,3 +1,4 @@
+import {fleeOverflow} from './data/hans-v02824.json';
 import {useMemo,useState} from 'react';
 import {computeOverflowDamage,OVERFLOW_RULES,type OverflowCastKind} from './overflow-damage';
 
@@ -45,6 +46,7 @@ export function OverflowDamageGuide(){
    和「暴擊率超過 100% 轉暴擊傷害」相同概念：在<strong>伺服器開啟此機制</strong>時，當<strong>雙重施放</strong>、<strong>穿透率</strong>、<strong>詠唱速度</strong>超過上限或詠唱歸零後，多出來的部分會換算成每次命中的額外傷害倍率（預設每 <strong>1% 有效溢出 → +{perPctMult} 倍率</strong>；PVP／公會戰減半；實際啟用與係數以遊戲角色面板為準）。
   </p>
 
+  <p className="combat-note">V0.28.10 起角色面板直接顯示雙重施放溢出後的每下倍率。「詳細能力」列出雙重施放、穿透、施法速度與暴擊換算。Flee 超過 {fleeOverflow.selfCapPercent}% 上限的部分由伺服器控制，是否生效以遊戲內「詳細能力」為準。</p>
   <section className="combat-card" aria-label="溢出轉傷害試算器">
    <div className="overflow-header">
     <h3>快速試算</h3>
@@ -97,7 +99,7 @@ export function OverflowDamageGuide(){
      </label>
      <label className="overflow-check">
       <input type="checkbox" checked={canPierce} onChange={e=>setCanPierce(e.target.checked)}/>
-      <span>此技能會穿透（且非「必定貫穿全部」）</span>
+      <span>投射物技能有「穿透」強化詞條，且非必定全穿透</span>
      </label>
     </fieldset>
 
@@ -128,7 +130,8 @@ export function OverflowDamageGuide(){
     </li>
     <li>
      <div className="overflow-rule-head"><strong>穿透率</strong><span>超過 {pierceCapPct}% · 預設係數 ×{OVERFLOW_RULES.defaults.pierceK}</span></div>
-     <p>穿透率上限 {pierceCapPct}%；戰鬥中以面板穿透率加上局內穿透增益與弓箭手拿弓 +{bowPct}%，超過 {pierceCapPct}% 的部分轉為每下倍率。僅適用於會穿透、且非「必定貫穿全部」的技能。</p>
+     <p>穿透率上限 {pierceCapPct}%；戰鬥中以面板穿透率加上局內穿透增益與弓箭手拿弓 +{bowPct}%，超過 {pierceCapPct}% 的部分轉為每下倍率。</p>
+     <p>穿透率與穿透溢出只適用於強化詞條含「穿透」且非必定全穿透的投射物，例如瞄準射擊。不能只看名稱或說明中的「穿透／貫穿」字樣。連刺攻擊是近戰，幻影箭與衝鋒箭已全穿透，二連矢沒有穿透詞條，即使拿弓也不適用。<a href="?page=combat#terms">查看弓手技能說明</a></p>
     </li>
     <li>
      <div className="overflow-rule-head"><strong>詠唱速度（施法速度）</strong><span>DEX 100／150 達標後 · 預設係數 ×{OVERFLOW_RULES.defaults.castHasteK}</span></div>

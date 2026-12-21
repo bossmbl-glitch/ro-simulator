@@ -1,7 +1,10 @@
+import sets from './data/hans-card-sets.json' with {type:'json'};
+import {cardSets} from './card-abilities.ts';
 import type {Card,Catalog,Kind} from './types';
 
 import {hasConfirmedAcquisition} from './acquisition.ts';
 import {cardVersionKey} from './card-loadout.ts';
+import runItems from './data/hans-run-items.json' with {type:'json'};
 
 export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
@@ -22,12 +25,13 @@ type LookupRoute=ReturnType<typeof route>;
 export const LOOKUP_SHORTCUTS=[
  route('最新公告','?page=notes','公告','遊戲公告','更新公告','更新紀錄','維修'),
  route('團隊副本','?page=stages&raid=all','團本','遠征副本'),
- route('卡片 GS','?page=cards&mode=gs','卡片GS','卡片排行','卡片戰力'),
+ route('卡片 GS','?page=cards&mode=gs','卡片GS','GS','卡片排行','卡片戰力'),
 ];
 
 export const LOOKUP_DIRECTORY=[
  {label:'圖鑑',routes:[
   route('裝備','?page=items','裝備圖鑑'),
+  route('卡片套裝','?page=cards&mode=sets','卡片套裝效果','王卡套裝',...sets.sets.map(s=>s.name),...cardSets.map(s=>s.name+'套裝')),
   route('套裝','?page=sets','裝備套裝','套裝效果','沙之王朝','沙之王朝套裝'),
   route('卡片','?page=cards','卡片圖鑑','卡冊','魔王之軀'),
   route('關卡','?page=stages','地圖','遠征','怪物圖鑑','第五章'),
@@ -42,15 +46,33 @@ export const LOOKUP_DIRECTORY=[
  ]},
  {label:'計算與攻略',routes:[
   route('尋寶率與掉落','?page=combat#discovery','尋寶','尋寶率','掉落','掉寶','掉寶率','掉落率'),
-  route('經驗計算機','?page=experience','經驗','經驗值','升級','練等'),
+  route('寶箱道具圖鑑','?page=combat#run-items','寶箱','藥水','靈藥','藥劑','祝福','料理','神格','神祇','局內道具',
+   ...runItems.categories.flatMap(category=>category.items.map(item=>item.name))),
+  route('裝備強化','?page=combat#refine','精煉','升星','洗鍊','傳說洗鍊','裝備商人','鐵匠'),
+  route('世界王','?page=combat#worldboss','世界王','世界首領','世界王禮包','金禮包','銀禮包','銅禮包'),
+  route('承傷與減傷','?page=combat#defense','承傷','減傷'),
+  route('範圍與距離','?page=combat#geometry','範圍','距離'),
+  route('組隊與掉落','?page=combat#party','組隊'),
+  route('怪物合體','?page=combat#merge','合體'),
+  route('卡片回收員','?page=combat#recycler','卡片回收'),
+  route('背包、傭兵與新系統','?page=combat#newsys','背包','上鎖','新系統'),
+  route('傭兵系統','?page=combat&merc=1#newsys','傭兵','傭兵團長','傭兵戰力','傭兵裝備','傭兵技能','傭兵養成','傭兵配點','能量外套'),
+  route('掛網場','?page=combat&idle=1#newsys','挖礦','挖礦場','釣魚','釣魚場','掛網','離線收穫'),
+  route('每日個人王','?page=combat&dboss=1#newsys','每日王','個人王'),
+  route('套裝圖鑑','?page=combat&codex=1#newsys','淬鍊','收藏冊','圖鑑加成'),
+  route('公會系統與公會王','?page=combat&guild=1#newsys','公會','公會王','公會戰旗','公會圖徽','公會點數','公會倉庫','公會戰','好友上限','公會王同意'),
+  route('個人副本（試煉洞窟）','?page=combat&solo=1#newsys','個人副本','試煉洞窟','個人副本惡夢','個人副本地獄'),
   route('卡片合成','?page=combat&fusion=1#newsys','合成計算','合卡','改5'),
   route('王卡掉落率計算機','?page=combat#boss-card-drop','王卡掉率','王卡掉寶','王卡倍率'),
   route('卡片物價','?page=card-market','成交均價','物價','卡價'),
   route('模擬插卡','?page=card-loadout','庫存','插卡','配卡'),
   route('副本卡倍率','?page=cards&cv=none&rm=0','副本卡合成','副本卡預覽'),
-  route('交易手續費','?page=combat#trading','手續費','交易','拍賣','擺攤'),
+  route('主城與回購','?page=combat#trading','主城','回購','礦石商人','吉芬','geffen','普隆德拉南門外','prt_fild08','存主城','樂透','套裝一律撿','拍賣詞綴'),
+  route('洗鍊礦石','?page=combat#reforge','洗鍊詞條','7542','#7542','洗煉礦石','洗練礦石'),
+  route('遠征副本規則','?page=stages&raid=all&rules=1','邀請公會','副本擲骰','地獄次數','地獄Ⅰ～Ⅳ','副本結算'),
+  route('英雄壓力','?page=events#hero-pressure','英雄大招','英雄中王','前哨MVP','壓力'),
+  route('交易手續費','?page=combat#trading','交易與拍賣','手續費','交易','拍賣','擺攤'),
   route('時裝交易、招募與交易頻道','?page=combat#trading','時裝交易','時裝拍賣','招募','招募頻道','交易頻道'),
-  route('裝備 GS 試算','?page=combat#gs','GS','裝備GS','戰力','裝備戰力'),
   route('遊戲機制','?page=combat','戰鬥機制','攻略'),
   route('活動與玩法','?page=events','活動','節慶'),
   route('英雄模式','?page=events#hero-mode','英雄副本','英雄關卡','英雄精英','第四章英雄'),
@@ -60,9 +82,11 @@ export const LOOKUP_DIRECTORY=[
   route('冰原長夜、新春聚會','?page=events#festival-c5','冰原長夜','新春聚會','第五章節慶'),
   route('寵物圖鑑','?page=combat#pets','寵物','寵物GS','稀有寵物'),
   route('外觀與成就','?page=combat#cosmetics','外觀','首領成就','燦爛太陽','無限之塔頭飾'),
-  route('三轉洗鍊詞綴','?page=combat#reforge','洗鍊','洗鍊詞條','三轉洗鍊','三轉詞條','技能詞綴','傳說洗鍊'),
-  route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','詠唱溢出','施法速度溢出'),
-  route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒','世界王禮包','試煉洞窟','精煉','升星'),
+  route('三轉洗鍊詞綴','?page=combat#reforge','洗鍊','三轉洗鍊','三轉詞條','技能詞綴','傳說洗鍊'),
+  route('遊俠獵鷹與座狼','?page=combat#terms','自由獵鷹','閃電衝擊','座狼突襲','狼突擊'),
+  route('溢出轉傷害','?page=combat#overflow','溢出','超標','溢出傷害','雙重溢出','穿透溢出','穿透率','詠唱溢出','施法速度溢出'),
+  route('圖書館速查','?page=combat#library','圖書館','無限之塔詛咒','詛咒'),
+  route('經驗值計算','?page=combat#experience','經驗','經驗值','經驗計算','經驗計算機','練等','升級'),
  ]},
 ];
 

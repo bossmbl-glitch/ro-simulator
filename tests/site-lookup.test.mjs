@@ -34,7 +34,10 @@ test('site lookup finds canonical function links from player vocabulary',()=>{
  const links={
   '尋寶率':'?page=combat#discovery',
   '掉寶':'?page=combat#discovery',
-  '經驗':'?page=experience',
+  '精煉':'?page=combat#refine',
+  '經驗':'?page=combat#experience',
+  '經驗計算機':'?page=combat#experience',
+  '世界王禮包':'?page=combat#worldboss',
   '套裝':'?page=sets',
   '天賦':'?page=talents',
   '卡片合成':'?page=combat&fusion=1#newsys',
@@ -43,7 +46,7 @@ test('site lookup finds canonical function links from player vocabulary',()=>{
   '手續費':'?page=combat#trading',
   '職業平衡':'?page=balance',
   '公告':'?page=notes',
-  ' ＧＳ ':'?page=combat#gs',
+  ' ＧＳ ':'?page=cards&mode=gs',
   '卡片 GS':'?page=cards&mode=gs',
  };
  for(const [query,href] of Object.entries(links)){

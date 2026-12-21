@@ -1,11 +1,12 @@
 {
   "server": "hans",
   "schemaVersion": 1,
-  "reviewedAt": "2026-12-13",
+  "reviewedAt": "2026-12-20",
   "source": {
-    "sha256": "6f2d3f84ef2cd3637e397ad2f70058815b4295595b46f2c2bc2ac5f2b5a19446",
-    "relativeFile": "soul_linker-DllBVIRO.hz13118159.js",
-    "version": "0.28.2"
+    "sha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+    "relativeFile": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+    "file": "soul_linker-DllBVIRO.hz85ee6d4c.js",
+    "version": "0.28.31"
   },
   "policy": "HANS audited skill registry and reviewed Traditional Chinese summaries. Base values exclude character and talent modifiers.",
   "jobs": [

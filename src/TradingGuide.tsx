@@ -1,3 +1,4 @@
+import {buyback as buy,towns,lotteryMax} from './data/hans-v02831.json';
 import {useState} from 'react';
 import {NumberInput} from './NumberInput';
 import {MAX_TRADE_AMOUNT,tradeFeeEstimate} from './trade-calculators';
@@ -13,6 +14,14 @@ export function TradingGuide(){
  const result=valid?tradeFeeEstimate(amount,pct/100):null;
  return <div className="combat-guide">
   <h2>交易與拍賣所</h2>
+  <details className="combat-details" open>
+   <summary>主城、回購與拍賣詞綴</summary>
+   <p><strong>礦石商人 →「回購」</strong>　賣給商人的 T{buy.tier} 以上或精煉 +{buy.refine} 以上裝備、王卡，{buy.hours} 小時內能以賣價 {buy.priceMultiplier} 倍買回。只保留最近 {buy.limit} 件。賣出時卡片已回卡冊，買回裝備為空孔。</p>
+   <p><strong>主城傳送點</strong>　{towns.map(t=>t.name).join('、')}可擺攤、掛網，設有拍賣、精煉、卡片、寵物與轉生等 NPC，實際開放由伺服器控制。找卡普拉職員選「在這裡存主城」，重新整理或登入即回到該城。斐揚也補上轉蛋機、傭兵團長和幸運商人。</p>
+   <p><strong>拍賣所</strong>　瀏覽可篩難度／強化、英雄、技能詞綴、地獄階級與一般詞綴種類。拍賣上架或擺攤可用中英文裝備名或詞綴搜尋。交易、擺攤、拍賣與信件附件可點標籤看完整詞綴。</p>
+   <p><strong>樂透</strong>　可隨機一次購買最多 {lotteryMax} 張，或重買上一期號碼，確認前會列出張數與總價。</p>
+   <p><strong>套裝一律撿</strong>　開啟後不限品質撿取套裝部件。V0.28.29 起預設關閉，已手動開啟的設定保留。</p>
+  </details>
   <details className="combat-details"><summary>聊天交易、組隊與邀請權限（V0.22.0）</summary>
    <ul className="combat-key-points"><li>點擊聊天中的玩家名稱即可發起交易或邀請組隊；對方在其他大廳時，會先詢問是否移動過去。</li><li>收到跨大廳組隊邀請可選「{V0220.chat.crossLobbyPartyOptions[0]}」或「{V0220.chat.crossLobbyPartyOptions[1]}」。</li><li>密語的設定可分別控制誰能發起交易與組隊邀請：{V0220.chat.permissions.join('／')}。</li></ul>
    <p className="combat-note">來源：12/6 V0.22.0 官方公告；實際操作未逐項實測。</p>

@@ -1,5 +1,6 @@
 import './raid-rules.css';
 import {useState} from 'react';
+import {CatalogSelect} from './cards/controls';
 import {DIFFICULTY_CHAIN, difficultyFusionPlan} from './raid-difficulty-fusion';
 import {feeMultiplier, feeMultiplierPending, formatFee} from './card-fusion';
 import {PendingBadge} from './PendingBadge';
@@ -13,9 +14,7 @@ export function RaidDifficultyFusion({kind}:{kind:DifficultyFusionKind}) {
  const steps=difficultyFusionPlan(kind,0,DIFFICULTY_CHAIN.length-1)?.steps??[];
  return <section className="raid-difficulty-fusion" aria-label="難度卡合成">
   <h3>難度卡合成（卡片合成師）</h3>
-  <label>起點難度<select value={from} onChange={event=>setFrom(Number(event.target.value))}>
-   {DIFFICULTY_CHAIN.slice(0,-1).map((name,i)=><option key={name} value={i}>{name}</option>)}
-  </select></label>
+  <CatalogSelect label="起點難度" value={String(from)} options={DIFFICULTY_CHAIN.slice(0,-1).map((name,i)=>[String(i),name] as const)} onChange={value=>setFrom(Number(value))}/>
   <div className="table-scroll"><table>
    <thead><tr><th>目標</th><th>效果（原卡）</th><th>需要{DIFFICULTY_CHAIN[from]}卡</th><th>手續費合計</th></tr></thead>
    <tbody>{targets.map(to=>{const plan=difficultyFusionPlan(kind,from,to);return plan&&<tr key={to}>

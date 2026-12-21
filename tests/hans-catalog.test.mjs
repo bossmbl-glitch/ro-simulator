@@ -1,3 +1,6 @@
+import audit31 from '../docs/HANS_SOURCE_AUDIT.json' with {type:'json'};
+let expansion=audit31.mechanicsLatest;
+while(expansion.version!=='0.28.31')expansion=expansion.previous;
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -17,8 +20,8 @@ test('wiki cannot silently serve Coffee or any non-HANS catalog',()=>{
  assert.equal(catalog.official.main.sha256,audit.main.sha256);
 });
 test('HANS registered equipment, cards, stages are complete at snapshot baseline',()=>{
- assert.equal(catalog.items.length,764);
- assert.equal(catalog.cards.length,344);
+ assert.equal(catalog.items.length,806);
+ assert.equal(catalog.cards.length,392);
  assert.equal(catalog.stages.length,33);
  assert.equal(catalog.monsters.length,398);
 });
@@ -82,7 +85,7 @@ test('equipment drop refs derive only from HANS monster pools',()=>{
   const isV0260=src.stageRefs.some(ref=>ref.stageId.startsWith('c5f_'));
   const is20261210=item.id===1187||src.stageRefs.some(ref=>ref.stageId.startsWith('c4f_'));
   const isV0280=v0280.dropMonsters.includes(src.monsterId)&&src.evidence?.key?.startsWith('UA:');
-  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,isV0280?v0280.soul.sha256:isV0260?v0260.soul.sha256:isChapter5?chapter5.soul.sha256:is20261210?v20261210.soul.sha256:src.stageRefs.some(ref=>ref.stageId.startsWith('c4_'))?chapter4.soul.sha256:moved?sourceAudit.dropFix.soul.sha256:audit.soul.sha256);
+  if(src.sourceType==='monsterDrop')assert.equal(src.evidence?.hash,expansion.itemIds.includes(item.id)?expansion.soul.sha256:isV0280?v0280.soul.sha256:isV0260?v0260.soul.sha256:isChapter5?chapter5.soul.sha256:is20261210?v20261210.soul.sha256:src.stageRefs.some(ref=>ref.stageId.startsWith('c4_'))?chapter4.soul.sha256:moved?sourceAudit.dropFix.soul.sha256:audit.soul.sha256);
   for(const ref of src.stageRefs){
    const stage=stages.get(ref.stageId);
    assert.ok(stage,'orphan stage '+ref.stageId);
@@ -168,7 +171,7 @@ test('HANS card socket slots are known and combat/battle filters share one sourc
  assert.equal(catalog.cards.find(c=>c.id===4001).equipSlot,'armor');
  assert.deepEqual(ATTRIBUTE_GROUPS.map(g=>g.label),['角色屬性','攻擊與戰鬥','防禦與生存']);
  assert.equal(new Set(ATTRIBUTE_GROUPS.flatMap(g=>g.options.map(([id])=>id))).size,ATTRIBUTE_GROUPS.flatMap(g=>g.options).length);
- assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,33);
+ assert.equal(catalog.cards.filter(c=>attributeMatches(c,'cooldown')).length,37);
  assert.ok(attributeMatches(catalog.cards.find(c=>c.id===4001),'crit'));
 });
 test('audited HANS lap rules cover six laps, 39 professions, and all 244 card registrations',async()=>{
@@ -197,7 +200,7 @@ test('audited HANS lap rules cover six laps, 39 professions, and all 244 card re
    }
   }
  }
- assert.equal(allIds.size,330*6);
+ assert.equal(allIds.size,378*6);
  const poring=catalog.cards.find(c=>c.id===4001);
  assert.deepEqual(cardEffects(poring,rules,2),['閃避 +4.5%','暴擊率 +3%']);
  assert.equal(cardId(poring,rules,2),1004001);

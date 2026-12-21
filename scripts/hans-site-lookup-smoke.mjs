@@ -1,16 +1,7 @@
 import assert from 'node:assert/strict';
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 
-const server=await createServer({server:{host:'127.0.0.1',port:0}});
-await server.listen();
-const base='http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-try{
- browser=await chromium.launch({
-  headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
- });
+await withPreview({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']},async (browser,base)=>{
  for(const width of [390,1280]){
   const mobile=width===390;
   const context=await browser.newContext({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,locale:'zh-TW'});
@@ -148,7 +139,7 @@ try{
      assert.ok(bounds.y>=0&&bounds.y<navTop,path+' first result begins above the bottom navigation');
     }
     const secondary=page.locator('.stage-secondary');
-    const notes=page.locator('.stage-chapter-note').first();
+    const notes=page.getByRole('region',{name:'第四章關卡'}).locator('.stage-chapter-note');
     assert.equal(await secondary.getAttribute('open'),null);
     assert.equal(await notes.getAttribute('open'),null);
     await page.getByRole('group',{name:'選擇章節'}).waitFor();
@@ -162,9 +153,13 @@ try{
     await filters.waitFor();
     assert.equal(await filters.getAttribute('aria-expanded'),'false');
     await page.locator('.card-quick-status').waitFor();
+    // 手機首屏只留已套用的篩選膠囊，快篩在「篩選」面板裡。
+    assert.equal(await panel.count(),0);
+    await page.getByRole('button',{name:'移除篩選：類型：MVP'}).waitFor();
     await press(filters);
     assert.equal(await panel.getByRole('button',{name:'MVP',exact:true}).getAttribute('aria-pressed'),'true');
     assert.ok(await panel.getByRole('checkbox',{name:'一般卡片'}).isChecked());
+    await page.getByRole('button',{name:'關閉篩選'}).click();
    }
 
    await go('?page=cards&mode=gs&q='+encodeURIComponent('獸人英雄'));
@@ -173,7 +168,8 @@ try{
    assert.equal(await page.getByLabel('最低 GS').isVisible(),false);
    await press(gs);
    await page.getByLabel('最低 GS').waitFor();
-   await press(gs);
+   await press(page.getByRole('button',{name:'關閉篩選'}));
+   assert.equal(await gs.getAttribute('aria-expanded'),'false');
    assert.equal(await page.getByLabel('最低 GS').isVisible(),false);
    await page.locator('.cards-list .result-card').first().waitFor();
    await open();
@@ -190,7 +186,4 @@ try{
    console.log('PASS '+width+'px: sticky entry, keyboard, scroll, disclosures and canonical search links');
   }finally{await context.close()}
  }
-}finally{
- await browser?.close();
- await server.close();
-}
+});

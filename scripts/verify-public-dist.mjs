@@ -1,5 +1,6 @@
 // Enforce strict HANS-only, no-art public release on every Linux CI build.
-import {existsSync,readdirSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -19,8 +20,8 @@ assert.equal(deployed.server,'hans','Refuse publishing any non-HANS catalog');
 assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
-assert.ok(deployed.items.length===764,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===344,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.items.length===806,'Unexpectedly incomplete HANS equipment');
+assert.ok(deployed.cards.length===392,'Unexpectedly incomplete HANS cards');
 assert.ok(deployed.stages.length===33,'Unexpectedly incomplete HANS stage list');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4[source].sha256,chapter4[source].sha256,'Chapter 4 source hash drift');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter5[source].sha256,chapter5[source].sha256,'Chapter 5 source hash drift');
@@ -50,7 +51,19 @@ assert.equal(skills.jobs.reduce((n,j)=>n+j.skills.length,0),246);
 const balance=JSON.parse(readFileSync(path.join(root,'data/balance.json'),'utf8'));
 assert.equal(balance.checkedAt,skills.reviewedAt,'Balance and skill verification dates differ');
 const latestBalance=balance.releases[0];
-assert.equal(latestBalance.version,'0.28.2');
+const expansion=audited.mechanicsLatest;
+assert.equal(expansion.version,'0.28.35');
+assert.equal(expansion.main.sha256,'1c32c5aefec0b28f2407d7b3271f173bfe99a0cd16b03ee95cc0016365a1c1b7');
+assert.equal(expansion.soul.sha256,'1d10291981ab3eb82a0a94b8a8e1fb3473c99b45e9812397f318822ae0fe8799');
+assert.equal(expansion.manifest.sha256,'b57087ac3a8088c1a25af1a8ce516fa26de3131ec705e1b89c94648b3e46b5e0');
+assert.equal(latestBalance.version,expansion.version);
+let skillSnap=expansion;while(skillSnap.version!=='0.28.31')skillSnap=skillSnap.previous;
+assert.equal(skills.source.version,skillSnap.version);
+assert.equal(skills.reviewedAt,skillSnap.date);
+assert.equal(skills.source.sha256,skillSnap.soul.sha256);
+assert.deepEqual(audited.skillHistory.at(-1),audited.skillsSoul);
+assert.deepEqual(balance.releases.slice(4,8).map(r=>[r.version,r.notes.length]),[['0.28.31',2],['0.28.30',19],['0.28.29',23],['0.28.28',14]]);
+assert.equal(deployed.monsters.length,398);
 assert.equal(balance.releases.find(r=>r.version==='0.22.1').families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
 assert.ok(skills.skills.every(s=>s.description),'Missing HANS Chinese skill descriptions');
 const skillById=new Map(skills.skills.map(s=>[s.id,s]));
@@ -59,6 +72,15 @@ assert.equal(thirdSkillIds.size,96,'Incomplete HANS third-job skill list');
 assert.ok([...thirdSkillIds].every(id=>/[\u3400-\u9fff]/.test(skillById.get(id)?.name||'')),
  'Third-job skill titles must use HANS native Chinese translation table');
 assert.ok(skills.skills.every(s=>/^[a-z0-9_-]+$/i.test(s.icon)&&!s.image&&!s.url));
+for(const key of ['main','soul','manifest'])assert.deepEqual(deployed.official.v02831[key],skillSnap[key]);
+for(const [field,ids,count] of [['cards',skillSnap.cardIds,48],['items',skillSnap.itemIds,42]]){
+ const entries=deployed[field].filter(e=>ids.includes(e.id));
+ assert.equal(entries.length,count);
+ assert.ok(entries.every(e=>e.sources.length&&e.sources.every(s=>s.evidence.hash===skillSnap.soul.sha256&&s.stageRefs.length)));
+}
+const groups=JSON.parse(readFileSync('src/data/hans-card-sets.json','utf8')).sets;
+assert.deepEqual(groups.map(g=>g.id),['S1','S2','S3','S4','S5','S6','S7','S8']);
+for(const group of groups)assert.ok(group.members.every(id=>deployed.cards.some(c=>c.id===id))&&group.text.includes('主戰場、世界王、PVP'));
 const stages=new Map(deployed.stages.map(stage=>[stage.id,stage]));
 for(const entry of [...deployed.items,...deployed.cards]){
  assert.ok(entry.name&&entry.originalName,'HANS source names missing');
@@ -79,7 +101,8 @@ for(const entry of [...deployed.items,...deployed.cards]){
   const newFest=(deployed.cards.includes(entry)&&[...v0260.cardIds,...v0260.heroCardIds].includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5f_'))||(deployed.items.includes(entry)&&v0260.itemIds.includes(entry.id))?[v0260.soul]:[];
   // 2026-12-12 V0.28.0: Chapter 4/5 UA drops of the re-imported monsters cite the v0280 snapshot.
   const v0280Drop=deployed.items.includes(entry)&&source.sourceType==='monsterDrop'&&v0280.dropMonsters.includes(source.monsterId)?[v0280.soul]:[];
-  const registered=[...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
+  const added=(deployed.cards.includes(entry)?expansion.cardIds:expansion.itemIds).includes(entry.id)?[skillSnap.soul]:[];
+  const registered=[...added,...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }
@@ -89,19 +112,57 @@ const files=(folder)=>readdirSync(folder,{withFileTypes:true}).flatMap(entry=>{
  return entry.isDirectory()?files(full):[full];
 });
 const shipped=files(root).map(f=>path.relative(root,f).replaceAll('\\','/'));
-const images=shipped.filter(f=>/\.(?:png|webp|jpe?g|gif|svg|avif)$/i.test(f));
-assert.deepEqual(images,[],'No unreviewed HANS or legacy image may ship');
+const ALLOWED_PWA_ICON_HASHES={
+ 'icons/apple-touch-icon.png':'9b23f69665f0828bbbdc8e2c69ba2a66550a4d852564efaca28f99d06fc9493d',
+ 'icons/icon-192.png':'35a083c5736b34f792f8570e7f415adb5a7f85ecbef34227360e3670c8d57714',
+ 'icons/icon-512.png':'c5f42f1092e5dcff2483238a991eee338ae17d89be2edcaf756e240435e7bf27',
+};
+const images=shipped.filter(f=>/\.(?:png|webp|jpe?g|gif|svg|avif)$/i.test(f)).sort();
+assert.deepEqual(images,Object.keys(ALLOWED_PWA_ICON_HASHES).sort(),'Only designated PWA icons may ship');
+const realRoot=realpathSync(root);
+for (const [iconRel,expectedHash] of Object.entries(ALLOWED_PWA_ICON_HASHES)) {
+ const iconFull=realpathSync(path.join(root,iconRel));
+ assert.ok(iconFull.startsWith(realRoot+path.sep),'PWA icon resolves outside dist root: '+iconRel);
+ const actualHash=createHash('sha256').update(readFileSync(iconFull)).digest('hex');
+ assert.equal(actualHash,expectedHash,'PWA icon hash mismatch: '+iconRel);
+}
+const manifestPath=path.join(root,'manifest.webmanifest');
+assert.ok(existsSync(manifestPath),'Public build missing manifest.webmanifest');
+const bundles=shipped.filter(file=>file.endsWith('.js')).map(file=>readFileSync(path.join(root,file),'utf8')).join('\n');
+for(const group of groups)assert.ok(bundles.includes(group.name),'Missing card set: '+group.id);
+const webManifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+assert.equal(webManifest.id,'./','Web manifest id mismatch');
+assert.equal(webManifest.start_url,'./','Web manifest start_url mismatch');
+assert.equal(webManifest.scope,'./','Web manifest scope mismatch');
+assert.equal(webManifest.display,'standalone','Web manifest must use standalone display');
+assert.equal(webManifest.background_color,'#121b1e','Web manifest background_color mismatch');
+assert.equal(webManifest.theme_color,'#151d21','Web manifest theme_color mismatch');
+assert.ok(webManifest.name&&webManifest.short_name,'Web manifest missing name or short_name');
+const expectedManifestIcons=[
+ {src:'./icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
+ {src:'./icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'maskable'},
+ {src:'./icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
+ {src:'./icons/icon-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'},
+];
+assert.deepEqual(webManifest.icons,expectedManifestIcons,'Web manifest icons mismatch');
+for (const icon of webManifest.icons) {
+ const iconFile=realpathSync(path.resolve(root,icon.src));
+ assert.ok(iconFile.startsWith(realRoot+path.sep),'Web manifest icon resolves outside dist root: '+icon.src);
+}
 const html=readFileSync(path.join(root,'index.html'),'utf8');
 assert.ok(!existsSync(path.join(root,'520520520')),'Private ranking must not ship with public wiki');
 for (const page of [html]) {
  const policy=page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
  assert.ok(policy&&policy.index<page.indexOf('<script'),'CSP must precede scripts');
- for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","base-uri 'none'","form-action 'none'"])
+ for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
   assert.ok(policy[1].split('; ').includes(directive),'Missing CSP directive: '+directive);
  // connect-src may add exactly one reviewed origin: the anonymous usage counter.
  const connect=policy[1].split('; ').find(d=>d.startsWith('connect-src '));
  assert.ok(connect==="connect-src 'self'"||connect==="connect-src 'self' https://hans-wiki-usage.bn26910586.workers.dev",'Unexpected connect-src: '+connect);
  assert.match(page,/<meta name="referrer" content="no-referrer">/);
+ assert.match(page,/<link rel="manifest" href="\.\/manifest\.webmanifest"\s*\/?>/);
+ assert.match(page,/<link rel="apple-touch-icon" sizes="180x180" href="\.\/icons\/apple-touch-icon\.png"\s*\/?>/);
+ assert.match(page,/<meta name="theme-color" content="#151d21"\s*\/?>/);
 }
 assert.ok(!shipped.some(file=>/card-loadout-worker[^/]*\.js$/.test(file)),'Card loadout worker must ship inside the page bundle');
 const publicEntry=html.match(/<script[^>]+src="([^"]+\.js)"/)?.[1];

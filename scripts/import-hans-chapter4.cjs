@@ -163,17 +163,6 @@ for(const card of newCards){
 for(const tier of ['mini','mvp'])fusion.tiers[tier].sort((a,b)=>a-b);
 assert.deepEqual(main.findLiteral('RO_LAPC').plus.mult,{normal:fusion.multipliers.normal,mini:fusion.multipliers.mini,mvp:fusion.multipliers.mvp});
 fusion.chapter4TierSource={version:source.version,sha256:source.main.sha256,kind:'client CL; server availability not verified'};
-const xp=get('src/data/hans-experience.json');
-xp.stages=xp.stages.filter(s=>!stageIds.has(s.id));
-for(const stage of newStages){
- const r=stageRules[stage.id];
- for(const id of [...stage.normalMonsterIds,...r.bosses.map(b=>b.id)]){const m=monsterDefs.get(id);xp.monsters[id]={level:m.level,exp:m.exp};}
- xp.stages.push({id:stage.id,name:stage.name,season:false,gs:stage.lapGS,
-  waves:r.waves.map(w=>({from:w.from,to:w.to,rate:w.perSecond,maxAlive:w.maxAlive,pool:w.pool})),
-  bosses:r.bosses.map(b=>({time:b.t,id:b.id})),jobCap:r.jobCap,jobExp:r.jobExp,
-  bossEase:r.bossEase,laterChapterBase:later[stage.id].map(l=>l.mult),pending:true});
-}
-xp.chapter4Source={version:source.version,main:source.main,soul:source.soul};
 catalog.stages=[...catalog.stages.filter(s=>!stageIds.has(s.id)),...newStages];
 catalog.monsters=[...catalog.monsters.filter(m=>!membership.has(m.id)),...newMonsters].sort((a,b)=>a.name.localeCompare(b.name,'zh'));
 catalog.cards=[...catalog.cards.filter(c=>!newCardIds.has(c.id)),...newCards].sort((a,b)=>a.id-b.id);
@@ -187,5 +176,4 @@ put('public/data/catalog.json',catalog);
 put('src/data/hans-card-abilities.json',abilityData);
 put('src/data/hans-card-model.json',model);
 put('src/data/hans-card-fusion.json',fusion);
-put('src/data/hans-experience.json',xp,0);
 console.log(JSON.stringify({stages:newStages.length,monsters:newMonsters.length,cards:newCards.length,abilities:specialIds.length,gearIds:newItemSources.size,dropLinks:[...newItemSources.values()].flat().length,namesPending:newMonsters.filter(m=>m.fieldProvenance.name!=='official').map(m=>[m.id,m.name])}));

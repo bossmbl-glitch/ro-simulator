@@ -2,6 +2,7 @@ import {cardEffects,cardName,cardPlusMultiplier} from '../laps';
 import type {Card,LapRules} from '../types';
 import {CardVersionPrice} from '../CardTradePrice';
 import {cardSlot} from './controls';
+import {cardSetsOf} from '../card-abilities';
 import type {ReactNode,Ref} from 'react';
 import './cards.css';
 
@@ -24,7 +25,7 @@ export function CardList({rows,count,total,rules,ranked,active,onOpen,artwork,on
     {artwork(card)}
     <span className="result-main">
      <strong>{cardName(card,rules,lap)}{plus>0&&'+'+plus}{plus>0&&<small className="plus-tag"> 試算</small>}</strong>
-     <span className="card-result-slot">{cardSlot(card)}</span>
+     <span className="card-result-slot">{cardSlot(card)}{cardSetsOf(card.id%1000000).map(set=><span key={set.id} className="card-set-tag" title={'卡片套裝【'+set.name+'】'}>套裝・{set.name}</span>)}</span>
      <span className="card-result-effects" title={effects.join(' · ')}>{effects.slice(0,3).join(' · ')}</span>
      <CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>
     </span>

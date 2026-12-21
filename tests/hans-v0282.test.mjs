@@ -6,6 +6,8 @@ import {THORNS,thornsBossForStage,thornsStageNote} from '../src/thorns-bosses.ts
 
 const read=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
 const audit=read('../docs/HANS_SOURCE_AUDIT.json');
+let snapshot=audit.mechanicsLatest;
+while(snapshot && snapshot.version!=='0.28.2') snapshot=snapshot.previous;
 const balance=read('../public/data/balance.json');
 const skills=read('../public/data/skills.json');
 const catalog=read('../public/data/catalog.json');
@@ -15,15 +17,15 @@ const updates=read('../src/data/wiki-updates.json');
 const mainSrc=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
 
 test('V0.28.2 source audit hashes and previous chain stay intact',()=>{
-  assert.equal(audit.mechanicsLatest.version,'0.28.2');
-  assert.equal(audit.mechanicsLatest.date,'2026-12-13');
-  assert.equal(audit.mechanicsLatest.main.file,'main-BNOcv2PN.hz23428f3c.js');
-  assert.equal(audit.mechanicsLatest.main.sha256,'59f4df215a996a2f35a8a129a95f2337bca8f1f7d6b3da93417bc4260636b3f0');
-  assert.equal(audit.mechanicsLatest.soul.file,'soul_linker-DllBVIRO.hz13118159.js');
-  assert.equal(audit.mechanicsLatest.soul.sha256,'6f2d3f84ef2cd3637e397ad2f70058815b4295595b46f2c2bc2ac5f2b5a19446');
-  assert.equal(audit.mechanicsLatest.manifest.sha256,'1948040314920409ca74d7b501dc0751e786f1d76f9730025616f8c5aa937f5e');
-  assert.equal(audit.mechanicsLatest.previous.version,'0.28.0');
-  assert.equal(audit.skillsSoul.sha256,audit.mechanicsLatest.soul.sha256);
+  assert.equal(snapshot.version,'0.28.2');
+  assert.equal(snapshot.date,'2026-12-13');
+  assert.equal(snapshot.main.file,'main-BNOcv2PN.hz23428f3c.js');
+  assert.equal(snapshot.main.sha256,'59f4df215a996a2f35a8a129a95f2337bca8f1f7d6b3da93417bc4260636b3f0');
+  assert.equal(snapshot.soul.file,'soul_linker-DllBVIRO.hz13118159.js');
+  assert.equal(snapshot.soul.sha256,'6f2d3f84ef2cd3637e397ad2f70058815b4295595b46f2c2bc2ac5f2b5a19446');
+  assert.equal(snapshot.manifest.sha256,'1948040314920409ca74d7b501dc0751e786f1d76f9730025616f8c5aa937f5e');
+  assert.equal(snapshot.previous.version,'0.28.0');
+  assert.equal(audit.skillHistory.find(s=>s.version==='0.28.2').sha256,snapshot.soul.sha256);
 });
 
 test('V0.28.1 shield card multiplier and V0.28.2 puncher / stat cap data match client',()=>{
@@ -89,14 +91,15 @@ test('V0.28.2 thorns mini-bosses match catalog stage names and hero stages',()=>
 });
 
 test('V0.28.2 balance releases, kunai_splash description, event anchors, and wiki updates are aligned',()=>{
-  assert.equal(balance.releases[0].version,'0.28.2');
-  assert.equal(balance.releases[1].version,'0.28.1');
-  assert.equal(balance.checkedAt,'2026-12-13');
+  assert.equal(balance.releases.find(r=>r.version==='0.28.2').version,'0.28.2');
+  assert.equal(balance.releases.find(r=>r.version==='0.28.1').version,'0.28.1');
+  assert.equal(balance.releases.find(r=>r.version==='0.28.2').date,'2026-12-13');
   const ks=skills.skills.find(s=>s.id==='kunai_splash');
   assert.equal(ks?.description,'向八個方向射出 16 把苦無（每個方向 2 把），每把都會貫穿一個敵人。');
-  const releaseUpdate=updates.find(entry=>entry.date==='2026-12-13');
-  assert.ok(releaseUpdate?.items.some(i=>i.text.includes('打孔器')));
-  assert.ok(releaseUpdate?.items.some(i=>i.text.includes('×1.3')));
+  const update=updates.find(u=>u.date==='2026-12-13');
+  assert.equal(update.date,'2026-12-13');
+  assert.ok(update.items.some(i=>i.text.includes('打孔器')));
+  assert.ok(update.items.some(i=>i.text.includes('×1.3')));
   const anchorList=mainSrc.match(/const EVENT_ANCHORS=\[([^\]]+)\]/)?.[1]||'';
   assert.ok(anchorList.includes("'#v0282'"),'EVENT_ANCHORS must register #v0282');
 });

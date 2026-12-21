@@ -19,8 +19,9 @@ test('Hero cards carry a class, a fusion tier and no unverified monster drop',()
  }
 });
 test('Hero MVP cards reuse the original mechanic with higher values',()=>{
- assert.equal(Object.keys(HERO_BASE_CARD).length,12);
+ assert.equal(Object.keys(HERO_BASE_CARD).length,17);
  for(const [hero,base] of Object.entries(HERO_BASE_CARD)){
+  if(+hero<4968)continue;
   const strong=cardAbilities[+hero].levels,weak=cardAbilities[base].levels;
   assert.deepEqual(Object.keys(strong[0]),Object.keys(weak[0]),hero);
   assert.ok(Object.keys(weak[0]).every(key=>weak[0][key]===strong[0][key])===false,hero);

@@ -1,38 +1,98 @@
-import {useState} from 'react';
-import sets from './data/hans-gear-sets.json';
-import {PendingBadge} from './PendingBadge';
+import {Fragment,useEffect,useRef,useState} from 'react';
+import {filterSets,slotLabels,summarizeSetBonuses,tierLabel,tiers,type GearSet} from './gear-sets';
 
-export function GearSetGuide({standalone=false}:{standalone?:boolean}) {
+const sandRule='每件皆須為「T10・第五章」精良品或第五章英雄模式的「T10・英雄」裝備';
+
+function Acquisition({set}:{set:GearSet}){
+ const lines=set.get.length?set.get.filter(line=>!line.startsWith('機率：')):set.source.split('；');
+ return <>
+  <ul className="gear-set-get" aria-label={set.name+'取得方式'}>
+   {set.needT11?<>
+    <li><strong>{sandRule}</strong>，依公告，英雄模式每日保底也算（計件方式待遊戲內核對）。</li>
+    <li>第五章首領掉落，可於拍賣所或擺攤交易。
+     <ul>
+      <li>人面獅身像（法老王、安畢斯）掉人面獅身帽、中東衣</li>
+      <li>螞蟻地獄（蟻后、狂暴蟻后）掉沙巴赫披風、國王戒指</li>
+      <li>索格拉特沙漠（傘蜥王）掉強化長靴</li>
+     </ul>
+    </li>
+   </>:lines.map(line=>{
+    if(line.startsWith('兌換：'))return <li key={line}>遠征副本管理員兌換 T{set.tier} 自選箱（刻印數見下方規則）</li>;
+    const text=line.replace('擲骰','擲骰（每件 6%，2 套隨機）');
+    return <li key={line}>{text.split(/(只有[^、；）]+會掉|舊格拉斯特海姆掉的是 T9，不算|3 周目以上)/).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part)}</li>;
+   })}
+  </ul>
+  {set.tier===8&&<p className="gear-hint">其他 T8 關卡、試煉洞窟、副本擲骰與節慶抽獎也有機會取得，詳見下方規則。</p>}
+ </>;
+}
+
+function SetRules(){
+ return <details className="combat-details">
+  <summary>套裝規則與兌換</summary>
+  <p><strong>高階向下相容</strong>　T9 可計入 T8 套裝，T10 可計入 T9 套裝。<strong>T9（含地獄難度）不可計入 T10 套裝。</strong></p>
+  <p><strong>沙之王朝</strong>　{sandRule}（英雄裝計件方式待遊戲內核對）。</p>
+  <p><strong>計件與難度</strong>　同一格的替代裝備只計 1 件。副本難度不影響計件，也不會乘算套裝加成。各階效果累加，摘要中的「頭目」包含菁英。</p>
+  <p><strong>遠征刻印兌換與 T8 隨機取得</strong>　遠征副本管理員的自選箱所需刻印為 T8 90 枚、T9 120 枚、T10 180 枚（待遊戲內核對）。</p>
+  <table className="gear-rates">
+   <caption>每件 T8 裝備轉為套裝部件的機率</caption>
+   <thead><tr><th>來源</th><th>一般</th><th>首領</th></tr></thead>
+   <tbody>
+    <tr><td>第一章 6 週目（含聖誕節、龍之城）</td><td>0.4%</td><td>3%</td></tr>
+    <tr><td>第二章指定關卡 3 週目以上</td><td>1%</td><td>5%</td></tr>
+    <tr><td>試煉洞窟 T8 場次</td><td>1%</td><td>5%</td></tr>
+    <tr><td>尼德霍格之巢／驚駭森靈之巢擲骰</td><td colSpan={2}>6%</td></tr>
+    <tr><td>節慶抽獎</td><td colSpan={2}>3%</td></tr>
+   </tbody>
+  </table>
+  <p>首領限定部位只從首領掉落轉出。第二章每關隨機 2 套，尼芙菲姆為冥府／月詠，格拉斯海姆為魔宴／夜之貴族，深淵湖為炎魔／獵魔人。其餘來源隨機 7 套。</p>
+ </details>;
+}
+
+export function GearSetGuide({target}:{target?:string|null}){
  const [query,setQuery]=useState('');
  const [tier,setTier]=useState('all');
- const keyword=query.trim().toLowerCase();
- const shown=sets.sets.filter(set=>(tier==='all'||(tier==='old'?!set.tier:String(set.tier)===tier))&&(!keyword||set.name.toLowerCase().includes(keyword)||set.pieces.some(slot=>slot.some(piece=>piece.name.toLowerCase().includes(keyword)))));
- return <div className="combat-guide">
-  {!standalone&&<h2>裝備套裝</h2>}
-  {standalone&&<div className="gear-set-tools">
+ const shown=filterSets(query,tier);
+ const selected=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{
+  const card=selected.current;
+  if(!card)return;
+  card.open=true;
+  const frame=requestAnimationFrame(()=>card.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+  return ()=>cancelAnimationFrame(frame);
+ },[target]);
+ return <div className="combat-guide gear-guide">
+  <div className="gear-set-tools">
    <input type="search" aria-label="搜尋套裝或裝備名稱" placeholder="套裝或裝備名稱" value={query} onChange={event=>setQuery(event.target.value)}/>
-   <div className="chips" role="group" aria-label="套裝 Tier">{([['all','全部'],['old','早期'],['8','T8'],['9','T9'],['10','T10']] as const).map(([value,label])=><button type="button" key={value} className={'chip'+(tier===value?' selected':'')} aria-pressed={tier===value} onClick={()=>setTier(value)}>{label}</button>)}</div>
-   <p className="gear-set-count" role="status">共 {shown.length} 套</p>
-  </div>}
-  <details className="combat-details"><summary>套裝判定與兌換</summary>
-  <p className="combat-lead">穿齊同套的指定裝備可得額外加成。V0.18.1 公告提到 T8～T10 共 11 套，加上原有 5 套與 V0.25.0 第五章「沙之王朝套裝」，客戶端 V{sets.version} 套裝表共 {sets.sets.length} 套。同一套穿越多件效果越好。<PendingBadge/></p>
-  <p className="combat-note">客戶端以物品 ID 與最低 Tier 判定套裝：一般與副本高難度皆可計件，T9 可計入 T8 套裝、T10 可計入 T9 套裝，T9 地獄裝仍不能計入要求 T10 的套裝；第五章「沙之王朝套裝」另要求每件皆須為伺服器升級之「T10・第五章」精良品（有效 Tier 11）；V0.26.0 公告第五章英雄模式的「T10・英雄」裝備也算進這套。同一部位的替代物品只計一件；難度不乘套裝加成。</p>
-  <p className="combat-note">兌換：遠征副本管理員的自選套裝箱——T8 公告寫 90 個遠征刻印；T10 自選裝備客戶端資料為 180 顆（未見公告，待驗證）。</p>
-  </details>
+   <div className="gear-filters" role="group" aria-label="套裝 Tier">
+    {tiers.map(([value,label])=><button type="button" key={value} className={'chip'+(tier===value?' selected':'')} aria-pressed={tier===value} onClick={()=>setTier(value)}>{label}</button>)}
+    <span className="gear-set-count" role="status">共 {shown.length} 套</span>
+   </div>
+  </div>
   {!shown.length&&<div className="empty-inline"><p>沒有符合的套裝。</p><button type="button" className="search-more" onClick={()=>{setQuery('');setTier('all')}}>清除搜尋與篩選</button></div>}
   <div className="gear-set-list">
-   {shown.map(set=>{const needT11='needT11'in set&&Boolean(set.needT11);return <details className="combat-details gear-set" key={set.id}>
-    <summary>{set.name}<small>{needT11?'限 T10・第五章／英雄 · ':set.tier?'T'+set.tier+' · ':''}{set.pieces.length} 件</small></summary>
-    <p className="gear-set-source">{set.source}</p>
-    {set.get.length>0&&<ul className="gear-set-get" aria-label={set.name+'取得方式'}>{set.get.map(line=><li key={line}>{line}</li>)}</ul>}
-    <ul className="gear-set-pieces" aria-label={set.name+'成員'}>
-     {set.pieces.map(options=><li key={options.map(item=>item.id).join('-')}>{options.map(item=><a key={item.id} href={'?page=items&detail=item:'+item.id}>{item.name}</a>).reduce<React.ReactNode[]>((all,node,index)=>index?[...all,'／',node]:[node],[])}</li>)}
-    </ul>
+   {shown.map(set=><details className="combat-details gear-set" key={set.id} id={'gear-set-'+set.id} ref={target===set.id?selected:null}>
+    <summary>
+     <span className="gear-title">{set.name}<span className="gear-pill">{tierLabel(set)}</span><span>{set.pieces.length} 件</span></span>
+     <span className="gear-total">滿件　{summarizeSetBonuses(set.bonuses).split('・').map((text,i,all)=><span key={text}>{text}{i<all.length-1?'・':''}</span>)}</span>
+    </summary>
+    <h3>套裝效果</h3>
     <dl className="gear-set-bonuses">
-     {set.bonuses.map(bonus=><div key={bonus.pieces}><dt>{bonus.pieces} 件</dt><dd>{bonus.effects.join('、')}</dd></div>)}
+     {set.bonuses.map(bonus=><div key={bonus.pieces}><dt className="gear-pill">{bonus.pieces} 件</dt><dd>{bonus.effects.join('、')}</dd></div>)}
     </dl>
-   </details>;})}
+    <h3>套裝部件</h3>
+    <ul className="gear-set-pieces" aria-label={set.name+'成員'}>
+     {set.pieces.map(options=><li key={options[0].id}>
+      <span className="gear-pill">{slotLabels[options[0].slot]}</span>
+      <div>{options.map((item,i)=><Fragment key={item.id}>{i>0&&'／'}<a href={'?page=items&detail=item:'+item.id}>{item.name}</a></Fragment>)}
+       {options.length>1&&<strong className="gear-hint">同部位任選一件即可，不重複計件</strong>}
+      </div>
+     </li>)}
+    </ul>
+    <h3>取得方式</h3>
+    <Acquisition set={set}/>
+   </details>)}
   </div>
-  <p className="combat-note">{sets.policy}</p>
+  <a className="gear-hint" href="?page=combat&codex=1#newsys">淬鍊登錄可獲全帳號永久加成 → 套裝圖鑑</a>
+  <SetRules/>
  </div>;
 }

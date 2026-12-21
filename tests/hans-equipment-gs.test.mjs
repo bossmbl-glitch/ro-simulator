@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {petEffectText} from '../src/pets.ts';
 import {equipmentBaseGs} from '../src/equipment-gs.ts';
 import {equipmentBaseStats} from '../src/equipment-stats.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
@@ -15,17 +16,7 @@ test('starter gear has no flat or base score; stats text unchanged',()=>{
  assert.equal(equipmentBaseGs(item(1101),{tier:1,raid:false},0).values.melee,0);
  assert.deepEqual(equipmentBaseStats(item(1107),{tier:3,raid:false},0).length>0,true);
 });
-import {estimateGs,gsPerUnit} from '../src/equipment-gs.ts';
-import {petEffectText} from '../src/pets.ts';
-test('affix calculator matches two in-game T8 legendary items (melee)',()=>{
- assert.equal(estimateGs({cls:'melee',atk:0,matk:0,def:32,tier:8,quality:4,effects:[{stat:'str',value:8},{stat:'vit',value:8},{stat:'areaMult',value:8},{stat:'flee',value:8},{stat:'skill',value:16}]}).total,183);
- const hasteResult=estimateGs({cls:'melee',atk:77,matk:0,def:0,tier:8,quality:4,effects:[{stat:'agi',value:8},{stat:'vit',value:8},{stat:'haste',value:8},{stat:'maxHp',value:40}]});
- assert.equal(hasteResult.total,194);
- assert.ok(hasteResult.parts.some(p=>p.label==='急速 +8'&&Math.abs(p.value-20)<1e-9));
- const castResult=estimateGs({cls:'magic',atk:0,matk:0,def:0,tier:1,quality:0,effects:[{stat:'castHaste',value:10}]});
- assert.ok(castResult.parts.some(p=>p.label==='詠唱速度 +10'&&Math.abs(p.value-18)<1e-9));
- assert.equal(gsPerUnit('magic','haste'),2.5);
- assert.equal(gsPerUnit('magic','castHaste'),1.8);
+test('equipment and pet haste use point units',()=>{
  const book=item(1553);
  assert.ok(book.bonuses.includes('詠唱速度 +5'));
  const bookGs=equipmentBaseGs(book,{tier:3,raid:false},0);

@@ -1,9 +1,9 @@
 // HANS mobile and desktop catalog, skills, and talent checks.
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {choose} from './select-menu-helper.mjs';
 import {hasConfirmedAcquisition} from '../src/acquisition.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import {attributeMatches,queryMatches} from '../src/search.ts';
@@ -39,19 +39,11 @@ const skillRoutes=careerRoutes(skills.jobs);
 const warlockRoute=routeForJob(skills.jobs,'warlock');
 const warlockSkillCount=warlockRoute.jobs.reduce((sum,job)=>sum+job.skills.length,0);
 
-process.env.VITE_PUBLIC_MODE='1'; // Public build references HANS originals without bundling any game images.
-const server=await createServer({configFile:'vite.config.ts',server:{host:'127.0.0.1',port:5188,strictPort:false}});
 const folder=path.resolve('evidence/hans-20261119');
 mkdirSync(folder,{recursive:true});
-let browser,context;
 const checks=[];
-try{
- await server.listen();
- const addr=server.httpServer.address();
- const base='http://127.0.0.1:'+addr.port+'/';
- browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  args:['--disable-extensions','--no-first-run','--no-default-browser-check']});
- context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-TW'});
+await withPreview({args:['--disable-extensions','--no-first-run','--no-default-browser-check']},async (browser,base)=>{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-TW'});
  const page=await context.newPage(),errors=[],requested=[];
  page.setDefaultTimeout(15000);
  const cardStatus=page.locator('.card-quick-status');
@@ -78,7 +70,7 @@ try{
  assert.equal(Number((await page.locator('.heading-count').innerText()).trim()),allEquipmentCount);
  await page.getByRole('textbox',{name:'搜尋裝備、卡片或屬性'}).fill('天使之翼');
  await page.locator('.cards-list .result-card').filter({hasText:'天使之翼'}).first().click();
- assert.ok((await page.getByRole('dialog').innerText()).includes('HANS 裝備等級'));
+ assert.ok((await page.getByRole('dialog').innerText()).includes('基礎能力'));
  assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'關閉','Dialog receives visible keyboard focus');
  await page.keyboard.press('Escape');
  assert.equal(await page.getByRole('dialog').count(),0,'Escape closes detail dialog');
@@ -150,10 +142,10 @@ try{
  assert.equal(await readCardCount(),cards.length);
  await page.getByRole('textbox',{name:'搜尋卡片或屬性'}).fill('波利');
  const poringRow=page.locator('.card-result').filter({has:page.locator('.result-main > strong').filter({hasText:/^波利(?:・改²)?卡片$/})});
- await page.getByRole('combobox',{name:'週目',exact:true}).selectOption('3');
+ await choose(page.getByRole('combobox',{name:'週目',exact:true}),'3');
  assert.equal(await poringRow.locator('.result-main > strong').innerText(),'波利・改²卡片');
  assert.equal(new URL(page.url()).searchParams.get('lap'),'3');
- await page.getByRole('combobox',{name:'週目',exact:true}).selectOption('1');
+ await choose(page.getByRole('combobox',{name:'週目',exact:true}),'1');
  assert.equal(await poringRow.locator('.card-result-slot').innerText(),'盔甲','Card socket location shown in list');
  await page.getByRole('textbox',{name:'搜尋卡片或屬性'}).fill('');
  const slots=page.getByRole('group',{name:'鑲嵌部位'});
@@ -161,9 +153,14 @@ try{
  assert.equal(await readCardCount(),cards.filter(card=>card.equipSlot==='accessory').length,'Socket filter narrows cards');
  await slots.getByRole('button',{name:'全部',exact:true}).click();
  await page.getByRole('button',{name:'篩選',exact:true}).click();
- assert.equal(await page.getByText('卡片效果').count(),0,'No duplicate card effect category');
- assert.ok(await page.getByText('攻擊與戰鬥').isVisible());
- await page.getByRole('button',{name:'急速',exact:true}).click();
+ const filters=page.getByRole('dialog',{name:'篩選',exact:true});
+ await filters.waitFor();
+ const categories=await filters.locator('.filter-label').allInnerTexts();
+ assert.ok(!categories.includes('卡片效果'),'No duplicate card effect category');
+ assert.equal(new Set(categories).size,categories.length,'Each filter category appears once');
+ assert.ok(await filters.getByText('攻擊與戰鬥',{exact:true}).isVisible());
+ await filters.getByRole('button',{name:'急速',exact:true}).click();
+ await filters.getByRole('button',{name:'關閉篩選'}).click();
  assert.equal(await readCardCount(),cooldownCount);
  await page.goto(base+'?page=cards&attr=cooldown',{waitUntil:'networkidle'});
  const defaultCooldown=await readCardCount();
@@ -620,4 +617,4 @@ try{
  checks.push({status:'PASS',errors:errors.length});
  writeFileSync(path.join(folder,'hans-mobile-smoke.json'),JSON.stringify(checks,null,2)+'\n');
  console.log(JSON.stringify(checks,null,2));
-}finally{await context?.close();await browser?.close();await server.close();}
+});

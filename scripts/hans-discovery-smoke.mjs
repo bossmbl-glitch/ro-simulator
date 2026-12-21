@@ -1,15 +1,10 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {cardSets} from '../src/card-abilities.ts';
 
 const {cards}=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
-const server=process.env.WIKI_SMOKE_URL?null:await preview({preview:{host:'127.0.0.1',port:5199,strictPort:false}});
-const base=process.env.WIKI_SMOKE_URL||'http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-try{
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
   try{
@@ -47,21 +42,25 @@ try{
     assert.equal(await page.locator('#timing').isVisible(),true);
    }
    await page.goto(base+'?page=combat#abilities');
-   await page.getByRole('link',{name:'看王卡套裝',exact:true}).click();
-   await page.waitForURL(url=>url.searchParams.get('page')==='cards'&&url.hash==='#card-sets');
+   // 舊連結 #card-sets 轉成卡片套裝分頁，且不保留 hash。
+   await page.goto(base+'?page=cards#card-sets',{waitUntil:'domcontentloaded'});
+   await page.locator('.card-workbench-list #card-sets').waitFor();
+   await page.waitForURL(url=>url.searchParams.get('mode')==='sets'&&!url.hash);
+   await page.goto(base+'?page=combat#abilities');
+   await page.getByRole('link',{name:'看卡片套裝',exact:true}).click();
+   await page.waitForURL(url=>url.searchParams.get('page')==='cards'&&url.searchParams.get('mode')==='sets');
    const sets=page.locator('.card-workbench-list #card-sets');
-   await sets.getByText('王卡套裝與效果預覽',{exact:true}).waitFor();
-   assert.equal(await sets.evaluate(section=>section.open),true,'The card-set deep link opens the overview');
-   const setPicker=sets.getByRole('combobox',{name:'套裝',exact:true});
-   await setPicker.waitFor();
+   await sets.getByRole('heading',{name:/^多卡套裝/}).waitFor();
+   await sets.getByRole('heading',{name:/^王卡套裝/}).waitFor();
+   assert.equal(await sets.locator('.card-set-entry').count(),18,'18 card sets');
    const combo=cardSets[1];
-   await setPicker.selectOption({label:combo.name});
    const partner=cards.find(card=>card.id===combo.partner);
-   await sets.getByRole('button',{name:partner.name,exact:true}).click();
+   const entry=sets.locator('.card-set-entry').filter({has:page.getByRole('heading',{name:combo.name,exact:true})});
+   await entry.getByRole('button',{name:new RegExp(partner.name)}).click();
    const detail=width>=1024?page.locator('.card-workbench-detail .card-inspector'):page.getByRole('dialog',{name:'詳細資訊',exact:true}).locator('.card-inspector');
    assert.equal(await detail.getByRole('heading',{name:partner.name,exact:true}).innerText(),partner.name);
    assert.deepEqual(errors,[]);
    console.log('PASS '+width+'px: both links, calculator, FAQ, existing tab and card-set deep link');
   }finally{await ctx.close();}
  }
-}finally{await browser?.close();await server?.close();}
+});

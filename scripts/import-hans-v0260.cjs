@@ -463,25 +463,6 @@ for (const id of [...source.cardIds, ...source.heroCardIds]) {
 for (const t of ['mini', 'mvp', 'hidden']) fusion.tiers[t].sort((a, b) => a - b);
 fusion.updatedAt = source.date;
 
-// 5. Experience data
-const xp = getJson('src/data/hans-experience.json');
-xp.stages = xp.stages.filter((s) => !stageSet.has(s.id));
-for (const stage of newStages) {
-  const r = stageRules[stage.id];
-  for (const id of [...stage.normalMonsterIds, ...r.bosses.map((b) => b.id)]) {
-    const m = monsterDefs.get(id);
-    xp.monsters[id] = { level: m.level, exp: m.exp };
-  }
-  xp.stages.push({
-    id: stage.id, name: stage.name, season: true, gs: stage.lapGS,
-    waves: r.waves.map((w) => ({ from: w.from, to: w.to, rate: w.perSecond, maxAlive: w.maxAlive, pool: w.pool })),
-    bosses: r.bosses.map((b) => ({ time: b.t, id: b.id })),
-    jobCap: r.jobCap, jobExp: r.jobExp, bossEase: r.bossEase,
-    laterChapterBase: later[stage.id].map((l) => l.mult),
-    lapCount: later[stage.id].map((l) => l.cnt),
-  });
-}
-
 // 6. Catalog and audit
 catalog.stages = [...catalog.stages.filter((s) => !stageSet.has(s.id)), ...newStages];
 catalog.monsters = [...catalog.monsters.filter((m) => !membership.has(m.id)), ...newMonsters].sort((a, b) => a.name.localeCompare(b.name, 'zh'));
@@ -519,7 +500,6 @@ writeAllOutputs([
   putJson('src/data/hans-card-model.json', model, 2),
   putJson('src/data/hans-chapter4-live.json', live, 2),
   putJson('src/data/hans-card-fusion.json', fusion, 2),
-  putJson('src/data/hans-experience.json', xp, 0),
   putJson('docs/HANS_SOURCE_AUDIT.json', audit, 2),
 ]);
 console.log(JSON.stringify({

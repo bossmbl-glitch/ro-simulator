@@ -1,13 +1,7 @@
 // Check newly added HANS mechanics and calculators at phone and desktop widths.
-import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
-const server=await createServer({server:{host:'127.0.0.1',port:5198,strictPort:false}});
-let browser;
-try{
- await server.listen();
- const origin='http://127.0.0.1:'+server.httpServer.address().port+'/';
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({},async (browser,origin)=>{
  for(const width of [320,390,430,1280,1440,1728]){
   const context=await browser.newContext({viewport:{width,height:860},isMobile:width<500,hasTouch:width<500,locale:'zh-TW'});
   const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];
@@ -17,7 +11,12 @@ try{
   await page.getByRole('heading',{name:'怪物合體'}).waitFor();
   await nav.locator('.combat-topic-catalog>summary').click();
   assert.equal(await nav.getByRole('button').count(),16);
-  assert.equal(await nav.locator('.combat-nav-group').count(),3);
+  assert.equal(await nav.locator('.combat-topic-catalog>summary small').innerText(),'怪物合體');
+  const more=nav.locator('.combat-more-topics>summary');
+  assert.ok((await more.boundingBox()).height>=44);
+  if(width<500)await more.tap();else await more.click();
+  assert.equal(await nav.getByRole('button').count(),26);
+  assert.equal(await nav.locator('.combat-nav-group').count(),2);
   const navSizes=await nav.getByRole('button').evaluateAll(nodes=>nodes.map(node=>({w:node.getBoundingClientRect().width,h:node.getBoundingClientRect().height})));
   assert.ok(navSizes.every(({w,h})=>w>=44&&h>=44),JSON.stringify(navSizes));
   const mergeDetails=page.locator('#merge .combat-details').first();
@@ -47,8 +46,8 @@ try{
   const trading=page.locator('#trading');
   assert.match(await trading.innerText(),/斐揚/);
   await trading.getByLabel('遊戲顯示費率（%）').fill('5');
-  assert.match(await trading.locator('.combat-tool-result').first().innerText(),/50,000 點/);
-  assert.match(await trading.locator('.combat-tool-result').nth(1).innerText(),/950,000 點/);
+  assert.match(await trading.locator('.combat-tool-result').first().innerText(),/5 萬 點/);
+  assert.match(await trading.locator('.combat-tool-result').nth(1).innerText(),/95 萬 點/);
   await choose('組隊與掉落');
   assert.match(await page.locator('#party').innerText(),/100 × 隊伍人數/);
   const dimensions=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
@@ -69,4 +68,4 @@ try{
   await context.close();
   console.log('PASS',width,'px, merge/recycler/trade/party interactions and overflow');
  }
-}finally{await browser?.close();await server.close();}
+});

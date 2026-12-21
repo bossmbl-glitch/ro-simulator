@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict';
-import {createServer} from 'vite';
-import {chromium,webkit} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import {mkdir} from 'node:fs/promises';
 import path from 'node:path';
 
-const own=process.env.WIKI_SMOKE_URL;
-const server=own?null:await createServer({server:{host:'127.0.0.1',port:0}});
-await server?.listen();
-const base=own||'http://127.0.0.1:'+server.httpServer.address().port+'/';
 const web=process.argv.includes('--webkit');
 const captures=process.env.WIKI_CAPTURE_DIR;
 if(captures)await mkdir(captures,{recursive:true});
-const browser=web?await webkit.launch():await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-try{
+await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,base)=>{
  for(const width of [320,390,1280]){
   const mobile=width<500;
   const p=await browser.newPage({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,locale:'zh-TW'});
@@ -21,7 +15,7 @@ try{
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   const go=route=>p.goto(base+route,{waitUntil:'networkidle'});
   const capture=async label=>{if(captures&&!web&&width===390)await p.screenshot({path:path.join(captures,label+'.png'),animations:'disabled'});};
-  for(const route of ['?page=items','?page=cards','?page=stages','?page=stages&raid=all','?page=skills','?page=talents&tj=swordsman','?page=balance','?page=sets','?page=combat','?page=experience','?page=events','?page=notes']){
+  for(const route of ['?page=items','?page=cards','?page=stages','?page=stages&raid=all','?page=skills','?page=talents&tj=swordsman','?page=balance','?page=sets','?page=combat','?page=events','?page=notes']){
    await go(route);
    await p.locator('h1').waitFor();
    const nav=p.getByRole('navigation',{name:'主要分類'});
@@ -37,8 +31,11 @@ try{
   await nav.getByRole('button',{name:'尋寶率與掉落'}).click();
   await p.locator('#discovery').waitFor();
   await capture('wiki-mechanics-mobile');
-  await drawer.locator('summary').click();
+  await drawer.locator(':scope > summary').click();
   assert.equal(await nav.getByRole('button').count(),16);
+  const more=drawer.locator('.combat-more-topics>summary');
+  if(mobile)await more.tap();else await more.click();
+  assert.equal(await nav.getByRole('button').count(),26);
   await nav.getByRole('button',{name:'交易與拍賣'}).click();
   assert.equal(await drawer.getAttribute('open'),null);
   await p.locator('#trading').waitFor();
@@ -57,6 +54,32 @@ try{
   await p.getByRole('button',{name:'清除搜尋與篩選'}).click();
   assert.equal(await setInput.inputValue(),'');
   await rs.waitFor();
+  assert.equal(await rs.getAttribute('id'),'gear-set-sand_dynasty');
+  assert.ok(setY<(width<360?500:400),`first set card y=${setY} at ${width}px`);
+  await go('?page=sets&set=sand_dynasty');
+  const aligned=async id=>p.waitForFunction(id=>{
+   const card=document.getElementById('gear-set-'+id);
+   const y=card?.getBoundingClientRect().top;
+   return card?.open&&y>=document.querySelector('.topbar').getBoundingClientRect().bottom-1&&y<160;
+  },id);
+  await aligned('sand_dynasty');
+  assert.match(await rs.locator('.gear-total').textContent(),/傷害 \+22%・頭目 \+16%/);
+  for(const colorScheme of ['dark','light']){
+   await p.emulateMedia({colorScheme});
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   assert.ok(await p.locator('.gear-guide summary,.gear-guide button').evaluateAll(nodes=>nodes.every(n=>n.offsetHeight>=44)));
+  }
+  await p.emulateMedia({colorScheme:null});
+  await p.evaluate(()=>{
+   history.pushState({},'','?page=sets&set=valkyrie');
+   dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await aligned('valkyrie');
+  await p.goBack();
+  await aligned('sand_dynasty');
+  await go('?page=sets&set=missing');
+  assert.equal(await p.locator('.gear-set-list details').count(),19);
+  assert.equal(await p.locator('.gear-guide details[open]').count(),0);
 
   await go('?page=skills&sk=ruwach');
   const sk=p.locator('#skill-entry-ruwach');
@@ -96,6 +119,4 @@ try{
   await p.close();
   console.log('PASS '+(web?'WebKit':'Chromium')+' '+width+'px: 13 routes, tools, sets y='+setY+', skill link, talents and version jump');
  }
-}finally{
- await browser.close();if(server)await new Promise(resolve=>server.httpServer.close(resolve));
-}
+});

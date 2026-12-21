@@ -14,11 +14,10 @@ import {cardAbilities} from '../src/card-combat-score.ts';
 import {fixedEquipmentEffects} from '../src/equipment-stats.ts';
 import {CHAPTER5_LOOT,CHAPTER5_ENHANCED,CHAPTER5_ENHANCED_PREVIEW,chapter5LapLootText,chapter5StageMechanics,gearDifficultyMultiplier,gearEffectiveTier,gearSetPieceEligible,gearVersionKey,gearVersionLabel,gearVersionSuffix} from '../src/equipment-difficulty.ts';
 import {petData} from '../src/pets.ts';
-import {experienceData,estimateExperience,defaultExperienceOptions} from '../src/experience.ts';
 
 const rules=catalog.lapRules;
 
-test('Chapter 5 stages, duo bosses, intruder, monsters, and experience lapCount match V0.25.0',()=>{
+test('Chapter 5 stages, duo bosses, intruder and monsters match V0.25.0',()=>{
  const stages=catalog.stages.filter(s=>s.chapter===5&&!s.season);
  assert.deepEqual(stages.map(s=>s.id),['c5_sograt','c5_anthell','c5_sphinx','c5_rift']);
  for(const stage of stages){
@@ -29,16 +28,7 @@ test('Chapter 5 stages, duo bosses, intruder, monsters, and experience lapCount 
   assert.equal(stageTierLabel(stage,1),'五章 T10');
   assert.match(chapter5LapLootText(1,stage.id),/掉落 T10/);
   assert.ok(chapter5StageMechanics(stage.id).length>=1);
-  const xp=experienceData.stages.find(x=>x.id===stage.id);
-  assert.ok(xp,'missing xp stage '+stage.id);
-  assert.equal(xp.lapCount?.length,6);
-  const est=estimateExperience(xp,1,{...defaultExperienceOptions,baseLevel:95,count:1,events:1});
-  assert.ok(est.base>0&&est.job>0);
  }
- // Map monster count multipliers (c5_anthell 0.85, c5_sphinx 0.8) must scale lapCount.
- assert.equal(experienceData.stages.find(x=>x.id==='c5_anthell').lapCount[0],0.85);
- assert.equal(experienceData.stages.find(x=>x.id==='c5_sphinx').lapCount[0],0.8);
- assert.equal(experienceData.stages.find(x=>x.id==='c5_sograt').lapCount[5],0.8749);
 
  const sphinx=stages.find(s=>s.id==='c5_sphinx');
  assert.deepEqual(sphinx.duoBossIds,['pharaoh','amon_ra']);
@@ -83,9 +73,9 @@ test('Chapter 5 equipment (8 new items), T10・第五章 enhanced preview, and S
  }
 });
 
-test('Chapter 5 17 cards, c5_* multipliers, 7 MVP abilities, Demon Body set, pets, and V0.25.0 release',()=>{
+test('Chapter 5 41 cards, c5_* multipliers, 7 MVP abilities, Demon Body set, pets, and V0.25.0 release',()=>{
  const c5Cards=Object.entries(CHAPTER4_LIVE.cards.classes).filter(([,cls])=>cls.startsWith('c5_'));
- assert.equal(c5Cards.length,17);
+ assert.equal(c5Cards.length,41);
  const expectedFusion={c5_normal:'normal',c5_mini:'mini',c5_mvp:'mvp',c5_hidden:'hidden'};
  for(const [idStr,cls] of c5Cards){
   const id=Number(idStr);

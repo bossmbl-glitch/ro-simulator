@@ -75,8 +75,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .stage-heading small{color:var(--wiki-muted)}
 .stage-heading[aria-expanded=true]{background:#333a52}
 .stage-body{background:#1f2331;border-color:var(--wiki-border)}
-.stage-controls label{color:var(--wiki-muted)}
-.stage-controls select{background:#161a2a;color:var(--wiki-text);border-color:var(--wiki-border)}
+.stage-controls :is(label,.catalog-select){color:var(--wiki-muted)}
+.stage-controls :is(select,.select-trigger){background:#161a2a;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-item{background:transparent;color:var(--wiki-text);border-color:var(--wiki-border)}
 .compact-results{background:transparent}
 .stage-no-results,.search-hint{color:var(--wiki-muted)}
@@ -133,7 +133,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
 .site-footer .site-footer-disclosure summary{color:var(--wiki-accent)}
 .site-footer .site-footer-disclosure-body{border-color:var(--wiki-border)}
 .site-footer .site-footer-note,.site-footer .site-footer-credits{color:var(--wiki-muted)}
+.site-top-links-inner>a.site-support-link{color:#f0c78a}
+.site-top-links-inner>a.site-support-link:hover{color:#ffe0b2}
 .site-footer .site-footer-links a,.site-footer .site-footer-credits a{color:var(--wiki-accent)}
+.site-footer .site-footer-links a.site-support-footer-link{color:#f0c78a}
 .site-footer .site-footer-credits{border-color:var(--wiki-border)}
 @media(max-width:760px) {
   .top-inner{min-height:60px}

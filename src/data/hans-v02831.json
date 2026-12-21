@@ -1,0 +1,50 @@
+{
+  "version": "0.28.31",
+  "date": "2026-12-20",
+  "source": {
+    "file": "main-BNOcv2PN.hz064db1cf.js",
+    "sha256": "67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b"
+  },
+  "mercenary": {
+    "levelCap": 99,
+    "resetHour": 0,
+    "skillsPerKind": 5,
+    "firstResetFree": true,
+    "energyCoat": "法師的「能量外套」保護主人，降低主人受到的傷害。"
+  },
+  "ore": {
+    "id": 7542,
+    "name": "洗鍊礦石",
+    "tab": "洗鍊詞條",
+    "description": "選一條加成詞條重抽種類（一定換成別的種類，數值照新種類重算，難度不變；其他詞綴不受影響）",
+    "announcedFee": 11600,
+    "feeKey": "hxo.fee",
+    "boundFirst": true,
+    "weekly": 1,
+    "medals": 400
+  },
+  "towns": [
+    {
+      "id": "geffen",
+      "name": "吉芬"
+    },
+    {
+      "id": "prtsouth",
+      "map": "prt_fild08",
+      "name": "普隆德拉南門外"
+    }
+  ],
+  "buyback": {
+    "tier": 10,
+    "refine": 7,
+    "hours": 1,
+    "priceMultiplier": 2,
+    "limit": 10
+  },
+  "guild": {
+    "consentSeconds": 60,
+    "minimum": 15,
+    "friends": 100
+  },
+  "lotteryMax": 100
+}

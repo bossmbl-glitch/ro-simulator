@@ -1,4 +1,5 @@
 .card-page>.section-heading {margin-bottom:.65rem}
+.card-page .card-page-tools {margin:0}
 .card-toolbar {display:grid;gap:.45rem;margin-bottom:.65rem;min-width:0}
 .card-toolbar-primary,.card-toolbar-secondary,.card-toolbar-score {
  display:flex;gap:.45rem;align-items:center;min-width:0;
@@ -13,7 +14,7 @@
 .card-slot-strip button {padding-inline:.2rem;white-space:nowrap}
 .card-toolbar-score {flex:none}
 .card-toolbar-score .catalog-select {display:flex;align-items:center;gap:.35rem;white-space:nowrap}
-.card-toolbar-score .catalog-select select {min-width:5.3rem}
+.card-toolbar-score .catalog-select :is(select,.select-trigger) {min-width:5.3rem}
 .card-toolbar-score .gs-class-options {display:flex;gap:.25rem}
 .card-toolbar-score .gs-unknown {display:block}
 .card-toolbar-status {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;padding-inline:3px}
@@ -36,7 +37,7 @@
 .card-filter-trigger {display:inline-flex;align-items:center;gap:.35rem;flex:none;border:1px solid var(--wiki-accent);color:var(--wiki-accent);font-weight:700}
 .card-filter-trigger.has-active,.card-filter-trigger[aria-expanded=true] {background:var(--wiki-accent-soft)}
 .card-filter-trigger .filter-count {display:inline-grid;place-items:center;min-width:1.25rem;height:1.25rem;padding-inline:.3rem;border-radius:999px;background:var(--wiki-accent);color:var(--wiki-bg,#0f1a1d);font-size:.75rem;font-variant-numeric:tabular-nums}
-.card-toolbar :is(.chip,.search-more,select,.segment button,.gs-class-choice),.card-inspector :is(button,summary,input,.card-upgrades a) {min-height:44px}
+.card-toolbar :is(.chip,.search-more,select,.select-trigger,.segment button,.gs-class-choice),.card-inspector :is(button,summary,input,.card-upgrades a) {min-height:44px}
 .card-inspector .card-upgrades a {display:inline-flex;align-items:center}
 
 .card-workbench {min-width:0}
@@ -106,7 +107,7 @@
  .card-workbench.has-inspector {display:grid;grid-template-columns:clamp(420px,40vw,460px) minmax(0,1fr);align-items:start;gap:.8rem}
  .card-workbench-list,.card-workbench-detail {max-height:calc(100dvh - 13rem);overflow-y:auto;scrollbar-width:thin;padding:3px}
  .card-workbench-detail {position:sticky;top:76px;padding:.8rem}
- .card-toolbar :is(.chip,.search-more,select,.segment button,.gs-class-choice,.card-quick-choice),.card-inspector :is(button,summary,input,.card-upgrades a) {min-height:36px}
+ .card-toolbar :is(.chip,.search-more,select,.select-trigger,.segment button,.gs-class-choice,.card-quick-choice),.card-inspector :is(button,summary,input,.card-upgrades a) {min-height:36px}
  .card-toolbar .search-field,.card-toolbar .search-field input {min-height:40px}
 }
 @media (max-width:1023px) {
@@ -117,7 +118,7 @@
  .card-toolbar-primary .card-fusion-entry,.card-toolbar-primary .filter-trigger {padding-inline:.45rem}
  .card-toolbar-primary .filter-trigger svg {display:none}
  .card-quick-bar {gap:.3rem}
- .card-quick-bar :is(.card-quick-choice,.segment button,select) {min-height:40px}
+ .card-quick-bar :is(.card-quick-choice,.segment button,select,.select-trigger) {min-height:40px}
  .card-quick-bar .card-quick-versions {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex-basis:100%}
  .card-quick-bar .card-quick-choice {position:relative;justify-content:center;padding-inline:.2rem;gap:0;white-space:nowrap;font-size:.8125rem}
  .card-quick-bar .card-quick-choice input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
@@ -125,15 +126,17 @@
  .card-quick-unique .unique-long {display:none}
  .card-quick-unique .unique-short {display:inline}
  .card-quick-bar .catalog-select {flex:1 1 auto}
- .card-quick-bar .catalog-select select {flex:1;min-width:0}
+ .card-quick-bar .catalog-select :is(select,.select-trigger) {flex:1;min-width:0}
  .card-quick-bar .card-quick-ranks {flex:1 1 100%;margin-left:0}
  .card-quick-bar .card-quick-ranks button {flex:1}
  .card-toolbar-status .card-status-actions {flex-wrap:wrap;justify-content:flex-end}
  .card-toolbar-secondary {display:grid;justify-content:stretch;gap:.25rem}
  .card-toolbar-score {justify-content:space-between;gap:.35rem}
- .card-toolbar-score :is(select,.gs-class-choice) {padding-inline:.4rem}
- .card-toolbar-score .catalog-select svg {display:none}
- .card-toolbar-score .catalog-select select {appearance:auto;min-width:0}
+ .card-toolbar-score :is(select,.select-trigger,.gs-class-choice) {padding-inline:.4rem}
+ .card-toolbar-score .catalog-select:has(select) svg {display:none}
+ .card-toolbar-score .catalog-select :is(select,.select-trigger) {appearance:auto;min-width:0}
+ .card-toolbar-score .catalog-select .select-trigger {padding-right:1.7rem}
+ .card-toolbar-score .catalog-select>svg {right:.5rem;bottom:13px}
  .card-page .card-results {display:flex}
 }
 @media (max-width:365px) {
@@ -143,7 +146,7 @@
 }
 
 .card-toolbar-score .gs-class-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.card-toolbar .search-clear,.card-inspector .route button,.card-inspector .raid-difficulty-fusion select {min-height:44px}
+.card-toolbar .search-clear,.card-inspector .route button,.card-inspector .raid-difficulty-fusion :is(select,.select-trigger) {min-height:44px}
 .card-inspector .card-raid-fusion summary,.card-inspector .card-source-notes summary {align-content:center}
 .card-result .ranking-score {color:var(--wiki-accent)}
 
@@ -170,12 +173,69 @@
 .card-zoom-hint {margin:0;font-size:12px;color:#aebcb6}
 html:has(.card-zoom[open]) {overflow:hidden}
 .card-quick-raid .catalog-select {display:flex;align-items:center;gap:.35rem;white-space:nowrap;height:100%}
-.card-quick-raid .catalog-select select {min-width:0}
+.card-quick-raid .catalog-select :is(select,.select-trigger) {min-width:0}
 .card-toolbar-status .card-sort {min-width:0}
 .card-toolbar-status .card-sort .catalog-select {display:flex;align-items:center;gap:.35rem;white-space:nowrap}
-.card-toolbar-status .card-sort .catalog-select span {font-size:.8rem;color:var(--wiki-muted)}
+.card-toolbar-status .card-sort .catalog-select>span:first-child {font-size:.8rem;color:var(--wiki-muted)}
 @media (max-width:1023px) {
  .card-quick-bar .card-quick-raid {grid-column:span 2;display:flex;min-width:0}
  .card-quick-raid .catalog-select {flex:1}
- .card-quick-raid .catalog-select select {flex:1;min-height:40px}
+ .card-quick-raid .catalog-select :is(select,.select-trigger) {flex:1;min-height:40px}
+}
+
+/* 卡片套裝分頁與列表標籤 */
+.card-set-tag {display:inline-block;margin-left:.4rem;padding:0 .35rem;border:1px solid var(--wiki-border);border-radius:6px;font-size:.68rem;line-height:1.45;color:var(--wiki-subtle);vertical-align:1px;white-space:nowrap}
+.card-sets-toolbar {justify-content:flex-start}
+.card-sets-view {display:grid;gap:1rem;min-width:0}
+.card-sets-intro {margin:0;color:var(--wiki-muted);font-size:.85rem}
+.card-sets-section {display:grid;gap:.6rem;min-width:0}
+.card-sets-section>h2 {margin:.2rem 0 0;font-size:1.05rem;color:var(--wiki-text)}
+.card-sets-section>h2 small {margin-left:.4rem;font-size:.78rem;font-weight:500;color:var(--wiki-muted)}
+.card-sets-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:.6rem}
+.card-set-entry {display:flex;flex-direction:column;gap:.5rem;min-width:0;padding:.75rem .85rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);background:var(--wiki-raised)}
+.card-set-entry header {display:flex;align-items:baseline;justify-content:space-between;gap:.5rem}
+.card-set-entry h3 {margin:0;font-size:.98rem;color:var(--wiki-text);display:flex;align-items:baseline;gap:.4rem;min-width:0}
+.card-set-code {font-size:.72rem;font-weight:700;color:var(--wiki-accent);font-variant-numeric:tabular-nums}
+.card-set-tiers {flex:none;padding:.1rem .45rem;border-radius:99px;background:var(--wiki-accent-soft);color:var(--wiki-accent);font-size:.74rem;font-weight:700;white-space:nowrap}
+.card-set-effects {margin:0;padding-left:1.1rem;display:grid;gap:.3rem;font-size:.84rem;line-height:1.5;color:var(--wiki-text)}
+.card-set-note {margin:0;font-size:.78rem;color:var(--wiki-muted)}
+.card-set-limit {margin:0;padding:.45rem .55rem;border-radius:var(--wiki-radius-control);background:var(--wiki-field);font-size:.76rem;line-height:1.5;color:var(--wiki-muted)}
+.card-set-limit strong {color:var(--wiki-subtle)}
+.card-set-members {display:flex;flex-wrap:wrap;gap:.35rem}
+.card-set-pair {display:flex;flex-wrap:wrap;gap:.35rem;width:100%}
+.card-set-member {display:inline-flex;align-items:baseline;gap:.3rem;min-height:36px;padding:.35rem .6rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-surface);color:var(--wiki-text);font-size:.8rem;text-align:left}
+.card-set-member:hover {border-color:var(--wiki-accent)}
+.card-set-member.on {border-color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+.card-set-role {color:var(--wiki-accent);font-size:.7rem;font-weight:700}
+.card-set-member-slot {color:var(--wiki-muted);font-size:.7rem}
+
+/* 手機／平板首屏：部位條橫向捲動，週目、GS 類型、排序、篩選收成一排膠囊；版本與類型快篩在篩選面板 */
+@media (max-width:1023px) {
+ .card-toolbar.is-compact {gap:.5rem}
+ .card-toolbar.is-compact .card-toolbar-secondary {display:block}
+ .card-toolbar.is-compact .card-slot-strip {display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+ .card-toolbar.is-compact .card-slot-strip::-webkit-scrollbar {display:none}
+ .card-toolbar.is-compact .card-slot-strip button {flex:none;min-width:3.4rem;min-height:40px;padding-inline:.75rem;scroll-snap-align:start}
+ .card-pill-row {display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;min-width:0}
+ .card-pill-row>.catalog-select {display:block;flex:1 1 auto;min-width:0}
+ .card-toolbar .card-pill-row .catalog-select .select-trigger {min-height:42px;padding:.4rem 1.25rem .4rem .55rem;border-radius:999px;font-size:.875rem;font-weight:700;background:var(--wiki-raised)}
+ .card-pill-row .catalog-select>svg {right:.4rem;bottom:14px;width:13px}
+ .card-pill-row .card-filter-trigger {flex:none;min-height:42px;border-radius:999px;padding-inline:.55rem;gap:.2rem}
+ .card-pill-row .card-filter-trigger svg {display:inline}
+ .card-toolbar.is-compact .card-toolbar-status {gap:.35rem .6rem}
+ .card-toolbar.is-compact .card-toolbar-status .applied-chips {order:0;flex-basis:auto;display:flex;flex-wrap:wrap;gap:.35rem}
+ .card-toolbar.is-compact .applied-chip {min-height:40px}
+ .card-sheet-quick {display:grid;gap:.5rem}
+ .card-sheet-quick .card-quick-bar {padding:0}
+ .card-sheet-quick .card-quick-unique {display:flex;align-items:center;gap:.5rem;min-height:44px;font-size:.9rem}
+ .card-sheet-quick .card-quick-unique .unique-long {display:inline}
+ .card-sheet-quick .card-quick-unique .unique-short {display:none}
+ .card-sheet-quick .card-quick-unique input {width:20px;height:20px;accent-color:var(--wiki-accent)}
+}
+@media (max-width:365px) {
+ .card-pill-row {flex-wrap:nowrap;gap:.25rem}
+ .card-pill-row>.catalog-select {flex:1 1 0}
+ .card-toolbar .card-pill-row .catalog-select .select-trigger {padding-inline:.4rem 1.05rem;font-size:.8rem}
+ .card-pill-row .card-filter-trigger svg {display:none}
+ .card-pill-row .card-filter-trigger {padding-inline:.6rem}
 }

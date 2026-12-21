@@ -2,6 +2,7 @@ import {CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER5_T10_TEXT} from './equi
 import {AdvancedThirdGuide} from './AdvancedThirdGuide';
 import {HeroModeGuide} from './HeroModeGuide';
 import {CHAPTER4_V0220_TEXT,FESTIVAL_V0220_TEXT} from './v0220';
+import {rulesUpdate,mercenary,guildUpgrades} from './data/hans-v02824.json';
 import v0260 from './data/hans-v0260.json';
 import v0270 from './data/hans-v0270.json';
 import twoHanded from './data/hans-two-handed.json' with {type:'json'};
@@ -69,6 +70,39 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
     <li><strong>交易</strong>：代幣可以交易、拍賣、擺攤。V0.26.0 原本規定只能用 {v0260.gacha.tokenTradeHours} 小時前入帳的代幣；V0.27.0 起用戶端文字已拿掉 24 小時說明（錯誤訊息改為「暫時不能上架或轉出」），詳細規則以遊戲內為準。<PendingBadge reason="announcement"/></li>
    </ul>
    <p className="combat-note"><PendingBadge reason="announcement"/> 各獎品機率、保底點數怎麼累積、各來源給幾枚代幣，公告沒寫，以轉蛋機內顯示為準。</p>
+  </section>
+  <section aria-labelledby="v02831">
+   <h3 id="v02831">V0.28.28～V0.28.31 新規則與圖鑑（12/19～12/20）</h3>
+   <ul>
+    <li><a href="?page=cards&mode=sets">卡片套裝</a>與<a href="?page=items">第四、五章裝備</a>。變異的闇●劍士、電漿兩張卡只改名稱，效果不變。</li>
+    <li><a href="#hero-pressure">英雄壓力與大招</a>、<a href="?page=combat&merc=1#newsys">傭兵技能與配點</a>、<a href="?page=combat#reforge">洗鍊礦石</a>。</li>
+    <li><a href="?page=stages&raid=all&rules=1">團隊副本規則</a>、<a href="?page=combat&guild=1#newsys">公會戰與公會王</a>、<a href="?page=combat#trading">主城與回購</a>。</li>
+   </ul>
+  </section>
+  <section aria-labelledby="v02827">
+   <h3 id="v02827">V0.28.25～V0.28.27 對戰、公會與公開頻道（12/16）</h3>
+   <ul>
+    <li><strong>V0.28.27 公開頻道</strong>　{rulesUpdate.chat}</li>
+    <li><strong>V0.28.26 卡片掉落</strong>　{rulesUpdate.cards}</li>
+    <li><a href="?page=combat&merc=1#newsys">傭兵插卡</a>　{mercenary.cardPath}。</li>
+    <li><a href="?page=combat&guild=1#newsys">公會</a>　{guildUpgrades.lastOnline}。{guildUpgrades.cleanup}{guildUpgrades.flag}</li>
+    <li><strong>V0.28.25 對戰隱身</strong>　{rulesUpdate.stealth}</li>
+   </ul>
+  </section>
+  <section aria-labelledby="v02824">
+   <h3 id="v02824">V0.28.3～V0.28.24 大改版更新（12/13～12/15）</h3>
+   <ul>
+    <li><a href="?page=combat&merc=1#newsys">傭兵系統</a>開放 5 種職業，休息中也有 30% 傭兵戰力計入角色戰力。</li>
+    <li>到<a href="?page=combat&idle=1#newsys">掛網場</a>按「開始挖礦」或「開始釣魚」才會收穫。</li>
+    <li><a href="?page=combat&solo=1#newsys">個人副本</a>延伸至第四、五章，惡夢與地獄每日各 1 次。</li>
+    <li><a href="?page=combat&dboss=1#newsys">每日個人王</a>全服同王，每日 1 次，勝利保底 1 件可交易裝備。</li>
+    <li><a href="?page=combat&codex=1#newsys">套裝圖鑑</a>可淬鍊登錄 19 套，集滿一套全帳號永久加成。淬鍊後裝備無法還原。</li>
+    <li><a href="?page=combat&guild=1#newsys">公會</a>新增點數、圖徽、戰旗與公會王，倉庫可查剩餘領取次數與批量清理。</li>
+    <li><a href="?page=combat&solo=1#newsys">遠征勳章</a>每週上限提高至 2,500 枚，副本獎勵增加，一般關卡過關掉 1～8 枚。</li>
+    <li><a href="?page=stages&raid=all">團隊副本</a>快速加入可選難度，第 6～8 個副本通關獎勵更正為神之金屬。</li>
+    <li>角色面板顯示<a href="?page=combat#overflow">雙重施放溢出倍率</a>，詳細能力可查換算與 Flee 生效狀態。</li>
+    <li><a href="?page=skills&sk=asura_strike">阿修羅霸凰拳</a>自己的喊招與傷害數字放大 6 倍，實際傷害略降。</li>
+   </ul>
   </section>
   <section aria-labelledby="v0282">
    <h3 id="v0282">V0.28.1／V0.28.2 更新（12/13）</h3>

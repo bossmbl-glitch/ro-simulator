@@ -1,8 +1,9 @@
-import {preview} from 'vite';
-import {chromium} from 'playwright-core';
+import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
+import {choose} from './select-menu-helper.mjs';
 import path from 'node:path';
 import {mkdirSync} from 'node:fs';
+import {latestAnnouncement,latestBalance} from './balance-versions.mjs';
 
 const args=process.argv.slice(2);
 let live=null;
@@ -13,12 +14,7 @@ for(let i=0;i<args.length;i++){
 }
 if(shotsDir)mkdirSync(shotsDir,{recursive:true});
 
-const server=live?null:await preview({preview:{host:'127.0.0.1',port:5198,strictPort:false}});
-const base=live||'http://127.0.0.1:'+server.httpServer.address().port+'/';
-let browser;
-
-try{
-  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+await withPreview({live},async (browser,base)=>{
   for(const width of [320,390,1280]){
     const context=await browser.newContext({viewport:{width,height:844},isMobile:width<500,hasTouch:width<500});
     try{
@@ -39,7 +35,7 @@ try{
       await visit('?page=items&detail=item:1187');
       await page.getByRole('dialog').waitFor();
       assert.match(await page.getByRole('dialog').innerText(),/勇士十字巨劍[\s\S]*對頭目與不死系傷害 \+27%[\s\S]*賽依連/);
-      await page.getByRole('dialog').getByLabel('裝備版本').selectOption({label:'T10'});
+      await choose(page.getByRole('dialog').getByRole('combobox',{name:'裝備版本',exact:true}),{label:'T10'});
       assert.match(await page.getByRole('dialog').innerText(),/對頭目與不死系傷害 \+30%/);
       await page.getByRole('dialog').getByText('查看可出現的隨機詞綴').click();
       await page.getByRole('dialog').getByRole('group',{name:'預覽洗鍊角色職業'}).getByRole('button',{name:'盧恩騎士'}).click();
@@ -104,7 +100,8 @@ try{
       // 5. Balance & Announcements: V0.24.0 + V0.23.1 + 15 Adv 3rd jobs + Super Novice
       await visit('?page=balance');
       await page.getByLabel('更新版本').waitFor();
-      assert.equal(await page.getByLabel('更新版本').inputValue(),'0.24.0');
+      assert.equal(await page.getByLabel('更新版本').inputValue(),latestBalance);
+      await page.getByLabel('更新版本').selectOption('0.24.0');
       assert.match(await page.locator('main').innerText(),/進階三轉[\s\S]*盧恩騎士[\s\S]*怪物互擊[\s\S]*×1\.6[\s\S]*×1\.4/);
       await fits('balance-adv3rd');
       if(shotsDir&&width===1280)await page.screenshot({path:path.join(shotsDir,'v0240-balance-1280.png'),fullPage:false});
@@ -119,11 +116,11 @@ try{
       await visit('?page=notes');
       const firstNote=page.locator('.gear-set-list details').first();
       await firstNote.waitFor();
-      assert.match(await firstNote.innerText(),/V0\.25\.1/);
-      assert.match(await page.locator('.gear-set-list').innerText(),/V0\.24\.0[\s\S]*V0\.23\.1/);
+      assert.ok((await firstNote.locator('summary').innerText()).startsWith('V'+latestAnnouncement+' '));
+      assert.match(await page.locator('.gear-set-list').innerText(),/V0\.25\.1[\s\S]*V0\.24\.0[\s\S]*V0\.23\.1/);
       await fits('notes-v0250');
 
-      // 6. Combat: 56 Pets + 6 Ch.4 pets + 4 Ch.5 pets + empty search state + 3-profile GS
+      // 6. Combat: 56 Pets + 4 Ch.4 pets + 4 Ch.5 pets + empty search state + 3-profile GS
       await visit('?page=combat#pets');
       await page.locator('#pets-title').waitFor();
       assert.match(await page.locator('#pets-title').innerText(),/56 隻/);
@@ -145,6 +142,7 @@ try{
       assert.match(await page.locator('#cosmetics').innerText(),/35 件[\s\S]*11 件[\s\S]*燦爛太陽/);
       const firstIcon=page.locator('#cosmetics img.cosmetic-icon').first();
       await firstIcon.waitFor();
+      await firstIcon.scrollIntoViewIfNeeded();
       await page.waitForFunction(el=>el instanceof HTMLImageElement&&el.complete&&el.naturalWidth>0,await firstIcon.elementHandle(),{timeout:15000});
       await fits('combat-cosmetics');
       if(shotsDir&&width===1280)await page.screenshot({path:path.join(shotsDir,'v0240-cosmetics-1280.png'),fullPage:false});
@@ -189,8 +187,14 @@ try{
 
       await visit('?page=combat#library');
       await page.locator('#library-title').waitFor();
-      assert.match(await page.locator('#library').innerText(),/怪物潮[\s\S]*世界王[\s\S]*裝備強化[\s\S]*試煉洞窟/);
+      assert.match(await page.locator('#library').innerText(),/怪物潮[\s\S]*試煉洞窟/);
       await fits('combat-library');
+      await visit('?page=combat#worldboss');
+      assert.match(await page.locator('#worldboss').innerText(),/世界王[\s\S]*排名獎勵[\s\S]*世界王禮包開啟內容/);
+      await fits('combat-worldboss');
+      await visit('?page=combat#refine');
+      assert.match(await page.locator('#refine').innerText(),/裝備強化[\s\S]*精煉[\s\S]*升星[\s\S]*傳說洗鍊與裝備商人/);
+      await fits('combat-refine');
 
       await visit('?page=combat#merge');
       assert.match(await page.locator('#merge').innerText(),/120 隻[\s\S]*80 隻/);
@@ -202,6 +206,7 @@ try{
       await page.locator('#stage-heading-c5_rift').waitFor();
       await page.locator('#stage-heading-c5_rift').click();
       await page.locator('#stage-c5_rift').waitFor();
+      await page.locator('#stage-c5_rift > .stage-notes > summary').click();
       assert.match(await page.locator('#stage-c5_rift').innerText(),/13450[\s\S]*掉落 T10[\s\S]*雙頭目[\s\S]*魔王莫洛克/);
       await fits('stages-c5');
       if(shotsDir&&(width===1280||width===390))await page.screenshot({path:path.join(shotsDir,`v0250-stages-c5-${width}.png`),fullPage:false});
@@ -215,10 +220,11 @@ try{
       await visit('?page=items&detail=item:5166');
       await page.getByRole('dialog').waitFor();
       assert.match(await page.getByRole('dialog').innerText(),/人面獅身帽[\s\S]*沙之王朝套裝[\s\S]*限 T10・第五章/);
-      await page.getByRole('dialog').getByLabel('裝備版本').selectOption({label:'T10・第五章（精良品）'});
+      await choose(page.getByRole('dialog').getByRole('combobox',{name:'裝備版本',exact:true}),{label:'T10・第五章（精良品）'});
       assert.match(await page.getByRole('dialog').innerText(),/人面獅身帽・T10・第五章/);
       await page.getByRole('dialog').locator('details.gear-set summary').click();
       assert.match(await page.getByRole('dialog').innerText(),/此版本符合套裝計件條件/);
+      assert.equal(await page.getByRole('dialog').getByRole('link',{name:'看完整成員與取得方式'}).getAttribute('href'),'?page=sets&set=sand_dynasty');
       if(shotsDir&&width===1280)await page.screenshot({path:path.join(shotsDir,'v0250-item-5166-1280.png'),fullPage:false});
       await page.getByRole('dialog').getByRole('button',{name:'關閉',exact:true}).click();
       await fits('item-5166');
@@ -239,7 +245,4 @@ try{
       console.log('PASS V0.25.0 smoke',width,'px');
     }finally{await context.close();}
   }
-}finally{
-  await browser?.close();
-  if(server)await new Promise(resolve=>server.httpServer.close(resolve));
-}
+});

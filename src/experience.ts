@@ -6,7 +6,7 @@ type Monster = {level:number;exp:number};
 type Advancement = 'first'|'expanded'|'second'|'third';
 export type ExperienceOptions = {
   baseLevel:number;jobLevel:number;advancement:Advancement;maxLap:number;gs?:number;season:boolean;
-  count:number;events:number;serverExp:number;includePending?:boolean;
+  count:number;events:number;serverExp:number;includePending?:boolean;includeClosed?:boolean;
   baseProgress?:number;jobProgress?:number;
 };
 export const defaultExperienceOptions:ExperienceOptions = {
@@ -168,8 +168,14 @@ export function groupEquivalentLaps(rows:ExperienceEstimate[],target:'base'|'job
   return groups;
 }
 
+/** Stages currently closed in the game catalog (`open: false`). */
+export function isClosedStage(stage:ExperienceStage){
+  return stage.open===false;
+}
+
 export function rankExperience(options:ExperienceOptions,target:'base'|'job'){
-  return data.stages.filter(stage=>(!stage.season||options.season)&&(!stage.pending||options.includePending)).flatMap(stage=>
+  return data.stages.filter(stage=>(!stage.season||options.season)&&(!stage.pending||options.includePending)
+    &&(!isClosedStage(stage)||options.includeClosed)).flatMap(stage=>
     stage.gs.slice(0,options.maxLap).flatMap((gs,index)=>gs===null||(options.gs!==undefined&&gs>options.gs)
       ?[]:[estimateExperience(stage,index+1,options)]))
     .sort((a,b)=>b[target]-a[target]);

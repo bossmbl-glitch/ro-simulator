@@ -1,6 +1,6 @@
 export type Verified = 'official'|'candidate'|'unknown';
 export type Kind = 'item'|'card'|'monster'|'stage';
-export type Page = 'items'|'cards'|'stages'|'skills'|'talents'|'balance'|'sets'|'events'|'notes'|'experience'|'combat'|'card-loadout'|'card-market';
+export type Page = 'items'|'cards'|'stages'|'skills'|'talents'|'balance'|'sets'|'events'|'notes'|'combat'|'card-loadout'|'card-market';
 export type SourceType='monsterDrop'|'bossDrop'|'story'|'event'|'reward'|'starter'|string;
 export interface StageRef {stageId:string;boss:boolean;verified:boolean;verificationState:Verified}
 export interface Source {sourceType:SourceType;label?:string;detail?:string;raidId?:string;sourceTier?:number;chapterThree?:true;monsterId:string|null;stageRefs:StageRef[];rawRate?:number|null;verificationState:Verified;evidence:{file:string;hash:string;kind:string;key:string}|null}

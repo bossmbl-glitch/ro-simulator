@@ -1,3 +1,4 @@
+import expansion from './data/hans-card-sets.json' with {type:'json'};
 import {cardAbilities} from './card-combat-score.ts';
 import {OPENING_SKILL,PORING_ABILITY_TEXT} from './v0220.ts';
 
@@ -9,7 +10,7 @@ export type AbilityTrigger = keyof typeof abilityTriggers;
 export const abilityTags = {lifesteal:'吸血',burn:'燃燒',shield:'護盾',conditional:'條件增傷',openingSkill:'開場技能選擇'} as const;
 type AbilityTag = keyof typeof abilityTags;
 type Params = Record<string,number>;
-type Description = (p:Params)=>string;
+type Description = (p:Params,level?:number)=>string;
 interface Details {trigger:AbilityTrigger;tags?:AbilityTag[];describe:Description}
 const pct = (value:number)=>Number((value*100).toFixed(3))+'%';
 const num = (value:number)=>Number(value.toFixed(2));
@@ -75,9 +76,20 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4996:{trigger:'hurt',tags:['conditional'],describe:p=>`不死之心：HP 高於 1 時受到致命傷害會保留 1 HP，放出冰霜新星，${p.r} 公尺內受到平均單次傷害 ${num(p.mult)} 倍，非頭目凍結 ${p.secs} 秒（冷卻 ${p.cd} 秒；PVP、公會戰、主戰場、世界王傷害減半）。`},
  4997:{trigger:'critical',describe:p=>`火山爆竹：暴擊時點燃爆竹（每 ${p.cd} 秒最多一次），彈跳到 ${p.range} 公尺內 ${p.bounce} 隻敵人，每隻受到該次傷害 ${num(p.mult)} 倍（PVP、公會戰、主戰場、世界王減半）。`},
 };
-/** Hero MVP cards use their original card's mechanic with higher values. */
-export const HERO_BASE_CARD:Readonly<Record<number,number>>={4968:4359,4969:4363,4970:4236,4971:4990,4972:4374,4973:4403,4974:4357,4975:4365,4976:4121,4977:4146,4978:4148,4979:4989};
-for(const [hero,base] of Object.entries(HERO_BASE_CARD))(cardAbilityDetails as Record<number,Details>)[Number(hero)]=cardAbilityDetails[base]!;
+export const chapterSets=expansion.sets;
+export const HERO_BASE_CARD:Readonly<Record<number,number>>=expansion.hero;
+const triggers:Record<number,AbilityTrigger>={
+ 4242:'hurt',4342:'hurt',4352:'hit',4354:'dodge',4392:'interval',4669:'kill',
+ 4672:'dodge',4673:'hurt',4674:'hit',4675:'hit',4676:'hurt',4677:'interval',4678:'hit',4679:'hit',
+ 4681:'kill',4682:'hurt',4683:'hurt',4684:'kill',4685:'kill',4686:'kill',4687:'move',4688:'hit',
+ 4689:'interval',4690:'hurt',4691:'interval',4692:'hurt',
+};
+const detailsById=cardAbilityDetails as Record<number,Details>;
+for(const [key,lines] of Object.entries(expansion.special)){
+ const id=Number(key);
+ detailsById[id]={trigger:triggers[HERO_BASE_CARD[id]??id],describe:(_,level=1)=>lines[level-1]};
+}
+for(const [hero,base] of Object.entries(HERO_BASE_CARD))detailsById[Number(hero)]??=detailsById[base];
 export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},
  {sealed:4485,partner:4407,name:'夢魘',effect:(p:Params)=>`夢魘標記延長到 ${p.setSecs} 秒，對標記目標傷害加成提高至 ${pct(p.setDmg)}。`},
@@ -95,9 +107,31 @@ export function cardAbilityText(id:number,level:number){
  const ability=cardAbilities[id];
  const details=cardAbilityDetails[id];
  const params=ability?.levels[level-1];
- return params&&details?details.describe(params):undefined;
+ return params&&details?details.describe(params,level):undefined;
 }
 export function cardSetEffect(sealed:number,level:number){
  const params=cardAbilities[sealed]?.levels[level-1];
  return params&&cardSets.find(set=>set.sealed===sealed)?.effect(params);
+}
+/** 一張卡（傳原卡 ID，即 id % 1000000）屬於哪些卡片套裝：多卡套裝 S1～S8 與王卡雙卡套裝。英雄卡依資料列出的成員判斷，不自行換算原卡。 */
+export type CardSetRef={kind:'group';id:string;name:string}|{kind:'pair';id:string;name:string};
+export function cardSetsOf(baseId:number):CardSetRef[]{
+ return [
+  ...chapterSets.filter(set=>set.members.includes(baseId)).map(set=>({kind:'group' as const,id:set.id,name:set.name})),
+  ...cardSets.filter(set=>set.sealed===baseId||set.partner===baseId).map(set=>({kind:'pair' as const,id:'K'+set.sealed,name:set.name})),
+ ];
+}
+/** 多卡套裝的說明拆成效果與「主戰場、世界王、PVP」限制兩段；資料沒寫限制時 limit 為 null。 */
+export function splitSetText(text:string):{effect:string;limit:string|null}{
+ const body=text.replace(/^套裝【[^】]+】（[^）]+）：/,'');
+ const at=body.indexOf('主戰場、世界王、PVP：');
+ return at<0?{effect:body,limit:null}:{effect:body.slice(0,at).trim(),limit:body.slice(at+'主戰場、世界王、PVP：'.length).trim()};
+}
+/** 「3 件：…；6 件：…」拆成每個門檻一行；門檻後可帶附註，如「7 件（要有蟻后卡）：」。S4 第一段「每湊齊一對」即第 1 對。 */
+export const setTierLines=(effect:string)=>effect.split(/；(?=\d+ (?:件|對)[（：])/).map(line=>line.trim()).filter(Boolean);
+/** 多卡套裝的補充說明：必要卡片（need）與變異版合計（alias）。nameOf 取卡名。 */
+export function chapterSetNotes(set:typeof chapterSets[number],nameOf:(id:number)=>string):string[]{
+ const unit=set.pairs?'對':'件';
+ const need='need' in set&&set.need?Object.entries(set.need as Record<string,number>):[];
+ return [...need.map(([count,id])=>`${count} ${unit}效果需包含「${nameOf(id)}」。`),...('alias' in set&&set.alias?['變異版與同職業原卡合計一件。']:[])];
 }

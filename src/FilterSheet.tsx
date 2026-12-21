@@ -25,7 +25,7 @@ export function FilterSheet({id,triggerId,open,title='篩選',count,onClose,onCl
   panelRef.current?.querySelector<HTMLElement>('.filter-sheet-close')?.focus();
   const onKey=(event:KeyboardEvent)=>{
    // 全站搜尋等原生 dialog 疊在上面時，鍵盤交給它處理。
-   if(document.querySelector('dialog[open]'))return;
+   if(document.querySelector('dialog[open],[data-select-menu-open]'))return;
    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeRef.current();return;}
    if(event.key!=='Tab'||!panelRef.current)return;
    const items=[...panelRef.current.querySelectorAll<HTMLElement>(focusable)].filter(el=>el.offsetParent!==null);
