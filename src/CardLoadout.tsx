@@ -919,7 +919,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       const row = equippedGear.find(part=>part.id===id)!;
       const gear = row.gear;
       return <section className="loadout-gear-slot" data-selected={gearSlot===id} key={id}>
-       <button type="button" className="loadout-gear-select" aria-pressed={gearSlot===id} aria-label={'選擇'+row.label+'裝備'} onClick={()=>setGearSlot(row.id)}>
+       <button type="button" className="loadout-gear-select" aria-pressed={gearSlot===id} aria-label={'選擇'+row.label+'裝備'} onClick={()=>{setGearSlot(row.id);document.getElementById('loadout-gear-configuration')?.scrollIntoView({block:'start'});}}>
         <span className="loadout-gear-icon">{row.item ? gearArtwork(row.item) : row.type==='weapon' ? <Swords size={20}/> : <Shield size={20}/>}</span>
         <span><small>{row.label}</small><strong>{row.item?.name ?? '未裝備'}</strong>
          {gear&&<small>{[row.result?.version && gearVersionLabel(row.result.version),gear.refine>0 && '＋'+gear.refine,gear.stars>0 && '★'+gear.stars].filter(Boolean).join(' · ')}</small>}
@@ -938,7 +938,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     )}
    </div>
    <p className="loadout-gear-legend"><Diamond size={14} fill="currentColor"/> 已插卡 <Diamond size={14}/> 空孔</p>
-   {activeGear&&<>
+   {activeGear&&<div id="loadout-gear-configuration">
     {activeGear.id==='off'&&<div className="loadout-fields">
      <label>副手類型<select value={off} onChange={event=>{setOff(event.currentTarget.value==='weapon'?'weapon':'shield');update('baselineCardGs',null);}}>
       <option value="shield" disabled={blocksOffType('shield')}>盾牌</option><option value="weapon" disabled={blocksOffType('weapon')}>武器</option>
@@ -946,7 +946,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     </div>}
     {activeGear.id==='off'&&twoHandedMain&&<p className="loadout-effects">主手為雙手武器，請先更換主手才能選副手。</p>}
     <LoadoutGearEditor key={activeGear.partKey} label={activeGear.label} choices={gearChoices}
-     gear={activeGear.gear} item={activeGear.item} stages={stages} job={gearClass} grip={grip}
+     gear={activeGear.gear} item={activeGear.item} stages={stages} job={gearClass} grip={grip} artwork={gearArtwork}
      onChange={next=>{
       setGearLoadout(previous=>{
        const updated={...previous};
@@ -956,7 +956,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       });
       update('baselineCardGs',null);
      }}/>
-   </>}
+   </div>}
    <p className="loadout-effects">裝備 GS 及強化效果依圖鑑資料試算。未核對的裝備版本或詞綴會標示，套裝加成另計。</p>
   </section>}
   <div className="loadout-workspace" data-view={workspaceView}>

@@ -15,7 +15,7 @@ import type {StageType} from './stage-type';
 import {CardSetsView} from './cards/CardSetsView';
 import {abilityTriggers} from './card-abilities';
 import {equipmentChapterSuffix} from './equipment-name';
-import {parseStageChapter,stageChapterGroups,stageChapterLabels} from './stage-chapter';
+import {parseStageChapter,sourceChapterMatches,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
 import {TalentSimulator} from './TalentSimulator';
@@ -219,9 +219,6 @@ function stageRows(data:Catalog,stageId:string){
   if(source.sourceType==='monsterDrop'&&ref)result.push({item,kind,source,boss:ref.boss});
  }
  return result.sort((a,b)=>Number(b.source.verificationState==='official')-Number(a.source.verificationState==='official')||a.item.name.localeCompare(b.item.name,'zh'));
-}
-function sourceChapterMatches(source:Source,chapter:StageChapter,stages:Map<string,Stage>){
- return chapter==='all'||source.stageRefs.some(ref=>ref.verified&&String(stages.get(ref.stageId)?.chapter)===chapter);
 }
 function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:string){
  if(filter==='all')return true;

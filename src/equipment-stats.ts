@@ -96,14 +96,31 @@ export function equipmentSearchEffects(item:Equipment):string[]{
 const PIERCE_WEAPONS=new Set(GEAR_DIFFICULTY_SOURCE.ordinaryAffix.pierceWeaponTypes);
 const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'');
 const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
+export function equipmentAffixChoices(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'){
+ const r=gearRecord(item);if(!r||r.starter)return [];
+ const tier=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
+ const affixMultiplier=gearAffixMultiplier(item,grip);
+ const groups=[
+  {label:'能力值',keys:primaryKeys},
+  {label:'攻擊類',keys:[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])]},
+  {label:'防禦類',keys:GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense},
+ ];
+ return groups.map(({label,keys})=>({
+  label,
+  choices:keys.map(key=>{
+   const unit=labels[key]?.[1]??'';
+   const raw=tier===undefined?undefined:scaledValue(key,(isPrimary(key)?1:ordinaryBase[key])*tier*affixMultiplier,mult);
+   const value=raw===undefined?'':number(unit==='%'||pointKeys.has(key)?raw*100:raw);
+   return {key,name:statName(key),value,unit};
+  }),
+ }));
+}
+
 export function equipmentAffixPools(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'){
- const r=gearRecord(item);if(!r||r.starter)return null;
- const t=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
- const twoHand=gearAffixMultiplier(item,grip);
- const value=(k:string,v:number)=>effect(k,t===undefined?undefined:scaledValue(k,v*t*twoHand,mult));
- const offensive=[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])];
- return {attributes:primaryKeys.map(k=>value(k,1)),
-  offensive:offensive.map(k=>value(k,ordinaryBase[k])),defensive:GEAR_DIFFICULTY_SOURCE.ordinaryAffix.defense.map(k=>value(k,ordinaryBase[k]))};
+ const groups=equipmentAffixChoices(item,option,grip);
+ if(!groups.length)return null;
+ const lines=({choices}:(typeof groups)[number])=>choices.map(({name,value,unit})=>value===''?name:name+' +'+value+unit);
+ return {attributes:lines(groups[0]),offensive:lines(groups[1]),defensive:lines(groups[2])};
 }
 export interface DifficultyAffix {
  key:string;stat:string;name:string;rawValue:number|null;displayValue:string|null;label:string;group:'主屬性'|'攻擊'|'防禦'

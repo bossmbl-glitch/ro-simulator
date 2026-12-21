@@ -1,4 +1,4 @@
-import type {Stage} from './types';
+import type {Source,Stage} from './types';
 
 export type StageChapter='all'|'1'|'2'|'3'|'4'|'5';
 
@@ -19,4 +19,8 @@ export function stageChapterGroups(stages:Stage[],chapter:StageChapter,matches:(
   chapter:number,
   stages:filtered.filter(stage=>stage.chapter===number)
  })).filter(group=>group.stages.length>0);
+}
+
+export function sourceChapterMatches(source:Source,chapter:StageChapter,stages:Map<string,Stage>){
+ return chapter==='all'||source.stageRefs.some(ref=>ref.verified&&String(stages.get(ref.stageId)?.chapter)===chapter);
 }
