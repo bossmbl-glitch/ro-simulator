@@ -1,3 +1,4 @@
+import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
@@ -280,6 +281,7 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const [notice,setNotice] = useState('');
  const [sharedPanel,setSharedPanel] = useState(()=>readDamagePanel(location.hash,rules));
  const [showFit,setShowFit] = useState(()=>!!sharedPanel);
+ const [showAscension,setShowAscension] = useState(false);
  const [settings,setSettings] = useState(initial?.settings ?? defaultSettings);
  const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
@@ -329,6 +331,11 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
  const currentEffects = [...new Map(equipped.filter(card => card?.special.length).map(card => [card!.key,card!])).values()];
  const floors = [...minimums.filter(item => item.key),...preserve.map(key => ({key:'effect:'+key,value:1}))];
  const totalGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const recordedGs = settings.baseline && settings.baselineCardGs===totalGs && settings.baselineCards &&
+  slots.every(hole=>settings.baselineCards?.[hole.id]===hole.current?.key)
+  ? Number(settings.baseline) : undefined;
+ const finalEquipment = equipmentTotals[1];
+ const ascensionBaseGs = recordedGs ?? (finalEquipment.count===layout.length ? finalEquipment.total : undefined);
  const unknown = equipped.some(card => card && card.gs === null);
  const part = layout.find(item => item.id === active?.part);
  const slot = part?.holes[active?.hole ?? 0];
@@ -820,8 +827,14 @@ export default function CardLoadout({cards,stages,rules,lap,job,onContext}:{
   {notice && !active && <p role="status">{notice}</p>}
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
+   <div className="loadout-summary-actions">
+    <button type="button" onClick={()=>setShowAscension(true)}>升階目標</button>
    <button className="loadout-primary" onClick={() => {setFit(null);setDiagnostics(null);setShowFit(true);}}>自動配卡</button>
+   </div>
   </div>
+  {showAscension&&<Panel title="升階目標" onClose={()=>setShowAscension(false)}>
+   <LoadoutAscensionPreview slots={slots} versions={byKey} stock={available} recipes={recipes} initialGs={ascensionBaseGs}/>
+  </Panel>}
   <div className="loadout-workspace-nav" role="group" aria-label="模擬插卡分頁">
    <button type="button" aria-pressed={workspaceView==='cards'} onClick={()=>setWorkspaceView('cards')}>裝備插卡</button>
    <button type="button" aria-pressed={workspaceView==='stats'} onClick={()=>setWorkspaceView('stats')}>角色狀態</button>

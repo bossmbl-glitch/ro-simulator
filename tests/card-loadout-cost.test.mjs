@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes,SOCKET_MEDAL_POINT_ESTIMATE} from '../src/loadout-cost.ts';
 import {cardOptions,optimizeCards,searchLiveTarget,totalMetrics} from '../src/card-loadout.ts';
+import {previewLoadoutAscension} from '../src/loadout-ascension.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import tradeAverages from '../src/data/hans-card-trade-averages.json' with {type:'json'};
 import catalog from '../public/data/catalog.json' with {type:'json'};
@@ -304,4 +305,31 @@ test('opening limits are shared across equipment and do not count existing socke
   assert.equal(bounded.best?.opened,maxOpenings === 2 ? 2 : undefined);
   if (maxOpenings < 2) assert.equal(live.closestGs,(1+maxOpenings)*100);
  }
+});
+
+
+test('ascension goals share existing copies and keep higher installed cards in place', () => {
+ const rules = catalog.lapRules;
+ const variants = catalogCardVariants(catalog.cards.filter(card=>[4147,4984].includes(card.id)),rules);
+ const options = cardOptions(variants,rules,'guillotine_cross');
+ const versions = new Map(options.map(option=>[option.key,option]));
+ const base = versions.get('4147:0:6');
+ const second = versions.get('4147:2');
+ const fifth = versions.get('4147:5');
+ const slots = [slot('main:0','weapon',base),slot('main:1','weapon',base),slot('main:2','weapon',fifth)];
+ const stock = {[base.key]:10,'4147:1':1,[second.key]:1,[fifth.key]:1};
+ const recipes = loadoutRecipes(options,rules);
+ const result = previewLoadoutAscension(slots,versions,stock,recipes,2);
+ assert.deepEqual(result.materials.missing,[{key:base.key,count:5}]);
+ assert.equal(result.materials.points,9_000_000);
+ assert.equal(result.delta,2*(second.gs-base.gs));
+ assert.equal(result.projectedCardGs,second.gs*2+fifth.gs);
+ assert.equal(result.rows[0].proposed.get(fifth),1);
+ assert.equal(result.rows[0].limited,0);
+ assert.equal(stock[base.key],10);
+
+ const raid = options.find(option=>option.card.raidDifficulty===0&&option.plus===0);
+ const capped = previewLoadoutAscension([slot('raid','shield',raid)],versions,{[raid.key]:1},recipes,5);
+ assert.equal(capped.rows[0].limited,1);
+ assert.equal([...capped.rows[0].proposed.keys()][0].plus,3);
 });
