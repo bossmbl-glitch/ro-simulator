@@ -26,7 +26,7 @@ jobs:
       - name: Build clean public-safe static site
         env:
           VITE_PUBLIC_MODE: '1'
-          VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID }}
+          VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID || (github.repository == 'bossmbl-glitch/ro-simulator' && '399416358036-t7tj2alcqprkbla5d4tqagepheadt8hr.apps.googleusercontent.com') || '' }}
         run: npm run build
       - name: Run browser smoke tests
         env:
