@@ -1,5 +1,5 @@
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {evaluateLoadoutGear,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,loadoutGearScores,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {equipmentUsableBy} from './weapon-filters';
 import {isTwoHandedGear} from './equipment-stats';
 import {gearVersionLabel} from './equipment-difficulty';
@@ -145,6 +145,7 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
   countValue(entry.refine) && entry.refine<=10 && countValue(entry.stars) && entry.stars<=10 &&
   countValue(entry.quality) && entry.quality<=4 && (entry.actualGs===undefined ||
    isRecord(entry.actualGs) && (entry.actualGs.cardGs===undefined || countValue(entry.actualGs.cardGs)) &&
+   (entry.actualGs.panelCardGs===undefined || countValue(entry.actualGs.panelCardGs)) &&
    validScores(entry.actualGs)) && Array.isArray(entry.affixes) && entry.affixes.every(stringValue));
 
 function isBackup(value:unknown,rules:LapRules):value is Backup {
@@ -365,13 +366,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   const item = gearItems.get(gear?.itemId ?? -1);
   const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip) : null;
   const cardGs = part.holes.reduce((sum,hole)=>sum+(hole.current?.gs ?? 0),0);
-  const actual = gear?.actualGs;
-  const final = actual?.final===undefined
-   ? result?.gearGs===undefined ? undefined : result.gearGs+cardGs
-   : Math.max(0,actual.final+cardGs-(actual.cardGs ?? cardGs));
-  const scores = item ? {base:actual?.base ?? result?.baseGs,final}
-   : equipmentGs[part.partKey];
-  return {...part,gear,item,result,cardGs,scores};
+  const gearScores = loadoutGearScores(result,gear?.actualGs,cardGs);
+  const scores = item ? gearScores : equipmentGs[part.partKey];
+  return {...part,gear,item,result,cardGs,scores,gearScores};
  });
  const equipmentTotals = equipmentGsFields.map(([field,label])=>{
   const scores = equippedGear.map(part=>part.scores?.[field]).filter(score=>score !== undefined);
@@ -956,6 +953,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     {activeGear.id==='off'&&twoHandedMain&&<p className="loadout-effects">主手為雙手武器，請先更換主手才能選副手。</p>}
     <LoadoutGearEditor key={activeGear.partKey} label={activeGear.label} choices={gearChoices}
      gear={activeGear.gear} item={activeGear.item} stages={stages} job={gearClass} grip={grip} artwork={gearArtwork}
+     scores={activeGear.gearScores} cardGs={activeGear.cardGs}
      onChange={next=>{
       setGearLoadout(previous=>{
        const updated={...previous};
@@ -1002,7 +1000,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
         const score = input.value === '' ? undefined : value;
         if (item.gear) {
          const gear = item.gear;
-         setGearLoadout(current=>({...current,[item.partKey]:{...gear,actualGs:{...gear.actualGs,[field]:score,...(field==='final'?{cardGs:item.cardGs}:{})}}}));
+         setGearLoadout(current=>({...current,[item.partKey]:{...gear,actualGs:updateGearPanelGs(gear.actualGs,field,score,item.cardGs)}}));
         } else {
          setEquipmentGs(current=>({...current,[item.partKey]:{...current[item.partKey],[field]:score}}));
         }

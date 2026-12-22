@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {petEffectText} from '../src/pets.ts';
 import {equipmentBaseGs} from '../src/equipment-gs.ts';
+import {evaluateLoadoutGear,loadoutGearScores,updateGearPanelGs} from '../src/loadout-equipment.ts';
 import {equipmentBaseStats} from '../src/equipment-stats.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const item=id=>catalog.items.find(x=>x.id===id);
@@ -35,4 +36,20 @@ test('manual equipment GS keeps the base at zero upgrades and counts known affix
  const withStrength=preview(1.5,['STR +8']);
  assert.ok(withStrength.values.melee>preview(1.5).values.melee);
  assert.deepEqual(preview(1.5,['STR +8','STR +1..2','效果待確認']),{...withStrength,partial:true});
+});
+
+test('Jerry Feather Beret separates base, upgrade and card GS with the displayed rounding',()=>{
+ const gear={itemId:5170,version:'raid:10:5',quality:4,refine:4,stars:8,
+  affixes:['AGI +11','STR +51','暴擊率 +11.3%','閃避 +11.3%']};
+ const stages=new Map(catalog.stages.map(stage=>[stage.id,stage]));
+ const result=evaluateLoadoutGear(item(5170),gear,stages,'melee','bare');
+ assert.ok(result.effects.includes('DEF +42.6'));
+ assert.ok(result.effects.includes('STR +87'));
+ assert.deepEqual(loadoutGearScores(result,undefined,1071),{base:377,cards:1071,upgrade:221,final:1669,gear:598});
+
+ const recorded={base:377,panelCardGs:1071,final:1669,cardGs:999};
+ const updated=loadoutGearScores(result,recorded,1009);
+ assert.deepEqual(updated,{base:377,cards:1081,upgrade:221,final:1679,gear:598});
+ const edited=updateGearPanelGs(recorded,'base',378,1009);
+ assert.deepEqual(loadoutGearScores(result,edited,1009),{base:378,cards:1081,upgrade:220,final:1679,gear:598});
 });

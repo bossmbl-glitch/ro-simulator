@@ -267,3 +267,6 @@
 @media(max-width:460px){
  .loadout-gear-catalog .loadout-gear-icon,.loadout-gear-config .loadout-gear-icon {display:grid;flex-basis:28px;width:28px;height:32px}
 }
+
+.loadout-gear-panel {padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control)}
+.loadout-gear-panel p {margin:6px 0 0}

@@ -7,14 +7,14 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,equipmentAffixChoices,fixedEquipmentEffects,gearRecord,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,updateGearPanelGs,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
 import type {GsClass} from './equipment-gs';
 
 type Props = {
  label:string; choices:Equipment[]; gear?:LoadoutGear; item?:Equipment; stages:Map<string,Stage>;
- job:GsClass; grip:OneHandGrip; artwork:(item:Equipment)=>ReactNode; onChange:(next:LoadoutGear|undefined)=>void;
+ job:GsClass; grip:OneHandGrip; scores:ReturnType<typeof loadoutGearScores>; cardGs:number; artwork:(item:Equipment)=>ReactNode; onChange:(next:LoadoutGear|undefined)=>void;
 };
 const preferredVersion = (versions:GearTierOption[]) => versions.filter(version=>!version.enhanced).at(-1)??versions.at(-1);
 const levels = (max:number,prefix:string) => Array.from({length:max+1},(_,index)=>
@@ -80,7 +80,7 @@ function GearAffixPicker({groups,affixes,onChange}:{groups:AffixGroups;affixes:s
  </fieldset>;
 }
 
-export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,artwork,onChange}:Props) {
+export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,scores,cardGs,artwork,onChange}:Props) {
  const [query,setQuery]=useState('');
  const [weapon,setWeapon]=useState('all');
  const [tier,setTier]=useState('all');
@@ -175,8 +175,32 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,artwo
      {(affixGroups.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} groups={affixGroups}
        affixes={gear.affixes} onChange={affixes=>onChange({...gear,actualGs:undefined,affixes})}/>}
-     <div className="loadout-gear-score"><div><small>預估裝備 GS</small><strong>{result?.gearGs ?? '待確認'}</strong></div>
-      <div><small>基礎 GS</small><strong>{result?.baseGs ?? '待確認'}</strong></div></div>
+     <div className="loadout-gear-score" aria-label="裝備 GS 明細">
+      {([
+       ['基礎 GS',scores.base],['插卡 GS',scores.cards],
+       ['精煉／升星 GS',scores.upgrade],['最終 GS',scores.final],
+      ] as const).map(([label,score])=><div key={label}><small>{label}</small>
+       <strong>{score?.toLocaleString('zh-TW') ?? '待確認'}</strong></div>)}
+     </div>
+     <details className="loadout-gear-panel">
+      <summary>填入遊戲面板 GS</summary>
+      <div className="loadout-fields">
+       {([
+        ['base','面板基礎 GS',scores.base],['panelCardGs','面板插卡 GS',scores.cards],['final','面板最終 GS',scores.final],
+       ] satisfies [GearPanelGsField,string,number|undefined][]).map(([field,label,score])=><label key={field}>{label}
+        <input type="number" min="0" step="1" inputMode="numeric" aria-label={label}
+         placeholder={String(score??'—')} value={gear.actualGs?.[field]===undefined?'':score??''}
+         onChange={event=>{
+          const input=event.currentTarget;
+          const value=input.valueAsNumber;
+          if(input.validity.badInput||input.value!==''&&(!Number.isSafeInteger(value)||value<0))return;
+          onChange({...gear,actualGs:updateGearPanelGs(gear.actualGs,field,input.value===''?undefined:value,cardGs)});
+         }}/>
+       </label>)}
+      </div>
+      <p className="loadout-effects">填入目前配裝的面板值。之後在同一件裝備換卡，會按試算的卡片 GS 差額更新。</p>
+     </details>
+     <p className="loadout-effects">基礎包含已輸入的詞綴。缺少的難度或技能詞綴可能影響試算。</p>
      {result?.partial&&<p className="loadout-effects">部分詞綴尚未計入。</p>}
      {item.gender&&<p className="loadout-effects">限{item.gender==='m'?'男性':'女性'}</p>}
      {result?.version?.enhancedChapter===4&&<p className="loadout-effects">第四章強化版的取得方式待確認。</p>}

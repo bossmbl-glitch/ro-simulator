@@ -69,22 +69,22 @@ export function shieldBonus(item:Equipment,grip:OneHandGrip='shield'){
 /** 詞綴（隨機詞綴、額外難度詞綴）倍率：雙手武器 ×2；盾牌 ×1.5；單手武器不拿盾 ×1.5。 */
 export const gearAffixMultiplier=(item:Equipment,grip:OneHandGrip='shield')=>isTwoHandedGear(item)?twoHanded.affixMultiplier:shieldBonus(item,grip)?.affixMultiplier??1;
 /** V0.27.0 起樂器、鞭子的基本攻擊權重與弓相同；legacy=true 取更新前的權重。 */
-export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false):EquipmentBaseValues|null{
+export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false,upgrade=1):EquipmentBaseValues|null{
  const r=gearRecord(item);if(!r)return null;
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
  const tier=(option.raid||option.enhanced)?Math.min(11,gearEffectiveTier(option)):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
  const mult=gearDifficultyMultiplier(option);
- if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*10)/10};
+ if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*upgrade*10)/10};
  const weight=(legacy?undefined:(twoHanded.weaponWeight as Record<string,number>)[r.weaponType??''])??weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
  const [low,high]=data.weaponRange;
- const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1);
+ const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1)*upgrade;
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
  return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)*mult),matk:magic||r.magicBase?Math.round(raw*mult):0,def:0};
 }
-export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0):string[]{
+export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0,upgrade=1):string[]{
  const r=gearRecord(item);if(!r||r.starter)return [];
- const v=equipmentBaseValues(item,option,quality);if(!v)return [];
+ const v=equipmentBaseValues(item,option,quality,false,upgrade);if(!v)return [];
  if(r.slot!=='weapon')return v.def?['DEF +'+number(v.def)]:[];
  return [v.atk?'ATK +'+v.atk:null,v.matk?'MATK +'+v.matk:null].filter((x):x is string=>x!==null);
 }

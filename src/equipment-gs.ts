@@ -53,7 +53,8 @@ export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,e
  return {values,partial:next.partial};
 }
 export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,legacy:boolean,affixMultiplier?:number,adjustment?:EquipmentAdjustment):EquipmentBaseGs|null{
- const record=gearRecord(item),base=equipmentBaseValues(item,option,quality,legacy);
+ const upgrade=adjustment?.multiplier ?? 1;
+ const record=gearRecord(item),base=equipmentBaseValues(item,option,quality,legacy,upgrade);
  if(!record||!base)return null;
  const factor=gearEffectiveTier(option);
  let partial=false;
@@ -80,7 +81,7 @@ export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality
   const gear=weight(cls,'atk')*base.atk+weight(cls,'matk')*base.matk+DEF_WEIGHT*base.def;
   const effects=deltas.reduce((sum,[stat,value])=>sum+weight(cls,stat)*(PRIMARY.has(stat)?Math.round(value):value),0)*multiplier;
   const affixGs=affixes.reduce((sum,[stat,value])=>sum+weight(cls,stat)*value,0);
-  values[cls]=Math.max(0,Math.round((gear+effects+affixGs)*(adjustment?.multiplier ?? 1)+flat));
+  values[cls]=Math.max(0,Math.round(gear+(effects+affixGs)*upgrade+flat));
  }
  return {values,partial};
 }
