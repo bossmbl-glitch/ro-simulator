@@ -15,7 +15,7 @@ import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import {Diamond, Lock, Shield, Swords, X} from 'lucide-react';
+import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
 import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
@@ -59,6 +59,13 @@ function StatGrid({totals,before}:{totals:Map<string,number>;before?:Map<string,
   </dd></div>;
  })}</dl> : <p>尚無卡片數值加成。</p>;
 }
+
+function CardSpecialEffectList({cards}:{cards:(CardOption|null)[]}) {
+ const distinct = new Map(cards.flatMap(card=>card?.special.length ? [[card.key,card] as const] : []));
+ return distinct.size ? <ul>{[...distinct.values()].flatMap(card=>
+  card.special.map((effect,index)=><li key={card.key+':'+index}>{effect} <small>（{card.name}）</small></li>))}</ul> : null;
+}
+
 
 type Settings = {
  damageTarget?:LoadoutDamage['target']; damageKind?:LoadoutDamage['kind']; damageAtk?:number; damageBonus?:number; damageBossElite?:number; damageBossUndead?:number; damageCrit?:number; damageCritBonus?:number; damageMinGs?:number; damageCopyLimit?:number; damageCanCrit?:boolean; damageMarked?:boolean; damageBurning?:boolean; damageLinks?:number;
@@ -297,7 +304,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [pricesDirty,setPricesDirty] = useState(false);
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
- const [active,setActive] = useState<{part:string;hole:number}|null>(null);
+ const [active,setActive] = useState<{part:string;hole:number|null}|null>(null);
  const [pick,setPick] = useState('');
  const [query,setQuery] = useState('');
  const [attr,setAttr] = useState('all');
@@ -398,13 +405,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const ascensionBaseGs = recordedGs ?? (finalEquipment.count===layout.length ? finalEquipment.total : undefined);
  const unknown = equipped.some(card => card && card.gs === null);
  const part = layout.find(item => item.id === active?.part);
- const slot = part?.holes[active?.hole ?? 0];
+ const slot = active?.hole!=null ? part?.holes[active.hole] : undefined;
+ const overviewCards = part && !slot ? part.holes.map(hole=>hole.current) : [];
+ const overviewFilled = overviewCards.filter(card=>card!==null).length;
+ const overviewKnownGs = overviewCards.reduce((sum,card)=>sum+(card?.gs ?? 0),0);
+ const overviewUnknownGs = overviewCards.some(card=>card?.gs===null);
  const currentCard = slot?.current;
  const currentCardLevels = currentCard ? options.filter(option=>option.card.id===currentCard.card.id &&
   (option.key===currentCard.key || option.plus>0 || option.lap===rules.max || option.card.raidVariant)) : [];
  const picked = byKey.get(pick);
  const matchesKind = (card:Card,filter:string) => filter==='all' || cardKindOf(card)===filter;
- const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
+ const filtered = part && slot ? options.filter(option => option.card.equipSlot === part.type &&
   (option.lap === null || option.lap === pickerLap) && option.plus <= pickerMaxPlus && matchesKind(option.card,kind) && entryMatches(option.card,query,attr)) : [];
  const byGs = (a:CardOption,b:CardOption) => (b.gs ?? -Infinity) - (a.gs ?? -Infinity);
  const groups = new Map<number,CardOption[]>();
@@ -530,11 +541,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   setSettings(previous => ({...previous,[key]:value}));
   setFit(null);
  };
- function openHole(partId:string,hole:number,list:FitSlot[]) {
+ function openPart(partId:string) {
+  setNotice('');
+  setActive({part:partId,hole:null});
+ }
+ function returnToPart() {
+  setActive(previous=>previous && {...previous,hole:null});
+ }
+ function openHole(partId:string,hole:number,current:CardOption|null) {
   setActive({part:partId,hole});
   setExpanded(null);setNotice('');
-  setPick(list[hole].current?.key ?? '');
-  setPickerLap(list[hole].current?.lap ?? context.lap);
+  setPick(current?.key ?? '');
+  setPickerLap(current?.lap ?? context.lap);
+  if(current)setPickerMaxPlus(limit=>Math.max(limit,current.plus));
   setQuery('');
   setAttr('all');
   setKind('all');
@@ -614,7 +633,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   setRequiredCards(previous => ({...previous,[id]:pick}));
   setNotice(lock ? '已指定並鎖定 '+picked?.name+'，套用配卡時才會換上。'
    : '已指定 '+picked?.name+' 給自動配卡，目前裝備未變更。');
-  setActive(null);
+  returnToPart();
  }
  function replaceCard(hole:FitSlot,nextKey?:string) {
   const previousKey = hole.current?.key;
@@ -628,7 +647,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    setSelected(previous => ({...previous,[hole.id]:nextKey}));
    setUndo(null);
   }
-  setActive(null);
+  returnToPart();
  }
  function changeOwnedCount(key:string,count:number) {
   if (!countValue(count) || count === (owned[key] ?? 0)) return;
@@ -937,7 +956,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
         <small>{row.scores?.final===undefined ? 'GS —' : 'GS '+row.scores.final}</small>
         <div className="loadout-holes">{row.holes.map(hole=><button type="button" key={hole.id} className={'loadout-hole'+(hole.current?' filled':'')}
          aria-label={row.label+' 第 '+(hole.index+1)+' 孔 · '+(hole.current?.name ?? '空孔')} title={hole.current?.name ?? '空孔'}
-         onClick={()=>openHole(row.id,hole.index,row.holes)}>
+         onClick={()=>openPart(row.id)}>
          <Diamond size={14} fill={hole.current?'currentColor':'none'}/>{locked[hole.id]&&<Lock size={9} className="gear-socket-lock"/>}
         </button>)}</div>
        </div>
@@ -981,13 +1000,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   <div className="loadout-grid">{equippedGear.map(item => {
    const scores = item.gear ? item.gear.actualGs : equipmentGs[item.partKey];
    return <section className="loadout-part" key={item.id}>
-    <button className="loadout-part-name" onClick={() => openHole(item.id,0,item.holes)}>
+    <button className="loadout-part-name" onClick={() => openPart(item.id)}>
      {item.type === 'weapon' ? <Swords size={17}/> : <Shield size={17}/>}<strong>{item.label}</strong>
     </button>
     <div className="loadout-holes">{item.holes.map((hole,index) =>
      <button key={hole.id} className={'loadout-hole'+(hole.current ? ' filled' : '')+(index >= item.base ? ' extra' : '')}
       title={hole.current?.name} aria-label={item.label+' 第 '+(index+1)+' 孔'+(hole.current ? ' '+hole.current.name : '')}
-      onClick={() => openHole(item.id,index,item.holes)}>
+      onClick={() => openPart(item.id)}>
       {locked[hole.id] ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
      </button>)}</div>
     <small>{item.holes.filter(hole => hole.current).map(hole => hole.current!.name).join('、') || '選擇卡片'}</small>
@@ -1048,15 +1067,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     {statusView==='overview'&&<details className="loadout-stat-baseline">
      <summary>卡片加成與特殊效果</summary>
      <StatGrid totals={totals}/>
-     <ul>{[...new Map(equipped.filter(card=>card?.special.length).map(card=>[card!.key,card!])).values()].flatMap(option=>
-      option.special.map((effect,item)=><li key={option.key+':'+item}>{effect} <small>（{option.name}）</small></li>))}</ul>
+     <CardSpecialEffectList cards={equipped}/>
     </details>}
    </aside>}
   </div>
 
-  {active && part && slot && <Panel title={part.label+'｜選卡與打孔'} onClose={() => setActive(null)}
-   headerNote={canPick && picked ? '第 '+(slot.index+1)+' 孔 · 已選 '+picked.name : undefined}
-   headerAction={<button type="button" className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>}>
+  {part && !slot && <Panel title={part.label+'｜插卡總覽'} onClose={() => setActive(null)}>
    <div className="loadout-fields">
     {part.id === 'off' && <label>副手類型<select value={off} onChange={event => {
      const nextOff = event.target.value as typeof off;
@@ -1064,24 +1080,47 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      const hidden = part.holes.filter(hole => hole.current).length;
      if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
      setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
-     setUndo(null);setExpanded(null);setOff(nextOff);setActive({part:'off',hole:0});const nextKey = selected['off:'+nextOff+':0'] ?? '';
-     setPick(nextKey);setPickerLap(byKey.get(nextKey)?.lap ?? context.lap);setQuery('');
+     setUndo(null);
+     setOff(nextOff);
     }}><option value="weapon" disabled={blocksOffType('weapon')}>武器</option><option value="shield" disabled={blocksOffType('shield')}>盾牌</option></select></label>}
     <label>額外打孔<select value={extra[part.partKey] ?? 0} onChange={event => {
      const count = Number(event.target.value);
      const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
      if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
      setUndo(null);setExtra({...extra,[part.partKey]:count});
-     if (active.hole >= part.base+count) openHole(part.id,0,part.holes);
      setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
     }}>{[0,1,2].map(value => <option key={value}>{value}</option>)}</select></label>
    </div>
    {notice && <p role="status">{notice}</p>}
-   <div className="loadout-holes">{part.holes.map((hole,index) =>
-    <button key={hole.id} className={'loadout-hole'+(index >= part.base ? ' extra' : '')} aria-pressed={index === active.hole}
-     aria-label={'第 '+(index+1)+' 孔'} onClick={() => openHole(part.id,index,part.holes)}>
-     {locked[hole.id] ? <Lock size={14}/> : <Diamond size={16} fill={hole.current ? 'currentColor' : 'none'}/>}
-    </button>)}</div>
+   <div className="loadout-socket-overview" role="group" aria-label="插卡孔位">
+    {part.holes.map(hole=><button type="button" key={hole.id} className="loadout-socket-tile"
+     data-extra={hole.index>=part.base} data-filled={!!hole.current}
+     onClick={()=>openHole(part.id,hole.index,hole.current)}>
+     <span className="loadout-socket-heading"><Diamond size={14} aria-hidden="true" fill={hole.current?'currentColor':'none'}/>
+      第 {hole.index+1} 孔{hole.index>=part.base?' · 額外':''}
+      {locked[hole.id]&&<span className="loadout-socket-locked"><Lock size={13} aria-hidden="true"/>已鎖定</span>}
+     </span>
+     <strong>{hole.current?.card.name ?? '空孔'}</strong>
+     {hole.current&&<small>{inventoryVersion(hole.current)} · {hole.current.gs ?? '未確認'} GS</small>}
+    </button>)}
+   </div>
+   <section className="loadout-socket-summary" aria-label="本部位卡片總合">
+    <div className="loadout-socket-summary-head">
+     <div><h3>本部位卡片總合</h3><small>{overviewFilled}／{part.holes.length} 孔已插卡</small></div>
+     <strong>{overviewKnownGs.toLocaleString('zh-TW')} GS</strong>
+    </div>
+    {overviewUnknownGs&&<p className="loadout-effects">部分卡片 GS 待確認，合計顯示已知 GS。</p>}
+    <StatGrid totals={totalMetrics(overviewCards)}/>
+   </section>
+   {overviewCards.some(card=>card?.special.length)&&<details className="loadout-socket-special">
+    <summary>特殊效果</summary>
+    <CardSpecialEffectList cards={overviewCards}/>
+   </details>}
+  </Panel>}
+  {part && slot && <Panel title={part.label+'｜第 '+(slot.index+1)+' 孔換卡'} onClose={() => setActive(null)}
+   headerNote={canPick && picked ? '已選 '+picked.name : undefined}
+   headerAction={<button type="button" className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>}>
+   <button type="button" className="loadout-socket-back" onClick={returnToPart}><ArrowLeft size={16} aria-hidden="true"/>返回插卡總覽</button>
    <section className="loadout-current" aria-label="目前插卡">
     <div>
      <small>第 {slot.index+1} 孔 · 目前插卡</small>
