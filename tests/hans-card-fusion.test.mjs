@@ -7,14 +7,14 @@ const fusion=JSON.parse(readFileSync(new URL('../src/data/hans-card-fusion.json'
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const card=id=>catalog.cards.find(item=>item.id===id&&!item.raidVariant);
 
-test('Jerry 12/15 cumulative ascension costs for each tier',()=>{
+test('Jerry 12/22 cumulative ascension costs for each tier',()=>{
   const levels=[1,2,3,4,5];
-  const regular=[{cards:5,fee:2_000_000},{cards:20,fee:11_000_000},{cards:60,fee:37_000_000},
-    {cards:120,fee:79_000_000},{cards:240,fee:164_000_000}];
+  const regular=[{cards:5,fee:1_500_000},{cards:20,fee:8_500_000},{cards:60,fee:29_000_000},
+    {cards:120,fee:62_500_000},{cards:240,fee:130_500_000}];
   for(const tier of ['normal','mini','mvp']) assert.deepEqual(levels.map(level=>levelCost(level,tier)),regular);
   assert.deepEqual(levels.map(level=>levelCost(level,'hidden')),[
-    {cards:3,fee:2_000_000},{cards:9,fee:9_000_000},{cards:27,fee:31_000_000},
-    {cards:81,fee:98_000_000},{cards:243,fee:300_000_000}
+    {cards:3,fee:1_500_000},{cards:9,fee:7_000_000},{cards:27,fee:24_500_000},
+    {cards:81,fee:78_000_000},{cards:243,fee:239_500_000}
   ]);
   assert.deepEqual(levelCost(0,'normal'),{cards:1,fee:0});
 });

@@ -1,3 +1,4 @@
+import {jerryAscensionAnnouncement} from '../jerry-card-ascension';
 import {useLayoutEffect,useMemo,useRef} from 'react';
 import type {ReactNode} from 'react';
 import type {Card,LapRules} from '../types';
@@ -187,6 +188,6 @@ function CardUpgradeTable({card,rules,gsJob,plus,levels,onLevel,pending}:{
     })}</tbody>
    </table>
   </div>
-  {costs&&<p className="card-upgrade-note">改⁵ 張數與手續費依 Jerry 12/15 公告累計。<a href="?page=combat&fusion=1#newsys">查看逐階需求</a>。</p>}
+  {costs&&<p className="card-upgrade-note">改⁵ 張數與手續費依 Jerry {jerryAscensionAnnouncement} 公告累計。<a href="?page=combat&fusion=1#newsys">查看逐階需求</a>。</p>}
  </section>;
 }

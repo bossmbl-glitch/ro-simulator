@@ -62,7 +62,7 @@ test('new confirmed 改⁵ average supersedes the previous manual quote for disp
 
 test('works backwards through regular fusion and retains observed averages', () => {
  const inferred = estimateEarlierCardPrices(options,rules,{'4143:1':4400000});
- assert.deepEqual(inferred.get('4143:0:6'),{value:480000,reference:'4143:1',steps:1});
+ assert.deepEqual(inferred.get('4143:0:6'),{value:580000,reference:'4143:1',steps:1});
  assert.equal(inferred.has('4143:0:5'),false);
  assert.equal(inferred.has('4143:0:4'),false);
 
@@ -79,9 +79,9 @@ test('raid difficulty inference stops at nightmare', () => {
 
 test('forward inference includes material counts and fees, with an observed price as the next anchor', () => {
  const estimates = estimateLaterCardPrices(options,rules,{'4143:0:6':400000,'4143:2':6500000});
- assert.deepEqual(estimates.get('4143:1'),{value:4000000,reference:'4143:0:6',steps:1});
+ assert.deepEqual(estimates.get('4143:1'),{value:3500000,reference:'4143:0:6',steps:1});
  assert.equal(estimates.has('4143:2'),false);
- assert.deepEqual(estimates.get('4143:3'),{value:23500000,reference:'4143:2',steps:1});
+ assert.deepEqual(estimates.get('4143:3'),{value:23000000,reference:'4143:2',steps:1});
  const ordinaryRaid = estimateLaterCardPrices(options,rules,{'6004534:0':1000000});
  assert.equal(ordinaryRaid.get('6004534:1').value,3800000);
  assert.equal(ordinaryRaid.has('30004534:0'),false);

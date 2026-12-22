@@ -1,7 +1,7 @@
 import {mercenary as growth,guild as community} from './data/hans-v02831.json';
 import {useEffect, useRef, useState} from 'react';
 import {PendingBadge} from './PendingBadge';
-import {jerryAscension} from './jerry-card-ascension';
+import {jerryAscension,jerryAscensionAnnouncement} from './jerry-card-ascension';
 import {FUSION_LEVELS,formatFee,levelMultiplier} from './card-fusion';
 import {RAID_FUSION_PREVIEW,RAID_FUSION_SOURCE,getRaidFusionPreview} from './raid-fusion-preview';
 import type {RaidFusionKind} from './raid-fusion-preview';
@@ -107,7 +107,7 @@ export function NewSystemsGuide() {
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
   <details className="combat-details" id="card-fusion-rules" {...linked('fusion')}><summary>卡片合成師</summary>
-   <p>依 Jerry 12/15 公告，使用同名、同階的卡片合成 1 張下一階卡片。最高為改⁵＋5，手續費以卡普拉點數計。</p>
+   <p>依 Jerry {jerryAscensionAnnouncement} 公告，使用同名、同階的卡片合成 1 張下一階卡片。最高為改⁵＋5，手續費以卡普拉點數計。</p>
    <table className="combat-table" aria-label="卡片升階合成需求與手續費">
     <thead><tr><th scope="col">升階後等級</th><th scope="col">一般／小王／MVP</th><th scope="col">隱藏王</th><th scope="col">單次手續費</th></tr></thead>
     <tbody>{jerryAscension.map((step,index)=><tr key={index}>

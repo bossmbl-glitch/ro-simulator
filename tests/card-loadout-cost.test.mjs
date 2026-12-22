@@ -115,7 +115,7 @@ test('raid plus and difficulty recipes consume the correct materials and fees', 
  ];
  const recipes = loadoutRecipes(options,catalog.lapRules);
  const recipeFor = key => recipes.find(row => row.output === key);
- assert.deepEqual(recipeFor('4487:2'),{output:'4487:2',source:'4487:1',count:3,fee:3000000,level:2});
+ assert.deepEqual(recipeFor('4487:2'),{output:'4487:2',source:'4487:1',count:3,fee:2_500_000,level:2});
  assert.equal(recipeFor(nightmare.key),undefined);
  assert.equal(recipeFor(plusOne.key).count,3);
  assert.equal(recipeFor(miniPlus.key).count,5);
@@ -161,7 +161,7 @@ test('applying a plan writes only leftover card-book copies', () => {
 test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
  const poring = cardOptions(catalog.cards.filter(card=>card.id===4001),catalog.lapRules,'swordsman');
  assert.deepEqual(loadoutRecipes(poring,catalog.lapRules).map(({count,fee})=>[count,fee]),[
-  [5,2_000_000],[4,3_000_000],[3,4_000_000],[2,5_000_000],[2,6_000_000],
+  [5,1_500_000],[4,2_500_000],[3,3_500_000],[2,4_500_000],[2,5_500_000],
  ]);
  const options = cardOptions(catalog.cards.filter(card => card.id === 4487),catalog.lapRules,'swordsman');
  const recipes = loadoutRecipes(options,catalog.lapRules);
@@ -169,9 +169,9 @@ test('ordinary fusion costing starts at 改⁵ when no copies are held', () => {
  const estimate = loadoutCostEstimator({stock:{},recipes,ownedOnly:false},[slot('main:0','weapon')]);
  const plan = estimate([options.find(option => option.key === '4487:2')]);
  assert.deepEqual(plan.missing,[{key:'4487:0:6',count:9}]);
- assert.equal(plan.points,9000000);
+ assert.equal(plan.points,7_000_000);
  const held = loadoutCostEstimator({stock:{'4487:1':3},recipes,ownedOnly:true},[slot('main:0','weapon')]);
- assert.equal(held([options.find(option => option.key === '4487:2')]).points,3000000);
+ assert.equal(held([options.find(option => option.key === '4487:2')]).points,2_500_000);
 });
 
 test('target GS weighs ninety unpriced raid cards against nine missing standard cards', () => {
@@ -321,7 +321,7 @@ test('ascension goals share existing copies and keep higher installed cards in p
  const recipes = loadoutRecipes(options,rules);
  const result = previewLoadoutAscension(slots,versions,stock,recipes,2);
  assert.deepEqual(result.materials.missing,[{key:base.key,count:5}]);
- assert.equal(result.materials.points,9_000_000);
+ assert.equal(result.materials.points,7_000_000);
  assert.equal(result.delta,2*(second.gs-base.gs));
  assert.equal(result.projectedCardGs,second.gs*2+fifth.gs);
  assert.equal(result.rows[0].proposed.get(fifth),1);
