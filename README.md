@@ -212,3 +212,18 @@ HANS 版移轉範圍與待查項目見 [HANS 維基移轉紀錄](docs/HANS_MIGRA
 
 本站為免費非官方粉絲參考工具，與 HANS、RO 作者或相關權利人無隸屬關係。開放原始碼不構成使用遊戲圖像的授權；權利人可透過 GitHub Issue 提出內容疑慮。請勿上傳原站完整遊戲 JS、原始圖片、登入憑證或私人資料。
 - [遊戲資料讀取方法](docs/HANS_LIVE_READ_METHODS.md)
+
+## Jerry 配裝的 Google Drive 雲端存檔
+
+1. 在 Google Cloud 專案啟用 Google Drive API，設定 OAuth 同意畫面。若專案處於測試狀態，將要使用的 Google 帳號加入測試使用者。
+2. 建立「網頁應用程式」OAuth 用戶端，將 `https://bossmbl-glitch.github.io` 加入已授權的 JavaScript 來源。正式站的路徑 `/ro-simulator/` 不屬於來源。
+3. 將公開的用戶端 ID 設為 Jerry 儲存庫的 Actions 變數 `VITE_GOOGLE_DRIVE_CLIENT_ID`，重新執行 Pages 建置。開發環境可使用同名環境變數，並在 OAuth 設定加入對應的開發來源。
+
+在配裝頁展開「Google Drive 雲端存檔」，登入後按「儲存到 Google Drive」。每次儲存會建立一個備份版本，列表顯示最近十次。存檔使用 Google Drive 的應用程式資料空間，涵蓋目前配裝、四格配裝、庫存、合成配方及自行登記的卡片價格。空白瀏覽器登入後會自動載入最新備份，已有資料時可選擇要載入的版本。站點只要求 `drive.appdata` 範圍，Google 存取權杖保存在畫面記憶體中。
+
+使用模擬 Google 帳號驗證時，可先以測試 ID 建置，再執行瀏覽器測試。這個流程使用本機模擬的 OAuth 和 Drive，不會存取真實帳號。
+
+```bash
+VITE_PUBLIC_MODE=1 VITE_GOOGLE_DRIVE_CLIENT_ID=000000000000-ro-mock.apps.googleusercontent.com npm run build
+node scripts/check-loadout-drive.mjs
+```

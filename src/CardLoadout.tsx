@@ -1,3 +1,4 @@
+import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
@@ -326,6 +327,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
  const [compare,setCompare] = useState<[number,number]>([0,1]);
  const [showCompare,setShowCompare] = useState(false);
+ const [driveOpened,setDriveOpened] = useState(false);
  const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned:Record<string,number>})|null>(null);
  const [storageError,setStorageError] = useState(false);
  const [expanded,setExpanded] = useState<number|null>(null);
@@ -764,8 +766,22 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   loadDraft(save.draft);
   setNotice('已載入 '+save.name);
  }
+ function packBackup() {
+  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices}});
+ }
+ function restoreBackup(parsed:unknown,confirmReplace:boolean) {
+  const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
+  if(!isBackup(backup,rules))return 'invalid';
+  if(confirmReplace&&!window.confirm('要用這份存檔取代目前的配裝、庫存、合成配方和卡片價格嗎？'))return 'cancelled';
+  stopFit();
+  loadDraft(backup.draft);
+  setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
+  setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
+  setShowCompare(false);
+  return 'restored';
+ }
  async function copyBackup() {
-  const code = JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices}});
+  const code=packBackup();
   setBackupCode(code);
   try {
    await navigator.clipboard.writeText(code);
@@ -777,25 +793,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   }
  }
  function importBackup() {
-  let backup:unknown;
-  try {
-   const parsed:unknown = JSON.parse(backupCode);
-   if (isRecord(parsed) && parsed.format === backupFormat) backup = parsed.data;
-  } catch {
+  let parsed:unknown;
+  try { parsed=JSON.parse(backupCode); }
+  catch {
    setBackupStatus('無法讀取存檔碼，請確認已貼上完整內容。');
    return;
   }
-  if (!isBackup(backup,rules)) {
-   setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
-   return;
-  }
-  if (!window.confirm('要用這份存檔取代目前的插卡、四格配裝、庫存和合成配方嗎？')) return;
-  loadDraft(backup.draft);
-  setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
-  setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
-  setShowCompare(false);
-  setBackupStatus('已匯入存檔。');
+  const restored=restoreBackup(parsed,true);
+  if(restored==='invalid')setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
+  if(restored==='restored')setBackupStatus('已匯入存檔。');
  }
+ const pristineLoadout=off==='shield'&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
+  [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
+  JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings);
  const comparison = showCompare ? compare.map(index => {
   const save = saves[index];
   if (!save) return null;
@@ -1298,6 +1308,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <button disabled={!canPick || picked?.gs === null || !!locked[slot.id]} onClick={() => specifyCard(slot.id,true)}>指定並鎖定</button>
    </footer>
   </Panel>}
+  <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
+   <summary>Google Drive 雲端存檔</summary>
+   <p className="loadout-effects">儲存配裝、庫存和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
+   {driveOpened&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
+  </details>
   <section className="loadout-section" aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>
    <div className="loadout-fields">

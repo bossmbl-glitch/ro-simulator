@@ -1,23 +1,27 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 // Anonymous usage counting posts only to this one endpoint, and only when the build sets it.
 const usageOrigin = (() => {
   try { return process.env.VITE_USAGE_ENDPOINT ? new URL(process.env.VITE_USAGE_ENDPOINT).origin : ''; } catch { return ''; }
 })();
 
-const contentSecurityPolicy = [
+export default defineConfig(({mode})=>{
+ const clientId=loadEnv(mode,process.cwd(),'VITE_GOOGLE_DRIVE_CLIENT_ID').VITE_GOOGLE_DRIVE_CLIENT_ID?.trim() ?? '';
+ const driveEnabled=/^[a-z0-9-]+\.apps\.googleusercontent\.com$/i.test(clientId);
+ const contentSecurityPolicy = [
   "default-src 'none'",
-  "script-src 'self'",
+  "script-src 'self'"+(driveEnabled?" https://accounts.google.com/gsi/client":""),
   "worker-src 'self' blob:",
-  "style-src 'self'",
+  "style-src 'self'"+(driveEnabled?" https://accounts.google.com/gsi/style":""),
   "img-src 'self' data: https://ro.hans-webgametw.com",
   "manifest-src 'self'",
-  `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}`,
+  `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}${driveEnabled?' https://accounts.google.com/gsi/ https://www.googleapis.com':''}`,
+  ...(driveEnabled?['frame-src https://accounts.google.com/gsi/']:[]),
   "base-uri 'none'",
   "form-action 'none'",
 ].join('; ');
 
-export default defineConfig({
+ return {
   base: './',
   define: {
     // Freeze the release build time; never advance it on a visitor's reload.
@@ -38,4 +42,5 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: {input: {wiki: 'index.html'}},
   },
+ };
 });

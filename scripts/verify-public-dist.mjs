@@ -165,11 +165,16 @@ assert.ok(!existsSync(path.join(root,'520520520')),'Private ranking must not shi
 for (const page of [html]) {
  const policy=page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
  assert.ok(policy&&policy.index<page.indexOf('<script'),'CSP must precede scripts');
- for (const directive of ["default-src 'none'","script-src 'self'","worker-src 'self' blob:","style-src 'self'","img-src 'self' data: https://ro.hans-webgametw.com","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
-  assert.ok(policy[1].split('; ').includes(directive),'Missing CSP directive: '+directive);
- // connect-src may add exactly one reviewed origin: the anonymous usage counter.
- const connect=policy[1].split('; ').find(d=>d.startsWith('connect-src '));
- assert.ok(connect==="connect-src 'self'"||connect==="connect-src 'self' https://hans-wiki-usage.bn26910586.workers.dev",'Unexpected connect-src: '+connect);
+ const directives=policy[1].split('; ');
+ const drive=directives.includes('frame-src https://accounts.google.com/gsi/');
+ const googleScript=drive?' https://accounts.google.com/gsi/client':'';
+ const googleStyle=drive?' https://accounts.google.com/gsi/style':'';
+ for (const directive of ["default-src 'none'","script-src 'self'"+googleScript,"worker-src 'self' blob:","style-src 'self'"+googleStyle,"img-src 'self' data: https://ro.hans-webgametw.com","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
+  assert.ok(directives.includes(directive),'Missing CSP: '+directive);
+ // Allow only the approved usage endpoint and the configured Drive integration.
+ const connect=directives.find(d=>d.startsWith('connect-src '));
+ const googleConnect=drive?' https://accounts.google.com/gsi/ https://www.googleapis.com':'';
+ assert.ok(["connect-src 'self'"+googleConnect,"connect-src 'self' https://hans-wiki-usage.bn26910586.workers.dev"+googleConnect].includes(connect),'Unexpected connect-src: '+connect);
  assert.match(page,/<meta name="referrer" content="no-referrer">/);
  assert.match(page,/<link rel="manifest" href="\.\/manifest\.webmanifest"\s*\/?>/);
  assert.match(page,/<link rel="apple-touch-icon" sizes="180x180" href="\.\/icons\/apple-touch-icon\.png"\s*\/?>/);
