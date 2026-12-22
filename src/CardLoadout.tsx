@@ -400,6 +400,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const unknown = equipped.some(card => card && card.gs === null);
  const part = layout.find(item => item.id === active?.part);
  const slot = part?.holes[active?.hole ?? 0];
+ const currentCard = slot?.current;
+ const currentCardLevels = currentCard ? options.filter(option=>option.card.id===currentCard.card.id &&
+  (option.key===currentCard.key || option.plus>0 || option.lap===rules.max || option.card.raidVariant)) : [];
  const picked = byKey.get(pick);
  const matchesKind = (card:Card,filter:string) => filter==='all' || cardKindOf(card)===filter;
  const filtered = part ? options.filter(option => option.card.equipSlot === part.type &&
@@ -1085,6 +1088,21 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
       : <strong>空孔</strong>}
     </div>
+    {currentCard&&currentCardLevels.length>1&&<label className="loadout-current-level">
+     <small>同卡合成等級</small>
+     <select aria-label="目前插卡合成等級" value={currentCardLevels.some(option=>option.key===pick)?pick:currentCard.key}
+      onChange={event=>{
+       const next = byKey.get(event.currentTarget.value);
+       if (!next) return;
+       setPick(next.key);
+       setPickerMaxPlus(limit=>Math.max(limit,next.plus));
+       setPickerLap(next.lap ?? rules.max);
+      }}>
+      {currentCardLevels.map(option=><option value={option.key} key={option.key}>
+       {inventoryVersion(option)} · {option.gs ?? '未確認'} GS{option.key===currentCard.key?'（目前）':''}
+      </option>)}
+     </select>
+    </label>}
     <label className="loadout-check"><input type="checkbox" checked={!!locked[slot.id]}
      onChange={event => changeSocketLock(slot.id,event.target.checked)}/>{slot.required ? '鎖定指定卡' : '鎖定目前插卡'}</label>
     {locked[slot.id] && <small>{slot.required ? '自動配卡會固定使用指定卡。' : '自動配卡會保留目前插卡或空孔。'}</small>}

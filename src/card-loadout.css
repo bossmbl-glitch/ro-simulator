@@ -6,7 +6,7 @@
 .loadout-summary strong {margin-inline-start:6px;color:var(--wiki-accent);font-size:1.45rem}
 .loadout-grid,.loadout-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .loadout-part {display:grid;gap:5px;align-content:start;min-width:0;padding:8px}
-.loadout button,.loadout-panel button,.loadout-fields :is(input,select) {
+.loadout button,.loadout-panel button,.loadout-fields :is(input,select),.loadout-current-level select {
   min-height:38px;padding:6px 10px;background:var(--wiki-field);border:1px solid var(--wiki-border);
   border-radius:var(--wiki-radius-control);color:var(--wiki-text);font:inherit;
 }
@@ -80,6 +80,8 @@
 .loadout-current>div {min-width:0;overflow-wrap:anywhere}
 .loadout-current>div>small,.loadout-current strong {display:block}
 .loadout-current .loadout-check {display:flex;align-items:center;gap:5px}
+.loadout-current-level {display:grid;gap:3px;min-width:0;max-width:100%}
+.loadout-current-level select {max-width:100%;font-size:.88rem}
 .loadout-current>small {flex-basis:100%}
 .loadout-fit-settings {margin:0;padding:0;min-width:0;border:0}
 
