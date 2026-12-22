@@ -52,6 +52,11 @@ test('Jerry Feather Beret separates base, upgrade and card GS with the displayed
  assert.ok(result.effects.includes('STR +87'));
  assert.deepEqual(loadoutGearScores(result,undefined,1071),{base:377,cards:1071,upgrade:221,final:1669,gear:598});
 
+ const separated=affixes.flatMap(line=>line.startsWith('STR ')?
+  ['ordinary|STR +11.3','difficulty|STR +28.4','seal|STR +11.3'] : [line]);
+ const detailed=evaluateLoadoutGear(item(5170),{...gear,affixes:separated},stages,'melee','bare');
+ assert.deepEqual(loadoutGearScores(detailed,undefined,1071),loadoutGearScores(result,undefined,1071));
+
  const recorded={base:377,panelCardGs:1071,final:1669,cardGs:999};
  const updated=loadoutGearScores(result,recorded,1009);
  assert.deepEqual(updated,{base:377,cards:1081,upgrade:221,final:1679,gear:598});

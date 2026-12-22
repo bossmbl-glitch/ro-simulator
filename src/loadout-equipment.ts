@@ -9,6 +9,16 @@ export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
 export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];actualGs?:GearPanelGs};
 
+export const GEAR_AFFIX_SOURCES = [
+ ['total','面板合計'],['ordinary','一般詞綴'],['difficulty','額外難度詞綴'],['seal','刻印'],
+] as const;
+export type GearAffixSource = (typeof GEAR_AFFIX_SOURCES)[number][0];
+
+export function readGearAffix(entry:string):{source:GearAffixSource;line:string}{
+ const tagged=GEAR_AFFIX_SOURCES.find(([source])=>source!=='total'&&entry.startsWith(source+'|'));
+ return tagged ? {source:tagged[0],line:entry.slice(tagged[0].length+1).trim()} : {source:'total',line:entry.trim()};
+}
+
 export const canRefineEquipment = (item:Equipment) =>
  !gearRecord(item)?.starter && ['weapon','shield','armor','head_top','garment','shoes'].includes(item.slot);
 
@@ -25,7 +35,7 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  const version=loadoutGearVersions(item,stages).find(option=>gearVersionKey(option)===gear.version);
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
- const affixes=gear.affixes.map(affix=>affix.trim()).filter(Boolean);
+ const affixes=gear.affixes.map(affix=>readGearAffix(affix).line).filter(Boolean);
  const base=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier:1,affixes}) : null;
  const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
  return {
