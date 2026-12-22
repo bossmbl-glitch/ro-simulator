@@ -7,13 +7,12 @@ import {
  WandSparkles,Sword,Hand,ShieldCheck,CloudLightning
 } from 'lucide-react';
 import type {TalentBuild,TalentBranch,TalentCatalog,TalentJob} from './talents';
-import {changeRank,chooseCareerJob,createCareer,decodeBuild,decodeCareer,encodeCareer,gateFor,talentBudget,talentList,usedPoints} from './talents';
-import {localizeTalentCatalog} from './talent-zh';
-import type {HANSNames} from './talent-zh';
+import {changeRank,chooseCareerJob,createCareer,decodeBuild,decodeCareer,encodeCareer,gateFor,jobLineage,talentBudget,talentList,usedPoints} from './talents';
+import {useTalentCatalog} from './useTalentCatalog';
 import './talent.css';
 import './talent-theme.css';
 
-type Props={jobId:string;token:string;packed:string;onRoute:(job:string,token:string,packed:string,replace?:boolean)=>void};
+type Props={jobId:string;token:string;packed:string;loadoutJob?:string;onRoute:(job:string,token:string,packed:string,replace?:boolean)=>void};
 type Glyph=typeof Flame;
 const GLYPHS:Record<string,Glyph>={
  fire:Flame,ice:Snowflake,wind:Wind,lightning:Zap,sword:Sword,shield:ShieldCheck,archer:Crosshair,
@@ -138,29 +137,14 @@ function TreePanel({job,branch,build,selectedId,onSelect,onAllocate,total,gate}:
   </div>
  </section>;
 }
-export function TalentSimulator({jobId,token,packed,onRoute}:Props){
- const [data,setData]=useState<TalentCatalog|null>(null);
- const [error,setError]=useState('');
+export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
+ const {data,error}=useTalentCatalog();
  const [selectedId,setSelectedId]=useState<string|null>(null);
  const [detailExpanded,setDetailExpanded]=useState(false);
  const [isCompact,setIsCompact]=useState(()=>window.matchMedia('(max-width:750px)').matches);
  const [branchIndex,setBranchIndex]=useState(0);
  const [showJobs,setShowJobs]=useState(()=>window.innerWidth>750);
  const [feedback,setFeedback]=useState('');
- useEffect(()=>{
-  const ac=new AbortController();
-  const load=(path:string)=>fetch(import.meta.env.BASE_URL+'data/'+path,{signal:ac.signal})
-   .then(r=>{if(!r.ok)throw Error(path+': '+r.status);return r.json()});
-  Promise.all([load('talents.json') as Promise<TalentCatalog>,load('skills.json') as Promise<HANSNames>])
-   .then(([talents,skills])=>{
-    if(talents.server!=='hans'||talents.jobs?.length!==40||skills.server!=='hans')
-     throw Error('HANS 天賦或官方技能翻譯資料不完整');
-    setData(localizeTalentCatalog(talents,skills));
-   })
-   .catch(e=>{if(e.name!=='AbortError')setError('天賦與技能名稱資料載入失敗，請稍後重新整理。')});
-  return ()=>ac.abort();
- },[]);
-
  useEffect(()=>{
   const query=window.matchMedia('(max-width:750px)');
   const onChange=(e:MediaQueryListEvent)=>setIsCompact(e.matches);
@@ -176,10 +160,16 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
  const decoded=useMemo(()=>{
   if(!data)return {career:null,error:null};
   const legacy=data.jobs.find(j=>j.job===currentJobId(jobId))||data.jobs[0];
-  if(packed)return decodeCareer(data,packed);
+  if(packed) {
+   const decoded=decodeCareer(data,packed);
+   if(!loadoutJob||decoded.error)return decoded;
+   const allowed=jobLineage(data,legacy);
+   return decoded.career?.jobs.every(id=>allowed.some(entry=>entry.job===id)) ? decoded
+    : {career:createCareer(data,legacy),error:'天賦與目前職業不相符'};
+  }
   const old=decodeBuild(legacy,token,data.sourceCommit,talentBudget(data,legacy),data.branchGate);
   return {career:createCareer(data,legacy,old.build),error:old.error};
- },[data,jobId,token,packed]);
+ },[data,jobId,token,packed,loadoutJob]);
  const job=useMemo(()=>data?.jobs.find(j=>j.job===decoded.career?.active)||data?.jobs.find(j=>j.job===currentJobId(jobId))||data?.jobs[0]||null,[data,decoded.career?.active,jobId]);
  const career=data&&job?(decoded.career||createCareer(data,job)):null;
  useEffect(()=>{setBranchIndex(0);setSelectedId(null);setDetailExpanded(false);setFeedback('')},[job?.job]);
@@ -197,15 +187,15 @@ export function TalentSimulator({jobId,token,packed,onRoute}:Props){
  const chooseJob=(id:string)=>{
   if(!data||!career)return;
   const target=data.jobs.find(j=>j.job===id);
-  if(!target)return;
+  if(!target||loadoutJob&&!career.jobs.includes(id))return;
   const next=chooseCareerJob(data,career,target);
   onRoute(id,'',encodeCareer(data,next));
   setShowJobs(false);
  };
  const stages=[1,2,3].map(rank=>data?.jobs.find(j=>career?.jobs.includes(j.job)&&j.rank===rank));
  const [firstStage,secondStage,thirdStage]=stages;
- const secondOptions=data?.jobs.filter(j=>j.rank===2&&j.base===firstStage?.job)||[];
- const thirdOptions=data?.jobs.filter(j=>j.rank===3&&(j.base===secondStage?.job||j.base===firstStage?.job))||[];
+ const secondOptions=loadoutJob?[]:data?.jobs.filter(j=>j.rank===2&&j.base===firstStage?.job)||[];
+ const thirdOptions=loadoutJob?[]:data?.jobs.filter(j=>j.rank===3&&(j.base===secondStage?.job||j.base===firstStage?.job))||[];
  const directThirdOnly=!!firstStage&&!secondOptions.length;
  const selectNode=(id:string)=>{
   if(id!==selectedId)setDetailExpanded(false);

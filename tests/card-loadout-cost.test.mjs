@@ -333,3 +333,18 @@ test('ascension goals share existing copies and keep higher installed cards in p
  assert.equal(capped.rows[0].limited,1);
  assert.equal([...capped.rows[0].proposed.keys()][0].plus,3);
 });
+
+test('Katrinn requires nine more base cards when only the installed +1 and six base cards are available',()=>{
+ const rules=catalog.lapRules;
+ const options=cardOptions(catalog.cards.filter(card=>card.id===4365),rules,'guillotine_cross');
+ const versions=new Map(options.map(option=>[option.key,option]));
+ const current=versions.get('4365:1');
+ const base=versions.get('4365:0:6');
+ const slots=[slot('head-top:0',current.card.equipSlot,current)];
+ const recipes=loadoutRecipes(options,rules);
+ const onlyInstalled=previewLoadoutAscension(slots,versions,{[base.key]:6,[current.key]:1},recipes,2);
+ assert.deepEqual(onlyInstalled.materials.missing,[{key:base.key,count:9}]);
+ assert.ok(onlyInstalled.rows[0].materials.some(row=>row.key===base.key&&row.used===6));
+ const anotherPlusOne=previewLoadoutAscension(slots,versions,{[base.key]:6,[current.key]:2},recipes,2);
+ assert.deepEqual(anotherPlusOne.materials.missing,[{key:base.key,count:4}]);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,attributeChangeCost,capturePanelCards,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
 
 test('HANS point brackets use the value before the increase',()=>{
  assert.deepEqual([1,10,11,62,100,101,110,111].map(nextAttributeCost),[2,2,3,8,11,12,12,13]);
@@ -27,7 +27,7 @@ test('the observed HP, regeneration and haste match after adjusting VIT and AGI'
  const cards=new Map([['agi',4],['maxHpPct%',49.99]]);
  const base={...defaultStatPlan.base,agi:51};
  const planned={...base,agi:62,vit:26};
- const plan={...defaultStatPlan,base,planned,reference:capturePanelCards(cards),
+ const plan={...defaultStatPlan,base,planned,reference:capturePanelMetrics(cards),
   panel:{hp:1643,baseHp:775.2,recovery:3.78,haste:180.1}};
  const result=projectedPanel(plan,cards);
  assert.equal(result.hp,2031);
@@ -62,7 +62,7 @@ test('ten stat points sum costs across brackets and refund the same amount',()=>
 test('the character panel projects attack, critical overflow and caps from the equipped baseline',()=>{
  const cards=new Map([['critChance%',22],['areaMult%',70]]);
  const base={...defaultStatPlan.base,str:100};
- const plan={...defaultStatPlan,base,planned:{...base,str:63},reference:capturePanelCards(cards),
+ const plan={...defaultStatPlan,base,planned:{...base,str:63},reference:capturePanelMetrics(cards),
   panel:{hp:1643,meleeAtk:1140,rangedAtk:692,matk:51,crit:140.8,critMult:4.34,rawRange:193.3,rawFlee:158.3}};
  assert.ok(isStatPlan(plan));
  assert.equal(projectedPanel({...plan,planned:base},cards).critMult,4.34);
@@ -74,5 +74,59 @@ test('the character panel projects attack, critical overflow and caps from the e
  assert.equal(result.range.toFixed(1),'76.3');
  assert.equal(result.flee,50);
  assert.equal(result.hp,1643);
- assert.equal(result.haste,undefined);
+ assert.equal(result.haste.toFixed(4),'0.6734');
+});
+
+
+test('the reference offers 48 initial points and supports 15 rebirths',()=>{
+ const plan={...defaultStatPlan,mode:'new',rebirths:15};
+ assert.equal(remainingAttributePoints(plan),1173);
+ assert.equal(remainingAttributePoints({...plan,baseLevel:99}),2398);
+ assert.ok(isStatPlan(plan));
+ assert.ok(!isStatPlan({...plan,rebirths:16}));
+});
+
+test('six allocated attributes use the reference effect values and the attack soft cap',()=>{
+ const start=statBonuses(defaultStatPlan.base);
+ assert.deepEqual([start.meleeAtk,start.rangedAtk,start.matk,start.vitDamage,start.crit,
+  start.lukCritMultiplier,start.haste.toFixed(4),start.doubleCast.toFixed(2)],
+ [3,4,3,.2,.3,.0015,'0.6734','0.15']);
+ const high=statBonuses({str:101,agi:99,vit:20,int:103,dex:99,luk:20});
+ assert.deepEqual([high.meleeAtk,high.rangedAtk,high.matk,high.vitDamage,high.crit,high.lukCritMultiplier],
+  [300,397,303,4,6,.03]);
+ assert.equal(high.haste.toFixed(4),'66.6667');
+ assert.equal(high.doubleCast.toFixed(2),'10.90');
+});
+
+test('the live panel combines gear, cards and allocation, including recorded source changes',()=>{
+ const gear=new Map([['atk',70],['str',10],['def',40],['critChance%',5],['maxHp',50]]);
+ const cards=new Map([['str',2],['critChance%',10],['maxHpPct%',20]]);
+ const planned={...defaultStatPlan.base,str:11,vit:6};
+ const plan={...defaultStatPlan,planned,panel:{baseHp:1000}};
+ const live=projectedPanel(plan,cards,gear);
+ assert.equal(live.meleeAtk,139);
+ assert.equal(live.hp,1370);
+ assert.equal(live.def,40);
+ assert.equal(live.crit,15.3);
+ const recorded={...plan,reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear),
+  panel:{baseHp:1000,hp:1270,meleeAtk:115,crit:40,def:60}};
+ const changed=projectedPanel(recorded,new Map(),new Map([['atk',90],['str',12],['def',50],['critChance%',7]]));
+ assert.equal(changed.meleeAtk,165);
+ assert.equal(changed.hp,1120);
+ assert.equal(changed.crit,32);
+ assert.equal(changed.def,70);
+});
+
+test('recorded and unrecorded panels include only the relevant change in talent bonuses',()=>{
+ const planned={...defaultStatPlan.base,agi:11};
+ const gear=new Map([['haste',10]]);
+ const talents=new Map([['haste',6],['critChance%',2]]);
+ const plain=projectedPanel({...defaultStatPlan,planned},new Map(),gear,talents);
+ assert.equal(plain.haste.toFixed(3),'23.407');
+ assert.equal(plain.crit,2.3);
+ const plan={...defaultStatPlan,planned,talentReference:capturePanelMetrics(talents),panel:{haste:100,crit:20}};
+ assert.equal(projectedPanel(plan,new Map(),gear,talents).haste.toFixed(3),'106.734');
+ const changed=projectedPanel(plan,new Map(),gear,new Map());
+ assert.equal(changed.haste.toFixed(3),'100.734');
+ assert.equal(changed.crit,18);
 });

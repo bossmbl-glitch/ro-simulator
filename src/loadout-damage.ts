@@ -7,6 +7,8 @@ export type LoadoutDamage = {
  atk:number; damage:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
 };
 
+export const baseCriticalMultiplier = 1.6;
+
 export const damageStats = ['str','dex','int','luk','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
 
 export function loadoutAttack(config:LoadoutDamage,stat:(key:string)=>number):number {
@@ -23,7 +25,7 @@ export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):nu
  const target = config.target === 'boss' ? factor((config.bossUndead ?? 0)+stat('bossUndeadMult%'))*factor((config.bossElite ?? 0)+stat('bossEliteMult%')) : 1;
  const luk = stat('luk');
  const crit = config.crit+stat('critChance%')+.3*luk;
- const criticalHit = 1.6+(config.critDamage+stat('critMult%')+luk*v0260.stats.lukCritDamage*100+overflowCritDamage(crit))/100;
+ const criticalHit = baseCriticalMultiplier+(config.critDamage+stat('critMult%')+luk*v0260.stats.lukCritDamage*100+overflowCritDamage(crit))/100;
  const averageCrit = config.canCrit ? 1+Math.min(100,Math.max(0,crit))/100*Math.max(0,criticalHit-1) : 1;
  const abilities = modeledAbilityFactors(config,stat).reduce((product,{factor})=>product*factor,1);
  return attackPower(atk,config.tier)*global*target*averageCrit*abilities;

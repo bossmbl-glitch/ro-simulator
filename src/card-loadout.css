@@ -133,6 +133,9 @@
 .loadout-attributes {display:grid;gap:8px}
 .loadout-attributes :is(p,.loadout-fields),.loadout-status-column p {margin:0}
 .loadout-attributes .loadout-fields input[type=number] {width:100%;max-width:9rem}
+.loadout-stat-bonuses {display:grid;gap:6px}
+.loadout-stat-bonuses h3 {margin:4px 0 0;font-size:1rem;color:var(--wiki-accent)}
+.loadout-stat-bonuses .loadout-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
 .loadout-attribute-budget {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
 .loadout-attribute-budget output {color:var(--wiki-accent);font-weight:800;font-size:1.15rem;margin-inline-start:4px}
 .loadout-attribute-table {width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
@@ -175,25 +178,17 @@
 .loadout-ascension-stats [data-ascension-total=gain] dd,.loadout-ascension-stats [data-ascension-total=ready] dd {color:#91dfc3}
 .loadout-ascension-stats [data-ascension-total=missing] dd {color:#ffd097}
 
-.loadout-ascension-table {table-layout:fixed;line-height:1.45}
-.loadout-ascension-card-col {width:34%}
-.loadout-ascension-version-col {width:41%}
-.loadout-ascension-table :is(th,td) {padding:8px 7px;vertical-align:middle;overflow-wrap:anywhere}
-.loadout-ascension-table thead th {background:var(--wiki-field);color:var(--wiki-accent)}
-.loadout-ascension-table tbody tr:nth-child(odd) {background:var(--wiki-raised)}
-.loadout-ascension-table tbody th {color:var(--wiki-text);font-weight:700}
 .loadout-ascension-change {display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px}
+.loadout-ascension-limited {display:block;color:#ffd097}
 .loadout-ascension-current {color:var(--wiki-muted)}
 .loadout-ascension-next {color:var(--wiki-muted)}
 .loadout-ascension-next[data-upgraded=true] {color:#91dfc3;font-weight:700}
-.loadout-ascension-table .loadout-ascension-limited {display:block;color:#ffd097}
 .loadout-ascension-shortage {display:block;color:#ffd097}
 .loadout-ascension-shortage strong {white-space:nowrap}
 .loadout-ascension-shortage+.loadout-ascension-shortage {margin-top:3px}
 .loadout-ascension-ready {display:inline-block;padding:1px 4px;border-radius:4px;background:#244136;color:#a5e2c7;white-space:nowrap}
 .loadout-ascension-fees summary,.loadout-ascension-fees p>strong {color:var(--wiki-accent)}
 @media(max-width:560px) {
- .loadout-ascension-table :is(th,td) {padding:6px 4px}
  .loadout-ascension-change {display:grid;gap:1px}
 }
 
@@ -208,7 +203,7 @@
 
 .loadout-ban-buttons {display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 
-.loadout-workspace-nav {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.loadout-workspace-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:6px}
 .loadout-workspace[data-view=gear] {display:none}
 .loadout-gear-view {display:grid;gap:10px}
 .loadout-gear-total {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;justify-content:flex-end}
@@ -316,4 +311,37 @@
 .loadout-socket-back {display:inline-flex;align-items:center;gap:6px;margin-top:8px}
 @media(max-width:350px) {
  .loadout-socket-summary .loadout-stats>div {flex-wrap:wrap}
+}
+
+.loadout-in-stock {color:#92cbff}
+.loadout-points-layout {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start;gap:12px}
+.loadout-points-layout h2 {font-size:1.1rem;margin:0 0 8px}
+.loadout-live-summary dl {margin:0 0 10px;font-variant-numeric:tabular-nums}
+.loadout-live-summary dl div {display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--wiki-border);padding:6px 0}
+.loadout-live-summary dd {margin:0;text-align:end}
+.loadout-live-summary small {margin-inline-start:7px;color:#91e0ba}
+.loadout-live-summary small[data-change=down] {color:var(--wiki-accent)}
+.loadout-ascension-list {display:grid;gap:7px}
+.loadout-ascension-row {padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
+.loadout-ascension-row header {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
+.loadout-ascension-row dl {margin:3px 0 0}
+.loadout-ascension-material {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:4px 0}
+.loadout-ascension-material dd {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0}
+.loadout-ascension-material dd small {color:var(--wiki-muted)}
+.loadout-ascension-material :is(.loadout-in-stock,.loadout-ascension-shortage,.loadout-ascension-ready) {border-radius:5px;padding:2px 6px}
+.loadout-ascension-material .loadout-in-stock {background:#213853}
+.loadout-ascension-material .loadout-ascension-shortage {background:#3a2b25}
+.loadout-ascension-material .loadout-ascension-ready {background:#1b3935}
+@media(max-width:740px) {.loadout-points-layout {grid-template-columns:minmax(0,1fr)}}
+.loadout-stat-sources {font-size:.8rem;color:var(--wiki-muted);margin-top:3px}
+.loadout-stat-sources summary {cursor:pointer;color:var(--wiki-muted)}
+.loadout-stat-sources ul {margin:4px 0;padding-inline-start:17px}
+.loadout-stat-sources li+li {margin-top:3px}
+.loadout-panel small.loadout-in-stock {color:#92cbff}
+@media(min-width:741px) {.loadout-panel.loadout-panel-wide {width:min(100% - 32px,960px)}}
+@media(max-width:740px) {
+ .loadout-live-summary {position:sticky;bottom:4px;z-index:2;background:var(--wiki-raised)}
+ .loadout-live-summary dl {display:flex;flex-wrap:wrap;gap:4px 12px}
+ .loadout-live-summary dl div {font-size:.8rem;flex:1 1 8rem;padding:2px 0}
+ .loadout-live-summary dl:has([data-changed=true]) div[data-changed=false] {display:none}
 }

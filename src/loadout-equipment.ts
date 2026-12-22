@@ -2,7 +2,8 @@ import type {Equipment,Stage} from './types.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
 import {gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentBaseGs,type GsClass} from './equipment-gs.ts';
-import {equipmentBaseStats,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
+import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
+import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
@@ -34,20 +35,72 @@ export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
  return options;
 }
 
+export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip){
+ const ordinary=equipmentAffixChoices(item,version,grip);
+ const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
+ const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
+ const difficulty=difficultyAffixOptions(item,version,grip);
+ return {
+  ordinary,
+  difficulty:version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
+   ['主屬性','攻擊','防禦'].map(label=>({label,choices:difficulty.filter(option=>option.group===label).map(option=>({
+    key:option.key,name:option.name,value:option.displayValue?.replace(/^\+|%$/g,'') ?? '',
+    unit:option.displayValue?.endsWith('%') || ['crit','critDmg','area','pierce','spd','flee'].includes(option.key) ? '%' : '',
+   }))})).filter(group=>group.choices.length),
+  seal:[
+   // Only this Jerry item/version and STR roll has a matching player panel.
+   {label:'主屬性',choices:primary.map(choice=>({...choice,value:choice.key==='str'&&item.id===5170&&version?.raid&&
+    version.tier===10&&version.difficulty===5?'10':''}))},
+   {label:'攻擊',choices:attack.map(choice=>({...choice,value:''}))},
+  ].filter(group=>group.choices.length),
+ };
+}
+
+export function resolveLoadoutAffix(entry:string,options:ReturnType<typeof loadoutAffixOptions>){
+ const {source,line}=readGearAffix(entry);
+ if (!line.startsWith('@') || source==='total') return {name:line,text:line};
+ const found=options[source].flatMap(group=>group.choices).find(choice=>choice.key===line.slice(1));
+ return {name:found?.name ?? line.slice(1),text:found?.value ? found.name+' +'+found.value+found.unit : undefined};
+}
+
 export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip) {
  const version=loadoutGearVersions(item,stages).find(option=>gearVersionKey(option)===gear.version);
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
- const affixes=gear.affixes.map(readGearAffix)
-  .filter(({source})=>!isOptionalGearAffixSource(source)||!gear.disabledAffixSources?.includes(source))
-  .map(({line})=>line).filter(Boolean);
+ const affixOptions=loadoutAffixOptions(item,version,grip);
+ const activeAffixes=gear.affixes.filter(entry=>{
+  const {source}=readGearAffix(entry);
+  return !isOptionalGearAffixSource(source)||!gear.disabledAffixSources?.includes(source);
+ });
+ const resolved=activeAffixes.map(entry=>resolveLoadoutAffix(entry,affixOptions));
+ const affixes=resolved.flatMap(({text})=>text?[text]:[]);
  const base=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier:1,affixes}) : null;
  const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
  return {
-  version,multiplier,baseGs:base?.values[job],gearGs:refined?.values[job],partial:refined?.partial ?? false,
+  version,multiplier,baseGs:base?.values[job],gearGs:refined?.values[job],partial:(refined?.partial ?? false)||resolved.some(({text})=>!text),
   effects:[...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
    ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))],
  };
+}
+
+const gearMetricKeys = new Map<string,string>(Object.entries(statLabels).flatMap(([key,{label,aliases}])=>
+ [label,...aliases].map(name=>[name.toLowerCase(),key])));
+for (const key of ['atk','matk','def']) gearMetricKeys.set(key,key);
+gearMetricKeys.set('雙重施放','doubleChance');
+gearMetricKeys.set('傷害加成','damageMult');
+
+export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<string,number> {
+ const totals = new Map<string,number>();
+ for (const line of effects.flat()) {
+  const entry = /^(.+?) ([+-]\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(line.trim());
+  if (!entry) continue;
+  const base = gearMetricKeys.get(entry[1].toLowerCase());
+  if (base===undefined) continue;
+  const unit = base==='regen' ? ' HP/s' : entry[3] ?? '';
+  const key = base+unit;
+  totals.set(key,(totals.get(key) ?? 0)+Number(entry[2]));
+ }
+ return totals;
 }
 
 

@@ -1,4 +1,5 @@
 import {effectiveFlee,effectiveRange,overflowCritDamage,ownReduction} from './combat-calculators.ts';
+import {baseCriticalMultiplier,damageAbilityStats} from './loadout-damage.ts';
 import v0260 from './data/hans-v0260.json' with {type:'json'};
 import v0282 from './data/hans-v0282.json' with {type:'json'};
 
@@ -6,7 +7,8 @@ export const attributes = ['str','agi','vit','int','dex','luk'] as const;
 export type Attribute = typeof attributes[number];
 type Allocation = Record<Attribute,number>;
 const starting:Allocation = {str:1,agi:1,vit:1,int:1,dex:1,luk:1};
-export const rebirthMaximum = 10;
+export const rebirthMaximum = 15;
+export const startingAttributePoints = 48;
 export const pointsPerRebirth = 75;
 export const maxBaseLevel = 99;
 
@@ -36,6 +38,8 @@ export type StatPlan = {
  mode:'current'|'new'; rebirths:number; budget:number; startingBudget?:number; baseLevel?:number;
  base:Allocation; planned:Allocation; other:Allocation;
  reference:Record<string,number>;
+ gearReference?:Record<string,number>;
+ talentReference?:Record<string,number>;
  panel:Partial<Record<PanelField,number>>;
 };
 export const defaultStatPlan:StatPlan = {
@@ -63,73 +67,116 @@ export const planStart = (plan:StatPlan)=>plan.mode==='new' ? starting : plan.ba
 export function remainingAttributePoints(plan:StatPlan):number {
  const base = planStart(plan);
  const spent = attributes.reduce((sum,key)=>sum+attributeChangeCost(base[key],plan.planned[key]),0);
- const budget = plan.mode==='new' ? (plan.startingBudget ?? 0)+levelAttributePoints(plan.baseLevel ?? 1)+plan.rebirths*pointsPerRebirth : plan.budget;
+ const budget = plan.mode==='new' ? (plan.startingBudget ?? startingAttributePoints)+levelAttributePoints(plan.baseLevel ?? 1)+plan.rebirths*pointsPerRebirth : plan.budget;
  return budget-spent;
 }
-const attackContribution = (n:number)=>Math.min(n,99)+Math.max(0,n-99)/2;
-export function allocatedAttackDelta(plan:StatPlan,kind:'melee'|'ranged'|'magic'):number {
- const delta = (key:Attribute)=>attackContribution(plan.planned[key])-attackContribution(plan.base[key]);
- return kind==='melee' ? 3*delta('str') : kind==='ranged' ? delta('str')+3*delta('dex') : 3*delta('int');
+const attackContribution = (n:number)=>n-Math.max(0,n-99)/2;
+const hastePerAgi = 100*(1/.6-1)/99;
+const critPerLuk = .3;
+const hasteFromAgi = (agi:number)=>agi*hastePerAgi;
+const doubleFromStats = (dex:number,luk:number)=>dex*.1+luk*.05;
+const damageFromVit = (vit:number)=>vit*v0260.stats.vitDamagePct;
+
+export function statBonuses({str,agi,vit,int,dex,luk}:Allocation) {
+ return {
+  meleeAtk:3*attackContribution(str),
+  rangedAtk:attackContribution(str)+3*attackContribution(dex),
+  matk:3*attackContribution(int),
+  vitDamage:damageFromVit(vit),
+  crit:critPerLuk*luk,
+  lukCritMultiplier:v0260.stats.lukCritDamage*luk,
+  haste:hasteFromAgi(agi),
+  doubleCast:doubleFromStats(dex,luk),
+ };
 }
 
-const referenceKeys = ['str','dex','int','luk','agi','vit','maxHpPct%','maxHp','haste','regen HP/s','potionMult%',
+const attackFields = {melee:'meleeAtk',ranged:'rangedAtk',magic:'matk'} as const;
+export function allocatedAttackDelta(plan:StatPlan,kind:keyof typeof attackFields):number {
+ const field = attackFields[kind];
+ return statBonuses(plan.planned)[field]-statBonuses(plan.base)[field];
+}
+
+const referenceKeys = ['str','dex','int','luk','agi','vit','atk','matk','def','maxHpPct%','maxHp','haste','regen HP/s','potionMult%',
  'damageMult%','bossEliteMult%','bossUndeadMult%','critChance%','critMult%',
- 'doubleChance%','flee%','areaMult%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%'] as const;
-export function capturePanelCards(totals:ReadonlyMap<string,number>):Record<string,number> {
+ 'doubleChance%','flee%','areaMult%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%',...damageAbilityStats] as const;
+export function capturePanelMetrics(totals:ReadonlyMap<string,number>):Record<string,number> {
  return Object.fromEntries(referenceKeys.map(key=>[key,totals.get(key) ?? 0]));
 }
 
-export function projectedPanel(plan:StatPlan,totals:ReadonlyMap<string,number>) {
- const delta = (key:string)=>plan.reference[key]===undefined ? 0 : (totals.get(key) ?? 0)-plan.reference[key];
- const totalDelta = (key:Attribute)=>plan.planned[key]-plan.base[key]+delta(key);
- const vit = totalDelta('vit');
- const agi = totalDelta('agi');
- const luck = totalDelta('luk');
+export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>) {
+ const total = (key:string)=>(cards.get(key) ?? 0)+(gear?.get(key) ?? 0)+(talents?.get(key) ?? 0);
+ const delta = (key:string)=>{
+  const cardChange = plan.reference[key]===undefined ? 0 : (cards.get(key) ?? 0)-plan.reference[key];
+  const gearChange = plan.gearReference?.[key]===undefined ? 0 : (gear?.get(key) ?? 0)-plan.gearReference[key];
+  const talentChange=(talents?.get(key) ?? 0)-(plan.talentReference?.[key] ?? 0);
+  return cardChange+gearChange+talentChange;
+ };
+ const allocationDelta = (key:Attribute)=>plan.planned[key]-plan.base[key];
+ const totalDelta = (key:Attribute)=>allocationDelta(key)+delta(key);
+ const stat = (key:Attribute)=>plan.planned[key]+plan.other[key]+total(key);
+ const bonuses = statBonuses(plan.planned);
+ const vit = stat('vit');
+ const agi = stat('agi');
+ const luk = stat('luk');
  const {panel} = plan;
- const adjusted = (key:PanelField,amount:number)=>panel[key]===undefined?undefined:Math.max(0,panel[key]+amount);
- const {hp,baseHp,recovery,haste,potion} = panel;
- const crit = adjusted('crit',delta('critChance%')+luck*.3);
+ const adjusted = (key:PanelField,amount:number,known:number)=>panel[key]===undefined?known:Math.max(0,panel[key]+amount);
+ const {hp,baseHp} = panel;
+ const crit = adjusted('crit',delta('critChance%')+critPerLuk*totalDelta('luk'),total('critChance%')+critPerLuk*luk);
+ const critMult = adjusted('critMult',
+  (delta('critMult%')+overflowCritDamage(crit)-overflowCritDamage(panel.crit ?? crit))/100+totalDelta('luk')*v0260.stats.lukCritDamage,
+  baseCriticalMultiplier+(total('critMult%')+overflowCritDamage(crit))/100+luk*v0260.stats.lukCritDamage);
+ const hpChange = totalDelta('vit')*.02+delta('maxHpPct%')/100;
+ const hpBonus = vit*2+total('maxHpPct%');
+ const flatHp = total('maxHp');
  return {
-  hp:hp!==undefined && baseHp!==undefined && delta('maxHp')===0
-   ? Math.max(0,Math.round(hp+baseHp*(vit*.02+delta('maxHpPct%')/100)))
-   : vit===0 && delta('maxHpPct%')===0 && delta('maxHp')===0 ? hp : undefined,
-  recovery:recovery===undefined ? undefined : Math.max(0,recovery+vit*.1+delta('regen HP/s')),
-  potion:potion===undefined ? undefined : Math.max(0,potion+vit*2+delta('potionMult%')),
-  haste:haste===undefined ? undefined : Math.max(0,haste+agi*.67+delta('haste')),
-  meleeAtk:adjusted('meleeAtk',allocatedAttackDelta(plan,'melee')+3*delta('str')),
-  rangedAtk:adjusted('rangedAtk',allocatedAttackDelta(plan,'ranged')+delta('str')+3*delta('dex')),
-  matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*delta('int')),
-  damageBonus:adjusted('damageBonus',delta('damageMult%')),
-  bossElite:adjusted('bossElite',delta('bossEliteMult%')),
-  bossUndead:adjusted('bossUndead',delta('bossUndeadMult%')),
-  crit,
-  critMult:crit===undefined || panel.crit===undefined ? undefined : adjusted('critMult',
-   (delta('critMult%')+overflowCritDamage(crit)-overflowCritDamage(panel.crit))/100+luck*v0260.stats.lukCritDamage),
-  doubleCast:adjusted('doubleCast',delta('doubleChance%')+totalDelta('dex')*.1+luck*.05),
-  flee:panel.rawFlee===undefined ? undefined : effectiveFlee(Math.max(0,panel.rawFlee+delta('flee%')+agi*.2+luck*.1),0),
-  range:panel.rawRange===undefined ? undefined : (effectiveRange(panel.rawRange+delta('areaMult%'))-1)*100,
-  reduction:panel.rawReduction===undefined ? undefined : ownReduction(panel.rawReduction+delta('damageReduction%'))*100,
-  def:panel.def,
-  armor:adjusted('armor',delta('armor')),
-  dot:adjusted('dot',delta('dotDmg%')),
-  castHaste:adjusted('castHaste',delta('castHaste')),
-  revives:adjusted('revives',delta('revives')),
-  exp:adjusted('exp',delta('expMult%')),
-  zeny:adjusted('zeny',delta('zenyMult%')),
+  hp:hp!==undefined
+   ? baseHp!==undefined ? Math.max(0,Math.round(hp+baseHp*hpChange+delta('maxHp'))) : hpChange===0&&delta('maxHp')===0 ? hp : undefined
+   : baseHp===undefined ? undefined : Math.max(0,Math.round(baseHp*(1+hpBonus/100)+flatHp)),
+  hpBonus,flatHp,
+  recovery:adjusted('recovery',totalDelta('vit')*.1+delta('regen HP/s'),vit*.1+total('regen HP/s')),
+  potion:adjusted('potion',totalDelta('vit')*2+delta('potionMult%'),vit*2+total('potionMult%')),
+  haste:adjusted('haste',hasteFromAgi(totalDelta('agi'))+delta('haste'),hasteFromAgi(agi)+total('haste')),
+  meleeAtk:adjusted('meleeAtk',allocatedAttackDelta(plan,'melee')+3*delta('str')+delta('atk'),
+   bonuses.meleeAtk+3*(plan.other.str+total('str'))+total('atk')),
+  rangedAtk:adjusted('rangedAtk',allocatedAttackDelta(plan,'ranged')+delta('str')+3*delta('dex')+delta('atk'),
+   bonuses.rangedAtk+plan.other.str+total('str')+3*(plan.other.dex+total('dex'))+total('atk')),
+  matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*delta('int')+delta('matk'),
+   bonuses.matk+3*(plan.other.int+total('int'))+total('matk')),
+  vitDamage:damageFromVit(vit),
+  damageBonus:adjusted('damageBonus',damageFromVit(totalDelta('vit'))+delta('damageMult%'),damageFromVit(vit)+total('damageMult%')),
+  bossElite:adjusted('bossElite',delta('bossEliteMult%'),total('bossEliteMult%')),
+  bossUndead:adjusted('bossUndead',delta('bossUndeadMult%'),total('bossUndeadMult%')),
+  crit,critMult,
+  doubleCast:adjusted('doubleCast',delta('doubleChance%')+doubleFromStats(totalDelta('dex'),totalDelta('luk')),
+   total('doubleChance%')+doubleFromStats(stat('dex'),luk)),
+  flee:effectiveFlee(Math.max(0,(panel.rawFlee===undefined ? total('flee%')+agi*.2+luk*.1
+   : panel.rawFlee+delta('flee%')+totalDelta('agi')*.2+totalDelta('luk')*.1)),0),
+  range:(effectiveRange(panel.rawRange===undefined ? total('areaMult%') : panel.rawRange+delta('areaMult%'))-1)*100,
+  reduction:ownReduction(panel.rawReduction===undefined ? total('damageReduction%')+vit*v0260.stats.vitReductionRating
+   : panel.rawReduction+delta('damageReduction%')+totalDelta('vit')*v0260.stats.vitReductionRating)*100,
+  def:adjusted('def',delta('def'),total('def')),
+  armor:adjusted('armor',delta('armor'),total('armor')),
+  dot:adjusted('dot',delta('dotDmg%'),total('dotDmg%')),
+  castHaste:adjusted('castHaste',delta('castHaste'),total('castHaste')),
+  revives:adjusted('revives',delta('revives'),total('revives')),
+  exp:adjusted('exp',delta('expMult%'),total('expMult%')),
+  zeny:adjusted('zeny',delta('zenyMult%'),total('zenyMult%')),
  };
 }
 
 const record = (value:unknown):value is Record<string,unknown> => !!value && typeof value==='object'&&!Array.isArray(value);
 const within = (value:unknown,min:number,max:number) =>
  typeof value==='number' && Number.isSafeInteger(value) && value>=min && value<=max;
+const validReference = (value:unknown)=>record(value)&&Object.entries(value).every(([key,v])=>
+ referenceKeys.some(known=>known===key)&&typeof v==='number'&&Number.isFinite(v));
 export function isStatPlan(value:unknown):value is StatPlan {
  if(!record(value)||!record(value.base)||!record(value.planned)||!record(value.other)||!record(value.reference)||!record(value.panel)) return false;
- const {base,planned,other,reference,panel} = value;
+ const {base,planned,other,reference,gearReference,talentReference,panel} = value;
  return (value.mode==='current'||value.mode==='new') && within(value.rebirths,0,rebirthMaximum) &&
   within(value.budget,0,Number.MAX_SAFE_INTEGER-750) &&
   (value.baseLevel===undefined || within(value.baseLevel,1,maxBaseLevel)) &&
   (value.startingBudget===undefined || within(value.startingBudget,0,maxStartingBudget)) &&
   attributes.every(key=>within(base[key],1,attributeCap(key))&&within(planned[key],1,attributeCap(key))&&within(other[key],0,Number.MAX_SAFE_INTEGER)) &&
-  Object.entries(reference).every(([key,v])=>referenceKeys.some(known=>known===key)&&typeof v==='number'&&Number.isFinite(v)) &&
+  validReference(reference) && (gearReference===undefined || validReference(gearReference)) && (talentReference===undefined || validReference(talentReference)) &&
   Object.entries(panel).every(([key,v])=>panelFields.some(([name])=>name===key)&&typeof v==='number'&&Number.isFinite(v)&&v>=0);
 }

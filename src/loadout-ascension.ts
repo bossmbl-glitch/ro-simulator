@@ -35,18 +35,26 @@ export function previewLoadoutAscension(
   }
   if (projectedCardGs!==null) projectedCardGs = next.gs===null ? null : projectedCardGs+next.gs;
  });
- const materials = loadoutCostEstimator({stock,recipes,ownedOnly:true},slots)(proposed);
- const missingByCard = new Map<number,typeof materials.missing>();
- for (const missing of materials.missing) {
-  const version = versions.get(missing.key);
-  if (!version) continue;
-  const id = version.card.id;
-  const existing = missingByCard.get(id) ?? [];
-  existing.push(missing);
-  missingByCard.set(id,existing);
+ const materials = loadoutCostEstimator({stock,recipes,ownedOnly:true},slots)(proposed,true);
+ const materialKeys = new Set([
+  ...materials.steps.map(step=>step.source),
+  ...materials.missing.map(entry=>entry.key),
+  ...(materials.supply?.onHand.map(entry=>entry.key) ?? []),
+ ]);
+ const shortages = new Map(materials.missing.map(({key,count})=>[key,count]));
+ const consumed = new Map(materials.supply?.onHand.map(({key,count})=>[key,count]));
+ const byCard = new Map<number,{key:string;missing:number;used:number}[]>();
+ for (const key of materialKeys) {
+  const option = versions.get(key);
+  if (!option) continue;
+  const id = option.card.id;
+  const entries = byCard.get(id) ?? [];
+  entries.push({key,missing:shortages.get(key) ?? 0,used:consumed.get(key) ?? 0});
+  byCard.set(id,entries);
  }
  return {
-  rows:[...rows].map(([id,row])=>({id,...row,missing:missingByCard.get(id) ?? []})),
+  rows:[...rows].map(([id,row])=>({id,...row,materials:byCard.get(id) ?? [],
+   missing:materials.missing.filter(({key})=>versions.get(key)?.card.id===id)})),
   delta,projectedCardGs,materials,
  };
 }

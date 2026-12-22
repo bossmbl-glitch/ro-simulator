@@ -1,17 +1,24 @@
 import {
- attributes,attributeCap,attributeChangeCost,capturePanelCards,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
- rebirthMaximum,remainingAttributePoints,
+ attributes,attributeCap,attributeChangeCost,capturePanelMetrics,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
+ rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,
 } from './loadout-attributes';
 import type {StatPlan} from './loadout-attributes';
 
-type Props = {plan:StatPlan; totals:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
+type Props = {plan:StatPlan; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents?:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
 const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
  const value = input.valueAsNumber;
  return Number.isFinite(value)&&value>=min&&value<=max&&(!whole||Number.isSafeInteger(value)) ? value : undefined;
 };
 
-export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
+export function LoadoutAttributePlanner({plan,cards,gear,talents,onChange}:Props) {
  const remaining = remainingAttributePoints(plan);
+ const bonuses = statBonuses(plan.planned);
+ const bonusRows = [
+  ['近戰 ATK',bonuses.meleeAtk,''],['遠程 ATK',bonuses.rangedAtk,''],
+  ['魔法 MATK',bonuses.matk,''],['VIT 傷害',bonuses.vitDamage,'%'],
+  ['暴擊率',bonuses.crit,'%'],['LUK 暴傷倍率',bonuses.lukCritMultiplier,''],
+  ['急速',bonuses.haste,''],['雙重施放',bonuses.doubleCast,'%'],
+ ] as const;
  const baseLevel = plan.baseLevel ?? 1;
  return <section className="loadout-attributes" aria-label="素質配點">
   <div className="loadout-fields">
@@ -22,16 +29,16 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
    {plan.mode==='new'&&<label>Base Lv.<select value={baseLevel} onChange={event=>onChange({...plan,baseLevel:Number(event.target.value)})}>
     {Array.from({length:maxBaseLevel},(_,i)=><option key={i} value={i+1}>Lv. {i+1}</option>)}
    </select></label>}
-   <label>{plan.mode==='current'?'遊戲剩餘點數':'手填額外點數'}<input type="number" min="0" step="1" inputMode="numeric"
-    value={plan.mode==='current'?plan.budget:plan.startingBudget ?? 0} onChange={event=>{
-     const budget = event.currentTarget.value===''?0:numberFrom(event.currentTarget,0,plan.mode==='new'?maxStartingBudget:Number.MAX_SAFE_INTEGER-750);
+   <label>{plan.mode==='current'?'遊戲剩餘點數':'Lv. 1 起始點數'}<input type="number" min="0" step="1" inputMode="numeric"
+    value={plan.mode==='current'?plan.budget:plan.startingBudget ?? startingAttributePoints} onChange={event=>{
+     const budget = event.currentTarget.value===''?(plan.mode==='new'?startingAttributePoints:0):numberFrom(event.currentTarget,0,plan.mode==='new'?maxStartingBudget:Number.MAX_SAFE_INTEGER-750);
      if(budget!==undefined)onChange({...plan,[plan.mode==='current'?'budget':'startingBudget']:budget});
     }}/></label>
    <label>轉生次數<select value={plan.rebirths} onChange={event=>onChange({...plan,rebirths:Number(event.target.value)})}>
     {Array.from({length:rebirthMaximum+1},(_,i)=><option key={i} value={i}>{i} 次</option>)}
    </select></label>
   </div>
-  <p className="loadout-effects">{plan.mode==='new' ? `升級累計 ${levelAttributePoints(baseLevel).toLocaleString('zh-TW')} 點，轉生 +${plan.rebirths*pointsPerRebirth} 點。Lv. 1 起始點數可另填。` : '遊戲剩餘點數已包含轉生獎勵。'}</p>
+  <p className="loadout-effects">{plan.mode==='new' ? `升級累計 ${levelAttributePoints(baseLevel).toLocaleString('zh-TW')} 點，轉生 +${plan.rebirths*pointsPerRebirth} 點。` : '遊戲剩餘點數已包含轉生獎勵。'}</p>
   <div className="loadout-attribute-budget">
    <span>可用點數 <output aria-label="配點剩餘點數" aria-live="polite">{remaining}</output></span>
    <button type="button" onClick={()=>onChange({...plan,planned:planStart(plan)})}>還原試算配點</button>
@@ -61,12 +68,19 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
      {stepButton(-10)}{stepButton(-1)}
      <b>{value}</b>
      {stepButton(1)}{stepButton(10)}
-    </div></td><td>{value+plan.other[key]+(totals.get(key) ?? 0)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
+    </div></td><td>{value+plan.other[key]+(cards.get(key) ?? 0)+(gear.get(key) ?? 0)+(talents?.get(key) ?? 0)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
    })}</tbody>
   </table>
+  <section className="loadout-stat-bonuses" aria-label="六圍提供的加成">
+   <h3>六圍提供的加成</h3>
+   <p className="loadout-effects">包含初始素質。此處只計自行配點的加成。</p>
+   <dl className="loadout-stats">{bonusRows.map(([label,value,unit])=><div key={label}>
+    <dt>{label}</dt><dd>+{value.toLocaleString('zh-TW',{maximumFractionDigits:4})}{unit}</dd>
+   </div>)}</dl>
+  </section>
   <details className="loadout-stat-baseline">
    <summary>輸入目前配點與面板基準</summary>
-   <p className="loadout-effects">其他加成填裝備、天賦等六圍加成。已插卡的六圍會自動加上。</p>
+   <p className="loadout-effects">其他加成可填尚未自動計算的來源。裝備、卡片與天賦的已知數值會自動加上。</p>
    <table className="loadout-attribute-table">
     <thead><tr><th scope="col">素質</th><th scope="col">目前自行配點</th><th scope="col">其他加成</th></tr></thead>
     <tbody>{attributes.map(key=><tr key={key}><th scope="row">{key.toUpperCase()}</th>
@@ -89,8 +103,8 @@ export function LoadoutAttributePlanner({plan,totals,onChange}:Props) {
       const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,false);
       if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
      }}/></label>)}</div>
-   <button type="button" onClick={()=>onChange({...plan,reference:capturePanelCards(totals)})}>記錄目前插卡為面板基準</button>
-   <p className="loadout-effects">填目前遊戲面板數字前，先確認自行配點與插卡和遊戲一致。記錄目前插卡後再開始調整。標註未套上限的欄位請填各來源原始加總。</p>
+   <button type="button" onClick={()=>onChange({...plan,reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear),talentReference:talents&&capturePanelMetrics(talents)})}>記錄目前配裝與插卡為面板基準</button>
+   <p className="loadout-effects">填目前遊戲面板數字前，先確認自行配點、配裝與插卡和遊戲一致。記錄目前配裝後再開始調整。標註未套上限的欄位請填各來源原始加總。</p>
   </details>
  </section>;
 }
