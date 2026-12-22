@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {petEffectText} from '../src/pets.ts';
 import {equipmentBaseGs} from '../src/equipment-gs.ts';
 import {evaluateLoadoutGear,loadoutGearScores,updateGearPanelGs} from '../src/loadout-equipment.ts';
-import {equipmentBaseStats} from '../src/equipment-stats.ts';
+import {equipmentBaseStats,unscaleEquipmentAffixValue} from '../src/equipment-stats.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const item=id=>catalog.items.find(x=>x.id===id);
 test('base GS follows tier and quality, magic weights differ',()=>{
@@ -42,7 +42,12 @@ test('Jerry Feather Beret separates base, upgrade and card GS with the displayed
  const gear={itemId:5170,version:'raid:10:5',quality:4,refine:4,stars:8,
   affixes:['AGI +11','STR +51','暴擊率 +11.3%','閃避 +11.3%']};
  const stages=new Map(catalog.stages.map(stage=>[stage.id,stage]));
- const result=evaluateLoadoutGear(item(5170),gear,stages,'melee','bare');
+ const {multiplier}=evaluateLoadoutGear(item(5170),gear,stages,'melee','bare');
+ const affixes=[
+  ['agi','AGI',19,''],['str','STR',87,''],['crit','暴擊率',19.4,'%'],['flee','閃避',19.4,'%'],
+ ].map(([key,name,value,unit])=>name+' +'+unscaleEquipmentAffixValue(key,value,multiplier)+unit);
+ assert.equal(affixes[1],'STR +51');
+ const result=evaluateLoadoutGear(item(5170),{...gear,affixes},stages,'melee','bare');
  assert.ok(result.effects.includes('DEF +42.6'));
  assert.ok(result.effects.includes('STR +87'));
  assert.deepEqual(loadoutGearScores(result,undefined,1071),{base:377,cards:1071,upgrade:221,final:1669,gear:598});

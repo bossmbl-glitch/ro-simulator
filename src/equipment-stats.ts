@@ -26,6 +26,12 @@ export const equipmentStatId=(key:string)=>({crit:'critChance',cd:'haste',spd:'s
 const primaryKeys=['str','agi','vit','int','dex','luk'];
 const isPrimary=(key:string)=>primaryKeys.includes(key);
 const scaledValue=(key:string,value:number,mult:number)=>isPrimary(key)?Math.round(value*mult):value*mult;
+/** The panel rounds primary attributes after enhancement. Prefer an integral source value when it reproduces the displayed roll. */
+export function unscaleEquipmentAffixValue(key:string,value:number,multiplier:number):string{
+ const raw=value/multiplier;
+ const nearest=Math.round(Math.abs(raw));
+ return String(isPrimary(key)&&Math.round(nearest*multiplier)===Math.abs(value) ? Math.sign(value)*nearest : Number(raw.toFixed(6)));
+}
 export function scaleEquipmentEffect(text:string,mult:number):string{
  if(mult===1)return text;
  const m=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
