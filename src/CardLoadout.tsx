@@ -1,5 +1,5 @@
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {evaluateLoadoutGear,loadoutGearScores,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,isOptionalGearAffixSource,loadoutGearScores,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {equipmentUsableBy} from './weapon-filters';
 import {isTwoHandedGear} from './equipment-stats';
 import {gearVersionLabel} from './equipment-difficulty';
@@ -146,7 +146,9 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
   countValue(entry.quality) && entry.quality<=4 && (entry.actualGs===undefined ||
    isRecord(entry.actualGs) && (entry.actualGs.cardGs===undefined || countValue(entry.actualGs.cardGs)) &&
    (entry.actualGs.panelCardGs===undefined || countValue(entry.actualGs.panelCardGs)) &&
-   validScores(entry.actualGs)) && Array.isArray(entry.affixes) && entry.affixes.every(stringValue));
+   validScores(entry.actualGs)) &&
+  (entry.disabledAffixSources===undefined||Array.isArray(entry.disabledAffixSources)&&entry.disabledAffixSources.every(isOptionalGearAffixSource)) &&
+  Array.isArray(entry.affixes) && entry.affixes.every(stringValue));
 
 function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft = (draft:unknown) => {

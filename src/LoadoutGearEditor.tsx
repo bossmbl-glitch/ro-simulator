@@ -7,7 +7,7 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearDifficultyMultiplier,gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,equipmentAffixChoices,fixedEquipmentEffects,gearAffixMultiplier,gearRecord,scaleEquipmentEffect,unscaleEquipmentAffixValue,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,updateGearPanelGs,GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,updateGearPanelGs,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
 import type {GsClass} from './equipment-gs';
@@ -21,119 +21,118 @@ const levels = (max:number,prefix:string) => Array.from({length:max+1},(_,index)
  <option value={index} key={index}>{prefix}{index}</option>);
 
 type AffixGroups = ReturnType<typeof equipmentAffixChoices>;
-type AffixMode = 'panel'|'base'|'raw';
+const affixSectionLabels:Record<GearAffixSource,string> = {
+ ordinary:'基礎詞綴',seal:'刻印詞綴',difficulty:'難度詞綴',total:'面板合計',
+};
 const affixLine = (choice:AffixGroups[number]['choices'][number],amount:string) =>
  choice.name+' '+(amount.startsWith('-')?'':'+')+amount+choice.unit;
 const affixNumber = (line:string) => /^(.+?) ([+-]\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(line);
 const decimal = (number:number) => String(Number(number.toFixed(6)));
-const unsignedPlus = (amount:string) => amount.replace(/^\+/,'');
 
-function GearAffixPicker({groups,affixes,multiplier,rawMultiplier,hasDifficulty,onChange}:{
- groups:AffixGroups;affixes:string[];multiplier:number;rawMultiplier:number;hasDifficulty:boolean;onChange:(affixes:string[])=>void;
-}) {
- const [mode,setMode]=useState<AffixMode>('panel');
- const [source,setSource]=useState<GearAffixSource>('total');
+function GearAffixFields({source,groups,affixes,multiplier,rawMultiplier,onChange}:{
+ source:GearAffixSource;groups:AffixGroups;affixes:string[];multiplier:number;rawMultiplier:number;onChange:(affixes:string[])=>void;
+}){
  const [selection,setSelection]=useState('');
  const [amount,setAmount]=useState('');
  const [editing,setEditing]=useState<number|null>(null);
  const choices=groups.flatMap(group=>group.choices);
  const selected=choices.find(choice=>choice.key===selection);
- const rows=affixes.filter(entry=>readGearAffix(entry).line);
+ const rows=affixes.map((entry,index)=>({...readGearAffix(entry),index}));
+ const sectionRows=rows.filter(row=>row.source===source&&row.line);
+ const fromPanel=source==='total';
+ const sectionLabel=affixSectionLabels[source];
  const validAmount=/^-?\d+(?:\.\d+)?$/.test(amount)&&Number.isFinite(Number(amount));
- const overlaps=!!selected&&rows.some((entry,index)=>{
-  const other=readGearAffix(entry);
-  return index!==editing&&(source==='total'||other.source==='total')&&affixNumber(other.line)?.[1]===selected.name;
- });
-
+ const overlaps=!!selected&&rows.some(row=>row.index!==editing&&(fromPanel||row.source==='total')&&affixNumber(row.line)?.[1]===selected.name);
+ const inputAmount=(line:string)=>{
+  const shown=affixNumber(fromPanel?scaleEquipmentEffect(line,multiplier):line);
+  return shown?decimal(Number(shown[2])/(fromPanel?1:rawMultiplier)):'';
+ };
  const reset=()=>{
   setSelection('');
   setAmount('');
   setEditing(null);
  };
- const toBase=(key:string,value:number)=>mode==='panel' ? unscaleEquipmentAffixValue(key,value,multiplier)
-  : decimal(value*(mode==='raw'?rawMultiplier:1));
- const changeMode=(next:AffixMode)=>{
-  if(next===mode)return;
-  if(selected&&validAmount){
-   const base=toBase(selected.key,Number(amount));
-   const converted=next==='panel' ? affixNumber(scaleEquipmentEffect(affixLine(selected,base),multiplier))?.[2]
-    : next==='raw' ? decimal(Number(base)/rawMultiplier) : base;
-   if(converted!==undefined)setAmount(unsignedPlus(converted));
-  }
-  setMode(next);
- };
  const save=()=>{
   if(!selected||!validAmount||overlaps)return;
-  const line=affixLine(selected,toBase(selected.key,Number(amount)));
-  const entry=source==='total'?line:source+'|'+line;
-  if(editing===null)onChange([...rows,entry]);
+  const base=fromPanel?unscaleEquipmentAffixValue(selected.key,Number(amount),multiplier):decimal(Number(amount)*rawMultiplier);
+  const line=affixLine(selected,base);
+  const entry=fromPanel?line:source+'|'+line;
+  if(editing===null)onChange([...affixes,entry]);
   else {
-   const current=readGearAffix(rows[editing]);
-   const shown=affixNumber(mode==='panel'?scaleEquipmentEffect(current.line,multiplier):current.line);
-   const shownValue=Number(shown?.[2])/(mode==='raw'?rawMultiplier:1);
-   const unchanged=current.source===source&&shown?.[1]===selected.name && decimal(shownValue)===decimal(Number(amount));
-   if(!unchanged)onChange(rows.map((row,index)=>index===editing?entry:row));
+   const current=rows[editing].line;
+   if(affixNumber(current)?.[1]!==selected.name||Number(inputAmount(current))!==Number(amount))
+    onChange(affixes.map((value,index)=>index===editing?entry:value));
   }
   reset();
  };
-
- return <fieldset className="loadout-gear-affixes">
-  <legend>裝備詞綴</legend>
-  {rows.length>0&&<ul>{rows.map((entry,index)=>{
-   const item=readGearAffix(entry);
-   const match=affixNumber(item.line);
+ return <>
+  {sectionRows.length>0&&<ul>{sectionRows.map(({line,index})=>{
+   const match=affixNumber(line);
    const choice=match&&choices.find(option=>option.name===match[1]&&option.unit===(match[3]??''));
-   const panelLine=scaleEquipmentEffect(item.line,multiplier);
-   const label=item.source==='total'?'':GEAR_AFFIX_SOURCES.find(([key])=>key===item.source)?.[1]+' ';
+   const panelLine=scaleEquipmentEffect(line,multiplier);
    return <li key={index}>
-    <span>{label}{panelLine}{panelLine!==item.line&&<small>（強化前 {item.line}）</small>}</span>
-    {match&&choice&&<button type="button" aria-label={'編輯 '+label+item.line} onClick={()=>{
-     const nextMode=item.source==='seal'?'raw':mode;
-     const displayed=nextMode==='panel' ? affixNumber(panelLine)??match : match;
-     setSource(item.source);setMode(nextMode);setSelection(choice.key);
-     setAmount(nextMode==='raw'?decimal(Number(displayed[2])/rawMultiplier):unsignedPlus(displayed[2]));
-     setEditing(index);
+    <span>{panelLine}</span>
+    {choice&&<button type="button" aria-label={'編輯'+sectionLabel+' '+panelLine} onClick={()=>{
+     setSelection(choice.key);setAmount(inputAmount(line));setEditing(index);
     }}>編輯</button>}
-    <button type="button" aria-label={'移除 '+label+item.line} onClick={()=>{
-     onChange(rows.filter((_,position)=>position!==index));reset();
+    <button type="button" aria-label={'移除'+sectionLabel+' '+panelLine} onClick={()=>{
+     onChange(affixes.filter((_,position)=>position!==index));reset();
     }}>移除</button>
    </li>;
   })}</ul>}
-  {groups.length>0&&<>
+  {groups.length>0&&(editing!==null||!fromPanel&&(source==='ordinary'||!sectionRows.length))&&
    <div className="loadout-fields">
-    <label>詞綴來源<select aria-label="詞綴來源" value={source} onChange={event=>{
-     const next=GEAR_AFFIX_SOURCES.find(([key])=>key===event.currentTarget.value)?.[0]??'total';
-     setSource(next);
-     changeMode(next==='seal'?'raw':'panel');
+    <label>屬性<select aria-label={sectionLabel+'屬性'} value={selection} onChange={event=>{
+     setSelection(event.currentTarget.value);setAmount('');
     }}>
-     {GEAR_AFFIX_SOURCES.filter(([key])=>key!=='difficulty'||hasDifficulty||source==='difficulty')
-      .map(([key,name])=><option key={key} value={key}>{name}</option>)}
-    </select></label>
-    <label>數值來源<select aria-label="詞綴數值來源" value={mode} onChange={event=>changeMode(event.currentTarget.value as AffixMode)}>
-     <option value="panel">遊戲面板數值</option>
-     <option value="base">強化前數值（含難度）</option>
-     <option value="raw">原始詞綴數值</option>
-    </select></label>
-    <label>詞綴屬性<select aria-label="詞綴屬性" value={selection} onChange={event=>{
-     setSelection(event.currentTarget.value);
-     setAmount('');
-    }}>
-     <option value="">選擇詞綴</option>
+     <option value="">選擇屬性</option>
      {groups.map(group=><optgroup label={group.label} key={group.label}>
       {group.choices.map(choice=><option value={choice.key} key={choice.key}>{choice.name}</option>)}
      </optgroup>)}
     </select></label>
-    <label>詞綴數值{selected?.unit&&'（'+selected.unit.trim()+'）'}
-     <input type="number" inputMode="decimal" step="any" aria-label="詞綴數值" disabled={!selected} value={amount}
+    <label>{fromPanel?'面板數值':'原始數值'}{selected?.unit&&'（'+selected.unit.trim()+'）'}
+     <input type="number" inputMode="decimal" step="any" aria-label={sectionLabel+'數值'} disabled={!selected} value={amount}
       onChange={event=>setAmount(event.currentTarget.value)}/>
     </label>
-    <button type="button" disabled={!selected||!validAmount||overlaps} onClick={save}>{editing===null?'加入詞綴':'儲存詞綴'}</button>
-    {editing!==null&&<button type="button" onClick={reset}>取消編輯</button>}
-   </div>
-   {overlaps ? <p role="status">這項屬性已有面板合計或分項資料，請編輯原有合計，或移除合計後登記各項來源。</p> :
-    <p className="loadout-effects">刻印視窗上的數字可用「原始詞綴數值」。同一屬性可填面板合計，或分開登記各詞綴。</p>}
-  </>}
- </fieldset>;
+    <button type="button" disabled={!selected||!validAmount||overlaps} onClick={save}>{editing===null?'加入':'儲存'}</button>
+    {editing!==null&&<button type="button" onClick={reset}>取消</button>}
+   </div>}
+  {overlaps&&<p role="status">這項屬性已有{fromPanel?'分項詞綴':'面板合計'}，請先移除重複的資料。</p>}
+ </>;
+}
+
+function GearAffixPicker({groups,gear,multiplier,rawMultiplier,hasDifficulty,onChange}:{
+ groups:AffixGroups;gear:LoadoutGear;multiplier:number;rawMultiplier:number;hasDifficulty:boolean;onChange:(next:LoadoutGear)=>void;
+}){
+ const {affixes,disabledAffixSources=[]}=gear;
+ const savedSources=new Set(affixes.map(readGearAffix).filter(({line})=>line).map(({source})=>source));
+ const [enabledEmpty,setEnabledEmpty]=useState<GearAffixSource[]>([]);
+ const fieldProps={groups,affixes,multiplier,rawMultiplier,onChange:(next:string[])=>onChange({...gear,actualGs:undefined,affixes:next})};
+ return <div className="loadout-gear-affixes">
+  {groups.length>0&&<p className="loadout-effects">填入原始詞綴數值，系統會換算裝備加成。</p>}
+  <fieldset>
+   <legend>{affixSectionLabels.ordinary}</legend>
+   <GearAffixFields source="ordinary" {...fieldProps}/>
+  </fieldset>
+  {OPTIONAL_GEAR_AFFIX_SOURCES.filter(source=>source!=='difficulty'||hasDifficulty||savedSources.has(source)).map(source=>{
+   const hasSaved=savedSources.has(source);
+   const enabled=!disabledAffixSources.includes(source)&&(hasSaved||enabledEmpty.includes(source));
+   return <fieldset key={source}>
+    <legend><label className="loadout-check"><input type="checkbox" checked={enabled} onChange={event=>{
+     const checked=event.currentTarget.checked;
+     setEnabledEmpty(previous=>checked?[...previous,source]:previous.filter(value=>value!==source));
+     const disabled=disabledAffixSources.filter(value=>value!==source);
+     if(!checked&&hasSaved)disabled.push(source);
+     if(hasSaved)onChange({...gear,actualGs:undefined,disabledAffixSources:disabled});
+    }}/>有{affixSectionLabels[source]}</label></legend>
+    {enabled&&<GearAffixFields source={source} {...fieldProps}/>}
+   </fieldset>;
+  })}
+  {savedSources.has('total')&&<details>
+   <summary>舊存檔的面板合計</summary>
+   <GearAffixFields source="total" {...fieldProps}/>
+  </details>}
+ </div>;
 }
 
 export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,scores,cardGs,artwork,onChange}:Props) {
@@ -232,7 +231,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} groups={affixGroups} multiplier={result?.multiplier ?? 1}
        rawMultiplier={gearDifficultyMultiplier(result?.version)*gearAffixMultiplier(item,grip)}
        hasDifficulty={!!(result?.version?.difficulty || result?.version?.enhanced)}
-       affixes={gear.affixes} onChange={affixes=>onChange({...gear,actualGs:undefined,affixes})}/>}
+       gear={gear} onChange={onChange}/>}
      <div className="loadout-gear-score" aria-label="裝備 GS 明細">
       {([
        ['基礎 GS',scores.base],['插卡 GS',scores.cards],

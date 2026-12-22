@@ -56,6 +56,9 @@ test('Jerry Feather Beret separates base, upgrade and card GS with the displayed
   ['ordinary|STR +11.3','difficulty|STR +28.4','seal|STR +11.3'] : [line]);
  const detailed=evaluateLoadoutGear(item(5170),{...gear,affixes:separated},stages,'melee','bare');
  assert.deepEqual(loadoutGearScores(detailed,undefined,1071),loadoutGearScores(result,undefined,1071));
+ const sealDisabled=evaluateLoadoutGear(item(5170),{...gear,affixes:separated,disabledAffixSources:['seal']},stages,'melee','bare');
+ const withoutSeal=evaluateLoadoutGear(item(5170),{...gear,affixes:separated.filter(line=>!line.startsWith('seal|'))},stages,'melee','bare');
+ assert.deepEqual(sealDisabled,withoutSeal);
 
  const recorded={base:377,panelCardGs:1071,final:1669,cardGs:999};
  const updated=loadoutGearScores(result,recorded,1009);

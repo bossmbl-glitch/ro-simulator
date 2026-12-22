@@ -226,13 +226,16 @@
  .loadout-gear-icon {display:none}
 }
 
-.loadout-gear-affixes {min-width:0;margin:8px 0;padding:8px 10px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control)}
+.loadout-gear-affixes {display:grid;min-width:0;margin:8px 0;gap:8px}
+.loadout-gear-affixes>p {margin:0}
+.loadout-gear-affixes :is(fieldset,details) {min-width:0;margin:0;padding:6px 10px 8px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control)}
+.loadout-gear-affixes .loadout-check {display:flex;align-items:center;gap:6px}
 .loadout-gear-affixes legend {padding:0 4px}
 .loadout-gear-affixes ul {display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0 0 8px;padding:0}
 .loadout-gear-affixes li {display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0;padding:4px;border:1px solid var(--wiki-border);border-radius:7px}
 .loadout-gear-affixes li span {padding-inline:4px;overflow-wrap:anywhere}
 .loadout-gear-affixes li button {padding:4px 7px}
-.loadout-gear-affixes input {width:7rem}
+.loadout-gear-affixes input[type=number] {width:7rem}
 
 #loadout-gear-configuration {scroll-margin-top:82px}
 @media(min-width:761px) and (max-width:860px){

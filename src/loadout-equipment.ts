@@ -7,12 +7,15 @@ import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
-export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];actualGs?:GearPanelGs};
+export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs};
 
 export const GEAR_AFFIX_SOURCES = [
  ['total','面板合計'],['ordinary','一般詞綴'],['difficulty','額外難度詞綴'],['seal','刻印'],
 ] as const;
 export type GearAffixSource = (typeof GEAR_AFFIX_SOURCES)[number][0];
+export const OPTIONAL_GEAR_AFFIX_SOURCES = ['seal','difficulty'] as const;
+export type OptionalGearAffixSource = (typeof OPTIONAL_GEAR_AFFIX_SOURCES)[number];
+export const isOptionalGearAffixSource = (source:unknown):source is OptionalGearAffixSource => source==='seal'||source==='difficulty';
 
 export function readGearAffix(entry:string):{source:GearAffixSource;line:string}{
  const tagged=GEAR_AFFIX_SOURCES.find(([source])=>source!=='total'&&entry.startsWith(source+'|'));
@@ -35,7 +38,9 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  const version=loadoutGearVersions(item,stages).find(option=>gearVersionKey(option)===gear.version);
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
- const affixes=gear.affixes.map(affix=>readGearAffix(affix).line).filter(Boolean);
+ const affixes=gear.affixes.map(readGearAffix)
+  .filter(({source})=>!isOptionalGearAffixSource(source)||!gear.disabledAffixSources?.includes(source))
+  .map(({line})=>line).filter(Boolean);
  const base=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier:1,affixes}) : null;
  const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
  return {
