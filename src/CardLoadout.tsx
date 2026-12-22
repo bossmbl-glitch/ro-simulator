@@ -221,8 +221,11 @@ function readStorage(cards:Card[]):Storage {
  } catch { return {}; }
 }
 const inventoryLinkPrefix = '#inventory=';
+const replaceInventoryMarker = 'replace,';
 function readInventoryLink(hash:string) {
- const encoded = hash.slice(inventoryLinkPrefix.length);
+ const payload = hash.slice(inventoryLinkPrefix.length);
+ const replace = payload.startsWith(replaceInventoryMarker);
+ const encoded = replace ? payload.slice(replaceInventoryMarker.length) : payload;
  if (!encoded || encoded.length>40000) return null;
  const entries = new Map<string,number>();
  for (const pair of encoded.split(',')) {
@@ -230,7 +233,7 @@ function readInventoryLink(hash:string) {
   if (!match || !countValue(Number(match[2])) || entries.has(match[1])) return null;
   entries.set(match[1],Number(match[2]));
  }
- return entries;
+ return {entries,replace};
 }
 function readDamagePanel(hash:string,rules:LapRules) {
  const match = /^#damage-panel=([a-z0-9_]+),(.+)$/.exec(hash);
@@ -749,7 +752,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   }
  }
  if (showInventory) {
-  const importedCounts = inventoryLink ? readInventoryLink(inventoryLink) : null;
+  const inventoryImport = inventoryLink ? readInventoryLink(inventoryLink) : null;
+  const importedCounts = inventoryImport?.entries;
+  const replaceInventory = inventoryImport?.replace ?? false;
   const canImport = importedCounts && [...importedCounts.keys()].every(key=>byKey.has(key));
 
   const inventory = Object.entries(available).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
@@ -794,7 +799,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
     <h3>庫存更新預覽</h3>
     {canImport ? <>
-     <p>將更新 {importedCounts.size} 個卡片版本，合計 {[...importedCounts.values()].reduce((sum,count)=>sum+count,0)} 張。只更新清單中的卡冊張數。</p>
+     <p>將更新 {importedCounts.size} 個卡片版本，合計 {[...importedCounts.values()].reduce((sum,count)=>sum+count,0)} 張。{replaceInventory?'套用後會清除舊卡冊並匯入這份清單。':'只更新清單中的卡冊張數。'}</p>
      <details>
       <summary>查看卡名與張數</summary>
       <ul>{[...importedCounts].map(([key,count])=>{
@@ -804,7 +809,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      </details>
      <button type="button" className="loadout-primary" onClick={()=>{
       setOwned(previous=>{
-       const updated = {...previous};
+       const updated:typeof previous = replaceInventory ? {} : {...previous};
        for (const [key,count] of importedCounts) {
         if (count===0) delete updated[key];
         else updated[key]=count;
@@ -814,9 +819,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       stopFit();
       setFit(null);setUndo(null);
       setInventoryQuery('');
-      setInventoryNotice('已更新 '+importedCounts.size+' 個卡片版本的卡冊張數。');
+      setInventoryNotice(replaceInventory ? '已替換卡冊，匯入 '+importedCounts.size+' 個卡片版本。' :
+       '已更新 '+importedCounts.size+' 個卡片版本的卡冊張數。');
       clearInventoryLink();
-     }}>套用庫存更新</button>
+     }}>{replaceInventory?'清除舊庫存並匯入':'套用庫存更新'}</button>
     </> : <p role="alert">庫存更新連結含有無法辨識的卡片版本或張數。</p>}
     <button type="button" onClick={clearInventoryLink}>關閉預覽</button>
    </section>}
