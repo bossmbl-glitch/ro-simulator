@@ -18,7 +18,7 @@ function version(card:CardOption) {
  return card.lap===1 ? '原卡' : '改'+'⁰¹²³⁴⁵'[card.lap-1];
 }
 const versionCounts = (cards:Map<CardOption,number>)=>
- [...cards].map(([card,count])=>version(card)+' ×'+count).join('、');
+ [...cards].map(([card,count])=>version(card)+'\u00a0×'+count).join('、');
 
 export function LoadoutAscensionPreview({slots,versions,stock,recipes,initialGs}:Props) {
  const [goal,setGoal] = useState(2);
@@ -40,25 +40,35 @@ export function LoadoutAscensionPreview({slots,versions,stock,recipes,initialGs}
   </div>
   <dl className="loadout-stats loadout-ascension-stats" aria-label="升階結果" aria-live="polite">
    <div><dt>預估總 GS</dt><dd>{projected===null ? '—' : number(projected)}</dd></div>
-   <div><dt>GS 增加量</dt><dd>{result.delta===null ? '待確認' : (result.delta>0?'+':'')+number(result.delta)}</dd></div>
-   <div><dt>還缺材料</dt><dd>{number(materials.missingCount)} 張</dd></div>
+   <div data-ascension-total={result.delta!==null&&result.delta>0?'gain':undefined}><dt>GS 增加量</dt><dd>{result.delta===null ? '待確認' : (result.delta>0?'+':'')+number(result.delta)}</dd></div>
+   <div data-ascension-total={materials.missingCount>0?'missing':'ready'}><dt>還缺材料</dt><dd>{number(materials.missingCount)} 張</dd></div>
   </dl>
   <p className="loadout-effects">升階後卡片 GS {result.projectedCardGs===null ? '待確認' : number(result.projectedCardGs)}。
    {inputGs===null ? ' 填目前遊戲總 GS 後可試算升階後總 GS。' : ' 總 GS 以目前輸入值加上卡片 GS 差額估算。'}
    {' '}缺卡已扣除卡冊及可用的已插卡，材料按各階已知配方計算。</p>
   {hasLimited&&<p className="loadout-effects">部分卡片只能試算到較低階。表內已列出這些卡片的預估等級。</p>}
   <table className="loadout-attribute-table loadout-ascension-table" aria-label="身上卡片與缺少材料">
+   <colgroup><col className="loadout-ascension-card-col"/><col className="loadout-ascension-version-col"/><col/></colgroup>
    <thead><tr><th scope="col">身上卡片</th><th scope="col">目前 → 預估</th><th scope="col">還缺材料</th></tr></thead>
-   <tbody>{result.rows.map(row=><tr key={row.id}>
-    <th scope="row">{row.name}</th>
-    <td>{versionCounts(row.current)} → {versionCounts(row.proposed)}{row.limited>0&&<small>部分或全部未達目標</small>}</td>
-    <td>{row.missing.length ? row.missing.map(({key,count})=>{
-     const card = versions.get(key);
-     return <span key={key}>{card ? version(card) : key} ×{count}</span>;
-    }) : '0 張'}</td>
-   </tr>)}</tbody>
+   <tbody>{result.rows.map(row=>{
+    const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
+    return <tr key={row.id}>
+     <th scope="row">{row.name}</th>
+     <td>
+      <div className="loadout-ascension-change">
+       <span className="loadout-ascension-current">{versionCounts(row.current)}</span>
+       <span className="loadout-ascension-next" data-upgraded={changed}><span aria-hidden="true">→</span> {versionCounts(row.proposed)}</span>
+      </div>
+      {row.limited>0&&<small className="loadout-ascension-limited">部分或全部未達目標</small>}
+     </td>
+     <td>{row.missing.length ? row.missing.map(({key,count})=>{
+      const card = versions.get(key);
+      return <span className="loadout-ascension-shortage" key={key}>{card ? version(card) : key} <strong>×{number(count)}</strong></span>;
+     }) : <span className="loadout-ascension-ready">無缺料</span>}</td>
+    </tr>;
+   })}</tbody>
   </table>
-  <details className="loadout-stat-baseline">
+  <details className="loadout-stat-baseline loadout-ascension-fees">
    <summary>合成步驟與手續費</summary>
    <p>預估合成手續費 <strong>{materials.points ? formatPrice(materials.points)+' 點' : '0 點'}</strong>
     {materials.unknownFees>0&&'，另有 '+materials.unknownFees+' 次費用待確認'}。補卡價格另計。</p>

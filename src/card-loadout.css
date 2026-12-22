@@ -170,9 +170,32 @@
 .loadout-summary {flex-wrap:wrap}
 .loadout-summary-actions {display:flex;flex-wrap:wrap;gap:6px}
 .loadout-ascension-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+.loadout-ascension-stats>div {flex-wrap:wrap}
 .loadout-ascension-stats dd {font-size:1.15rem}
-.loadout-ascension-table :is(td span,td small) {display:block}
-.loadout-ascension-table :is(th,td) {overflow-wrap:anywhere}
+.loadout-ascension-stats [data-ascension-total=gain] dd,.loadout-ascension-stats [data-ascension-total=ready] dd {color:#91dfc3}
+.loadout-ascension-stats [data-ascension-total=missing] dd {color:#ffd097}
+
+.loadout-ascension-table {table-layout:fixed;line-height:1.45}
+.loadout-ascension-card-col {width:34%}
+.loadout-ascension-version-col {width:41%}
+.loadout-ascension-table :is(th,td) {padding:8px 7px;vertical-align:middle;overflow-wrap:anywhere}
+.loadout-ascension-table thead th {background:var(--wiki-field);color:var(--wiki-accent)}
+.loadout-ascension-table tbody tr:nth-child(odd) {background:var(--wiki-raised)}
+.loadout-ascension-table tbody th {color:var(--wiki-text);font-weight:700}
+.loadout-ascension-change {display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 5px}
+.loadout-ascension-current {color:var(--wiki-muted)}
+.loadout-ascension-next {color:var(--wiki-muted)}
+.loadout-ascension-next[data-upgraded=true] {color:#91dfc3;font-weight:700}
+.loadout-ascension-table .loadout-ascension-limited {display:block;color:#ffd097}
+.loadout-ascension-shortage {display:block;color:#ffd097}
+.loadout-ascension-shortage strong {white-space:nowrap}
+.loadout-ascension-shortage+.loadout-ascension-shortage {margin-top:3px}
+.loadout-ascension-ready {display:inline-block;padding:1px 4px;border-radius:4px;background:#244136;color:#a5e2c7;white-space:nowrap}
+.loadout-ascension-fees summary,.loadout-ascension-fees p>strong {color:var(--wiki-accent)}
+@media(max-width:560px) {
+ .loadout-ascension-table :is(th,td) {padding:6px 4px}
+ .loadout-ascension-change {display:grid;gap:1px}
+}
 
 .loadout-panel .loadout-picker-header {
   position:sticky;inset-block-start:-14px;z-index:2;
