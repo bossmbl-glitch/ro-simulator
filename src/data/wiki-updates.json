@@ -1,5 +1,53 @@
 [
   {
+    "date": "2026-12-22",
+    "title": "副本卡數值修正與 Boss 出現時間",
+    "items": [
+      {
+        "text": "同步 V0.28.41 第四、五章 34 張卡片的副本／難度版特殊能力與戰力，英雄卡改 0～改 5 數值更新",
+        "href": "?page=cards"
+      },
+      {
+        "text": "關卡展開後依出現時間列出每隻 Boss（含闖入 Boss 與局內總時長）",
+        "href": "?page=stages"
+      },
+      {
+        "text": "補充團隊副本王招不吃護甲與減傷、雜兵仍適用的承傷說明",
+        "href": "?page=combat#defense"
+      },
+      {
+        "text": "補充傭兵使用主人部分護甲與副本傷害改依實際扣血顯示",
+        "href": "?page=combat#newsys"
+      },
+      {
+        "text": "新增 V0.28.41～V0.28.42 公告",
+        "href": "?page=balance"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "title": "地獄Ⅴ與智能傭兵",
+    "items": [
+      {
+        "text": "裝備詳情恢復精簡版基礎 GS 試算",
+        "href": "?page=items"
+      },
+      {
+        "text": "更新卡片屬性、戰力與特效聯動說明",
+        "href": "?page=cards"
+      },
+      {
+        "text": "新增地獄Ⅴ副本機制、掉落與卡片合成",
+        "href": "?page=stages&raid=all&rules=1"
+      },
+      {
+        "text": "補充傭兵升級、積分賽雕像與傷害上限規則",
+        "href": "?page=combat#newsys"
+      }
+    ]
+  },
+  {
     "date": "2026-12-20",
     "title": "第四、五章圖鑑與英雄壓力",
     "items": [

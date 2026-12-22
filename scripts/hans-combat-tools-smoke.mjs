@@ -60,7 +60,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
   await cast.getByRole('combobox').selectOption('area');assert.match(await cast.locator('.combat-tool-result').first().innerText(),/1\.6 秒/);
   await choose('defense');
   const defense=page.locator('#defense');
-  assert.equal(await defense.locator('details[open]').count(),0);
+  assert.deepEqual(await defense.locator('details[open] > summary').allInnerTexts(),['特例：副本王招、光環、世界王與減傷上限']);
   await defense.getByText('護甲、減傷與 DEF 的分工',{exact:true}).click();
   assert.equal(await defense.locator('.combat-defenses').isVisible(),true);
   for(const label of ['目前護甲（含 Buff）','原始減傷加總（%）','目前暫時減傷（%）','目前 DEF'])assert.equal(await defense.getByLabel(label,{exact:true}).inputValue(),'0');

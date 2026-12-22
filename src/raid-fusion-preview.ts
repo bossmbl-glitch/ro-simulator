@@ -16,7 +16,7 @@ export type RaidFusionKind = keyof typeof RAID_FUSION_PREVIEW;
 
 // Per output card, as shown by the in-game card synthesis NPC.
 export const RAID_PLUS_FEES = fusion.plus.fees;
-export const RAID_DIFFICULTY_FEES = {2:100000,3:200000,4:400000,5:600000} as Readonly<Partial<Record<number,number>>>;
+export const RAID_DIFFICULTY_FEES = {2:100000,3:200000,4:400000,5:600000,6:800000} as Readonly<Partial<Record<number,number>>>;
 export const RAID_FUSION_COUNTS = {mvp:3,mini:5} as const;
 
 export function getRaidFusionPreview(kind: RaidFusionKind, level: number) {

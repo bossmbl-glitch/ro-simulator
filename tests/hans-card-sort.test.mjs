@@ -37,11 +37,11 @@ test('attribute sort uses the value shown on the row, missing values last in bot
  assert.equal(Number(shown.match(/[\d.]+/)[0]),Math.round(cardStatValue(lap6.card,rules,6,0,['critChance'])*10000)/100);
 });
 test('「同卡只留最高 GS」 keeps the highest-GS version even when the list is sorted ascending',()=>{
- const f={...defaultCardQuick(),cardRaidMax:'5'};
+ const f={...defaultCardQuick(),cardRaidMax:'6'};
  const all=rows(6,f),unique=highestCardVersions(all,rules);
  const asc=sortCardRows(unique,'gs-asc','all',rules);
  assert.equal(asc.length,unique.length);
  for(let i=1;i<asc.length;i++)assert.ok(asc[i-1].score<=asc[i].score);
  const raid=asc.filter(r=>r.card.raidVariant);
- assert.ok(raid.length>0&&raid.every(r=>r.card.raidDifficulty===5),'raid cards collapse to 地獄Ⅳ, their highest GS');
+ assert.ok(raid.length>0&&raid.every(r=>r.card.raidDifficulty===6),'raid cards collapse to 地獄Ⅴ, their highest GS');
 });

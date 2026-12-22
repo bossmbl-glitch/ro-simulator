@@ -1,3 +1,4 @@
+import latest from './data/hans-v02840.json' with {type:'json'};
 import {mercenary as growth,guild as community} from './data/hans-v02831.json';
 import {useEffect, useRef, useState} from 'react';
 import {PendingBadge} from './PendingBadge';
@@ -37,7 +38,7 @@ export function NewSystemsGuide() {
  }, [selected]);
  return <div className="combat-guide">
   <h2>傭兵、掛網場與帳號養成</h2>
-  <details className="combat-details" {...linked('merc')}><summary>傭兵系統與養成（V0.28.29）</summary>
+  <details className="combat-details" {...linked('merc')}><summary>傭兵系統與養成（V0.28.41）</summary>
    <p>到廣場找「{merc.npc}」雇用，可隨你進入{merc.modes.join('、')}。客戶端預設雇用 {ratio.format(merc.defaultHireCost)}、更換 {ratio.format(merc.defaultSwapCost)} 卡普拉點數，實際費用以遊戲內伺服器設定為準。</p>
    <ul className="combat-key-points">
     <li><strong>等級與經驗</strong>　最高 Lv {growth.levelCap}。跟隊遠征取得經驗，不分走角色經驗。每日上限於台灣時間 {growth.resetHour} 點重置，額度以遊戲內為準。改版時原傭兵從 Lv 1 開始，保留四格裝備，仍不會受傷。</li>
@@ -52,6 +53,7 @@ export function NewSystemsGuide() {
    <p><strong>傭兵戰力的 {merc.gsSharePercent}% 計入角色戰力。</strong>{merc.rules[0]}</p>
    <p>裝備共 {merc.slots.length} 格（{merc.slots.join('、')}）。{merc.rules[1]}</p>
    <p><strong>傭兵插卡</strong>　{merc.cardPath}。</p>
+   <ul>{latest.mercenary.map(line=><li key={line}>{line}</li>)}</ul>
   </details>
   <details className="combat-details" {...linked('idle')}><summary>掛網場：挖礦場與釣魚場（V0.28.13～V0.28.20）</summary>
    <p>到{idle.location}找「{idle.guideNpc}」。{idle.rules[0]}</p>

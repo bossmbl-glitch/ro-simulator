@@ -72185,7 +72185,7 @@
       "equipSlot": "armor",
       "bonuses": [
         "護甲 +3",
-        "HP +60"
+        "急速 +6"
       ],
       "effects": [
         {
@@ -72193,8 +72193,8 @@
           "value": 3
         },
         {
-          "stat": "maxHp",
-          "value": 60
+          "stat": "haste",
+          "value": 0.06
         }
       ],
       "bossRank": "mini",
@@ -72241,7 +72241,7 @@
       "equipSlot": "weapon",
       "bonuses": [
         "傷害 +4%",
-        "最大 HP +3%"
+        "範圍 +5.5%"
       ],
       "effects": [
         {
@@ -72249,8 +72249,8 @@
           "value": 0.04
         },
         {
-          "stat": "maxHpPct",
-          "value": 0.03
+          "stat": "areaMult",
+          "value": 0.055
         }
       ],
       "bossRank": "normal",
@@ -72622,17 +72622,17 @@
       "monsterId": "remover",
       "equipSlot": "armor",
       "bonuses": [
-        "最大 HP +6%",
-        "HP 回復 +0.5 HP/s"
+        "急速 +4",
+        "穿透率 +10%"
       ],
       "effects": [
         {
-          "stat": "maxHpPct",
-          "value": 0.06
+          "stat": "haste",
+          "value": 0.04
         },
         {
-          "stat": "regen",
-          "value": 0.5
+          "stat": "pierceChance",
+          "value": 0.1
         }
       ],
       "bossRank": "normal",
@@ -74520,7 +74520,7 @@
       "equipSlot": "armor",
       "bonuses": [
         "傷害減免 +5%",
-        "最大 HP +3.5%"
+        "暴擊率 +4.2%"
       ],
       "effects": [
         {
@@ -74528,8 +74528,8 @@
           "value": 0.05
         },
         {
-          "stat": "maxHpPct",
-          "value": 0.035
+          "stat": "critChance",
+          "value": 0.042
         }
       ],
       "bossRank": "mini",
@@ -75082,13 +75082,13 @@
       "monsterId": "aliot",
       "equipSlot": "garment",
       "bonuses": [
-        "最大 HP +5%",
+        "閃避 +4%",
         "急速 +3"
       ],
       "effects": [
         {
-          "stat": "maxHpPct",
-          "value": 0.05
+          "stat": "flee",
+          "value": 0.04
         },
         {
           "stat": "haste",
@@ -77206,7 +77206,7 @@
       "bonuses": [
         "DEX +5",
         "傷害減免 +5%",
-        "最大 HP +3.5%"
+        "暴擊率 +4.5%"
       ],
       "effects": [
         {
@@ -77218,8 +77218,8 @@
           "value": 0.05
         },
         {
-          "stat": "maxHpPct",
-          "value": 0.035
+          "stat": "critChance",
+          "value": 0.045
         }
       ],
       "bossRank": "mini",
@@ -77424,7 +77424,7 @@
       "equipSlot": "armor",
       "bonuses": [
         "護甲 +4",
-        "HP +88"
+        "急速 +8.8"
       ],
       "effects": [
         {
@@ -77432,8 +77432,8 @@
           "value": 4
         },
         {
-          "stat": "maxHp",
-          "value": 88
+          "stat": "haste",
+          "value": 0.088
         }
       ],
       "bossRank": "mini",
@@ -77525,17 +77525,17 @@
       "monsterId": "herox_aliot_guardian",
       "equipSlot": "garment",
       "bonuses": [
-        "急速 +7",
-        "最大 HP +6%"
+        "閃避 +5%",
+        "急速 +7"
       ],
       "effects": [
         {
-          "stat": "haste",
-          "value": 0.07
+          "stat": "flee",
+          "value": 0.05
         },
         {
-          "stat": "maxHpPct",
-          "value": 0.06
+          "stat": "haste",
+          "value": 0.07
         }
       ],
       "bossRank": "mini",
@@ -78947,13 +78947,13 @@
       "monsterId": "aliot_guardian",
       "equipSlot": "garment",
       "bonuses": [
-        "最大 HP +7%",
+        "閃避 +5.5%",
         "傷害 +3%"
       ],
       "effects": [
         {
-          "stat": "maxHpPct",
-          "value": 0.07
+          "stat": "flee",
+          "value": 0.055
         },
         {
           "stat": "damageMult",
@@ -79732,7 +79732,7 @@
       "equipSlot": "shoes",
       "bonuses": [
         "移動速度 +5%",
-        "HP +60"
+        "閃避 +7%"
       ],
       "effects": [
         {
@@ -79740,8 +79740,8 @@
           "value": 0.05
         },
         {
-          "stat": "maxHp",
-          "value": 60
+          "stat": "flee",
+          "value": 0.07
         }
       ],
       "bossRank": "normal",
@@ -79843,17 +79843,17 @@
       "monsterId": "c5_verit",
       "equipSlot": "shoes",
       "bonuses": [
-        "HP +60",
-        "傷害 +4%"
+        "移動速度 +8%",
+        "傷害 +6%"
       ],
       "effects": [
         {
-          "stat": "maxHp",
-          "value": 60
+          "stat": "speedMult",
+          "value": 0.08
         },
         {
           "stat": "damageMult",
-          "value": 0.04
+          "value": 0.06
         }
       ],
       "bossRank": "normal",
@@ -89785,7 +89785,30 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "eclipse",
+          "seconds": 150
+        },
+        {
+          "id": "toad",
+          "seconds": 300
+        },
+        {
+          "id": "dragon_fly",
+          "seconds": 450
+        },
+        {
+          "id": "vocal",
+          "seconds": 600
+        },
+        {
+          "id": "mastering",
+          "seconds": 720
+        }
+      ],
+      "runLengthSeconds": 900
     },
     {
       "id": "sewer",
@@ -89841,7 +89864,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "tarou_bite",
+          "seconds": 180
+        },
+        {
+          "id": "tarou_plague",
+          "seconds": 180
+        },
+        {
+          "id": "tarou_burrow",
+          "seconds": 180
+        },
+        {
+          "id": "golden_thief_bug",
+          "seconds": 480
+        }
+      ],
+      "runLengthSeconds": 660
     },
     {
       "id": "sunken",
@@ -89894,7 +89936,22 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "ghostring",
+          "seconds": 180
+        },
+        {
+          "id": "penomena",
+          "seconds": 360
+        },
+        {
+          "id": "drake",
+          "seconds": 600
+        }
+      ],
+      "runLengthSeconds": 780
     },
     {
       "id": "byalan",
@@ -89949,7 +90006,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "deviace",
+          "seconds": 180
+        },
+        {
+          "id": "strouf",
+          "seconds": 360
+        },
+        {
+          "id": "king_dramoh",
+          "seconds": 540
+        },
+        {
+          "id": "kraken",
+          "seconds": 720
+        }
+      ],
+      "runLengthSeconds": 900
     },
     {
       "id": "payon",
@@ -90011,7 +90087,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "angeling",
+          "seconds": 180
+        },
+        {
+          "id": "deviling",
+          "seconds": 360
+        },
+        {
+          "id": "vagabond_wolf",
+          "seconds": 600
+        },
+        {
+          "id": "eddga",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "payon_cave",
@@ -90069,7 +90164,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "skeleton_general",
+          "seconds": 180
+        },
+        {
+          "id": "cat_o_nine_tail",
+          "seconds": 360
+        },
+        {
+          "id": "hyegun",
+          "seconds": 600
+        },
+        {
+          "id": "moonlight",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "prt_castle",
@@ -90116,7 +90230,14 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "high_orc",
+          "seconds": 90
+        }
+      ],
+      "runLengthSeconds": 90
     },
     {
       "id": "orcs",
@@ -90173,7 +90294,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "goblin_leader",
+          "seconds": 180
+        },
+        {
+          "id": "kobold_leader",
+          "seconds": 360
+        },
+        {
+          "id": "high_orc",
+          "seconds": 600
+        },
+        {
+          "id": "orc_hero",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "pyramid",
@@ -90231,7 +90371,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "ghostring",
+          "seconds": 180
+        },
+        {
+          "id": "ancient_mummy",
+          "seconds": 360
+        },
+        {
+          "id": "skeleton_general",
+          "seconds": 600
+        },
+        {
+          "id": "osiris",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "maze",
@@ -90284,7 +90443,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "leib_olmai",
+          "seconds": 180
+        },
+        {
+          "id": "sasquatch",
+          "seconds": 360
+        },
+        {
+          "id": "deviling",
+          "seconds": 600
+        },
+        {
+          "id": "baphomet",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "xmas",
@@ -90344,7 +90522,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "gazeti",
+          "seconds": 110
+        },
+        {
+          "id": "freezer",
+          "seconds": 240
+        },
+        {
+          "id": "ice_titan",
+          "seconds": 370
+        },
+        {
+          "id": "stormy_knight",
+          "seconds": 430,
+          "intruder": true
+        },
+        {
+          "id": "hatii",
+          "seconds": 520
+        },
+        {
+          "id": "baby_hatii",
+          "seconds": 520
+        },
+        {
+          "id": "antonio",
+          "seconds": 750
+        }
+      ],
+      "runLengthSeconds": 900
     },
     {
       "id": "louyang",
@@ -90403,7 +90613,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "wooden_golem",
+          "seconds": 120
+        },
+        {
+          "id": "zhu_po_long",
+          "seconds": 330
+        },
+        {
+          "id": "the_paper",
+          "seconds": 330
+        },
+        {
+          "id": "evil_snake_lord",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "wanderer",
+          "seconds": 570
+        },
+        {
+          "id": "green_maiden",
+          "seconds": 690
+        },
+        {
+          "id": "white_lady",
+          "seconds": 810
+        }
+      ],
+      "runLengthSeconds": 960
     },
     {
       "id": "c2_gef",
@@ -90474,7 +90716,26 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "giant_whisper",
+          "seconds": 180
+        },
+        {
+          "id": "ogretooth",
+          "seconds": 360
+        },
+        {
+          "id": "doppelganger",
+          "seconds": 600
+        },
+        {
+          "id": "dracula",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "c2_clock",
@@ -90547,7 +90808,30 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "clock_tower_manager",
+          "seconds": 150
+        },
+        {
+          "id": "owl_duke",
+          "seconds": 300
+        },
+        {
+          "id": "executioner",
+          "seconds": 480
+        },
+        {
+          "id": "mysteltainn",
+          "seconds": 660
+        },
+        {
+          "id": "owl_baron",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "c2_abyss",
@@ -90619,7 +90903,31 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "ferus",
+          "seconds": 300
+        },
+        {
+          "id": "acidus",
+          "seconds": 300
+        },
+        {
+          "id": "ktullanux",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "hydrolancer",
+          "seconds": 600
+        },
+        {
+          "id": "detardeurus",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "c2_glast",
@@ -90691,7 +90999,30 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "chimera",
+          "seconds": 150
+        },
+        {
+          "id": "abysmal_knight",
+          "seconds": 300
+        },
+        {
+          "id": "bloody_knight",
+          "seconds": 480
+        },
+        {
+          "id": "dark_illusion",
+          "seconds": 660
+        },
+        {
+          "id": "dark_lord",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "c2_nif",
@@ -90763,7 +91094,31 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "bloody_murderer",
+          "seconds": 240
+        },
+        {
+          "id": "fallen_bishop_hibram",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "loli_ruri",
+          "seconds": 540
+        },
+        {
+          "id": "dullahan",
+          "seconds": 540
+        },
+        {
+          "id": "lord_of_the_dead",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 1020
     },
     {
       "id": "c3_amatsu",
@@ -90840,7 +91195,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "tengu",
+          "seconds": 110
+        },
+        {
+          "id": "taoist_hermit",
+          "seconds": 240
+        },
+        {
+          "id": "tao_gunka",
+          "seconds": 370
+        },
+        {
+          "id": "sealed_cat_o_nine_tails",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "mao_guai_lord",
+          "seconds": 520
+        },
+        {
+          "id": "evil_nymph_queen",
+          "seconds": 520
+        },
+        {
+          "id": "samurai_specter",
+          "seconds": 750
+        }
+      ],
+      "runLengthSeconds": 900
     },
     {
       "id": "c3_gefenia",
@@ -90919,7 +91306,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "dark_priest",
+          "seconds": 110
+        },
+        {
+          "id": "medusa_queen",
+          "seconds": 240
+        },
+        {
+          "id": "necromancer",
+          "seconds": 370
+        },
+        {
+          "id": "sealed_gloom_under_night",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "incubus_duke",
+          "seconds": 520
+        },
+        {
+          "id": "succubus_duchess",
+          "seconds": 520
+        },
+        {
+          "id": "valkyrie_randgris",
+          "seconds": 780
+        }
+      ],
+      "runLengthSeconds": 930
     },
     {
       "id": "c3_thor",
@@ -90995,7 +91414,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "byorgue",
+          "seconds": 120
+        },
+        {
+          "id": "kasa",
+          "seconds": 270
+        },
+        {
+          "id": "salamander",
+          "seconds": 420
+        },
+        {
+          "id": "sealed_ifrit",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "lava_golem_king",
+          "seconds": 570
+        },
+        {
+          "id": "golem_king",
+          "seconds": 570
+        },
+        {
+          "id": "ifrit",
+          "seconds": 810
+        }
+      ],
+      "runLengthSeconds": 960
     },
     {
       "id": "c3_thanatos",
@@ -91071,7 +91522,39 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "lady_solace",
+          "seconds": 120
+        },
+        {
+          "id": "maero_of_thanatos",
+          "seconds": 270
+        },
+        {
+          "id": "dolor_of_thanatos",
+          "seconds": 420
+        },
+        {
+          "id": "sealed_dark_lord",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "odium_of_thanatos",
+          "seconds": 570
+        },
+        {
+          "id": "despero_of_thanatos",
+          "seconds": 570
+        },
+        {
+          "id": "memory_of_thanatos",
+          "seconds": 840
+        }
+      ],
+      "runLengthSeconds": 990
     },
     {
       "id": "c4_juperos",
@@ -91143,7 +91626,29 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "dame_of_sentinel",
+          "seconds": 120
+        },
+        {
+          "id": "gemini_s58",
+          "seconds": 270
+        },
+        {
+          "id": "monemus",
+          "seconds": 420
+        },
+        {
+          "id": "apocalipse",
+          "seconds": 570
+        },
+        {
+          "id": "vesper",
+          "seconds": 750
+        }
+      ]
     },
     {
       "id": "c4_kiel",
@@ -91215,7 +91720,29 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "rsx_0806",
+          "seconds": 120
+        },
+        {
+          "id": "alicel_prototype",
+          "seconds": 270
+        },
+        {
+          "id": "aliot_guardian",
+          "seconds": 420
+        },
+        {
+          "id": "aliza_head_maid",
+          "seconds": 570
+        },
+        {
+          "id": "kiel_d01",
+          "seconds": 780
+        }
+      ]
     },
     {
       "id": "c4_biolab",
@@ -91293,7 +91820,29 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "seyren_windsor",
+          "seconds": 150
+        },
+        {
+          "id": "eremes_guile",
+          "seconds": 330
+        },
+        {
+          "id": "whitesmith_howard",
+          "seconds": 540
+        },
+        {
+          "id": "lord_knight_seyren",
+          "seconds": 810
+        },
+        {
+          "id": "assassin_cross_eremes",
+          "seconds": 810
+        }
+      ]
     },
     {
       "id": "c4_biolab3",
@@ -91371,7 +91920,34 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "mutated_egnigem",
+          "seconds": 150
+        },
+        {
+          "id": "mutated_kavach",
+          "seconds": 330
+        },
+        {
+          "id": "sniper_cecil",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "mutated_errende",
+          "seconds": 540
+        },
+        {
+          "id": "high_priest_margaretha",
+          "seconds": 840
+        },
+        {
+          "id": "high_wizard_kathryne",
+          "seconds": 840
+        }
+      ]
     },
     {
       "id": "c4f_dongzhi",
@@ -91445,7 +92021,34 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "c4f_gazeti",
+          "seconds": 120
+        },
+        {
+          "id": "c4f_freezer",
+          "seconds": 270
+        },
+        {
+          "id": "c4f_baby_hatii",
+          "seconds": 420
+        },
+        {
+          "id": "c4f_stormy_knight",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "c4f_ice_titan",
+          "seconds": 570
+        },
+        {
+          "id": "c4f_hatii",
+          "seconds": 750
+        }
+      ]
     },
     {
       "id": "c4f_newyear",
@@ -91519,7 +92122,34 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "c4f_wooden_golem",
+          "seconds": 120
+        },
+        {
+          "id": "c4f_the_paper",
+          "seconds": 270
+        },
+        {
+          "id": "c4f_green_maiden",
+          "seconds": 420
+        },
+        {
+          "id": "c4f_white_lady",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "c4f_wanderer",
+          "seconds": 570
+        },
+        {
+          "id": "c4f_zhu_po_long",
+          "seconds": 750
+        }
+      ]
     },
     {
       "id": "c5_sograt",
@@ -91591,7 +92221,25 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "desert_wolf_alpha",
+          "seconds": 120
+        },
+        {
+          "id": "frilldora_king",
+          "seconds": 270
+        },
+        {
+          "id": "sandman_colossus",
+          "seconds": 420
+        },
+        {
+          "id": "phreeoni",
+          "seconds": 750
+        }
+      ]
     },
     {
       "id": "c5_anthell",
@@ -91662,7 +92310,25 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "maya_purple",
+          "seconds": 120
+        },
+        {
+          "id": "soldier_ant_captain",
+          "seconds": 270
+        },
+        {
+          "id": "ant_egg_nest",
+          "seconds": 420
+        },
+        {
+          "id": "maya",
+          "seconds": 780
+        }
+      ]
     },
     {
       "id": "c5_sphinx",
@@ -91740,7 +92406,29 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "anubis",
+          "seconds": 150
+        },
+        {
+          "id": "c5_ancient_mummy",
+          "seconds": 330
+        },
+        {
+          "id": "c5_mimic",
+          "seconds": 540
+        },
+        {
+          "id": "pharaoh",
+          "seconds": 810
+        },
+        {
+          "id": "amon_ra",
+          "seconds": 810
+        }
+      ]
     },
     {
       "id": "c5_rift",
@@ -91819,7 +92507,38 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "mutant_dragonoid",
+          "seconds": 150
+        },
+        {
+          "id": "morocc_incarnation_1",
+          "seconds": 330
+        },
+        {
+          "id": "satan_morocc",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "morocc_incarnation_2",
+          "seconds": 540
+        },
+        {
+          "id": "morocc_incarnation_3",
+          "seconds": 690
+        },
+        {
+          "id": "wounded_morocc",
+          "seconds": 840
+        },
+        {
+          "id": "morocc_incarnation_true",
+          "seconds": 840
+        }
+      ]
     },
     {
       "id": "c5f_frost",
@@ -91892,7 +92611,30 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "c5f_tendrilion",
+          "seconds": 120
+        },
+        {
+          "id": "c5f_cornus",
+          "seconds": 270
+        },
+        {
+          "id": "c5f_naga",
+          "seconds": 420
+        },
+        {
+          "id": "c5f_koshei",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "c5f_hardrock_mammoth",
+          "seconds": 750
+        }
+      ]
     },
     {
       "id": "c5f_lunar",
@@ -91965,7 +92707,30 @@
       "provenance": {
         "stage": "official",
         "monsterPool": "official"
-      }
+      },
+      "bossSchedule": [
+        {
+          "id": "c5f_new_year_doll",
+          "seconds": 120
+        },
+        {
+          "id": "c5f_rice_cake",
+          "seconds": 270
+        },
+        {
+          "id": "c5f_mime_monkey",
+          "seconds": 420
+        },
+        {
+          "id": "c5f_leak",
+          "seconds": 480,
+          "intruder": true
+        },
+        {
+          "id": "c5f_lady_tanee",
+          "seconds": 750
+        }
+      ]
     }
   ]
 }

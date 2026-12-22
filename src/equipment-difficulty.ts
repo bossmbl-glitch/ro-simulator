@@ -72,11 +72,13 @@ export function chapter4GearTierText(stage:Stage,lap:number,filter:string):strin
 export const gearVersionKey=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:'');
 export const gearVersionLabel=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
 export const gearVersionSuffix=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?CHAPTER5_ENHANCED.suffix:CHAPTER4_ENHANCED.suffix):x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
+// 地獄Ⅴ是掉落來源，擲骰沿用地獄Ⅳ；王掉落的 T11 另計。
+export const raidRollDifficulty=(id:string)=>id==='6'?'5':id;
 export function expandGearVersions(options:GearTierOption[],difficulty='all'):GearTierOption[]{
  return options.flatMap(option=>{
   if(!option.raid)return difficulty==='all'?[option]:[];
   const variants=[{tier:option.tier,raid:true},...GEAR_DIFFICULTIES.map(d=>({tier:option.tier,raid:true,difficulty:d.id}))];
-  return difficulty==='all'?variants:variants.filter(v=>String('difficulty' in v?v.difficulty:0)===difficulty);
+  return difficulty==='all'?variants:variants.filter(v=>String('difficulty' in v?v.difficulty:0)===raidRollDifficulty(difficulty));
  });
 }
 export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{

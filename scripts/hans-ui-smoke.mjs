@@ -9,7 +9,7 @@ import {catalogCardVariants} from '../src/card-ranking.ts';
 import {attributeMatches,queryMatches} from '../src/search.ts';
 import {matchesStageType} from '../src/stage-type.ts';
 import {stageChapterGroups,stageChapterLabels} from '../src/stage-chapter.ts';
-import {intruderLabel} from '../src/stage-intruder.ts';
+import {INTRUDER_AT} from '../src/stage-intruder.ts';
 import {careerRoutes,routeForJob} from '../src/skills.ts';
 
 const readJson=file=>JSON.parse(readFileSync(new URL(file,import.meta.url),'utf8'));
@@ -32,7 +32,7 @@ const countStages=type=>catalog.stages.filter(stage=>matchesStageType(stage,type
 const abyss=catalog.stages.find(stage=>stage.id==='c2_abyss');
 const abyssLootCount=[...confirmedItems,...catalog.cards].flatMap(entry=>entry.sources.filter(source=>
  source.sourceType==='monsterDrop'&&source.verificationState==='official'&&source.stageRefs.some(ref=>ref.stageId===abyss.id))).length;
-const abyssMonsterCount=abyss.normalMonsterIds.length+abyss.bossMonsterIds.length;
+const abyssMonsterCount=abyss.normalMonsterIds.length+abyss.bossSchedule.length;
 const skills=readJson('../public/data/skills.json');
 const firstJobs=skills.jobs.filter(job=>job.rank===1);
 const skillRoutes=careerRoutes(skills.jobs);
@@ -138,7 +138,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  await page.goto(base+'?page=cards',{waitUntil:'networkidle'});
  const defaultCardCount=await readCardCount();
  assert.ok(defaultCardCount<cards.length,'Default list hides nightmare+ raid and Hero cards');
- await page.goto(base+'?page=cards&cv=all&rm=5&hc=1',{waitUntil:'networkidle'});
+ await page.goto(base+'?page=cards&cv=all&rm=6&hc=1',{waitUntil:'networkidle'});
  assert.equal(await readCardCount(),cards.length);
  await page.getByRole('textbox',{name:'搜尋卡片或屬性'}).fill('波利');
  const poringRow=page.locator('.card-result').filter({has:page.locator('.result-main > strong').filter({hasText:/^波利(?:・改²)?卡片$/})});
@@ -195,7 +195,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.match(await page.locator('#stage-c2_abyss .stage-notes .stage-lap-note').first().innerText(),/二章 T6.*GS 2460/);
  assert.equal(await page.locator('#stage-c2_abyss .loot-result').count(),abyssLootCount,'Chapter 2 shows verified equipment and card drops');
  assert.equal(await page.locator('#stage-c2_abyss .stage-monster-chips button').count(),abyssMonsterCount,'HANS Chapter 2 monster and boss pools are present');
- await page.locator('#stage-c2_abyss').getByRole('button',{name:'水晶龍 · '+intruderLabel(abyss.id),exact:true}).click();
+ await page.locator('#stage-c2_abyss').getByRole('button',{name:String(Math.floor(INTRUDER_AT[abyss.id]/60)).padStart(2,'0')+':'+String(INTRUDER_AT[abyss.id]%60).padStart(2,'0')+' 水晶龍 · 闖入',exact:true}).click();
  assert.match(await page.getByRole('dialog').innerText(),/水晶龍/);
  await page.getByRole('dialog').getByRole('button',{name:'返回',exact:true}).click();
  await page.locator('.stage-secondary:not([open]) > summary').click();

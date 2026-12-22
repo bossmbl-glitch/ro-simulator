@@ -133,7 +133,7 @@ export function ReforgeAffixGuide(){
    <p>鐵匠 →「升星／洗鍊」→「{ore.tab}」。適用地獄、英雄或章節裝備，先從倉庫取出。{ore.description}。確認後無法復原。</p>
    <p>每次消耗 1 顆{ore.boundFirst&&'（優先扣綁定）'}與卡普拉點數。公告手續費 {ore.announcedFee.toLocaleString('en-US')} 點，實際依伺服器設定，確認前請核對視窗金額。每條詞條有洗鍊次數上限，以遊戲內視窗顯示為準。</p>
    <ul>
-    <li>可交易的礦石由地獄Ⅲ、Ⅳ副本王機率掉落，機率未公開。</li>
+    <li>可交易的礦石由地獄Ⅲ～Ⅴ副本王機率掉落，機率未公開。</li>
     <li>綁定帳號的礦石可向遠征副本管理員「兌換」，每週用 {ore.medals} 枚遠征勳章換 {ore.weekly} 顆。</li>
    </ul>
   </section>

@@ -5,9 +5,9 @@ import fusionData from './data/hans-card-fusion.json' with {type:'json'};
 export const CARD_VERSIONS=['normal','raid','hard'] as const;
 export type CardVersion=(typeof CARD_VERSIONS)[number];
 export type CardRank='all'|'normal'|'mini'|'mvp';
-/** 副本卡：none＝不顯示，其餘為「此難度以下」（0＝普通，5＝地獄Ⅳ）。 */
-export type CardRaidMax='none'|'0'|'1'|'2'|'3'|'4'|'5';
-export const RAID_MAX_VALUES:readonly CardRaidMax[]=['none','0','1','2','3','4','5'];
+/** 副本卡：none＝不顯示，其餘為「此難度以下」（0＝普通，6＝地獄Ⅴ）。 */
+export type CardRaidMax='none'|'0'|'1'|'2'|'3'|'4'|'5'|'6';
+export const RAID_MAX_VALUES:readonly CardRaidMax[]=['none','0','1','2','3','4','5','6'];
 export interface CardQuickFilters {cardNormal:boolean;cardRaidMax:CardRaidMax;cardRank:CardRank;cardUnique:boolean;cardNoHero:boolean}
 export const defaultCardQuick=():CardQuickFilters=>({cardNormal:true,cardRaidMax:'0',cardRank:'all',cardUnique:false,cardNoHero:true});
 export function parseVersions(raw:string|null,fallback:readonly CardVersion[]):readonly CardVersion[]{
@@ -28,7 +28,7 @@ export const parseRaidMax=(raw:string|null):CardRaidMax|null=>RAID_MAX_VALUES.in
 const highDifficulty=(raw:string|null):string=>RAID_DIFFICULTIES.some(d=>d.id>0&&String(d.id)===raw)?raw!:'all';
 /** 舊網址的版本勾選（cv）與難度（rd）換算成「以下」：只勾惡夢以上且指定難度＝該難度以下。 */
 function legacyRaidMax(versions:readonly CardVersion[],rd:string):CardRaidMax{
- if(versions.includes('hard'))return rd!=='all'?rd as CardRaidMax:'5';
+ if(versions.includes('hard'))return rd!=='all'?rd as CardRaidMax:'6';
  return versions.includes('raid')?'0':'none';
 }
 export function readCardQuick(q:URLSearchParams,saved?:CardQuickFilters):CardQuickFilters{

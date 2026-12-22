@@ -13,8 +13,8 @@ test('defaults: 一般卡片＋普通副本卡, no nightmare+ and no Hero cards'
 });
 test('副本卡「以下」lists every difficulty from 普通 up to the chosen one',()=>{
  const raid=cards.filter(c=>c.raidVariant);
- assert.equal(raid.length,15*6,'15 raid cards × 6 difficulties');
- for(const max of ['0','1','2','3','4','5']){
+ assert.equal(raid.length,15*7,'15 raid cards × 7 difficulties');
+ for(const max of ['0','1','2','3','4','5','6']){
   const shown=raid.filter(c=>matchesCardQuick(c,{...base,cardNormal:false,cardRaidMax:max}));
   assert.equal(shown.length,15*(Number(max)+1));
   assert.ok(shown.every(c=>(c.raidDifficulty??0)<=Number(max)));
@@ -70,7 +70,7 @@ test('URL roundtrip; explicit settings override stored preference',()=>{
 });
 test('legacy cv／rd／nh links map onto the merged list',()=>{
  const read=s=>readCardQuick(new URLSearchParams(s));
- assert.equal(read('cv=all').cardRaidMax,'5');
+ assert.equal(read('cv=all').cardRaidMax,'6');
  assert.equal(read('cv=normal,raid').cardRaidMax,'0');
  assert.equal(read('cv=normal').cardRaidMax,'none');
  assert.equal(read('cv=hard&rd=3').cardRaidMax,'3');

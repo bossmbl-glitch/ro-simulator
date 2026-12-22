@@ -44,7 +44,7 @@ test('英雄小王卡沿用原卡機制，套裝分數與瘋●代價採用 MX �
   assert.deepEqual(cardAbilities[hero].levels,cardAbilities[base].levels);
   for(let l=1;l<=22;l++)assert.equal(cardAbilityText(+hero,l),cardAbilityText(base,l));
  }
- assert.deepEqual(Object.keys(heroes).map(id=>score(+id)),[87,98,96,119,122]);
+ assert.deepEqual(Object.keys(heroes).map(id=>score(+id)),[92,98,96,119,122]);
  assert.deepEqual([4205,4248].map(score),[13,23]);
  const mad=chapterSets[7].members;
  for(const id of mad)for(let l=1;l<=22;l++)assert.match(cardAbilityText(id,l),/代價：/);
@@ -52,7 +52,7 @@ test('英雄小王卡沿用原卡機制，套裝分數與瘋●代價採用 MX �
   assert.deepEqual(mad.map(id=>table[id][0]),[4,5,6,6,5,5,4]);
   assert.deepEqual([4205,4248].map(id=>table[id][0]),[1,1]);
  }
- assert.deepEqual(mad.map(score),[69,76,89,68,76,72,89]);
+ assert.deepEqual(mad.map(score),[69,76,89,68,100,72,87]);
 });
 
 test('卡片改造變體依原卡 ID 搜尋套裝',()=>{

@@ -1,3 +1,4 @@
+import latest from './data/hans-v02840.json';
 import {fleeOverflow} from './data/hans-v02824.json';
 import {useMemo,useState} from 'react';
 import {computeOverflowDamage,OVERFLOW_RULES,type OverflowCastKind} from './overflow-damage';
@@ -48,6 +49,7 @@ export function OverflowDamageGuide(){
 
   <p className="combat-note">V0.28.10 起角色面板直接顯示雙重施放溢出後的每下倍率。「詳細能力」列出雙重施放、穿透、施法速度與暴擊換算。Flee 超過 {fleeOverflow.selfCapPercent}% 上限的部分由伺服器控制，是否生效以遊戲內「詳細能力」為準。</p>
   <section className="combat-card" aria-label="溢出轉傷害試算器">
+   {latest.damage.map(line=><p key={line}>{line}</p>)}
    <div className="overflow-header">
     <h3>快速試算</h3>
     <div className="overflow-mode" role="group" aria-label="計算模式">

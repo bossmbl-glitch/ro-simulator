@@ -143,3 +143,6 @@
 .fixed-affix{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid #5b77a6;border-radius:99px;background:#24324a;color:#d6e4ff;font-size:12px;font-weight:700;line-height:1.5;white-space:nowrap}
 .loot-result-compact .fixed-affix{font-size:11px;padding:0 6px}
 @media(max-width:420px){.primary-attr-strip button{min-width:0;flex:1;padding:6px 4px}.primary-attr-filter{width:100%}.primary-attr-strip{flex:1}}
+
+.stage-run-length{font-weight:400;color:#6b8478}
+.stage-boss-time{display:inline-block;margin-right:2px;font-variant-numeric:tabular-nums;font-weight:600;color:#5f8a76}

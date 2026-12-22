@@ -254,9 +254,16 @@ export function CombatGuide() {
         <p className="combat-formula">傷害 = max(1, round((輸入傷害 − 護甲) × (1 − 有效減傷) × (1 − DEF 減傷比例)))</p>
         <p>自身減傷 = 85% × R ÷ (R + 40)。有效減傷 = 1 − (1 − 自身減傷) × (1 − 暫時減傷)，再套用玩法上限。</p><p>輸入傷害 100、護甲 10、原始減傷 60%、暫時減傷 30%、DEF 80：自身減傷為 51%，合計 65.7%，<strong>90 × 0.343 × 0.5 ≈ 15.44，最後為 15 傷害</strong>。</p>
       </details>
-      <details className="combat-details">
-        <summary>特例</summary>
-        <p>特殊格擋可提高 PvE 減傷上限，PvP／公會戰維持 70%。免疫、閃避、護盾另有規則；副本與世界王部分招式按最大 HP 比例扣血。</p>
+      <details className="combat-details" open>
+        <summary>特例：副本王招、光環、世界王與減傷上限</summary>
+        <p>上面的公式不是只給 PVP 用；部分頭目招式與場地光環不走這套公式。</p>
+        <ul className="combat-key-points">
+          <li><strong>團隊副本預警王招</strong>　一般預警技（紅圈、直線、落雷等）按<strong>最大 HP 比例</strong>乘上傷害倍率直接扣血（單下上限 95%）；「世界樹的詛咒」直接按比例扣血（站進生命之光減半），<strong>不套用</strong>王招傷害倍率；未進「冥界之鐘」安全圈會觸發致死判定（HP 先設為 1，畫面顯示 999）。以上皆<strong>不吃護甲、百分比減傷、DEF、閃避與聖域護盾</strong>，只有「無敵」擋得住；因此在相同受擊前血量比例下，不論最大 HP 高低，中同一招剩下的血量比例幾乎相同（僅差四捨五入）。</li>
+          <li><strong>團隊副本光環（瘴氣）</strong>　每秒按最大 HP 比例直接扣血，同樣不吃護甲、減傷、DEF、閃避與護盾，且<strong>沒有</strong>預警技的無敵判斷、傷害倍率與 95% 上限。</li>
+          <li><strong>世界王預警技</strong>　按最大 HP 的 60% 直接扣血，不吃護甲、減傷、DEF、閃避與護盾，只有「無敵」擋得住。</li>
+          <li><strong>護甲與減傷照常有效</strong>　一般關卡、無限塔、個人副本，以及團隊副本內的雜兵碰撞，都走上面的承傷公式，護甲／百分比減傷／DEF／閃避有效。團隊副本 BOSS 本體接觸傷害為 0。</li>
+          <li><strong>減傷上限</strong>　特殊格擋可提高 PvE 減傷上限，PvP／公會戰維持 70%。</li>
+        </ul>
       </details>
     </section>
 

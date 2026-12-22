@@ -9,5 +9,5 @@ test('difficulty card fusion chain from the card synthesizer window',()=>{
   assert.equal(top.totalFee,100000*27+200000*9+400000*3+600000);
   assert.equal(difficultyFusionPlan('mini',0,2).cardsNeeded,25);
   assert.equal(difficultyFusionPlan('mvp',3,3),null);
-  assert.equal(difficultyFusionPlan('mvp',0,5),null);
+  assert.equal(difficultyFusionPlan('mvp',0,6),null);
 });

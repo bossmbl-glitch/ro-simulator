@@ -5,7 +5,7 @@ import {tradeFeeEstimate} from '../src/trade-calculators.ts';
 import {groupLayers,mergeLevel} from '../src/monster-merge.ts';
 import balance from '../public/data/balance.json' with {type:'json'};
 import officialMvp from '../src/data/hans-mvp-descriptions.json' with {type:'json'};
-import sourceAudit from '../docs/HANS_V0260_SOURCE.json' with {type:'json'};
+import sourceAudit from '../docs/HANS_SOURCE_AUDIT.json' with {type:'json'};
 import {cardAbilityDetails,cardAbilityText} from '../src/card-abilities.ts';
 
 test('HANS 0.17.3 merge thresholds cap at fifth layer',()=>{
@@ -49,8 +49,8 @@ test('new balance records cover the official releases with no fake skill diffs',
  assert.ok(latest.families.flatMap(f=>f.jobs).filter(job=>job.layers).length>=30);
 });
 test('audited 70 MVP/special cards retain all 1540 Chinese descriptions',()=>{
- assert.equal(officialMvp.version,'0.26.0');
- assert.equal(officialMvp.soulSha256,sourceAudit.soul.sha256);
+ assert.equal(officialMvp.version,'0.28.42');
+ assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.soul.sha256);
  assert.equal(Object.keys(officialMvp.descriptions).length,70);
  for(const [id,levels] of Object.entries(officialMvp.descriptions)){
   assert.equal(levels.length,22,id);

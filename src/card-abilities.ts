@@ -1,3 +1,4 @@
+import latest from './data/hans-v02840.json' with {type:'json'};
 import expansion from './data/hans-card-sets.json' with {type:'json'};
 import {cardAbilities} from './card-combat-score.ts';
 import {OPENING_SKILL,PORING_ABILITY_TEXT} from './v0220.ts';
@@ -107,7 +108,15 @@ export function cardAbilityText(id:number,level:number){
  const ability=cardAbilities[id];
  const details=cardAbilityDetails[id];
  const params=ability?.levels[level-1];
- return params&&details?details.describe(params,level):undefined;
+ if(!params||!details)return undefined;
+ const text=details.describe(params,level);
+ const link=(latest.links as Record<number,string>)[id];
+ const extra:string[]=[];
+ if(link&&!text.includes(link))extra.push(link,'PVP／公會戰／主戰場：聯動效果減半');
+ if(id===4354||id===4641)extra.push('複製傷害上限 '+pct(latest.lkCap));
+ const merc=(latest.mercCardNotes as Record<number,string>)[id];
+ if(merc&&!text.includes(merc))extra.push(merc);
+ return extra.length?text.replace(/。?$/,'。')+extra.join('。')+'。':text;
 }
 export function cardSetEffect(sealed:number,level:number){
  const params=cardAbilities[sealed]?.levels[level-1];
