@@ -20,6 +20,6 @@ export function RaidDifficultyFusion({kind}:{kind:DifficultyFusionKind}) {
    <tbody>{targets.map(to=>{const plan=difficultyFusionPlan(kind,from,to);return plan&&<tr key={to}>
     <th scope="row">{DIFFICULTY_CHAIN[to]}</th><td>×{plan.multiplier}</td><td>{number.format(plan.cardsNeeded)} 張</td><td>{formatPrice(plan.totalFee)} 點</td></tr>})}</tbody>
   </table></div>
-  <p className="raid-detail-meta">每次只升一級，{kind==='mvp'?'首領卡 3':'精英卡 5'} 張合 1 張；單次手續費依目標難度（{steps.map(step=>'→'+step.to+' '+formatFee(step.fee)).join('、')}），每合成 1 張收一次。地獄Ⅳ是最高級。來源：遊戲內卡片合成師視窗（2026-12-07）；{feeMultiplier(kind)!==1?'V0.27.0 起手續費依卡片分級套用倍率（'+(kind==='mvp'?'首領卡':'精英卡')+' ×'+feeMultiplier(kind)+'，原價見上述視窗）。':'V0.27.0 的合成費調整只降低一般卡，首領卡維持原價。'}{feeMultiplierPending(kind)&&<> <PendingBadge/> 倍率尚未在遊戲內核對。</>}</p>
+  <p className="raid-detail-meta">每次只升一級，{kind==='mvp'?'首領卡 3':'精英卡 5'} 張合 1 張；單次手續費依目標難度（{steps.map(step=>'→'+step.to+' '+formatFee(step.fee)).join('、')}），每合成 1 張收一次。地獄Ⅴ是最高級。來源：遊戲內卡片合成師視窗（2026-12-07）、V0.28.37 公告及 V0.28.40 合成預覽；{feeMultiplier(kind)!==1?'V0.27.0 起手續費依卡片分級套用倍率（'+(kind==='mvp'?'首領卡':'精英卡')+' ×'+feeMultiplier(kind)+'，原價見上述視窗）。':'V0.27.0 的合成費調整只降低一般卡，首領卡維持原價。'}{feeMultiplierPending(kind)&&<> <PendingBadge/> 倍率尚未在遊戲內核對。</>}</p>
  </section>;
 }
