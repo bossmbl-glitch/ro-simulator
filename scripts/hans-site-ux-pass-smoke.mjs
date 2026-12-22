@@ -78,7 +78,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,ba
   await p.goBack();
   await aligned('sand_dynasty');
   await go('?page=sets&set=missing');
-  assert.equal(await p.locator('.gear-set-list details').count(),19);
+  assert.equal(await p.locator('.gear-set-list details').count(),24);
   assert.equal(await p.locator('.gear-guide details[open]').count(),0);
 
   await go('?page=skills&sk=ruwach');

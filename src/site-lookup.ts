@@ -1,16 +1,18 @@
 import sets from './data/hans-card-sets.json' with {type:'json'};
 import {cardSets} from './card-abilities.ts';
-import type {Card,Catalog,Kind} from './types';
+import type {Card,Catalog,Kind,Stage} from './types';
 
 import {hasConfirmedAcquisition} from './acquisition.ts';
 import {cardVersionKey} from './card-loadout.ts';
 import runItems from './data/hans-run-items.json' with {type:'json'};
+import bd1 from './data/hans-bd1.json' with {type:'json'};
+import gearSets from './data/hans-gear-sets.json' with {type:'json'};
 
 export type LookupKind=Kind|'raid';
 export const LOOKUP_LABELS:Record<LookupKind,string>={item:'裝備',card:'卡片',stage:'關卡',monster:'怪物',raid:'團隊副本'};
 export type LookupFilter=LookupKind|'route'|'all';
 
-type LookupType={kind:'stage';chapter:1|2|3|4|5}|{kind:'item';unconfirmed:boolean}|{kind:'card';tradeKey:string;tradeVersion?:string}|{kind:'raid'|'monster'};
+type LookupType={kind:'stage';chapter:Stage['chapter']}|{kind:'item';unconfirmed:boolean}|{kind:'card';tradeKey:string;tradeVersion?:string}|{kind:'raid'|'monster'};
 export type LookupResult={id:string;name:string;href:string;terms:string[];idTerm:string}&LookupType;
 
 const normalize=(value:string)=>value.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
@@ -21,6 +23,11 @@ const route=(name:string,href:string,...aliases:string[])=>({
  kind:'route' as const,name,href,terms:[name,...aliases].map(normalize),
 });
 type LookupRoute=ReturnType<typeof route>;
+
+const BOUNDLESS_SUMMARY='?page=stages&ch=60#boundless-summary';
+const regionNames=bd1.regions.flatMap(region=>[region.name,region.name.replace(/區$/,''),region.nameEn]);
+const boundlessGearSets=gearSets.sets.filter(set=>'boundless' in set&&set.boundless).map(set=>set.name);
+const lostDragon=bd1.worldBossLostDragon;
 
 export const LOOKUP_SHORTCUTS=[
  route('最新公告','?page=notes','公告','遊戲公告','更新公告','更新紀錄','維修'),
@@ -35,6 +42,12 @@ export const LOOKUP_DIRECTORY=[
   route('套裝','?page=sets','裝備套裝','套裝效果','沙之王朝','沙之王朝套裝'),
   route('卡片','?page=cards','卡片圖鑑','卡冊','魔王之軀'),
   route('關卡','?page=stages','地圖','遠征','怪物圖鑑','第五章'),
+  route(bd1.title+'五區速查',BOUNDLESS_SUMMARY,'無際篇章','無際','BD1','五區循環','五區','區域循環','隱藏王',...regionNames),
+  route('無際關卡屬性提示',BOUNDLESS_SUMMARY,'屬性剋制','屬性相剋','屬性表','無際屬性','波伊塔塔'),
+  route('無際屬性鍛造','?page=stages&ch=60#element-forge','屬性鍛造','武器屬性','屬性石','鐵匠第4分頁','轉屬','屬性轉換器','忽克連',...bd1.eleForge.stones.map(stone=>stone.name)),
+  route('無際卡片套裝','?page=cards&mode=sets','無際卡片','無際套裝卡'),
+  route('無際裝備套裝','?page=sets','T10・無際','無際精良品',...boundlessGearSets),
+  route('世界王・'+lostDragon.name,'?page=events#world-boss-lost-dragon','失落之龍',lostDragon.name,lostDragon.headgear.name,'黃龍'),
   route('副本卡片','?page=cards&mode=stages&raid=all','副本卡','團本卡'),
  ]},
  {label:'角色',routes:[

@@ -8,13 +8,17 @@ export const CHAPTER4_LOOT=CHAPTER4_LIVE.chapter4;
 export const CHAPTER4_ENHANCED=CHAPTER4_LOOT.enhanced;
 export const CHAPTER5_LOOT=CHAPTER4_LIVE.chapter5;
 export const CHAPTER5_ENHANCED=CHAPTER5_LOOT.enhanced;
+export const BOUNDLESS_ENHANCED=data.boundless;
+export const isBoundlessStage=(stageId:string)=>BOUNDLESS_ENHANCED.stages.includes(stageId);
 export const GEAR_DIFFICULTIES=data.difficulty;
 export const raidGearDifficulty=(id?:number)=>GEAR_DIFFICULTIES.find(d=>d.id===id);
-export const gearDifficultyMultiplier=(option?:GearTierOption)=>option?.enhanced?(option.enhancedChapter===5?CHAPTER5_ENHANCED.multiplier:CHAPTER4_ENHANCED.multiplier):option?.raid?raidGearDifficulty(option.difficulty)?.multiplier??1:1;
+const enhancedInfo=(option:GearTierOption)=>option.enhancedChapter===60?BOUNDLESS_ENHANCED:option.enhancedChapter===5?CHAPTER5_ENHANCED:CHAPTER4_ENHANCED;
+export const gearDifficultyMultiplier=(option?:GearTierOption)=>option?.enhanced?enhancedInfo(option).multiplier:option?.raid?raidGearDifficulty(option.difficulty)?.multiplier??1:1;
 // Enhanced preview follows the rg=1 branch used by the client for its special suffix.
 export const gearEffectiveTier=(option:GearTierOption)=>option.tier+(option.raid||option.enhanced?1:0);
 export const CHAPTER4_ENHANCED_PREVIEW:GearTierOption={tier:10,raid:false,enhanced:true,enhancedChapter:4};
 export const CHAPTER5_ENHANCED_PREVIEW:GearTierOption={tier:10,raid:false,enhanced:true,enhancedChapter:5};
+export const BOUNDLESS_ENHANCED_PREVIEW:GearTierOption={tier:10,raid:false,enhanced:true,enhancedChapter:60};
 export const CHAPTER4_ENHANCED_TEXT='第四章強化 T10：五／六週目公告有機會強化，設定機率 0.25%／0.5%，整件 ×1.08、額外詞綴 ×1.3。當前客戶端開關關閉，實際取得待確認。';
 export const isChapter5Festival=(stageId:string)=>stageId.startsWith('c5f_');
 export const CHAPTER5_FESTIVAL_T10_TEXT='第五章節慶關卡六個週目皆掉落 T10 裝備；四週目起，撿取裝備於伺服器認領後有機會升級為「T10・第五章」，機率由伺服器設定。';
@@ -69,9 +73,9 @@ export function chapter4GearTierText(stage:Stage,lap:number,filter:string):strin
  const p=isChapter4FestivalStage(stage.id)?undefined:CHAPTER4_LOOT.loot[lap-1]?.t10?.p;
  return (isChapter4FestivalStage(stage.id)?'四章節慶 ':'四章 ')+tiers.map(t=>'T'+t+(t===10&&p?'（'+percent(p)+'）':'')).join('／');
 }
-export const gearVersionKey=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:'');
-export const gearVersionLabel=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
-export const gearVersionSuffix=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===5?CHAPTER5_ENHANCED.suffix:CHAPTER4_ENHANCED.suffix):x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
+export const gearVersionKey=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===60?'bd1:10:6':x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:'');
+export const gearVersionLabel=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===60?BOUNDLESS_ENHANCED.name+'（精良品）':x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
+export const gearVersionSuffix=(x:GearTierOption)=>x.enhanced?enhancedInfo(x).suffix:x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
 // 地獄Ⅴ是掉落來源，擲骰沿用地獄Ⅳ；王掉落的 T11 另計。
 export const raidRollDifficulty=(id:string)=>id==='6'?'5':id;
 export function expandGearVersions(options:GearTierOption[],difficulty='all'):GearTierOption[]{
@@ -81,8 +85,9 @@ export function expandGearVersions(options:GearTierOption[],difficulty='all'):Ge
   return difficulty==='all'?variants:variants.filter(v=>String('difficulty' in v?v.difficulty:0)===raidRollDifficulty(difficulty));
  });
 }
-export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{
+export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;boundless?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{
  if(!set.pieces.some(slot=>slot.some(piece=>piece.id===itemId)))return false;
+ if(set.boundless)return Boolean(option.enhanced&&option.enhancedChapter===60);
  if(set.needT11)return Boolean(option.enhanced&&option.enhancedChapter===5);
  return option.tier>=(set.tier??0);
 }

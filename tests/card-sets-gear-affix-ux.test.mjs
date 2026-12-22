@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import catalog from '../public/data/catalog.json' with {type:'json'};
-import {cardSets,chapterSets,cardSetsOf,splitSetText,setTierLines,chapterSetNotes} from '../src/card-abilities.ts';
+import {cardAbilityText,cardSets,chapterSets,cardSetsOf,splitSetText,setTierLines,chapterSetNotes} from '../src/card-abilities.ts';
 import {catalogCardVariants} from '../src/card-ranking.ts';
 import {entryMatches,queryMatches,PRIMARY_ATTRIBUTES,toggleAttribute} from '../src/search.ts';
 import {fixedAffixes,equipmentOtherEffects,equipmentSearchEffects} from '../src/equipment-stats.ts';
@@ -13,11 +13,11 @@ const variants=catalogCardVariants(catalog.cards,catalog.lapRules);
 const stages=new Map(catalog.stages.map(s=>[s.id,s]));
 const item=id=>catalog.items.find(i=>i.id===id);
 
-test('18 組卡片套裝：8 組多卡＋10 組王卡，每組名稱都搜得到全部成員與其週目、副本變體',()=>{
- assert.equal(chapterSets.length,8);
+test('27 組卡片套裝：17 組多卡（含無際 9 組）＋10 組王卡，每組名稱都搜得到全部成員與其週目、副本變體',()=>{
+ assert.equal(chapterSets.length,17);
  assert.equal(cardSets.length,10);
  const groups=[...chapterSets.map(set=>({name:set.name,members:set.members})),...cardSets.map(set=>({name:set.name,members:[set.sealed,set.partner]}))];
- assert.equal(new Set(groups.map(g=>g.name)).size,18);
+ assert.equal(new Set(groups.map(g=>g.name)).size,27);
  for(const {name,members} of groups){
   const listed=variants.filter(card=>members.includes(card.id%1000000));
   assert.ok(listed.length>=members.length,name+' 成員卡不在目錄中');
@@ -32,7 +32,9 @@ test('王卡套裝名稱不會拉進非成員卡；多卡套裝反查維持原�
   const nameHit=card=>[card.name,card.originalName,...(card.nameAliases||[])].join(' ').includes(set.name);
   const viaSet=catalog.cards.filter(card=>entryMatches(card,set.name,'all')&&!nameHit(card)).map(card=>card.id).sort((a,b)=>a-b);
   for(const id of [set.sealed,set.partner])assert.ok(viaSet.includes(id)||nameHit(catalog.cards.find(c=>c.id===id)),set.name+' #'+id);
-  assert.ok(viaSet.every(id=>id===set.sealed||id===set.partner||catalog.cards.find(c=>c.id===id).bonuses.some(b=>b.includes(set.name))),set.name+' '+viaSet);
+  // 卡片自身能力敘述含同名詞（如無際「月蝕夢魘」「夢魘標記」）屬正常命中，不是被套裝名稱拉進來。
+  const ownText=id=>catalog.cards.find(c=>c.id===id).bonuses.some(b=>b.includes(set.name))||Boolean(cardAbilityText(id,1)?.includes(set.name));
+  assert.ok(viaSet.every(id=>id===set.sealed||id===set.partner||ownText(id)),set.name+' '+viaSet);
  }
  for(const set of chapterSets)
   assert.deepEqual(catalog.cards.filter(c=>entryMatches(c,set.name,'all')).map(c=>c.id),[...set.members].sort((a,b)=>a-b));

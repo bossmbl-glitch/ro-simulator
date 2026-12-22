@@ -1,0 +1,2969 @@
+{
+  "version": "0.28.42",
+  "date": "2026-12-22",
+  "title": "無際篇章 · 其一",
+  "chapter": 60,
+  "recommendedGs": 30000,
+  "unlock": {
+    "stage": "c5_rift",
+    "lap": 6,
+    "gs": 17000,
+    "text": "無際篇章尚未解鎖：需要第五章六周目最後一關通關，且戰力 17,000 以上（建議戰力 30,000+）。"
+  },
+  "lapGS": [
+    17000,
+    17700,
+    18400,
+    19100,
+    19900,
+    20700
+  ],
+  "lapTiers": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "lapLabels": [
+    "一周目",
+    "二周目",
+    "三周目",
+    "四周目",
+    "五周目",
+    "六周目"
+  ],
+  "stageIds": [
+    "bd1_ma_fild",
+    "bd1_ma_buwaya",
+    "bd1_ma_turtle",
+    "bd1_ma_hosp",
+    "bd1_ma_lake",
+    "bd1_lava_f1",
+    "bd1_lava_b",
+    "bd1_marsh_f1",
+    "bd1_marsh_b",
+    "bd1_relic_f1",
+    "bd1_relic_b",
+    "bd1_phant_f1",
+    "bd1_phant_b"
+  ],
+  "itemIds": [
+    1729,
+    1956,
+    1522,
+    1534,
+    1571,
+    1961,
+    15051,
+    2590,
+    2491,
+    2910,
+    2907,
+    2911,
+    5263,
+    18537,
+    570002,
+    650047,
+    13078,
+    26138,
+    1357,
+    1341,
+    28224,
+    1167,
+    28223,
+    1800,
+    1239,
+    21055,
+    32027,
+    28023,
+    26007,
+    13469,
+    800042,
+    560072,
+    2169,
+    2159,
+    28907,
+    2193,
+    2145,
+    15378,
+    20935,
+    22199,
+    2957,
+    15390,
+    20945,
+    22206,
+    18941,
+    15068,
+    20710,
+    22015,
+    18776,
+    15383,
+    20939,
+    22204,
+    32221,
+    19295
+  ],
+  "regions": [
+    {
+      "id": "b1_malaya",
+      "name": "馬來亞區",
+      "nameEn": "Malaya",
+      "order": 0,
+      "elements": [
+        "water",
+        "shadow"
+      ],
+      "elementNames": [
+        "水",
+        "暗"
+      ],
+      "stages": [
+        "bd1_ma_fild",
+        "bd1_ma_buwaya",
+        "bd1_ma_turtle",
+        "bd1_ma_hosp",
+        "bd1_ma_lake"
+      ],
+      "bossStage": "bd1_ma_lake",
+      "regionBoss": "bakonawa",
+      "map": "moonfild",
+      "key": "b1k_tide",
+      "keyName": "潮汐護符",
+      "helps": "b1_lava",
+      "drops": [
+        {
+          "id": 995,
+          "name": "冰之心",
+          "element": "water"
+        },
+        {
+          "id": 12020,
+          "name": "暗水",
+          "element": "shadow"
+        }
+      ],
+      "armor": [
+        {
+          "ele": "shadow",
+          "card": 4119
+        },
+        {
+          "ele": "undead",
+          "card": 4141
+        },
+        {
+          "ele": "water",
+          "card": 4089
+        }
+      ],
+      "defense": [
+        "shadow",
+        "undead",
+        "water",
+        "wind",
+        "poison"
+      ],
+      "suggestedCards": [
+        4119,
+        4141,
+        4089,
+        4098,
+        4114,
+        4311,
+        4195
+      ],
+      "keyMech": {
+        "sleepKeyX": 0.5,
+        "sleepSecKey": 0.8
+      },
+      "gearSet": "south_sea",
+      "cardSets": []
+    },
+    {
+      "id": "b1_lava",
+      "name": "熔岩谷",
+      "nameEn": "Lava Valley",
+      "order": 1,
+      "elements": [
+        "fire",
+        "earth"
+      ],
+      "elementNames": [
+        "火",
+        "地"
+      ],
+      "stages": [
+        "bd1_lava_f1",
+        "bd1_lava_b"
+      ],
+      "bossStage": "bd1_lava_b",
+      "regionBoss": "boitata",
+      "map": "mag_dun01",
+      "key": "b1k_magma",
+      "keyName": "熔岩之核",
+      "helps": "b1_relic",
+      "drops": [
+        {
+          "id": 994,
+          "name": "火焰之心",
+          "element": "fire"
+        },
+        {
+          "id": 997,
+          "name": "地之石",
+          "element": "earth"
+        }
+      ],
+      "armor": [
+        {
+          "ele": "fire",
+          "card": 4099
+        },
+        {
+          "ele": "holy",
+          "card": 4054
+        },
+        {
+          "ele": "water",
+          "card": 4089
+        }
+      ],
+      "defense": [
+        "fire",
+        "holy",
+        "water"
+      ],
+      "suggestedCards": [
+        4099,
+        4054,
+        4089,
+        4081,
+        4109,
+        4087
+      ],
+      "keyMech": {
+        "poolR": 200,
+        "poolRKey": 141
+      },
+      "gearSet": "b1_lava",
+      "cardSets": [
+        "S12"
+      ]
+    },
+    {
+      "id": "b1_marsh",
+      "name": "風暴沼澤",
+      "nameEn": "Storm Marsh",
+      "order": 2,
+      "elements": [
+        "wind",
+        "poison"
+      ],
+      "elementNames": [
+        "風",
+        "毒"
+      ],
+      "stages": [
+        "bd1_marsh_f1",
+        "bd1_marsh_b"
+      ],
+      "bossStage": "bd1_marsh_b",
+      "regionBoss": "mistress_b1",
+      "map": "gef_fild13",
+      "key": "b1k_spore",
+      "keyName": "蜂后王漿",
+      "helps": "b1_malaya",
+      "drops": [
+        {
+          "id": 996,
+          "name": "風之毛",
+          "element": "wind"
+        },
+        {
+          "id": 7565,
+          "name": "粘稠的毒",
+          "element": "poison"
+        }
+      ],
+      "armor": [
+        {
+          "ele": "poison",
+          "card": 4114
+        },
+        {
+          "ele": "undead",
+          "card": 4141
+        },
+        {
+          "ele": "holy",
+          "card": 4054
+        }
+      ],
+      "defense": [
+        "poison",
+        "undead",
+        "holy",
+        "shadow",
+        "wind",
+        "earth"
+      ],
+      "suggestedCards": [
+        4114,
+        4141,
+        4054,
+        4119,
+        4098,
+        4101
+      ],
+      "keyMech": {
+        "decaySec": 2,
+        "decaySecKey": 1,
+        "cloudWarn": 1,
+        "cloudWarnKey": 1.5
+      },
+      "gearSet": "b1_marsh",
+      "cardSets": [
+        "S13"
+      ]
+    },
+    {
+      "id": "b1_relic",
+      "name": "聖骸遺跡",
+      "nameEn": "Hallowed Ruins",
+      "order": 3,
+      "elements": [
+        "holy",
+        "undead"
+      ],
+      "elementNames": [
+        "聖",
+        "不死"
+      ],
+      "stages": [
+        "bd1_relic_f1",
+        "bd1_relic_b"
+      ],
+      "bossStage": "bd1_relic_b",
+      "regionBoss": "valkyrie_b1",
+      "map": "abbey03",
+      "key": "b1k_relic",
+      "keyName": "聖遺物碎片",
+      "helps": "b1_phantom",
+      "drops": [
+        {
+          "id": 523,
+          "name": "聖水",
+          "element": "holy"
+        },
+        {
+          "id": 957,
+          "name": "亡者指甲",
+          "element": "undead"
+        }
+      ],
+      "armor": [
+        {
+          "ele": "holy",
+          "card": 4054
+        },
+        {
+          "ele": "shadow",
+          "card": 4119
+        },
+        {
+          "ele": "poison",
+          "card": 4114
+        }
+      ],
+      "defense": [
+        "holy",
+        "shadow",
+        "poison",
+        "undead"
+      ],
+      "suggestedCards": [
+        4054,
+        4119,
+        4114,
+        4141,
+        4311
+      ],
+      "keyMech": {
+        "reviveSec": 8,
+        "reviveSecKey": 15,
+        "curseCapKey": -2
+      },
+      "gearSet": "b1_relic",
+      "cardSets": [
+        "S14"
+      ]
+    },
+    {
+      "id": "b1_phantom",
+      "name": "幽冥幻境",
+      "nameEn": "Phantom Realm",
+      "order": 4,
+      "elements": [
+        "ghost",
+        "neutral"
+      ],
+      "elementNames": [
+        "念",
+        "無"
+      ],
+      "stages": [
+        "bd1_phant_f1",
+        "bd1_phant_b"
+      ],
+      "bossStage": "bd1_phant_b",
+      "regionBoss": "naght_sieger",
+      "map": "c_tower2",
+      "key": "b1k_hour",
+      "keyName": "時之沙漏",
+      "helps": "b1_marsh",
+      "drops": [
+        {
+          "id": 6075,
+          "name": "眼淚結晶",
+          "element": "void"
+        },
+        {
+          "id": 7306,
+          "name": "靈魂的碎片",
+          "element": "ghost"
+        }
+      ],
+      "armor": [],
+      "defense": [],
+      "suggestedCards": [
+        4113,
+        4133
+      ],
+      "keyMech": {
+        "cloneN": 4
+      },
+      "gearSet": "b1_phantom",
+      "cardSets": [
+        "S15"
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "id": "b1k_tide",
+      "itemId": 6523,
+      "name": "潮汐護符",
+      "nameEn": "Tide Amulet",
+      "region": "b1_malaya",
+      "cardEffects": [
+        {
+          "cardId": 300148,
+          "key": "b1k_tide",
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "b1k_magma",
+      "itemId": 7097,
+      "name": "熔岩之核",
+      "nameEn": "Magma Core",
+      "region": "b1_lava",
+      "cardEffects": [
+        {
+          "cardId": 27329,
+          "key": "b1k_magma",
+          "range": 4
+        },
+        {
+          "cardId": 300249,
+          "key": "b1k_magma",
+          "r": 1
+        }
+      ]
+    },
+    {
+      "id": "b1k_spore",
+      "itemId": 526,
+      "name": "蜂后王漿",
+      "nameEn": "Royal Jelly of the Queen",
+      "region": "b1_marsh",
+      "cardEffects": [
+        {
+          "cardId": 4457,
+          "key": "b1k_spore",
+          "stk": 2
+        }
+      ]
+    },
+    {
+      "id": "b1k_relic",
+      "itemId": 7754,
+      "name": "聖遺物碎片",
+      "nameEn": "Relic Shard",
+      "region": "b1_relic",
+      "desc": "墮落女武神（聖骸遺跡）首殺必掉。在幽冥幻境：分身出現時標出夜勝魔的真身 3 秒。",
+      "cardEffects": [
+        {
+          "cardId": 27304,
+          "key": "b1k_relic",
+          "win": 1
+        },
+        {
+          "cardId": 27310,
+          "key": "b1k_relic",
+          "range": 6
+        }
+      ]
+    },
+    {
+      "id": "b1k_hour",
+      "itemId": 7087,
+      "name": "時之沙漏",
+      "nameEn": "Hourglass of Time",
+      "region": "b1_phantom",
+      "desc": "夜勝魔（幽冥幻境）首殺必掉。在風暴沼澤：毒瘴退一層 2 秒→1 秒、雷雲預警 1 秒→1.5 秒。",
+      "cardEffects": [
+        {
+          "cardId": 4509,
+          "key": "b1k_hour",
+          "life": 3
+        },
+        {
+          "cardId": 300009,
+          "key": "b1k_hour",
+          "win": 1
+        }
+      ]
+    }
+  ],
+  "hiddenBosses": [
+    {
+      "id": "leak",
+      "name": "讓特",
+      "stageId": "bd1_ma_lake",
+      "region": "b1_malaya",
+      "at": 480,
+      "chance": 0.1,
+      "cardId": 4526,
+      "pity": 60,
+      "intrNote": "這一關 8 分鐘時有 10% 機率出現隱藏王讓特（打倒有機會得到牠的隱藏卡）。",
+      "desc": "馬來亞區域王關 8 分鐘時有 10% 機率闖入；血量是巴科納瓦的 1.15 倍；沒打倒就不能勝利。不掉裝備，只有機會掉牠的隱藏卡。"
+    },
+    {
+      "id": "lost_dragon",
+      "name": "失落之龍",
+      "stageId": "bd1_lava_b",
+      "region": "b1_lava",
+      "at": 480,
+      "chance": 0.1,
+      "cardId": 300019,
+      "pity": 60,
+      "intrNote": "這一關 8 分鐘時有 10% 機率出現隱藏王失落之龍（打倒有機會得到牠的隱藏卡）。",
+      "desc": "熔岩谷區域王關 8 分鐘時有 10% 機率闖入；血量是波伊塔塔的 1.15 倍；沒打倒就不能勝利。不掉裝備，只有機會掉牠的隱藏卡。"
+    },
+    {
+      "id": "lady_tanee",
+      "name": "嗒妮小姐",
+      "stageId": "bd1_marsh_b",
+      "region": "b1_marsh",
+      "at": 480,
+      "chance": 0.1,
+      "cardId": 4516,
+      "pity": 60,
+      "intrNote": "這一關 8 分鐘時有 10% 機率出現隱藏王嗒妮小姐（打倒有機會得到牠的隱藏卡）。",
+      "desc": "風暴沼澤區域王關 8 分鐘時有 10% 機率闖入；血量是蜂后的 1.15 倍；沒打倒就不能勝利。不掉裝備，只有機會掉牠的隱藏卡。"
+    },
+    {
+      "id": "skogul_b1",
+      "name": "皮影魔",
+      "stageId": "bd1_relic_b",
+      "region": "b1_relic",
+      "at": 480,
+      "chance": 0.1,
+      "cardId": 27328,
+      "pity": 60,
+      "desc": "聖骸遺跡區域王關 8 分鐘時有 10% 機率闖入；血量是墮落女武神的 1.15 倍；沒打倒就不能勝利。不掉裝備，只有機會掉牠的隱藏卡。"
+    },
+    {
+      "id": "torturous_redeemer",
+      "name": "折磨救贖者",
+      "stageId": "bd1_phant_b",
+      "region": "b1_phantom",
+      "at": 480,
+      "chance": 0.1,
+      "cardId": 27360,
+      "pity": 60,
+      "desc": "幽冥幻境區域王關 8 分鐘時有 10% 機率闖入；血量是夜勝魔的 1.15 倍；沒打倒就不能勝利。不掉裝備，只有機會掉牠的隱藏卡。"
+    }
+  ],
+  "stageMechanics": {
+    "bd1_ma_fild": "迷途",
+    "bd1_ma_buwaya": "暗流",
+    "bd1_ma_turtle": "龜甲陣",
+    "bd1_ma_hosp": "夢魘",
+    "bd1_ma_lake": "月蝕、漲潮",
+    "bd1_lava_f1": "熔岩池",
+    "bd1_lava_b": "熔岩池",
+    "bd1_marsh_f1": "毒瘴",
+    "bd1_marsh_b": "毒瘴",
+    "bd1_relic_f1": "詛咒",
+    "bd1_relic_b": "墮落",
+    "bd1_phant_f1": "時間停止",
+    "bd1_phant_b": "時間停止"
+  },
+  "bossMechanics": {
+    "stages": {
+      "bd1_ma_fild": {
+        "mech": {
+          "k": "fog",
+          "every": 30,
+          "warn": 1.5,
+          "dur": 12,
+          "n": 3,
+          "radius": 220,
+          "slow": 0.35,
+          "sight": 260,
+          "base": "quicksand"
+        },
+        "mobs": [
+          "tikbalang",
+          "tiyanak",
+          "jejeling"
+        ],
+        "minis": [
+          "tikbalang_king"
+        ],
+        "j": 0,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "bungisngis_king"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "bd1_ma_buwaya": {
+        "mech": {
+          "k": "current",
+          "lanes": 3,
+          "width": 130,
+          "push": 90,
+          "every": 0,
+          "dirs": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ],
+          "base": "quicksand"
+        },
+        "mobs": [
+          "engkanto",
+          "mangkukulam",
+          "jejeling"
+        ],
+        "minis": [
+          "mangkukulam_elder"
+        ],
+        "j": 1,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "buwaya"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "bd1_ma_turtle": {
+        "mech": {
+          "k": "shellFormation",
+          "near": 3,
+          "radius": 140,
+          "red": 0.3,
+          "base": "broodGuard"
+        },
+        "mobs": [
+          "solider",
+          "heater",
+          "permeter",
+          "assaulter"
+        ],
+        "minis": [
+          "assaulter_captain"
+        ],
+        "j": 2,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "turtle_general"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "bd1_ma_hosp": {
+        "mech": {
+          "k": "nightmare",
+          "max": 100,
+          "perHit": 6,
+          "perSec": 0.5,
+          "sleep": 1.5,
+          "killDown": 4,
+          "tint": "gloom",
+          "base": "curseMark"
+        },
+        "mobs": [
+          "manananggal",
+          "wakwak",
+          "tiyanak"
+        ],
+        "minis": [
+          "wakwak_giant",
+          "manananggal_queen"
+        ],
+        "j": 3,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "bangungot"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "bd1_ma_lake": {
+        "mech": {
+          "k": "eclipse",
+          "from": 1,
+          "to": 0.45,
+          "sec": 870,
+          "restore": 0.15,
+          "perfMin": 0.7,
+          "tide": {
+            "every": 35,
+            "warn": 1.5,
+            "push": 140,
+            "dur": 2
+          },
+          "base": "quicksand"
+        },
+        "mobs": [
+          "tikbalang",
+          "engkanto",
+          "wakwak"
+        ],
+        "minis": [
+          "engkanto_elder"
+        ],
+        "j": 4,
+        "region": "b1_malaya",
+        "kind": "boss",
+        "mvps": [
+          "bakonawa"
+        ],
+        "intr": "leak",
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "bd1_lava_f1": {
+        "j": 5,
+        "region": "b1_lava",
+        "kind": "field",
+        "mvps": [
+          "bradium_king"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "lavaPool",
+          "tune": "lava",
+          "base": "quicksand"
+        },
+        "bm": {
+          "bradium_king": {
+            "k": "rockShell",
+            "tune": "smash",
+            "absorbBelow": 0.5,
+            "quakeX": 3,
+            "quakeEvery": 12,
+            "quakeWarn": 1.2,
+            "quakeRadius": 260,
+            "quakeStun": 1,
+            "base": "sandRings"
+          }
+        },
+        "smash": [
+          "bradium_king"
+        ],
+        "smEv": {
+          "bradium_king": 30
+        },
+        "mobs": [
+          "metaller",
+          "driller",
+          "gig",
+          "sleeper",
+          "goat"
+        ],
+        "minis": [
+          "headless_mule",
+          "goat_chief"
+        ]
+      },
+      "bd1_lava_b": {
+        "j": 6,
+        "region": "b1_lava",
+        "kind": "boss",
+        "mvps": [
+          "boitata"
+        ],
+        "intr": "lost_dragon",
+        "reg": 1,
+        "mech": {
+          "k": "lavaPool",
+          "tune": "lava",
+          "base": "quicksand"
+        },
+        "bm": {
+          "boitata": {
+            "k": "magmaShell",
+            "tune": "smash",
+            "nonWater": 0.1,
+            "at": 0.5,
+            "ele2": [
+              "earth",
+              3
+            ],
+            "base": "shield"
+          }
+        },
+        "smash": [
+          "boitata"
+        ],
+        "smEv": {
+          "boitata": 20
+        },
+        "mobs": [
+          "porcellio",
+          "obsidian",
+          "grizzly",
+          "gajomart"
+        ],
+        "minis": [
+          "duneyrr",
+          "bradium_golem"
+        ]
+      },
+      "bd1_marsh_f1": {
+        "j": 7,
+        "region": "b1_marsh",
+        "kind": "field",
+        "mvps": [
+          "ungoliant_b1"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "miasma",
+          "tune": "marsh",
+          "base": "aura"
+        },
+        "bm": {
+          "ungoliant_b1": {
+            "k": "web",
+            "tune": "smash",
+            "every": 12,
+            "warn": 1,
+            "radius": 180,
+            "dur": 6,
+            "slow": 0.35,
+            "ele2": [
+              "poison",
+              2
+            ],
+            "base": "quicksand"
+          }
+        },
+        "smash": [
+          "ungoliant_b1"
+        ],
+        "smEv": {
+          "ungoliant_b1": 30
+        },
+        "mobs": [
+          "argos_b1",
+          "myst_b1",
+          "venomous",
+          "gargoyle"
+        ],
+        "minis": [
+          "gryphon_b1",
+          "goblin_leader_b1"
+        ]
+      },
+      "bd1_marsh_b": {
+        "j": 8,
+        "region": "b1_marsh",
+        "kind": "boss",
+        "mvps": [
+          "mistress_b1"
+        ],
+        "intr": "lady_tanee",
+        "reg": 1,
+        "mech": {
+          "k": "miasma",
+          "tune": "marsh",
+          "base": "aura"
+        },
+        "bm": {
+          "mistress_b1": {
+            "k": "queenSwarm",
+            "tune": "smash",
+            "swarmEvery": 20,
+            "swarmN": 6,
+            "fuse": 10,
+            "at": 0.5,
+            "ele2": [
+              "poison",
+              3
+            ],
+            "cloud": "marsh",
+            "base": "hatch"
+          }
+        },
+        "smash": [
+          "mistress_b1"
+        ],
+        "smEv": {
+          "mistress_b1": 20
+        },
+        "mobs": [
+          "hunter_fly_b1",
+          "wind_ghost_b1",
+          "demon_pungus",
+          "harpy"
+        ],
+        "minis": [
+          "hornet_captain",
+          "harpy_queen"
+        ]
+      },
+      "bd1_relic_f1": {
+        "j": 9,
+        "region": "b1_relic",
+        "kind": "field",
+        "mvps": [
+          "dead_king"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "curse",
+          "mk": "curse",
+          "tune": "relic",
+          "keys": [
+            "curseCapKey"
+          ],
+          "light": "shining_plant",
+          "base": "curseMark"
+        },
+        "bm": {
+          "dead_king": {
+            "k": "deadRise",
+            "mk": "deadRise",
+            "tune": "relic",
+            "keys": [
+              "reviveSec",
+              "reviveSecKey"
+            ]
+          }
+        },
+        "smash": [
+          "dead_king"
+        ],
+        "smEv": {
+          "dead_king": 30
+        },
+        "mobs": [
+          "zombie_master",
+          "wraith_dead_b1",
+          "orc_zombie_b1",
+          "angeling_b1"
+        ],
+        "minis": [
+          "skeggiold",
+          "arc_angeling"
+        ]
+      },
+      "bd1_relic_b": {
+        "j": 10,
+        "region": "b1_relic",
+        "kind": "boss",
+        "mvps": [
+          "valkyrie_b1"
+        ],
+        "intr": "skogul_b1",
+        "reg": 1,
+        "mech": {
+          "k": "fall",
+          "mk": "fall",
+          "at": 0.5,
+          "from": "holy",
+          "to": "undead",
+          "base": "formShift"
+        },
+        "bm": {
+          "valkyrie_b1": {
+            "k": "judgment",
+            "mk": "judgment",
+            "tune": "relic",
+            "keys": [
+              "judgeWarn",
+              "judgeWarnSet",
+              "judgeEvery",
+              "judgeR"
+            ]
+          }
+        },
+        "smash": [
+          "valkyrie_b1"
+        ],
+        "smEv": {
+          "valkyrie_b1": 20
+        },
+        "mobs": [
+          "false_angel_b1",
+          "angeling_b1",
+          "cornus",
+          "zombie_slaughter"
+        ],
+        "minis": [
+          "skeggiold",
+          "arc_angeling"
+        ]
+      },
+      "bd1_phant_f1": {
+        "j": 11,
+        "region": "b1_phantom",
+        "kind": "field",
+        "mvps": [
+          "evil_snake_lord_b1"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "timeStop",
+          "mk": "timeStop",
+          "tune": "phant",
+          "keys": [
+            "stopSec",
+            "stopN",
+            "stopEvery",
+            "stopR",
+            "stopCdX",
+            "stopCdXSet"
+          ],
+          "base": "quicksand"
+        },
+        "bm": {
+          "evil_snake_lord_b1": {
+            "k": "constructs",
+            "mk": "constructs",
+            "summon": "stalactic_golem",
+            "summonN": 4,
+            "every": 20
+          }
+        },
+        "smash": [
+          "evil_snake_lord_b1"
+        ],
+        "smEv": {
+          "evil_snake_lord_b1": 30
+        },
+        "mobs": [
+          "eggyra_b1",
+          "megalith",
+          "stalactic_golem"
+        ],
+        "minis": [
+          "wish_maiden",
+          "stalactic_golem_king"
+        ]
+      },
+      "bd1_phant_b": {
+        "j": 12,
+        "region": "b1_phantom",
+        "kind": "boss",
+        "mvps": [
+          "naght_sieger"
+        ],
+        "intr": "torturous_redeemer",
+        "reg": 1,
+        "mech": {
+          "k": "timeStop",
+          "mk": "timeStop",
+          "tune": "phant",
+          "keys": [
+            "stopSec",
+            "stopN",
+            "stopEvery",
+            "stopR",
+            "stopCdX",
+            "stopCdXSet"
+          ],
+          "base": "quicksand"
+        },
+        "bm": {
+          "naght_sieger": {
+            "k": "phantomClone",
+            "mk": "phantomClone",
+            "tune": "phant",
+            "keys": [
+              "cloneEvery",
+              "cloneN",
+              "cloneSwap",
+              "revealSec",
+              "rewindSec",
+              "rewindN",
+              "rewindAt"
+            ]
+          }
+        },
+        "smash": [
+          "naght_sieger"
+        ],
+        "smEv": {
+          "naght_sieger": 20
+        },
+        "mobs": [
+          "zealotus",
+          "elder",
+          "flame_skull"
+        ],
+        "minis": [
+          "wish_maiden",
+          "stalactic_golem_king"
+        ]
+      },
+      "dboss_bd1_ma_fild": {
+        "mech": {
+          "k": "fog",
+          "every": 30,
+          "warn": 1.5,
+          "dur": 12,
+          "n": 3,
+          "radius": 220,
+          "slow": 0.35,
+          "sight": 260,
+          "base": "quicksand"
+        },
+        "mobs": [
+          "tikbalang",
+          "tiyanak",
+          "jejeling"
+        ],
+        "minis": [
+          "tikbalang_king"
+        ],
+        "j": 0,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "bungisngis_king"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "dboss_bd1_ma_buwaya": {
+        "mech": {
+          "k": "current",
+          "lanes": 3,
+          "width": 130,
+          "push": 90,
+          "every": 0,
+          "dirs": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              -1,
+              0
+            ]
+          ],
+          "base": "quicksand"
+        },
+        "mobs": [
+          "engkanto",
+          "mangkukulam",
+          "jejeling"
+        ],
+        "minis": [
+          "mangkukulam_elder"
+        ],
+        "j": 1,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "buwaya"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "dboss_bd1_ma_turtle": {
+        "mech": {
+          "k": "shellFormation",
+          "near": 3,
+          "radius": 140,
+          "red": 0.3,
+          "base": "broodGuard"
+        },
+        "mobs": [
+          "solider",
+          "heater",
+          "permeter",
+          "assaulter"
+        ],
+        "minis": [
+          "assaulter_captain"
+        ],
+        "j": 2,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "turtle_general"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "dboss_bd1_ma_hosp": {
+        "mech": {
+          "k": "nightmare",
+          "max": 100,
+          "perHit": 6,
+          "perSec": 0.5,
+          "sleep": 1.5,
+          "killDown": 4,
+          "tint": "gloom",
+          "base": "curseMark"
+        },
+        "mobs": [
+          "manananggal",
+          "wakwak",
+          "tiyanak"
+        ],
+        "minis": [
+          "wakwak_giant",
+          "manananggal_queen"
+        ],
+        "j": 3,
+        "region": "b1_malaya",
+        "kind": "field",
+        "mvps": [
+          "bangungot"
+        ],
+        "intr": null,
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "dboss_bd1_ma_lake": {
+        "mech": {
+          "k": "eclipse",
+          "from": 1,
+          "to": 0.45,
+          "sec": 870,
+          "restore": 0.15,
+          "perfMin": 0.7,
+          "tide": {
+            "every": 35,
+            "warn": 1.5,
+            "push": 140,
+            "dur": 2
+          },
+          "base": "quicksand"
+        },
+        "mobs": [
+          "tikbalang",
+          "engkanto",
+          "wakwak"
+        ],
+        "minis": [
+          "engkanto_elder"
+        ],
+        "j": 4,
+        "region": "b1_malaya",
+        "kind": "boss",
+        "mvps": [
+          "bakonawa"
+        ],
+        "intr": "leak",
+        "reg": 0,
+        "bm": {},
+        "smash": [],
+        "smEv": {}
+      },
+      "dboss_bd1_lava_f1": {
+        "j": 5,
+        "region": "b1_lava",
+        "kind": "field",
+        "mvps": [
+          "bradium_king"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "lavaPool",
+          "tune": "lava",
+          "base": "quicksand"
+        },
+        "bm": {
+          "bradium_king": {
+            "k": "rockShell",
+            "tune": "smash",
+            "absorbBelow": 0.5,
+            "quakeX": 3,
+            "quakeEvery": 12,
+            "quakeWarn": 1.2,
+            "quakeRadius": 260,
+            "quakeStun": 1,
+            "base": "sandRings"
+          }
+        },
+        "smash": [
+          "bradium_king"
+        ],
+        "smEv": {
+          "bradium_king": 30
+        },
+        "mobs": [
+          "metaller",
+          "driller",
+          "gig",
+          "sleeper",
+          "goat"
+        ],
+        "minis": [
+          "headless_mule",
+          "goat_chief"
+        ]
+      },
+      "dboss_bd1_lava_b": {
+        "j": 6,
+        "region": "b1_lava",
+        "kind": "boss",
+        "mvps": [
+          "boitata"
+        ],
+        "intr": "lost_dragon",
+        "reg": 1,
+        "mech": {
+          "k": "lavaPool",
+          "tune": "lava",
+          "base": "quicksand"
+        },
+        "bm": {
+          "boitata": {
+            "k": "magmaShell",
+            "tune": "smash",
+            "nonWater": 0.1,
+            "at": 0.5,
+            "ele2": [
+              "earth",
+              3
+            ],
+            "base": "shield"
+          }
+        },
+        "smash": [
+          "boitata"
+        ],
+        "smEv": {
+          "boitata": 20
+        },
+        "mobs": [
+          "porcellio",
+          "obsidian",
+          "grizzly",
+          "gajomart"
+        ],
+        "minis": [
+          "duneyrr",
+          "bradium_golem"
+        ]
+      },
+      "dboss_bd1_marsh_f1": {
+        "j": 7,
+        "region": "b1_marsh",
+        "kind": "field",
+        "mvps": [
+          "ungoliant_b1"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "miasma",
+          "tune": "marsh",
+          "base": "aura"
+        },
+        "bm": {
+          "ungoliant_b1": {
+            "k": "web",
+            "tune": "smash",
+            "every": 12,
+            "warn": 1,
+            "radius": 180,
+            "dur": 6,
+            "slow": 0.35,
+            "ele2": [
+              "poison",
+              2
+            ],
+            "base": "quicksand"
+          }
+        },
+        "smash": [
+          "ungoliant_b1"
+        ],
+        "smEv": {
+          "ungoliant_b1": 30
+        },
+        "mobs": [
+          "argos_b1",
+          "myst_b1",
+          "venomous",
+          "gargoyle"
+        ],
+        "minis": [
+          "gryphon_b1",
+          "goblin_leader_b1"
+        ]
+      },
+      "dboss_bd1_marsh_b": {
+        "j": 8,
+        "region": "b1_marsh",
+        "kind": "boss",
+        "mvps": [
+          "mistress_b1"
+        ],
+        "intr": "lady_tanee",
+        "reg": 1,
+        "mech": {
+          "k": "miasma",
+          "tune": "marsh",
+          "base": "aura"
+        },
+        "bm": {
+          "mistress_b1": {
+            "k": "queenSwarm",
+            "tune": "smash",
+            "swarmEvery": 20,
+            "swarmN": 6,
+            "fuse": 10,
+            "at": 0.5,
+            "ele2": [
+              "poison",
+              3
+            ],
+            "cloud": "marsh",
+            "base": "hatch"
+          }
+        },
+        "smash": [
+          "mistress_b1"
+        ],
+        "smEv": {
+          "mistress_b1": 20
+        },
+        "mobs": [
+          "hunter_fly_b1",
+          "wind_ghost_b1",
+          "demon_pungus",
+          "harpy"
+        ],
+        "minis": [
+          "hornet_captain",
+          "harpy_queen"
+        ]
+      },
+      "dboss_bd1_relic_f1": {
+        "j": 9,
+        "region": "b1_relic",
+        "kind": "field",
+        "mvps": [
+          "dead_king"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "curse",
+          "mk": "curse",
+          "tune": "relic",
+          "keys": [
+            "curseCapKey"
+          ],
+          "light": "shining_plant",
+          "base": "curseMark"
+        },
+        "bm": {
+          "dead_king": {
+            "k": "deadRise",
+            "mk": "deadRise",
+            "tune": "relic",
+            "keys": [
+              "reviveSec",
+              "reviveSecKey"
+            ]
+          }
+        },
+        "smash": [
+          "dead_king"
+        ],
+        "smEv": {
+          "dead_king": 30
+        },
+        "mobs": [
+          "zombie_master",
+          "wraith_dead_b1",
+          "orc_zombie_b1",
+          "angeling_b1"
+        ],
+        "minis": [
+          "skeggiold",
+          "arc_angeling"
+        ]
+      },
+      "dboss_bd1_relic_b": {
+        "j": 10,
+        "region": "b1_relic",
+        "kind": "boss",
+        "mvps": [
+          "valkyrie_b1"
+        ],
+        "intr": "skogul_b1",
+        "reg": 1,
+        "mech": {
+          "k": "fall",
+          "mk": "fall",
+          "at": 0.5,
+          "from": "holy",
+          "to": "undead",
+          "base": "formShift"
+        },
+        "bm": {
+          "valkyrie_b1": {
+            "k": "judgment",
+            "mk": "judgment",
+            "tune": "relic",
+            "keys": [
+              "judgeWarn",
+              "judgeWarnSet",
+              "judgeEvery",
+              "judgeR"
+            ]
+          }
+        },
+        "smash": [
+          "valkyrie_b1"
+        ],
+        "smEv": {
+          "valkyrie_b1": 20
+        },
+        "mobs": [
+          "false_angel_b1",
+          "angeling_b1",
+          "cornus",
+          "zombie_slaughter"
+        ],
+        "minis": [
+          "skeggiold",
+          "arc_angeling"
+        ]
+      },
+      "dboss_bd1_phant_f1": {
+        "j": 11,
+        "region": "b1_phantom",
+        "kind": "field",
+        "mvps": [
+          "evil_snake_lord_b1"
+        ],
+        "intr": null,
+        "reg": 1,
+        "mech": {
+          "k": "timeStop",
+          "mk": "timeStop",
+          "tune": "phant",
+          "keys": [
+            "stopSec",
+            "stopN",
+            "stopEvery",
+            "stopR",
+            "stopCdX",
+            "stopCdXSet"
+          ],
+          "base": "quicksand"
+        },
+        "bm": {
+          "evil_snake_lord_b1": {
+            "k": "constructs",
+            "mk": "constructs",
+            "summon": "stalactic_golem",
+            "summonN": 4,
+            "every": 20
+          }
+        },
+        "smash": [
+          "evil_snake_lord_b1"
+        ],
+        "smEv": {
+          "evil_snake_lord_b1": 30
+        },
+        "mobs": [
+          "eggyra_b1",
+          "megalith",
+          "stalactic_golem"
+        ],
+        "minis": [
+          "wish_maiden",
+          "stalactic_golem_king"
+        ]
+      },
+      "dboss_bd1_phant_b": {
+        "j": 12,
+        "region": "b1_phantom",
+        "kind": "boss",
+        "mvps": [
+          "naght_sieger"
+        ],
+        "intr": "torturous_redeemer",
+        "reg": 1,
+        "mech": {
+          "k": "timeStop",
+          "mk": "timeStop",
+          "tune": "phant",
+          "keys": [
+            "stopSec",
+            "stopN",
+            "stopEvery",
+            "stopR",
+            "stopCdX",
+            "stopCdXSet"
+          ],
+          "base": "quicksand"
+        },
+        "bm": {
+          "naght_sieger": {
+            "k": "phantomClone",
+            "mk": "phantomClone",
+            "tune": "phant",
+            "keys": [
+              "cloneEvery",
+              "cloneN",
+              "cloneSwap",
+              "revealSec",
+              "rewindSec",
+              "rewindN",
+              "rewindAt"
+            ]
+          }
+        },
+        "smash": [
+          "naght_sieger"
+        ],
+        "smEv": {
+          "naght_sieger": 20
+        },
+        "mobs": [
+          "zealotus",
+          "elder",
+          "flame_skull"
+        ],
+        "minis": [
+          "wish_maiden",
+          "stalactic_golem_king"
+        ]
+      }
+    },
+    "bosses": {
+      "bungisngis_king": {
+        "k": "laugh",
+        "every": 12,
+        "warn": 1.2,
+        "radius": 260,
+        "stun": 1,
+        "hasteSec": 5,
+        "haste": 0.3,
+        "summonAt": 0.5,
+        "summon": "tikbalang",
+        "summonN": 2,
+        "base": "sandRings",
+        "elem": {
+          "base": null,
+          "forms": []
+        },
+        "stage": "bd1_ma_fild"
+      },
+      "buwaya": {
+        "k": "fakeCroc",
+        "every": 25,
+        "n": [
+          2,
+          3
+        ],
+        "scale": 0.6,
+        "hpK": 0.04,
+        "fuse": 10,
+        "warn": 1,
+        "bite": 2.2,
+        "radius": 150,
+        "base": "hatch",
+        "fakeId": "buwaya_fake",
+        "elem": {
+          "base": null,
+          "forms": []
+        },
+        "stage": "bd1_ma_buwaya"
+      },
+      "turtle_general": {
+        "k": "shell",
+        "hpStep": 0.25,
+        "sec": 6,
+        "reflect": 0.3,
+        "summon": "solider",
+        "summonN": 4,
+        "base": "goldReflect",
+        "at": [
+          0.75,
+          0.5,
+          0.25
+        ],
+        "elem": {
+          "base": null,
+          "forms": []
+        },
+        "stage": "bd1_ma_turtle"
+      },
+      "bangungot": {
+        "k": "sickbed",
+        "at": 0.5,
+        "summon": "wakwak",
+        "summonN": 4,
+        "every": 8,
+        "wake": "wakwak_giant",
+        "wakeN": 3,
+        "maxSec": 60,
+        "base": "formShift",
+        "wakeMob": "wakwak_giant_e",
+        "elem": {
+          "base": null,
+          "forms": []
+        },
+        "stage": "bd1_ma_hosp"
+      },
+      "bakonawa": {
+        "k": "swallowMoon",
+        "at": [
+          0.66,
+          0.33
+        ],
+        "forms": [
+          {
+            "id": "bakonawa",
+            "ro": 2320
+          },
+          {
+            "id": "bakonawa_2",
+            "ro": 2321
+          },
+          {
+            "id": "bakonawa_3",
+            "ro": 2322
+          }
+        ],
+        "fan": {
+          "angle": 70,
+          "range": 420,
+          "warn": 1.2,
+          "mult": 2.8,
+          "every": 20
+        },
+        "base": "formShift",
+        "elem": {
+          "base": null,
+          "forms": [
+            null,
+            null,
+            null
+          ]
+        },
+        "stage": "bd1_ma_lake"
+      }
+    },
+    "text": {
+      "fog": "【迷途】霧氣湧上來了！霧裡移動變慢、看不到遠處，快走出霧區！",
+      "current": "【暗流】地上的水流會把人和怪往箭頭方向推，別被沖進怪堆！",
+      "shellFormation": "【龜甲陣】烏龜 {n} 隻以上擠在一起時互相減傷，把牠們打散！",
+      "nightmare": "【夢魘】睡意會慢慢累積，被打會加快，滿了會睡著！擊倒敵人可以降低睡意。",
+      "sleepWarn": "【夢魘】睡意快滿了，多打倒幾隻敵人！",
+      "sleep": "【夢魘】你睡著了……",
+      "tide": "【漲潮】湧浪要來了，會把人往內陸推！",
+      "laugh": "【狂笑】獨眼怪王要大笑震地了，離開震波圈！之後牠會攻擊加快。",
+      "laughSummon": "【狂笑】獨眼怪王的笑聲引來了邪魔馬！",
+      "fakeCroc": "【假鱷】冒出了假巨鱷，{s} 秒內沒打掉會撲咬！",
+      "fakeBite": "【假鱷】假巨鱷撲過來了，閃開！",
+      "shell": "【縮殼】烏龜將軍縮進殼裡 {s} 秒：打牠會反彈傷害，還叫來了岩石龜！",
+      "sickbed": "【病床】噩夢死神躺回病床，無敵了！打倒 {n} 隻巨型食屍鬼才會醒來。",
+      "sickbedLeft": "【病床】還剩 {n} 隻巨型食屍鬼！",
+      "wake": "【病床】噩夢死神醒來了，可以打了！",
+      "form2": "【吞月】巴科納瓦換成第二型態，月光恢復了一些！",
+      "form3": "【吞月】巴科納瓦換成第三型態，會朝前方扇形吞噬，別站在牠正前方！",
+      "fan": "【吞月】巴科納瓦張開大口，離開扇形範圍！",
+      "smash": "【{m}】重擊要來了，離開腳下的紅圈！",
+      "smashName": "重擊"
+    }
+  },
+  "hosts": {
+    "bd1_ma_fild": {
+      "ids": [
+        "alligator",
+        "gremlin"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_ma_buwaya": {
+      "ids": [
+        "alligator",
+        "gremlin"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_ma_turtle": {
+      "ids": [
+        "alligator",
+        "gremlin"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_ma_hosp": {
+      "ids": [
+        "alligator",
+        "gremlin"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_ma_lake": {
+      "ids": [
+        "alligator",
+        "gremlin"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_lava_f1": {
+      "ids": [
+        "pitman",
+        "wootan_fighter"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_lava_b": {
+      "ids": [
+        "pitman",
+        "wootan_fighter"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_marsh_f1": {
+      "ids": [
+        "anopheles",
+        "breeze"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_marsh_b": {
+      "ids": [
+        "anopheles",
+        "breeze"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_relic_f1": {
+      "ids": [
+        "ragged_zombie",
+        "skel_worker"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_relic_b": {
+      "ids": [
+        "ragged_zombie",
+        "skel_worker"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_phant_f1": {
+      "ids": [
+        "noxious",
+        "deathword"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    },
+    "bd1_phant_b": {
+      "ids": [
+        "noxious",
+        "deathword"
+      ],
+      "every": 4,
+      "maxAlive": 2
+    }
+  },
+  "eleForge": {
+    "stones": [
+      {
+        "id": 523,
+        "name": "聖水",
+        "nameEn": "Holy Water",
+        "element": "holy",
+        "elementName": "聖",
+        "region": "b1_relic"
+      },
+      {
+        "id": 957,
+        "name": "亡者指甲",
+        "nameEn": "Decayed Nail",
+        "element": "undead",
+        "elementName": "不死",
+        "region": "b1_relic"
+      },
+      {
+        "id": 994,
+        "name": "火焰之心",
+        "nameEn": "Flame Heart",
+        "element": "fire",
+        "elementName": "火",
+        "region": "b1_lava"
+      },
+      {
+        "id": 995,
+        "name": "冰之心",
+        "nameEn": "Mystic Frozen",
+        "element": "water",
+        "elementName": "水",
+        "region": "b1_malaya"
+      },
+      {
+        "id": 996,
+        "name": "風之毛",
+        "nameEn": "Rough Wind",
+        "element": "wind",
+        "elementName": "風",
+        "region": "b1_marsh"
+      },
+      {
+        "id": 997,
+        "name": "地之石",
+        "nameEn": "Great Nature",
+        "element": "earth",
+        "elementName": "地",
+        "region": "b1_lava"
+      },
+      {
+        "id": 6075,
+        "name": "眼淚結晶",
+        "nameEn": "Crystal of Tears",
+        "element": "void",
+        "elementName": "萬用",
+        "region": "b1_phantom"
+      },
+      {
+        "id": 7306,
+        "name": "靈魂的碎片",
+        "nameEn": "Soul Fragment",
+        "element": "ghost",
+        "elementName": "念",
+        "region": "b1_phantom"
+      },
+      {
+        "id": 7565,
+        "name": "粘稠的毒",
+        "nameEn": "Sticky Poison",
+        "element": "poison",
+        "elementName": "毒",
+        "region": "b1_marsh"
+      },
+      {
+        "id": 12020,
+        "name": "暗水",
+        "nameEn": "Cursed Water",
+        "element": "shadow",
+        "elementName": "暗",
+        "region": "b1_malaya"
+      }
+    ],
+    "rules": [
+      "鍛造的屬性只在無際篇章有效；解鎖無際篇章且連線中才能鍛造。",
+      "初始武器、倉庫裡的武器與固定屬性的武器不能鍛造。",
+      "屬性石由各區域掉落（每區兩種）；當天的屬性石／材料達上限後，之後的掉落機率會降低。",
+      "每週巡禮完成可得自選屬性石券（1 張換 1 顆）。",
+      "每個周目第一次打倒各區域的區域王可得屬性轉換器券（每張 1 小時，最多延長到 3 小時，只在該區域生效）。"
+    ],
+    "voucher": {
+      "hours": 1,
+      "capSeconds": 10800,
+      "icons": {
+        "fire": 12114,
+        "water": 12115,
+        "earth": 12116,
+        "wind": 12117,
+        "holy": 523,
+        "shadow": 12020,
+        "poison": 7565,
+        "undead": 957,
+        "ghost": 7306,
+        "neutral": 6075
+      }
+    },
+    "fixedWeapons": [
+      {
+        "id": 1167,
+        "name": "風靈之劍",
+        "element": "wind",
+        "elementName": "風"
+      },
+      {
+        "id": 1239,
+        "name": "巨毒短劍",
+        "element": "poison",
+        "elementName": "毒"
+      },
+      {
+        "id": 1341,
+        "name": "毀滅者戰斧",
+        "element": "earth",
+        "elementName": "地"
+      },
+      {
+        "id": 1357,
+        "name": "業火毀滅之斧",
+        "element": "fire",
+        "elementName": "火"
+      },
+      {
+        "id": 1522,
+        "name": "海螺戰錘",
+        "element": "water",
+        "elementName": "水"
+      },
+      {
+        "id": 1571,
+        "name": "季風之書",
+        "element": "wind",
+        "elementName": "風"
+      },
+      {
+        "id": 1729,
+        "name": "月蝕長弓",
+        "element": "holy",
+        "elementName": "聖"
+      },
+      {
+        "id": 1800,
+        "name": "邪惡昇龍拳套",
+        "element": "poison",
+        "elementName": "毒"
+      },
+      {
+        "id": 1956,
+        "name": "巨鱷尾鞭",
+        "element": "water",
+        "elementName": "水"
+      },
+      {
+        "id": 1961,
+        "name": "月影長鞭",
+        "element": "shadow",
+        "elementName": "暗"
+      },
+      {
+        "id": 13078,
+        "name": "彎月短劍",
+        "element": "shadow",
+        "elementName": "暗"
+      },
+      {
+        "id": 13469,
+        "name": "幻影聖劍渾沌",
+        "element": "ghost",
+        "elementName": "念"
+      },
+      {
+        "id": 21055,
+        "name": "守護騎士十字巨劍",
+        "element": "holy",
+        "elementName": "聖"
+      },
+      {
+        "id": 26007,
+        "name": "幻影妖怪的槍",
+        "element": "undead",
+        "elementName": "不死"
+      },
+      {
+        "id": 26138,
+        "name": "業火魔杖",
+        "element": "fire",
+        "elementName": "火"
+      },
+      {
+        "id": 28023,
+        "name": "幻影骸靈拳刃",
+        "element": "undead",
+        "elementName": "不死"
+      },
+      {
+        "id": 28223,
+        "name": "終結者狙擊步槍",
+        "element": "wind",
+        "elementName": "風"
+      },
+      {
+        "id": 28224,
+        "name": "火焰四射霰彈槍",
+        "element": "fire",
+        "elementName": "火"
+      },
+      {
+        "id": 32027,
+        "name": "守護騎士長矛",
+        "element": "holy",
+        "elementName": "聖"
+      },
+      {
+        "id": 560072,
+        "name": "時間裂縫爆裂拳套",
+        "element": "ghost",
+        "elementName": "念"
+      },
+      {
+        "id": 570002,
+        "name": "古代貝殼壺笛",
+        "element": "water",
+        "elementName": "水"
+      },
+      {
+        "id": 650047,
+        "name": "次元月光輪刃飛鏢",
+        "element": "shadow",
+        "elementName": "暗"
+      },
+      {
+        "id": 800042,
+        "name": "時間裂縫夜行使手槍",
+        "element": "ghost",
+        "elementName": "念"
+      }
+    ],
+    "resistances": {
+      "item": {
+        "2145": {
+          "neutral": 0.1
+        },
+        "2159": {
+          "fire": 0.1
+        },
+        "2169": {
+          "water": 0.1,
+          "shadow": 0.05
+        },
+        "2193": {
+          "holy": 0.1,
+          "undead": 0.05
+        },
+        "28907": {
+          "wind": 0.15
+        }
+      },
+      "race": {
+        "2159": {
+          "demon": -0.05
+        }
+      },
+      "sets": [
+        {
+          "id": "b1_lava",
+          "need": 3,
+          "sub": {
+            "fire": 0.15,
+            "earth": 0.15
+          }
+        },
+        {
+          "id": "b1_marsh",
+          "need": 3,
+          "sub": {
+            "poison": 0.15
+          }
+        },
+        {
+          "id": "b1_relic",
+          "need": 3,
+          "sub": {
+            "holy": 0.15,
+            "undead": 0.15
+          }
+        },
+        {
+          "id": "b1_phantom",
+          "need": 3,
+          "sub": {
+            "ghost": 0.15
+          }
+        }
+      ],
+      "ncap": 0.1,
+      "s17": {
+        "sp": {
+          "4457": "b1_malaya",
+          "4509": "b1_marsh",
+          "27298": "b1_lava",
+          "27304": "b1_phantom",
+          "27310": "b1_relic",
+          "27329": "b1_relic",
+          "300009": "b1_phantom",
+          "300148": "b1_malaya",
+          "300244": "b1_marsh",
+          "300249": "b1_lava"
+        },
+        "pairs": [
+          [
+            "b1_lava",
+            "b1_malaya"
+          ],
+          [
+            "b1_marsh",
+            "b1_lava"
+          ],
+          [
+            "b1_relic",
+            "b1_phantom"
+          ]
+        ],
+        "els": {
+          "b1_lava+b1_malaya": [
+            "fire",
+            "water"
+          ],
+          "b1_marsh+b1_lava": [
+            "wind",
+            "earth"
+          ],
+          "b1_relic+b1_phantom": [
+            "holy",
+            "ghost"
+          ]
+        },
+        "red": 0.12
+      },
+      "step": 1000000
+    },
+    "elements": [
+      {
+        "id": "neutral",
+        "name": "無"
+      },
+      {
+        "id": "water",
+        "name": "水"
+      },
+      {
+        "id": "earth",
+        "name": "地"
+      },
+      {
+        "id": "fire",
+        "name": "火"
+      },
+      {
+        "id": "wind",
+        "name": "風"
+      },
+      {
+        "id": "poison",
+        "name": "毒"
+      },
+      {
+        "id": "holy",
+        "name": "聖"
+      },
+      {
+        "id": "shadow",
+        "name": "暗"
+      },
+      {
+        "id": "ghost",
+        "name": "念"
+      },
+      {
+        "id": "undead",
+        "name": "不死"
+      }
+    ]
+  },
+  "stageElements": {
+    "bd1_ma_fild": {
+      "monsterElements": [
+        "無 Lv1（未標示，依遊戲預設）"
+      ],
+      "avoidZero": [],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.25
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "無",
+        "水",
+        "地",
+        "火",
+        "風",
+        "毒",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_ma_buwaya": {
+      "monsterElements": [
+        "無 Lv1（未標示，依遊戲預設）"
+      ],
+      "avoidZero": [],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.25
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "無",
+        "水",
+        "地",
+        "火",
+        "風",
+        "毒",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_ma_turtle": {
+      "monsterElements": [
+        "無 Lv1（未標示，依遊戲預設）"
+      ],
+      "avoidZero": [],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.25
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "無",
+        "水",
+        "地",
+        "火",
+        "風",
+        "毒",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_ma_hosp": {
+      "monsterElements": [
+        "無 Lv1（未標示，依遊戲預設）"
+      ],
+      "avoidZero": [],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.25
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "無",
+        "水",
+        "地",
+        "火",
+        "風",
+        "毒",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_ma_lake": {
+      "monsterElements": [
+        "無 Lv1（未標示，依遊戲預設）"
+      ],
+      "avoidZero": [],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.25
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "無",
+        "水",
+        "地",
+        "火",
+        "風",
+        "毒",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_lava_f1": {
+      "monsterElements": [
+        "火 Lv1～3",
+        "地 Lv1～2"
+      ],
+      "avoidZero": [
+        {
+          "id": "earth",
+          "name": "地",
+          "scope": "boss"
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "boss"
+        }
+      ],
+      "weak": [
+        {
+          "id": "wind",
+          "name": "風",
+          "min": 0.25,
+          "max": 1
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "min": 0.5,
+          "max": 1
+        }
+      ],
+      "recommended": [
+        {
+          "id": "water",
+          "name": "水",
+          "min": 1,
+          "max": 2
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 1,
+          "max": 1.25
+        }
+      ],
+      "safe": [
+        "無",
+        "聖",
+        "暗"
+      ],
+      "specialNotes": [
+        "鈽鐳巨人王有【岩殼】，低於平均單下傷害一半的小傷害幾乎無效（地震術、天崩地裂 ×3）。"
+      ]
+    },
+    "bd1_lava_b": {
+      "monsterElements": [
+        "地 Lv2～3",
+        "火 Lv2～4",
+        "無 Lv1（隱藏王）"
+      ],
+      "avoidZero": [
+        {
+          "id": "earth",
+          "name": "地",
+          "scope": "boss"
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "boss"
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss"
+        }
+      ],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 0.75
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "min": 0.25,
+          "max": 1
+        }
+      ],
+      "recommended": [
+        {
+          "id": "water",
+          "name": "水",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "safe": [
+        "無"
+      ],
+      "specialNotes": [
+        "波伊塔塔血量 50% 以上時有【熔岩甲殼】，非水屬性攻擊只剩 10% 傷害；破殼後恢復正常。"
+      ]
+    },
+    "bd1_marsh_f1": {
+      "monsterElements": [
+        "毒 Lv1～2",
+        "風 Lv1/3/4"
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss"
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss"
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "scope": "boss"
+        }
+      ],
+      "weak": [
+        {
+          "id": "shadow",
+          "name": "暗",
+          "min": 0.25,
+          "max": 1
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 1
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "min": 0.25,
+          "max": 1
+        }
+      ],
+      "recommended": [
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "safe": [
+        "無",
+        "火"
+      ],
+      "specialNotes": []
+    },
+    "bd1_marsh_b": {
+      "monsterElements": [
+        "風 Lv1～4",
+        "毒 Lv3",
+        "無 Lv1（隱藏王）"
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss"
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss"
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "scope": "mob"
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob"
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob"
+        }
+      ],
+      "weak": [
+        {
+          "id": "ghost",
+          "name": "念",
+          "min": 0.25,
+          "max": 1
+        }
+      ],
+      "recommended": [
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 1,
+          "max": 2
+        }
+      ],
+      "safe": [
+        "無",
+        "火"
+      ],
+      "specialNotes": []
+    },
+    "bd1_relic_f1": {
+      "monsterElements": [
+        "不死 Lv1/3/4",
+        "聖 Lv2～4"
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "mob"
+        },
+        {
+          "id": "earth",
+          "name": "地",
+          "scope": "mob"
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "mob"
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "mob"
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "scope": "boss"
+        },
+        {
+          "id": "holy",
+          "name": "聖",
+          "scope": "boss"
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "boss"
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "scope": "mob"
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "boss"
+        }
+      ],
+      "weak": [],
+      "recommended": [],
+      "safe": [
+        "無"
+      ],
+      "specialNotes": []
+    },
+    "bd1_relic_b": {
+      "monsterElements": [
+        "聖 Lv2～4",
+        "不死 Lv1/3",
+        "無 Lv1（隱藏王）"
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss"
+        },
+        {
+          "id": "earth",
+          "name": "地",
+          "scope": "boss"
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "boss"
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss"
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "scope": "boss"
+        },
+        {
+          "id": "holy",
+          "name": "聖",
+          "scope": "boss"
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob"
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "scope": "boss"
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob"
+        }
+      ],
+      "weak": [],
+      "recommended": [],
+      "safe": [
+        "無"
+      ],
+      "specialNotes": [
+        "墮落女武神血量 50% 以下【墮落】改用不死屬性技能。"
+      ]
+    },
+    "bd1_phant_f1": {
+      "monsterElements": [
+        "念 Lv1～3",
+        "無 Lv3～4"
+      ],
+      "avoidZero": [
+        {
+          "id": "neutral",
+          "name": "無",
+          "scope": "boss"
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "scope": "boss"
+        }
+      ],
+      "weak": [
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.5,
+          "max": 1
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "水",
+        "地",
+        "火",
+        "風",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    },
+    "bd1_phant_b": {
+      "monsterElements": [
+        "念 Lv1/3/4",
+        "無 Lv3～4",
+        "無 Lv1（隱藏王）"
+      ],
+      "avoidZero": [
+        {
+          "id": "neutral",
+          "name": "無",
+          "scope": "boss"
+        },
+        {
+          "id": "ghost",
+          "name": "念",
+          "scope": "boss"
+        }
+      ],
+      "weak": [
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.25,
+          "max": 1
+        }
+      ],
+      "recommended": [],
+      "safe": [
+        "水",
+        "地",
+        "火",
+        "風",
+        "聖",
+        "暗",
+        "不死"
+      ],
+      "specialNotes": []
+    }
+  },
+  "worldBossLostDragon": {
+    "id": "giant_lost_dragon",
+    "name": "巨大失落之龍",
+    "nameEn": "Giant Lost Dragon",
+    "base": "wb_lost_dragon",
+    "scale": 2,
+    "bgm": "wb_lost_dragon",
+    "headgear": {
+      "id": 19295,
+      "name": "黃龍天翼",
+      "nameEn": "Yellow Dragon Wings",
+      "look": 19104,
+      "fixed": [
+        "dr"
+      ]
+    },
+    "cardId": 300251
+  },
+  "regionCardSets": [
+    {
+      "k": "S14",
+      "region": "b1_relic",
+      "tiers": [
+        3,
+        6
+      ],
+      "hp3": 0.06,
+      "hp6": 0.04
+    },
+    {
+      "k": "S15",
+      "region": "b1_phantom",
+      "tiers": [
+        3,
+        6
+      ],
+      "cd3": 0.04
+    }
+  ],
+  "source": {
+    "main": {
+      "file": "main-BNOcv2PN.hz471496ad.js",
+      "sha256": "47cfaa90fa67baeb7ca3e4631cbc2da7361ab132b3106b90f876d66388f3ad91"
+    },
+    "soul": {
+      "file": "soul_linker-DllBVIRO.hz3c862a37.js",
+      "sha256": "de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583"
+    },
+    "manifest": {
+      "file": "manifest.json",
+      "sha256": "f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762"
+    }
+  }
+}

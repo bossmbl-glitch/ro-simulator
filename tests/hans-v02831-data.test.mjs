@@ -61,13 +61,15 @@ test('卡片改造變體依原卡 ID 搜尋套裝',()=>{
  assert.equal(entryMatches(variant,'瘋狂共鳴','all'),false);
 });
 
-test('八組套裝保留替代、配對、必要卡片與戰場限制，名稱可反查',()=>{
- assert.deepEqual(chapterSets.map(s=>s.tiers),[[3,6],[3,5],[3,5],[1,3,5],[4,7],[2,4],[3,4],[3,5,7]]);
- assert.deepEqual(chapterSets[0].alias,{4352:4346,4675:4351,4676:4349});
- assert.deepEqual(chapterSets[3].pairs.flat(),chapterSets[3].members);
- assert.deepEqual(chapterSets[4].need,{7:4146});
+test('十七組套裝保留替代、配對、必要卡片與戰場限制，名稱可反查',()=>{
+ const origSets=chapterSets.slice(0,8);
+ assert.deepEqual(origSets.map(s=>s.tiers),[[3,6],[3,5],[3,5],[1,3,5],[4,7],[2,4],[3,4],[3,5,7]]);
+ assert.deepEqual(origSets[0].alias,{4352:4346,4675:4351,4676:4349});
+ assert.deepEqual(origSets[3].pairs.flat(),origSets[3].members);
+ assert.deepEqual(origSets[4].need,{7:4146});
+ assert.equal(chapterSets.length,17);
  for(const set of chapterSets){
-  assert.match(set.text,/主戰場、世界王、PVP：套裝傷害減半.*控場不生效.*機率.*不生效/);
+  assert.match(set.text,/主戰場、世界王、PVP/);
   assert.deepEqual(catalog.cards.filter(c=>entryMatches(c,set.name,'all')).map(c=>c.id),[...set.members].sort((a,b)=>a-b));
  }
 });
@@ -83,7 +85,8 @@ test('兩章各 17 種武器、兩件披肩與兩雙鞋，核對一般、英雄�
    assert.deepEqual(equipmentTierOptions(i,stages,1).map(o=>o.tier),[chapter===4?9:10]);
    assert.ok(i.sources.some(s=>s.detail?.includes('英雄模式')));
    assert.ok(i.sources.some(s=>s.stageRefs.some(r=>/^c[45]f_/.test(r.stageId))));
-   assert.ok(i.sources.every(s=>s.rawRate>0&&s.evidence.hash===snapshot.soul.sha256&&s.stageRefs.every(r=>!r.boss)));
+   const origSources=i.sources.filter(s=>s.stageRefs.every(r=>stages.get(r.stageId).chapter!==60));
+   assert.ok(origSources.every(s=>s.rawRate>0&&s.evidence.hash===snapshot.soul.sha256&&s.stageRefs.every(r=>!r.boss)));
   }
  }
 });

@@ -12,6 +12,9 @@ import v0282 from './data/hans-v0282.json' with {type:'json'};
 import {mergeThresholds} from './monster-merge';
 import {THORNS} from './thorns-bosses';
 import {PendingBadge} from './PendingBadge';
+import bd1 from './data/hans-bd1.json';
+
+const lostDragon=bd1.worldBossLostDragon;
 
 export const gameSite='https://ro.hans-webgametw.com/';
 
@@ -159,6 +162,7 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   </section>
   <h3>世界王</h3>
   <p>11/22 公告為暫停維修，當前狀態以遊戲內為準。11/21 規則為每場 10 個戰場、每個戰場 400 人，全服共 4,000 席，設參加獎與傷害排名獎。</p>
+  <p id="world-boss-lost-dragon"><strong>新世界王「{lostDragon.name}」（V{bd1.version}）</strong>：外觀獎勵頭飾「<a href={'?page=items&detail=item:'+lostDragon.headgear.id}>{lostDragon.headgear.name}</a>」（#{lostDragon.headgear.id}），另有 <a href={'?page=cards&detail=card:'+lostDragon.cardId}>{lostDragon.name}卡片</a>。開放時段與獎勵機率以遊戲內為準。</p>
   <h3>無限之塔</h3>
   <p>樓層隨第二章延伸。開放樓層依各角色進度；節慶關卡不列入塔的進度。</p>
   <p>樓層頭飾獎勵（V0.19.1 客戶端資料）：20 層 羽毛帽、50 層 大嘴鳥髮圈、100 層 飛行魔書帽、150 層 女武神羽毛髮圈、200 層 飛里樂之羽翼、300 層 月桂樹頭冠、400 層 黑暗頭盔、500 層 勝利之翼、700 層 皇帝的月桂冠、1000 層 王者之冠。領取條件與道具效果尚未核實。</p>

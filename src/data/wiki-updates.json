@@ -1,8 +1,28 @@
 [
   {
     "date": "2026-12-22",
-    "title": "副本卡數值修正與 Boss 出現時間",
+    "title": "無際篇章 · 其一與副本卡數值修正",
     "items": [
+      {
+        "text": "新增無際篇章 · 其一 13 關與五區循環速查",
+        "href": "?page=stages&ch=60#boundless-summary"
+      },
+      {
+        "text": "新增無際篇章 75 張卡片與 9 組卡片套裝",
+        "href": "?page=cards&mode=sets"
+      },
+      {
+        "text": "新增 5 套無際裝備套裝，武器詳情加上無際屬性鍛造狀態",
+        "href": "?page=sets"
+      },
+      {
+        "text": "無際裝備補齊圖示與快速篩選，各關卡新增推薦／0% 無效屬性與特殊機制提示，並補充轉屬入口",
+        "href": "?page=stages&ch=60#boundless-summary"
+      },
+      {
+        "text": "新增世界王巨大失落之龍與頭飾黃龍天翼",
+        "href": "?page=events#world-boss-lost-dragon"
+      },
       {
         "text": "同步 V0.28.41 第四、五章 34 張卡片的副本／難度版特殊能力與戰力，英雄卡改 0～改 5 數值更新",
         "href": "?page=cards"

@@ -14,7 +14,7 @@ function Member({id,cards,open,active,role}:{id:number;cards:Map<number,Card>;op
  </button>;
 }
 
-/** 卡片套裝總覽：多卡套裝 S1～S8 與王卡雙卡套裝，每組列出成員、件數門檻、效果與限制。 */
+/** 卡片套裝總覽：多卡套裝 S1～S17（S9 起為無際篇章）與王卡雙卡套裝，每組列出成員、件數門檻、效果與限制。 */
 export function CardSetsView({cards,lap,query,open,active}:{cards:Map<number,Card>;lap:number;query:string;open:(id:number,keyboard:boolean)=>void;active?:number}){
  const terms=norm(query).split(/\s+/).filter(Boolean);
  const hit=(texts:string[])=>{const all=norm(texts.join(' '));return terms.every(term=>all.includes(term));};

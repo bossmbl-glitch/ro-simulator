@@ -70,7 +70,8 @@ test('T9/T10 and hell IV use effective tier, whole-item multiplier and unscaled 
  assert.equal(equipmentBaseGs(shoe,opt,4,{stat:'str',value:25}).values.melee,Math.round(base+(fixed+25*3)*1.13+flat));
 });
 test('sets use minimum displayed tier and item identity rather than difficulty',()=>{
- assert.equal(sets.sets.length,19);assert.equal(sets.sets.filter(s=>s.tier>=8).length,14);
+ assert.equal(sets.sets.length,24);assert.equal(sets.sets.filter(s=>s.tier>=8).length,19);
+ assert.deepEqual(sets.sets.filter(s=>s.boundless).map(s=>[s.id,s.needT11]),[['south_sea',true],['b1_lava',true],['b1_marsh',true],['b1_relic',true],['b1_phantom',true]]);
  for(const s of sets.sets.filter(s=>s.tier&&!s.needT11)){
   const id=s.pieces[0][0].id;
   assert.ok(!gearSetPieceEligible(s,id,raid(s.tier-1,5)));

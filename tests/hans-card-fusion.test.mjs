@@ -27,11 +27,16 @@ test('Jerry ascension reaches +5 for all eligible tiers',()=>{
 });
 
 test('audited fusion tiers retain the prior entries and include Chapter 4 & 5 client classifications',()=>{
-  assert.equal(fusion.tiers.mini.length,129);
-  assert.equal(fusion.tiers.mvp.length,62);
+  // 無際篇章 · 其一另加 21 張小王卡、13 張王卡＋1 張世界王卡、5 張隱藏王卡。
+  const boundless=new Set(Object.values(fusion.bd1.tiers).flat().concat(fusion.bd1.worldBoss));
+  assert.equal(fusion.tiers.mini.length,129+21);
+  assert.equal(fusion.tiers.mvp.length,62+14);
+  assert.equal(fusion.tiers.mini.filter(id=>!boundless.has(id)).length,129);
+  assert.equal(fusion.tiers.mvp.filter(id=>!boundless.has(id)).length,62);
+  assert.deepEqual(fusion.tiers.hidden.filter(id=>boundless.has(id)),[4516,4526,27328,27360,300019]);
   assert.deepEqual(fusion.tiers.mini.filter(id=>[4358,4360,4361,4138,4198,4203].includes(id)),[4138,4198,4203,4358,4360,4361]);
   assert.deepEqual(fusion.tiers.mvp.filter(id=>[4121,4146,4148,4236,4357,4359,4363,4365,4367,4374,4403,4989,4990,4992,4994].includes(id)),[4121,4146,4148,4236,4357,4359,4363,4365,4374,4403,4989,4990,4992,4994]);
-  assert.deepEqual(fusion.tiers.hidden,[4367,4485,4487,4488,4490,4991,4993,4995]);
+  assert.deepEqual(fusion.tiers.hidden.filter(id=>!boundless.has(id)),[4367,4485,4487,4488,4490,4991,4993,4995]);
   const all=[...fusion.tiers.mini,...fusion.tiers.mvp,...fusion.tiers.hidden];
   assert.equal(new Set(all).size,all.length);
   assert.deepEqual(fusion.need,{normal:6,mini:5,mvp:3,hidden:3});

@@ -6,6 +6,7 @@ import {groupLayers,mergeLevel} from '../src/monster-merge.ts';
 import balance from '../public/data/balance.json' with {type:'json'};
 import officialMvp from '../src/data/hans-mvp-descriptions.json' with {type:'json'};
 import sourceAudit from '../docs/HANS_SOURCE_AUDIT.json' with {type:'json'};
+import bd1Source from '../docs/HANS_BD1_SOURCE.json' with {type:'json'};
 import {cardAbilityDetails,cardAbilityText} from '../src/card-abilities.ts';
 
 test('HANS 0.17.3 merge thresholds cap at fifth layer',()=>{
@@ -51,17 +52,22 @@ test('new balance records cover the official releases with no fake skill diffs',
 test('audited 70 MVP/special cards retain all 1540 Chinese descriptions',()=>{
  assert.equal(officialMvp.version,'0.28.42');
  assert.equal(officialMvp.soulSha256,sourceAudit.mechanicsLatest.soul.sha256);
- assert.equal(Object.keys(officialMvp.descriptions).length,70);
+ // 70 張既有王卡／特殊卡＋無際篇章 39 張機制卡（小王機制卡與屬性特殊卡沒有尋寶率）。
+ assert.equal(Object.keys(officialMvp.descriptions).length,109);
+ const boundless=new Set(bd1Source.cardIds.map(String));
+ assert.equal(Object.keys(officialMvp.descriptions).filter(id=>boundless.has(id)).length,39);
  for(const [id,levels] of Object.entries(officialMvp.descriptions)){
   assert.equal(levels.length,22,id);
+  if(boundless.has(id))continue;
   for(const content of levels){
    assert.match(content,/尋寶率/);
    assert.doesNotMatch(content,/發現率/);
   }
  }
 });
-test('101 card ability variants plus Poring openingSkill remain complete',()=>{
- assert.equal(Object.keys(cardAbilityDetails).length,102);
+test('140 card ability variants plus Poring openingSkill remain complete',()=>{
+ // 101 張既有特殊能力卡＋波利開場技能＋無際篇章 39 張。
+ assert.equal(Object.keys(cardAbilityDetails).length,141);
  for(const id of Object.keys(cardAbilityDetails))for(let level=1;level<=22;level++)
   assert.doesNotMatch(cardAbilityText(Number(id),level),/undefined|NaN/);
 });

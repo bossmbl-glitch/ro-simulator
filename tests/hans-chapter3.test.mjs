@@ -26,8 +26,8 @@ test('Chapter 3 has three complete stage pools, six T8 gates and equipment rever
  assert.ok(catalog.cards.filter(card=>card.sources.some(source=>source.stageRefs.some(ref=>ref.stageId.startsWith('c3_')))).every(card=>card.image));
 });
 
-test('101 special ability tables, trigger and effect searches, and all ten pair previews',()=>{
- assert.equal(Object.keys(cardAbilities).length,101);
+test('140 special ability tables, trigger and effect searches, and all ten pair previews',()=>{
+ assert.equal(Object.keys(cardAbilities).length,140);
  for(const [id,ability] of Object.entries(cardAbilities)){
   assert.equal(ability.levels.length,22);
   for(let level=1;level<=7;level++)

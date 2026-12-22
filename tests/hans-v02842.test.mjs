@@ -21,15 +21,17 @@ const CHANGED=['4121','4146','4148','4236','4357','4359','4363','4365','4367','4
 const HEROES=['4969','4970','4971','4972','4973','4974','4975','4976','4977','4978','4979'];
 const LOWER_IS_BETTER=new Set(['cd','every','n']);
 
-test('V0.28.42 source chain pins the 12/22 bundles and keeps 0.28.40 as previous',()=>{
- const m=audit.mechanicsLatest;
+test('V0.28.42 source chain keeps the 12/22 snapshot as previous under BD1',()=>{
+ const cur=audit.mechanicsLatest;
+ assert.deepEqual([cur.version,cur.date,cur.directory],['0.28.42','2026-12-22','hans-20261222b']);
+ const m=cur.previous;
  assert.deepEqual([m.version,m.date,m.directory],['0.28.42','2026-12-22','hans-20261222']);
  assert.equal(m.main.sha256,'f3c81a3b31a8193f0798c2e49b846de422976b50be5fb7efd363bd53613b85b6');
  assert.equal(m.soul.sha256,'c0dc5eba05f903df637ee44435261de34d6a1d12e7c16eda3c62584af0a3920d');
  assert.equal(m.manifest.sha256,'22ac636682196ffc6688231657c82e705f95e65a7032db364df1f71b36187fd0');
  assert.equal(m.previous.version,'0.28.40');
  assert.equal(m.previous.main.sha256,'9eb4ccc144cae94ece3fb61cfa59483aa0663725d0cd7b1d12797b467fa2c6ad');
- assert.equal(descriptions.soulSha256,m.soul.sha256);
+ assert.equal(descriptions.soulSha256,cur.soul.sha256);
  assert.deepEqual(balance.releases.slice(0,3).map(r=>r.version),['0.28.42','0.28.41','0.28.40']);
  assert.match(balance.releases[1].notes.join(''),/實際扣掉的血量.*傭兵現在會使用你一部分的護甲.*・副本／難度版效果低於原卡/);
  assert.match(balance.releases[0].notes.join(''),/卡片套裝.*鐵匠/);
@@ -48,7 +50,7 @@ test('Wounded Morocc Hero card 4979 keeps +60% damage and 3% heal from 改 0 to 
 });
 
 test('34 V0.28.41 cards match the audited 12/22 ability and GS tables',()=>{
- assert.equal(Object.keys(abilities).length,101);
+ assert.equal(Object.keys(abilities).length,140);
  assert.equal(sha(CHANGED.map(id=>abilities[id].levels)),'64000b91cdb4a9fcedf0ad63b4a9342425523f1e02d81a2e8fa17dd2fcda27cf');
  assert.equal(sha(CHANGED.map(id=>[model.MX[id],model.MV2[id]])),'221beace9f128aa4c30855b16dc496585000f0722f538b4e95859b27ffb95527');
  // Spot values from the raid column and Hero 改 0.
@@ -75,9 +77,9 @@ test('no raid or difficulty column is weaker than the original card',()=>{
  for(const table of [model.MX,model.MV2])for(const [id,row] of Object.entries(table))assert.ok(row[6]>=row[5],id);
 });
 
-test('all 33 stages carry an ordered boss schedule from the stage scripts',()=>{
+test('all 46 stages carry an ordered boss schedule from the stage scripts',()=>{
  const monsters=new Set(catalog.monsters.map(m=>m.id));
- assert.equal(catalog.stages.length,33);
+ assert.equal(catalog.stages.length,46);
  for(const stage of catalog.stages){
   const s=stage.bossSchedule;
   assert.ok(Array.isArray(s)&&s.length>0,stage.id);

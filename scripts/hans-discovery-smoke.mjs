@@ -52,7 +52,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    const sets=page.locator('.card-workbench-list #card-sets');
    await sets.getByRole('heading',{name:/^多卡套裝/}).waitFor();
    await sets.getByRole('heading',{name:/^王卡套裝/}).waitFor();
-   assert.equal(await sets.locator('.card-set-entry').count(),18,'18 card sets');
+   assert.equal(await sets.locator('.card-set-entry').count(),27,'27 card sets');
    const combo=cardSets[1];
    const partner=cards.find(card=>card.id===combo.partner);
    const entry=sets.locator('.card-set-entry').filter({has:page.getByRole('heading',{name:combo.name,exact:true})});

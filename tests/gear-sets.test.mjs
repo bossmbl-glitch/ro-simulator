@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {filterSets,parseSetId,slotLabels,summarizeSetBonuses} from '../src/gear-sets.ts';
+import {filterSets,parseSetId,slotLabels,summarizeSetBonuses,tiers} from '../src/gear-sets.ts';
 
 const expected={
  sand_dynasty:'傷害 +22%・頭目 +16%・暴率 +5%・暴傷 +15%',
@@ -23,14 +23,25 @@ const expected={
  morpheus:'傷害 +8%・頭目 +5%・INT +5・DEX +3',
  diabolus:'傷害 +12%・頭目 +8%・暴率 +4%・暴傷 +10%・HP +6%・減傷 +3%'
 };
-test('19 套依階級排序，同階保留原序，沙之王朝優先',()=>{
- assert.deepEqual(filterSets().map(s=>s.id),Object.keys(expected));
- assert.deepEqual(['10','9','8','old'].map(t=>filterSets('',t).length),[5,2,7,5]);
+// 無際篇章 · 其一的五套區域套裝排在沙之王朝之後；其加成含小數（如 +16.5%），摘要另行驗證。
+const BOUNDLESS=['south_sea','b1_lava','b1_marsh','b1_relic','b1_phantom'];
+test('24 套依階級排序，同階保留原序，沙之王朝優先',()=>{
+ const ids=Object.keys(expected);
+ assert.deepEqual(filterSets().map(s=>s.id),[ids[0],...BOUNDLESS,...ids.slice(1)]);
+ assert.deepEqual(['10','9','8','old'].map(t=>filterSets('',t).length),[10,2,7,5]);
  assert.deepEqual(filterSets(' 人面獅身帽 ','10').map(s=>s.id),['sand_dynasty']);
  assert.equal(filterSets('沙之王朝','old').length,0);
 });
+test('無際晶片只列出五套無際區域套裝',()=>{
+ assert.deepEqual(tiers.map(([value])=>value),['all','bd1','10','9','8','old']);
+ assert.ok(tiers.some(([value,label])=>value==='bd1'&&label==='無際'));
+ const sets=filterSets('','bd1');
+ assert.deepEqual(sets.map(s=>s.id),BOUNDLESS);
+ assert.ok(sets.every(s=>s.boundless));
+ assert.equal(filterSets('沙之王朝','bd1').length,0);
+});
 test('滿件累加所有階段及六屬性',()=>{
- for(const set of filterSets())assert.equal(summarizeSetBonuses(set.bonuses),expected[set.id],set.name);
+ for(const set of filterSets().filter(s=>!s.boundless))assert.equal(summarizeSetBonuses(set.bonuses),expected[set.id],set.name);
 });
 test('每件裝備都能顯示中文部位',()=>{
  for(const set of filterSets())for(const item of set.pieces.flat())assert.match(slotLabels[item.slot],/^(頭上|頭中|頭下|盔甲|披肩|鞋子|盾牌|飾品)$/);

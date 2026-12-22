@@ -1,5 +1,6 @@
 import latest from './data/hans-v02840.json' with {type:'json'};
 import expansion from './data/hans-card-sets.json' with {type:'json'};
+import mvpDescriptions from './data/hans-mvp-descriptions.json' with {type:'json'};
 import {cardAbilities} from './card-combat-score.ts';
 import {OPENING_SKILL,PORING_ABILITY_TEXT} from './v0220.ts';
 
@@ -90,6 +91,23 @@ for(const [key,lines] of Object.entries(expansion.special)){
  const id=Number(key);
  detailsById[id]={trigger:triggers[HERO_BASE_CARD[id]??id],describe:(_,level=1)=>lines[level-1]};
 }
+/** 無際篇章特殊能力卡：文字取自 HANS 卡片敘述（依等級），這裡只標示觸發條件與分類。 */
+const boundlessAbilities:Record<number,{trigger:AbilityTrigger;tags?:AbilityTag[]}>={
+ 4305:{trigger:'hit'},4457:{trigger:'hurt'},4458:{trigger:'hit'},4472:{trigger:'hit'},4508:{trigger:'interval'},
+ 4509:{trigger:'dodge'},4510:{trigger:'dodge'},4516:{trigger:'dodge'},4526:{trigger:'hit'},4529:{trigger:'hit'},
+ 4582:{trigger:'hit'},4590:{trigger:'hit',tags:['conditional']},4591:{trigger:'interval'},4592:{trigger:'hit'},4607:{trigger:'kill'},
+ 4638:{trigger:'cast'},4698:{trigger:'hit'},27025:{trigger:'kill'},27125:{trigger:'hurt'},27209:{trigger:'hit'},
+ 27224:{trigger:'hurt',tags:['shield']},27225:{trigger:'interval'},27298:{trigger:'hit'},27304:{trigger:'hit'},27306:{trigger:'interval'},
+ 27308:{trigger:'hurt'},27310:{trigger:'interval'},27328:{trigger:'interval',tags:['conditional']},27329:{trigger:'interval'},27360:{trigger:'hit'},
+ 300009:{trigger:'cast'},300019:{trigger:'interval'},300145:{trigger:'interval'},300148:{trigger:'hit'},300195:{trigger:'interval'},
+ 300199:{trigger:'interval',tags:['conditional']},300244:{trigger:'move'},300249:{trigger:'hurt'},300272:{trigger:'hit'},
+};
+const descriptionLines=mvpDescriptions.descriptions as Record<string,string[]|undefined>;
+for(const [key,meta] of Object.entries(boundlessAbilities)){
+ const id=Number(key),lines=descriptionLines[key];
+ if(!lines?.length||detailsById[id])continue;
+ detailsById[id]={...meta,describe:(_,level=1)=>lines[Math.min(Math.max(level,1),lines.length)-1]};
+}
 for(const [hero,base] of Object.entries(HERO_BASE_CARD))detailsById[Number(hero)]??=detailsById[base];
 export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},
@@ -122,7 +140,7 @@ export function cardSetEffect(sealed:number,level:number){
  const params=cardAbilities[sealed]?.levels[level-1];
  return params&&cardSets.find(set=>set.sealed===sealed)?.effect(params);
 }
-/** 一張卡（傳原卡 ID，即 id % 1000000）屬於哪些卡片套裝：多卡套裝 S1～S8 與王卡雙卡套裝。英雄卡依資料列出的成員判斷，不自行換算原卡。 */
+/** 一張卡（傳原卡 ID，即 id % 1000000）屬於哪些卡片套裝：多卡套裝 S1～S17 與王卡雙卡套裝。英雄卡依資料列出的成員判斷，不自行換算原卡。 */
 export type CardSetRef={kind:'group';id:string;name:string}|{kind:'pair';id:string;name:string};
 export function cardSetsOf(baseId:number):CardSetRef[]{
  return [

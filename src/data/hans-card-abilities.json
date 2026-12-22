@@ -2561,6 +2561,146 @@
       }
     ]
   },
+  "4305": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 3.9192
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 4.14
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 4.3332
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 4.4988
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 4.6644
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 4.7748
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 5.0932
+      },
+      {
+        "chance": 0.3,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 9.5496
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 16.2343
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 24.3515
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 31.6569
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 38.0074
+      },
+      {
+        "chance": 0.225,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 7.6398
+      },
+      {
+        "chance": 0.3,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 10.1864
+      },
+      {
+        "chance": 0.375,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 12.733
+      },
+      {
+        "chance": 0.45,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 15.2796
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 16.9773
+      },
+      {
+        "chance": 0.3,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 10.1864
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 17.3169
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 25.9753
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 33.7679
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 2.5,
+        "mult": 40.5419
+      }
+    ],
+    "mechanic": {
+      "kind": "cmb"
+    }
+  },
   "4318": {
     "discovery": 0.03,
     "levels": [
@@ -5836,6 +5976,193 @@
       }
     ]
   },
+  "4457": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "月蝕夢魘",
+      "nameEn": "Eclipse Nightmare",
+      "trigger": {
+        "mode": "stack",
+        "r": 3,
+        "max": 5,
+        "stacks": 6,
+        "secs": 5
+      },
+      "keyEffect": {
+        "key": "b1k_spore",
+        "stk": 2
+      }
+    }
+  },
+  "4458": {
+    "discovery": 0,
+    "levels": [
+      {
+        "n": 10,
+        "mult": 3,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 3.169,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 3.3168,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 3.4438,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 3.5703,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 3.655,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 4,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 7.31,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 12.427,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 18.6405,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 24.2327,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 29.0938,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 6,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 8,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 10,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 12,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 13.3333,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 8,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 12,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 16,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 20,
+        "armK": 0.01,
+        "armMax": 0.3
+      },
+      {
+        "n": 10,
+        "mult": 24,
+        "armK": 0.01,
+        "armMax": 0.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1rockslam",
+      "name": "岩甲猛擊",
+      "nameEn": "Rock Slam",
+      "monsterId": "duneyrr"
+    }
+  },
   "4462": {
     "discovery": 0.03,
     "levels": [
@@ -5994,6 +6321,151 @@
         "secs": 2
       }
     ]
+  },
+  "4472": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 5.8788,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 6.21,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 6.4998,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 6.7482,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 6.9966,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 7.1622,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 7.6398,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 14.3244,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 24.3515,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 36.5272,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 47.4854,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 57.0111,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 11.4597,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 15.2796,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 19.0995,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 22.9194,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 25.466,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 15.2796,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 25.9753,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 38.963,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 50.6519,
+        "stun": 0.8
+      },
+      {
+        "n": 10,
+        "r": 2.5,
+        "mult": 60.8128,
+        "stun": 0.8
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1bradiumslam",
+      "name": "鈽鐳震擊",
+      "nameEn": "Bradium Slam",
+      "cycle": 1,
+      "pvp": "cz"
+    }
   },
   "4485": {
     "discovery": 0.05,
@@ -6851,6 +7323,527 @@
       }
     ]
   },
+  "4508": {
+    "discovery": 0,
+    "levels": [
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.6
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.6338
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.6634
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.6888
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.7141
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.731
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 0.8
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 1.462
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 2.4854
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 3.7281
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 4.8465
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 5.8188
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 1.2
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 1.6
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 2
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 2.4
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 2.6667
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 1.6
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 2.4
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 3.2
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 4
+      },
+      {
+        "every": 8,
+        "life": 8,
+        "maxN": 2,
+        "iv": 1,
+        "mult": 4.8
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1beecaptain",
+      "name": "金甲蜂衛",
+      "nameEn": "Scaraba Guard",
+      "monsterId": "hornet_captain"
+    }
+  },
+  "4509": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "蜂群",
+      "nameEn": "Bee Swarm",
+      "trigger": {
+        "mode": "bee",
+        "every": 2,
+        "life": 8,
+        "maxN": 4,
+        "range": 8
+      },
+      "keyEffect": {
+        "key": "b1k_hour",
+        "life": 3
+      }
+    }
+  },
+  "4510": {
+    "discovery": 0,
+    "levels": [
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.4,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.5352,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.6534,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.755,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.8562,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 2.924,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 3.2,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 5.848,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 9.9416,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 14.9124,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 19.3861,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 23.275,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 4.8,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 6.4,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 8,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 9.6,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 10.6667,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 6.4,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 9.6,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 12.8,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 16,
+        "cd": 1
+      },
+      {
+        "secs": 2,
+        "spd": 0.15,
+        "mult": 19.2,
+        "cd": 1
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1gryphondive",
+      "name": "獅鷲俯衝",
+      "nameEn": "Gryphon Dive",
+      "monsterId": "gryphon_b1"
+    }
+  },
+  "4516": {
+    "discovery": 0.05,
+    "levels": [
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 3.9192,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 4.14,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 4.3332,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 4.4988,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 4.6644,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 4.83,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 5.152,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 9.66,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 16.422,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 24.633,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 32.0229,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 38.4468,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.45,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 7.728,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 10.304,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 12.88,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 15.456,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 17.1733,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 10.304,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 17.5168,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 26.2752,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 34.1578,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 1,
+        "r": 2.5,
+        "mult": 41.0099,
+        "setMult": 1.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1bananarain",
+      "name": "香蕉雨",
+      "nameEn": "Banana Rain",
+      "cycle": 1,
+      "pvp": "z",
+      "pairCard": 27209
+    }
+  },
   "4525": {
     "discovery": 0.03,
     "levels": [
@@ -6987,6 +7980,296 @@
         "secs": 1.5
       }
     ]
+  },
+  "4526": {
+    "discovery": 0.05,
+    "levels": [
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 5.8788,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 6.21,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 6.4998,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 6.7482,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 6.9966,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 7.245,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 7.728,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 14.49,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 24.633,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 36.9495,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 48.0344,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 57.6702,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 11.592,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 15.456,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 19.32,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 23.184,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 25.76,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 15.456,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 26.2752,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 39.4128,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 51.2366,
+        "setMult": 1.3
+      },
+      {
+        "n": 10,
+        "r": 3,
+        "mult": 61.5149,
+        "setMult": 1.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1abysstide",
+      "name": "深淵潮湧",
+      "nameEn": "Abyssal Surge",
+      "cycle": 1,
+      "pvp": "z",
+      "pairCard": 4591
+    }
+  },
+  "4529": {
+    "discovery": 0,
+    "levels": [
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 3.6
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 3.8028
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 3.9801
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 4.1325
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 4.2843
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 4.386
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2,
+        "mult": 4.8
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2,
+        "mult": 8.772
+      },
+      {
+        "chance": 0.17,
+        "cd": 1,
+        "r": 2,
+        "mult": 14.9124
+      },
+      {
+        "chance": 0.255,
+        "cd": 1,
+        "r": 2,
+        "mult": 22.3686
+      },
+      {
+        "chance": 0.3315,
+        "cd": 1,
+        "r": 2,
+        "mult": 29.0792
+      },
+      {
+        "chance": 0.398,
+        "cd": 1,
+        "r": 2,
+        "mult": 34.9126
+      },
+      {
+        "chance": 0.075,
+        "cd": 1,
+        "r": 2,
+        "mult": 7.2
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2,
+        "mult": 9.6
+      },
+      {
+        "chance": 0.125,
+        "cd": 1,
+        "r": 2,
+        "mult": 12
+      },
+      {
+        "chance": 0.15,
+        "cd": 1,
+        "r": 2,
+        "mult": 14.4
+      },
+      {
+        "chance": 0.1667,
+        "cd": 1,
+        "r": 2,
+        "mult": 16
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2,
+        "mult": 9.6
+      },
+      {
+        "chance": 0.15,
+        "cd": 1,
+        "r": 2,
+        "mult": 14.4
+      },
+      {
+        "chance": 0.2,
+        "cd": 1,
+        "r": 2,
+        "mult": 19.2
+      },
+      {
+        "chance": 0.25,
+        "cd": 1,
+        "r": 2,
+        "mult": 24
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2,
+        "mult": 28.8
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1rampage",
+      "name": "蠻牛衝撞",
+      "nameEn": "Rampage",
+      "monsterId": "tikbalang_king"
+    }
   },
   "4534": {
     "discovery": 0.03,
@@ -7147,6 +8430,654 @@
       }
     ]
   },
+  "4582": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 3.9192,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.2939
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 4.14,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.3105
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 4.3332,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.325
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 4.4988,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.3374
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 4.6644,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.3498
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 4.7748,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.3581
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 5.0932,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.382
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 9.5496,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 16.2343,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 24.3515,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 31.6569,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 38.0074,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 7.6398,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 10.1864,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 12.733,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 15.2796,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 16.9773,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 10.1864,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 17.3169,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 25.9753,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 33.7679,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      },
+      {
+        "n": 8,
+        "r": 3,
+        "mult": 40.5419,
+        "stun": 1,
+        "secs": 4,
+        "haste": 0.4
+      }
+    ],
+    "mechanic": {
+      "kind": "cmb"
+    }
+  },
+  "4590": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.3919,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.414,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.4333,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.4499,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.4664,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.4775,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      },
+      {
+        "stacks": 6,
+        "secs": 6,
+        "sleep": 1.5,
+        "amp": 0.5,
+        "ampSecs": 5
+      }
+    ],
+    "mechanic": {
+      "kind": "cmb"
+    }
+  },
+  "4591": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 9.798
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 10.35
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 10.833
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 11.247
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 11.661
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 11.937
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 12.733
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 23.874
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 40.5858
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 60.8787
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 79.1423
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 95.0185
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 19.0995
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 25.466
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 31.8325
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 38.199
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 42.4433
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 25.466
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 43.2922
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 64.9383
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 84.4198
+      },
+      {
+        "every": 10,
+        "angle": 70,
+        "range": 5,
+        "mult": 101.3547
+      }
+    ],
+    "mechanic": {
+      "kind": "cmb"
+    }
+  },
+  "4592": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 1.7636,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 1.863,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 1.9499,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 2.0245,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 2.099,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 2.1487,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 2.2919,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 4.2974,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 7.3056,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 10.9584,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 14.2459,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 17.1037,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 3.4379,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 4.5838,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 5.7298,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 6.8757,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 7.6397,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 4.5838,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 7.7925,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 11.6887,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 15.1953,
+        "cd": 1
+      },
+      {
+        "n": 6,
+        "bites": 4,
+        "gap": 0.2,
+        "mult": 18.2435,
+        "cd": 1
+      }
+    ],
+    "mechanic": {
+      "kind": "cmb"
+    }
+  },
   "4601": {
     "discovery": 0.03,
     "levels": [
@@ -7261,6 +9192,250 @@
         "secs": 5
       }
     ]
+  },
+  "4607": {
+    "discovery": 0,
+    "levels": [
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 1.8,
+        "heal": 0.012
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 1.9014,
+        "heal": 0.0127
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 1.9901,
+        "heal": 0.0133
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 2.0663,
+        "heal": 0.0138
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 2.1422,
+        "heal": 0.0143
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 2.193,
+        "heal": 0.0146
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 2.4,
+        "heal": 0.016
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 4.386,
+        "heal": 0.0292
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 7.4562,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 11.1843,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 14.5396,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 17.4563,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 3.6,
+        "heal": 0.024
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 4.8,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 6,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 7.2,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 8,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 4.8,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 7.2,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 9.6,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 12,
+        "heal": 0.03
+      },
+      {
+        "cd": 1,
+        "r": 2,
+        "mult": 14.4,
+        "heal": 0.03
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1corpseburst",
+      "name": "屍爆",
+      "nameEn": "Corpse Burst",
+      "monsterId": "wakwak_giant"
+    }
+  },
+  "4638": {
+    "discovery": 0,
+    "levels": [
+      {
+        "chance": 0.1,
+        "mult": 0.6
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.6338
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.6634
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.6888
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.7141
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.731
+      },
+      {
+        "chance": 0.1,
+        "mult": 0.8
+      },
+      {
+        "chance": 0.2,
+        "mult": 1.462
+      },
+      {
+        "chance": 0.34,
+        "mult": 2
+      },
+      {
+        "chance": 0.5,
+        "mult": 2
+      },
+      {
+        "chance": 0.5,
+        "mult": 2
+      },
+      {
+        "chance": 0.5,
+        "mult": 2
+      },
+      {
+        "chance": 0.15,
+        "mult": 1.2
+      },
+      {
+        "chance": 0.2,
+        "mult": 1.6
+      },
+      {
+        "chance": 0.25,
+        "mult": 2
+      },
+      {
+        "chance": 0.3,
+        "mult": 2
+      },
+      {
+        "chance": 0.3333,
+        "mult": 2
+      },
+      {
+        "chance": 0.2,
+        "mult": 1.6
+      },
+      {
+        "chance": 0.3,
+        "mult": 2
+      },
+      {
+        "chance": 0.4,
+        "mult": 2
+      },
+      {
+        "chance": 0.5,
+        "mult": 2
+      },
+      {
+        "chance": 0.5,
+        "mult": 2
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1wishecho",
+      "name": "願望迴響",
+      "nameEn": "Wish Echo",
+      "monsterId": "wish_maiden"
+    }
   },
   "4640": {
     "discovery": 0,
@@ -11396,6 +13571,150 @@
       }
     ]
   },
+  "4698": {
+    "discovery": 0,
+    "levels": [
+      {
+        "n": 20,
+        "mult": 4.8,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 5.0704,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 5.3068,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 5.51,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 5.7124,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 5.848,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 6.4,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 11.696,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 19.8832,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 29.8248,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 38.7722,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 46.5501,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 9.6,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 12.8,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 16,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 19.2,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 21.3333,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 12.8,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 19.2,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 25.6,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 32,
+        "tg": 3,
+        "range": 5
+      },
+      {
+        "n": 20,
+        "mult": 38.4,
+        "tg": 3,
+        "range": 5
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1drill",
+      "name": "鑽頭",
+      "nameEn": "Drill",
+      "monsterId": "stalactic_golem_king"
+    }
+  },
   "4968": {
     "discovery": 0.03,
     "levels": [
@@ -15348,5 +17667,2359 @@
         "setX": 2
       }
     ]
+  },
+  "27025": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 0.9798
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.035
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.0833
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.1247
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.1661
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.1937
+      },
+      {
+        "chance": 0.2,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.2733
+      },
+      {
+        "chance": 0.4,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 2.3874
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 4.0586
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 6.0879
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 7.9142
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 9.5019
+      },
+      {
+        "chance": 0.3,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 1.91
+      },
+      {
+        "chance": 0.4,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 2.5466
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 3.1833
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 3.8199
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 4.2443
+      },
+      {
+        "chance": 0.4,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 2.5466
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 4.3292
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 6.4938
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 8.442
+      },
+      {
+        "chance": 0.5,
+        "life": 10,
+        "maxN": 3,
+        "iv": 1,
+        "mult": 10.1355
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1deadlegion",
+      "name": "亡者召喚",
+      "nameEn": "Dead Legion",
+      "cycle": 1,
+      "pvp": "z"
+    }
+  },
+  "27125": {
+    "discovery": 0,
+    "levels": [
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.024
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0254
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0265
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0276
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0286
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0292
+      },
+      {
+        "chance": 0.05,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.032
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0584
+      },
+      {
+        "chance": 0.17,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.0993
+      },
+      {
+        "chance": 0.255,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.1489
+      },
+      {
+        "chance": 0.3315,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.1936
+      },
+      {
+        "chance": 0.398,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.2324
+      },
+      {
+        "chance": 0.075,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.048
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.064
+      },
+      {
+        "chance": 0.125,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.08
+      },
+      {
+        "chance": 0.15,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.096
+      },
+      {
+        "chance": 0.1667,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.1067
+      },
+      {
+        "chance": 0.1,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.064
+      },
+      {
+        "chance": 0.15,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.096
+      },
+      {
+        "chance": 0.2,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.128
+      },
+      {
+        "chance": 0.25,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.16
+      },
+      {
+        "chance": 0.3,
+        "cd": 1,
+        "r": 2.5,
+        "hpPct": 0.192
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1mulefire",
+      "name": "無頭烈焰",
+      "nameEn": "Headless Flame",
+      "monsterId": "headless_mule"
+    }
+  },
+  "27209": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.2939
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.3105
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.325
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.3374
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.3498
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.3581
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.382
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.7162
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.2175
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.8263
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 2.3742
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 2.8505
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.573
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.764
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.955
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.146
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.2733
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 0.764
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.2988
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 1.9482
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 2.5327
+      },
+      {
+        "stacks": 5,
+        "secs": 5,
+        "mult": 3.0407
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1queensting",
+      "name": "女王之針",
+      "nameEn": "Queen's Sting",
+      "cycle": 1,
+      "pvp": "z"
+    }
+  },
+  "27224": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "cd": 6,
+        "shield": 0.098,
+        "r": 3,
+        "mult": 3.9192
+      },
+      {
+        "cd": 6,
+        "shield": 0.1035,
+        "r": 3,
+        "mult": 4.14
+      },
+      {
+        "cd": 6,
+        "shield": 0.1083,
+        "r": 3,
+        "mult": 4.3332
+      },
+      {
+        "cd": 6,
+        "shield": 0.1125,
+        "r": 3,
+        "mult": 4.4988
+      },
+      {
+        "cd": 6,
+        "shield": 0.1166,
+        "r": 3,
+        "mult": 4.6644
+      },
+      {
+        "cd": 6,
+        "shield": 0.1194,
+        "r": 3,
+        "mult": 4.7748
+      },
+      {
+        "cd": 6,
+        "shield": 0.1273,
+        "r": 3,
+        "mult": 5.0932
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 9.5496
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 16.2343
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 24.3515
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 31.6569
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 38.0074
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 7.6398
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 10.1864
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 12.733
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 15.2796
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 16.9773
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 10.1864
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 17.3169
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 25.9753
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 33.7679
+      },
+      {
+        "cd": 6,
+        "shield": 0.15,
+        "r": 3,
+        "mult": 40.5419
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1kadesward",
+      "name": "卡德斯之盾",
+      "nameEn": "Kades Ward",
+      "cycle": 6,
+      "pvp": "z"
+    }
+  },
+  "27225": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "every": 8,
+        "mult": 5.8788,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 6.21,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 6.4998,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 6.7482,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 6.9966,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 7.1622,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 7.6398,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 14.3244,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 24.3515,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 36.5272,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 47.4854,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 57.0111,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 11.4597,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 15.2796,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 19.0995,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 22.9194,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 25.466,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 15.2796,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 25.9753,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 38.963,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 50.6519,
+        "range": 3,
+        "angle": 90
+      },
+      {
+        "every": 8,
+        "mult": 60.8128,
+        "range": 3,
+        "angle": 90
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1timeslash",
+      "name": "時之裂斬",
+      "nameEn": "Time Rift Slash",
+      "cycle": 8,
+      "pvp": "z"
+    }
+  },
+  "27298": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "岩甲重擊",
+      "nameEn": "Rock Armor Smash",
+      "trigger": {
+        "mode": "hit",
+        "n": 10,
+        "r": 0,
+        "max": 1
+      }
+    }
+  },
+  "27304": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "守護者之鑰",
+      "nameEn": "Guardian's Key",
+      "trigger": {
+        "mode": "last",
+        "win": 1,
+        "max": 1
+      },
+      "keyEffect": {
+        "key": "b1k_relic",
+        "win": 1
+      }
+    }
+  },
+  "27306": {
+    "discovery": 0,
+    "levels": [
+      {
+        "every": 10,
+        "mult": 0.48
+      },
+      {
+        "every": 10,
+        "mult": 0.507
+      },
+      {
+        "every": 10,
+        "mult": 0.5307
+      },
+      {
+        "every": 10,
+        "mult": 0.551
+      },
+      {
+        "every": 10,
+        "mult": 0.5712
+      },
+      {
+        "every": 10,
+        "mult": 0.5848
+      },
+      {
+        "every": 10,
+        "mult": 0.64
+      },
+      {
+        "every": 10,
+        "mult": 1.1696
+      },
+      {
+        "every": 10,
+        "mult": 1.9883
+      },
+      {
+        "every": 10,
+        "mult": 2.9825
+      },
+      {
+        "every": 10,
+        "mult": 3.8772
+      },
+      {
+        "every": 10,
+        "mult": 4.655
+      },
+      {
+        "every": 10,
+        "mult": 0.96
+      },
+      {
+        "every": 10,
+        "mult": 1.28
+      },
+      {
+        "every": 10,
+        "mult": 1.6
+      },
+      {
+        "every": 10,
+        "mult": 1.92
+      },
+      {
+        "every": 10,
+        "mult": 2.1333
+      },
+      {
+        "every": 10,
+        "mult": 1.28
+      },
+      {
+        "every": 10,
+        "mult": 1.92
+      },
+      {
+        "every": 10,
+        "mult": 2.56
+      },
+      {
+        "every": 10,
+        "mult": 3.2
+      },
+      {
+        "every": 10,
+        "mult": 3.84
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1holyray",
+      "name": "聖光",
+      "nameEn": "Holy Ray",
+      "monsterId": "skeggiold"
+    }
+  },
+  "27308": {
+    "discovery": 0,
+    "levels": [
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      },
+      {
+        "cd": 120
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1lastgrace",
+      "monsterId": "arc_angeling"
+    }
+  },
+  "27310": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "祈願聖光",
+      "nameEn": "Prayer Light",
+      "trigger": {
+        "mode": "cd",
+        "cd": 10,
+        "range": 12,
+        "max": 1
+      },
+      "keyEffect": {
+        "key": "b1k_relic",
+        "range": 6
+      }
+    }
+  },
+  "27328": {
+    "discovery": 0.05,
+    "levels": [
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.3919,
+        "splash": 0.5879,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.414,
+        "splash": 0.621,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.4333,
+        "splash": 0.65,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.4499,
+        "splash": 0.6748,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.4664,
+        "splash": 0.6997,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.483,
+        "splash": 0.7245,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.5152,
+        "splash": 0.7728,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      },
+      {
+        "every": 15,
+        "secs": 6,
+        "dmg": 0.6,
+        "splash": 0.8,
+        "r": 2,
+        "setMult": 1.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1valkshift",
+      "name": "英靈交替",
+      "nameEn": "Valkyrie Shift",
+      "cycle": 15,
+      "pvp": "z",
+      "pairCard": 300272
+    }
+  },
+  "27329": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "亡者軍勢",
+      "nameEn": "Army of the Dead",
+      "trigger": {
+        "mode": "sec",
+        "range": 8,
+        "max": 1
+      },
+      "keyEffect": {
+        "key": "b1k_magma",
+        "range": 4
+      }
+    }
+  },
+  "27360": {
+    "discovery": 0.05,
+    "levels": [
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 4.899,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 5.175,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 5.4165,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 5.6235,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 5.8305,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 6.0375,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.1,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 6.44,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.2,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 12.075,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.34,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 20.5275,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 30.7912,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 40.0286,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 48.0585,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.15,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 9.66,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.2,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 12.88,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.25,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 16.1,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 19.32,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.3333,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 21.4667,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.2,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 12.88,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.34,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 21.896,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 32.844,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 42.6972,
+        "setMult": 1.3
+      },
+      {
+        "chance": 0.5,
+        "cd": 0.8,
+        "r": 3,
+        "mult": 51.2624,
+        "setMult": 1.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1infernoscythe",
+      "name": "煉獄鐮刃",
+      "nameEn": "Inferno Scythe",
+      "cycle": 1,
+      "pvp": "z",
+      "pairCard": 27225
+    }
+  },
+  "300009": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "時間支配",
+      "nameEn": "Time Dominion",
+      "trigger": {
+        "mode": "cast",
+        "win": 1,
+        "range": 8,
+        "max": 1
+      },
+      "keyEffect": {
+        "key": "b1k_hour",
+        "win": 1
+      }
+    }
+  },
+  "300019": {
+    "discovery": 0.05,
+    "levels": [
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 11.7576,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 12.42,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 12.9996,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 13.4964,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 13.9932,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 14.49,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 15.456,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 28.98,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 49.266,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 73.899,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 96.0687,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 115.3404,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 23.184,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 30.912,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 38.64,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 46.368,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 51.52,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 30.912,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 52.5504,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 78.8256,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 102.4733,
+        "setMult": 1.3
+      },
+      {
+        "every": 8,
+        "range": 6,
+        "tg": 4,
+        "mult": 123.0298,
+        "setMult": 1.3
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1dragonbreath",
+      "name": "龍息",
+      "nameEn": "Dragon Breath",
+      "cycle": 8,
+      "pvp": "z",
+      "pairCard": 300195
+    }
+  },
+  "300145": {
+    "discovery": 0,
+    "levels": [
+      {
+        "every": 6,
+        "mult": 0.6,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.6338,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.6634,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.6888,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.7141,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.731,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 0.8,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 1.462,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 2.4854,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 3.7281,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 4.8465,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 5.8188,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 1.2,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 1.6,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 2,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 2.4,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 2.6667,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 1.6,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 2.4,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 3.2,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 4,
+        "secs": 3
+      },
+      {
+        "every": 6,
+        "mult": 4.8,
+        "secs": 3
+      }
+    ],
+    "mechanic": {
+      "kind": "mc",
+      "key": "b1hexbolt",
+      "name": "詛咒彈",
+      "nameEn": "Hex Bolt",
+      "monsterId": "mangkukulam_elder"
+    }
+  },
+  "300148": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "潮汐召喚",
+      "nameEn": "Tidal Summon",
+      "trigger": {
+        "mode": "hit",
+        "n": 8,
+        "r": 2,
+        "max": 5
+      },
+      "keyEffect": {
+        "key": "b1k_tide",
+        "r": 1
+      }
+    }
+  },
+  "300195": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.3515,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.484,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.5999,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.6993,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.7986,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 2.8649,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 3.0559,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 5.7298,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 9.7407,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 14.611,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 18.9943,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 22.8046,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 4.5839,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 6.1118,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 7.6398,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 9.1677,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 10.1863,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 6.1118,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 10.3901,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 15.5851,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 20.2606,
+        "r": 2
+      },
+      {
+        "every": 10,
+        "ticks": 4,
+        "tick": 0.5,
+        "mult": 24.325,
+        "r": 2
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1serpentcoil",
+      "name": "火蛇纏繞",
+      "nameEn": "Serpent Coil",
+      "cycle": 10,
+      "pvp": "z"
+    }
+  },
+  "300199": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.2352
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.2484
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.26
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.2699
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.2799
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.2865
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.3056
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      },
+      {
+        "every": 12,
+        "secs": 4,
+        "r": 3,
+        "slow": 0.3,
+        "amp": 0.4
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1webbind",
+      "name": "蛛網纏縛",
+      "nameEn": "Web Bind",
+      "cycle": 12,
+      "pvp": "cz"
+    }
+  },
+  "300244": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "蛛網陷阱",
+      "nameEn": "Web Trap",
+      "trigger": {
+        "mode": "web",
+        "life": 3,
+        "r": 1.5,
+        "maxN": 3,
+        "max": 5
+      }
+    }
+  },
+  "300249": {
+    "discovery": 0,
+    "levels": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "mechanic": {
+      "kind": "bsp",
+      "name": "熔岩外殼",
+      "nameEn": "Lava Shell",
+      "trigger": {
+        "mode": "hurt",
+        "cd": 2,
+        "r": 3,
+        "max": 5
+      },
+      "keyEffect": {
+        "key": "b1k_magma",
+        "r": 1
+      }
+    }
+  },
+  "300272": {
+    "discovery": 0.03,
+    "levels": [
+      {
+        "n": 12,
+        "mult": 7.8384,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 8.28,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 8.6664,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 8.9976,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 9.3288,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 9.5496,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 10.1864,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 19.0992,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 32.4686,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 48.703,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 63.3138,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 76.0148,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 15.2796,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 20.3728,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 25.466,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 30.5592,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 33.9547,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 20.3728,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 34.6338,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 51.9506,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 67.5358,
+        "r": 2,
+        "splash": 0.5
+      },
+      {
+        "n": 12,
+        "mult": 81.0837,
+        "r": 2,
+        "splash": 0.5
+      }
+    ],
+    "mechanic": {
+      "kind": "mp",
+      "key": "b1fallenjudge",
+      "name": "墮天審判",
+      "nameEn": "Fallen Judgment",
+      "cycle": 1,
+      "pvp": "z"
+    }
   }
 }

@@ -1,13 +1,14 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
-import {filterSets,slotLabels,summarizeSetBonuses,tierLabel,tiers,type GearSet} from './gear-sets';
+import {filterSets,setBonusLines,slotLabels,summarizeSetBonuses,tierLabel,tiers,type GearSet} from './gear-sets';
 
+const boundlessSets=filterSets().filter(set=>'boundless' in set&&set.boundless);
 const sandRule='每件皆須為「T10・第五章」精良品或第五章英雄模式的「T10・英雄」裝備';
 
 function Acquisition({set}:{set:GearSet}){
  const lines=set.get.length?set.get.filter(line=>!line.startsWith('機率：')):set.source.split('；');
  return <>
   <ul className="gear-set-get" aria-label={set.name+'取得方式'}>
-   {set.needT11?<>
+   {set.needT11&&!('boundless' in set&&set.boundless)?<>
     <li><strong>{sandRule}</strong>，依公告，英雄模式每日保底也算（計件方式待遊戲內核對）。</li>
     <li>第五章首領掉落，可於拍賣所或擺攤交易。
      <ul>
@@ -22,6 +23,7 @@ function Acquisition({set}:{set:GearSet}){
     return <li key={line}>{text.split(/(只有[^、；）]+會掉|舊格拉斯特海姆掉的是 T9，不算|3 周目以上)/).map((part,i)=>i%2?<strong key={i}>{part}</strong>:part)}</li>;
    })}
   </ul>
+  {'boundless' in set&&set.boundless&&<p className="gear-hint">每件皆須為「・T10・無際」精良品（一般 T10 與「T10・第五章」不計件）。<a href="?page=stages&ch=60#boundless-summary">無際篇章五區速查</a></p>}
   {set.tier===8&&<p className="gear-hint">其他 T8 關卡、試煉洞窟、副本擲骰與節慶抽獎也有機會取得，詳見下方規則。</p>}
  </>;
 }
@@ -31,6 +33,7 @@ function SetRules(){
   <summary>套裝規則與兌換</summary>
   <p><strong>高階向下相容</strong>　T9 可計入 T8 套裝，T10 可計入 T9 套裝。<strong>T9（含地獄難度）不可計入 T10 套裝。</strong></p>
   <p><strong>沙之王朝</strong>　{sandRule}（英雄裝計件方式待遊戲內核對）。</p>
+  <p><strong>無際篇章</strong>　{boundlessSets.map(set=>set.name).join('、')}（{boundlessSets.length} 套）每件皆須為「・T10・無際」精良品。</p>
   <p><strong>計件與難度</strong>　同一格的替代裝備只計 1 件。副本難度不影響計件，也不會乘算套裝加成。各階效果累加，摘要中的「頭目」包含菁英。</p>
   <p><strong>遠征刻印兌換與 T8 隨機取得</strong>　遠征副本管理員的自選箱所需刻印為 T8 90 枚、T9 120 枚、T10 180 枚（待遊戲內核對）。</p>
   <table className="gear-rates">
@@ -73,11 +76,11 @@ export function GearSetGuide({target}:{target?:string|null}){
    {shown.map(set=><details className="combat-details gear-set" key={set.id} id={'gear-set-'+set.id} ref={target===set.id?selected:null}>
     <summary>
      <span className="gear-title">{set.name}<span className="gear-pill">{tierLabel(set)}</span><span>{set.pieces.length} 件</span></span>
-     <span className="gear-total">滿件　{summarizeSetBonuses(set.bonuses).split('・').map((text,i,all)=><span key={text}>{text}{i<all.length-1?'・':''}</span>)}</span>
+     <span className="gear-total">滿件　{summarizeSetBonuses(set.bonuses).split('・').map((text,i,all)=><span key={text+'-'+i}>{text}{i<all.length-1?'・':''}</span>)}</span>
     </summary>
     <h3>套裝效果</h3>
     <dl className="gear-set-bonuses">
-     {set.bonuses.map(bonus=><div key={bonus.pieces}><dt className="gear-pill">{bonus.pieces} 件</dt><dd>{bonus.effects.join('、')}</dd></div>)}
+     {setBonusLines(set).map((row,i)=><div key={row.pieces+'-'+i}><dt className="gear-pill">{row.pieces} 件</dt><dd>{row.text}</dd></div>)}
     </dl>
     <h3>套裝部件</h3>
     <ul className="gear-set-pieces" aria-label={set.name+'成員'}>

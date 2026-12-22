@@ -16,19 +16,22 @@ const chapter4=JSON.parse(readFileSync('docs/HANS_CHAPTER4_SOURCE.json','utf8'))
 const chapter5=JSON.parse(readFileSync('docs/HANS_CHAPTER5_SOURCE.json','utf8'));
 const v0260=JSON.parse(readFileSync('docs/HANS_V0260_SOURCE.json','utf8'));
 const v0280=JSON.parse(readFileSync('docs/HANS_V0280_SOURCE.json','utf8'));
+const bd1=JSON.parse(readFileSync('docs/HANS_BD1_SOURCE.json','utf8'));
 assert.equal(deployed.server,'hans','Refuse publishing any non-HANS catalog');
 assert.equal(deployed.official.baseUrl,audited.hans.baseUrl);
 for(const source of ['main','soul','manifest'])
  assert.equal(deployed.official[source].sha256,latest[source].sha256,'HANS source hash drift: '+source);
-assert.ok(deployed.items.length===806,'Unexpectedly incomplete HANS equipment');
-assert.ok(deployed.cards.length===392,'Unexpectedly incomplete HANS cards');
-assert.ok(deployed.stages.length===33,'Unexpectedly incomplete HANS stage list');
+assert.ok(deployed.items.length===860,'Unexpectedly incomplete HANS equipment');
+assert.ok(deployed.cards.length===467,'Unexpectedly incomplete HANS cards');
+assert.ok(deployed.stages.length===46,'Unexpectedly incomplete HANS stage list');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4[source].sha256,chapter4[source].sha256,'Chapter 4 source hash drift');
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter5[source].sha256,chapter5[source].sha256,'Chapter 5 source hash drift');
 const live=JSON.parse(readFileSync('docs/HANS_V0210_SOURCE.json','utf8'));
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.chapter4Live[source].sha256,live[source].sha256,'Chapter 4 live source hash drift');
 assert.ok(deployed.stages.filter(s=>s.chapter===4).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='9,9,9,10,10,10'));
 assert.ok(deployed.stages.filter(s=>s.chapter===5).length===6&&deployed.stages.filter(s=>s.chapter===5).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='10,10,10,10,10,10'));
+for(const source of ['main','soul','manifest'])assert.equal(deployed.official.bd1[source].sha256,bd1[source].sha256,'Boundless Chapter I source hash drift');
+assert.ok(deployed.stages.filter(s=>s.chapter===60).length===13&&deployed.stages.filter(s=>s.chapter===60).every(s=>s.open&&!s.planned&&s.lapTiers.join(',')==='10,10,10,10,10,10'));
 const v0220=JSON.parse(readFileSync('docs/HANS_V0220_SOURCE.json','utf8'));
 for(const source of ['main','soul','manifest'])assert.equal(deployed.official.v0220[source].sha256,v0220[source].sha256,'V0.22.0 source hash drift');
 const v20261210=JSON.parse(readFileSync('docs/HANS_V20261210_SOURCE.json','utf8'));
@@ -53,12 +56,12 @@ assert.equal(balance.checkedAt,audited.mechanicsLatest.date,'Balance and mechani
 const latestBalance=balance.releases[0];
 const expansion=audited.mechanicsLatest;
 assert.equal(expansion.version,'0.28.42');
-assert.equal(expansion.main.sha256,'f3c81a3b31a8193f0798c2e49b846de422976b50be5fb7efd363bd53613b85b6');
-assert.equal(expansion.soul.sha256,'c0dc5eba05f903df637ee44435261de34d6a1d12e7c16eda3c62584af0a3920d');
-assert.equal(expansion.manifest.sha256,'22ac636682196ffc6688231657c82e705f95e65a7032db364df1f71b36187fd0');
-assert.equal(expansion.previous.version,'0.28.40');
-assert.equal(expansion.previous.main.sha256,'9eb4ccc144cae94ece3fb61cfa59483aa0663725d0cd7b1d12797b467fa2c6ad');
-assert.equal(expansion.previous.soul.sha256,'0fee08b4c04c226c843961ea1d635ea0785ccab8d16a7b58b88f959818617ddd');
+assert.equal(expansion.main.sha256,bd1.main.sha256);
+assert.equal(expansion.soul.sha256,bd1.soul.sha256);
+assert.equal(expansion.manifest.sha256,bd1.manifest.sha256);
+assert.equal(expansion.previous.version,'0.28.42');
+assert.equal(expansion.previous.main.sha256,'f3c81a3b31a8193f0798c2e49b846de422976b50be5fb7efd363bd53613b85b6');
+assert.equal(expansion.previous.soul.sha256,'c0dc5eba05f903df637ee44435261de34d6a1d12e7c16eda3c62584af0a3920d');
 assert.equal(latestBalance.version,expansion.version);
 assert.deepEqual(balance.releases.slice(0,5),JSON.parse(readFileSync('docs/HANS_BALANCE_RELEASES.json','utf8')).releases.slice(0,5));
 let skillSnap=expansion;while(skillSnap.version!=='0.28.31')skillSnap=skillSnap.previous;
@@ -67,7 +70,7 @@ assert.equal(skills.reviewedAt,skillSnap.date);
 assert.equal(skills.source.sha256,skillSnap.soul.sha256);
 assert.deepEqual(audited.skillHistory.at(-1),audited.skillsSoul);
 assert.deepEqual(balance.releases.slice(11,15).map(r=>[r.version,r.notes.length]),[['0.28.31',2],['0.28.30',19],['0.28.29',23],['0.28.28',14]]);
-assert.equal(deployed.monsters.length,398);
+assert.equal(deployed.monsters.length,487);
 assert.equal(balance.releases.find(r=>r.version==='0.22.1').families.flatMap(family=>family.jobs).filter(job=>job.expeditionBalance).length,25);
 assert.ok(skills.skills.every(s=>s.description),'Missing HANS Chinese skill descriptions');
 const skillById=new Map(skills.skills.map(s=>[s.id,s]));
@@ -80,10 +83,10 @@ for(const key of ['main','soul','manifest'])assert.deepEqual(deployed.official.v
 for(const [field,ids,count] of [['cards',skillSnap.cardIds,48],['items',skillSnap.itemIds,42]]){
  const entries=deployed[field].filter(e=>ids.includes(e.id));
  assert.equal(entries.length,count);
- assert.ok(entries.every(e=>e.sources.length&&e.sources.every(s=>s.evidence.hash===skillSnap.soul.sha256&&s.stageRefs.length)));
+ assert.ok(entries.every(e=>e.sources.length&&e.sources.some(s=>s.evidence.hash===skillSnap.soul.sha256)&&e.sources.every(s=>(s.evidence.hash===skillSnap.soul.sha256||(s.evidence.hash===bd1.soul.sha256&&s.stageRefs.every(r=>r.stageId.startsWith('bd1_'))))&&s.stageRefs.length)));
 }
 const groups=JSON.parse(readFileSync('src/data/hans-card-sets.json','utf8')).sets;
-assert.deepEqual(groups.map(g=>g.id),['S1','S2','S3','S4','S5','S6','S7','S8']);
+assert.deepEqual(groups.map(g=>g.id),['S1','S2','S3','S4','S5','S6','S7','S8','S9','S10','S11','S12','S13','S14','S15','S16','S17']);
 for(const group of groups)assert.ok(group.members.every(id=>deployed.cards.some(c=>c.id===id))&&group.text.includes('主戰場、世界王、PVP'));
 const stages=new Map(deployed.stages.map(stage=>[stage.id,stage]));
 for(const entry of [...deployed.items,...deployed.cards]){
@@ -105,8 +108,11 @@ for(const entry of [...deployed.items,...deployed.cards]){
   const newFest=(deployed.cards.includes(entry)&&[...v0260.cardIds,...v0260.heroCardIds].includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('c5f_'))||(deployed.items.includes(entry)&&v0260.itemIds.includes(entry.id))?[v0260.soul]:[];
   // 2026-12-12 V0.28.0: Chapter 4/5 UA drops of the re-imported monsters cite the v0280 snapshot.
   const v0280Drop=deployed.items.includes(entry)&&source.sourceType==='monsterDrop'&&v0280.dropMonsters.includes(source.monsterId)?[v0280.soul]:[];
-  const added=(deployed.cards.includes(entry)?expansion.cardIds:expansion.itemIds).includes(entry.id)?[skillSnap.soul]:[];
-  const registered=[...added,...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
+  // 2026-12-22: Boundless Chapter I (bd1) — RO_GSET:* entries must cite bd1.main; UA:/Me:/kW:/other entries must cite bd1.soul.
+  const isBd1Entry=(deployed.cards.includes(entry)&&bd1.cardIds.includes(entry.id))||source.stageRefs?.some(ref=>ref.stageId.startsWith('bd1_'))||(deployed.items.includes(entry)&&bd1.itemIds.includes(entry.id));
+  const bd1Src=isBd1Entry?[source.evidence?.key?.startsWith('RO_GSET:')?bd1.main:bd1.soul]:[];
+  const added=(deployed.cards.includes(entry)?skillSnap.cardIds:skillSnap.itemIds).includes(entry.id)?[skillSnap.soul]:[];
+  const registered=[...bd1Src,...added,...v0280Drop,...newFest,latest.main,latest.soul,audited.hans.main,audited.hans.soul,...fixed,...c4,...c4f,...c5,...cardFix].find(file=>file.file===source.evidence?.file);
   assert.ok(registered&&registered.sha256===source.evidence?.hash,'Unreviewed source evidence present');
   for(const ref of source.stageRefs||[])assert.ok(stages.has(ref.stageId),'Non-HANS stage referenced: '+ref.stageId);
  }

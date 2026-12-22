@@ -2,7 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {Check,Search,Shield} from 'lucide-react';
 import type {Equipment,Stage} from './types';
 import {equipmentVersionOptions,formatEquipmentTiers,TIER_FILTER_OPTIONS,type GearTierOption} from './tier';
-import {dropOptions,dropPatch} from './equipment-drops';
+import {BD1_NEW_SOURCE,dropOptions,dropPatch,isBoundlessNewEquipment} from './equipment-drops';
 import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
@@ -97,9 +97,10 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
  const result=item && gear ? evaluateLoadoutGear(item,gear,stages,job,grip) : null;
  const affixOptions=item ? loadoutAffixOptions(item,result?.version,grip) : null;
  const drop=dropPatch(source,'all');
- const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')).flatMap(option=>{
+ const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')&&
+  (source!==BD1_NEW_SOURCE||isBoundlessNewEquipment(option.id))).flatMap(option=>{
   const available=loadoutGearVersions(option,stages);
-  const sourced=source==='all'?available:equipmentVersionOptions(option,stages,undefined,
+  const sourced=source==='all'||source===BD1_NEW_SOURCE?available:equipmentVersionOptions(option,stages,undefined,
    entry=>(drop.source==='all'||entry.sourceType===drop.source)&&sourceChapterMatches(entry,drop.stageChapter,stages),drop.raidDifficulty);
   const matching=sourced.filter(version=>tier==='all'||String(version.tier)===tier);
   return matching.length || !available.length&&source==='all'&&(tier==='all'||tier==='unknown')

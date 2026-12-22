@@ -317,6 +317,14 @@
         "boss"
       ]
     },
+    "1167": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "area"
+      ],
+      "weaponType": "양손검"
+    },
     "1168": {
       "slot": "weapon",
       "weaponType": "양손검",
@@ -561,6 +569,13 @@
       "fixed": [
         "crit",
         "hp"
+      ],
+      "weaponType": "단검"
+    },
+    "1239": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
       ],
       "weaponType": "단검"
     },
@@ -875,6 +890,13 @@
       ],
       "weaponType": "도끼"
     },
+    "1341": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "도끼"
+    },
     "1351": {
       "slot": "weapon",
       "weaponType": "양손도끼",
@@ -886,6 +908,14 @@
       "slot": "weapon",
       "weaponType": "양손도끼",
       "fixed": []
+    },
+    "1357": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "str"
+      ],
+      "weaponType": "양손도끼"
     },
     "1358": {
       "slot": "weapon",
@@ -1299,6 +1329,13 @@
         "stun"
       ]
     },
+    "1522": {
+      "slot": "weapon",
+      "fixed": [
+        "stun"
+      ],
+      "weaponType": "클럽"
+    },
     "1523": {
       "slot": "weapon",
       "weaponType": "클럽",
@@ -1360,6 +1397,13 @@
       "fixed": [
         "stun",
         "hp"
+      ],
+      "weaponType": "클럽"
+    },
+    "1534": {
+      "slot": "weapon",
+      "fixed": [
+        "stun"
       ],
       "weaponType": "클럽"
     },
@@ -1527,6 +1571,13 @@
       ]
     },
     "1569": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "책"
+    },
+    "1571": {
       "slot": "weapon",
       "fixed": [
         "dot"
@@ -1915,6 +1966,14 @@
       ],
       "weaponType": "활"
     },
+    "1729": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "int"
+      ],
+      "weaponType": "활"
+    },
     "1730": {
       "slot": "weapon",
       "weaponType": "활",
@@ -2004,6 +2063,14 @@
         "area",
         "proj"
       ]
+    },
+    "1800": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "str"
+      ],
+      "weaponType": "너클"
     },
     "1801": {
       "slot": "weapon",
@@ -2456,6 +2523,13 @@
       "weaponType": "채찍",
       "fixed": []
     },
+    "1956": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "채찍"
+    },
     "1957": {
       "slot": "weapon",
       "weaponType": "채찍",
@@ -2469,6 +2543,13 @@
       "fixed": [
         "luk"
       ]
+    },
+    "1961": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "채찍"
     },
     "1962": {
       "slot": "weapon",
@@ -2772,7 +2853,31 @@
         "dr"
       ]
     },
+    "2145": {
+      "slot": "shield",
+      "fixed": [
+        "dr"
+      ]
+    },
     "2153": {
+      "slot": "shield",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "2159": {
+      "slot": "shield",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "2169": {
+      "slot": "shield",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "2193": {
       "slot": "shield",
       "fixed": [
         "dr"
@@ -3566,6 +3671,12 @@
         "int"
       ]
     },
+    "2491": {
+      "slot": "shoes",
+      "fixed": [
+        "dr"
+      ]
+    },
     "2501": {
       "slot": "garment",
       "fixed": []
@@ -3762,6 +3873,12 @@
       "slot": "garment",
       "fixed": [
         "int"
+      ]
+    },
+    "2590": {
+      "slot": "garment",
+      "fixed": [
+        "potion"
       ]
     },
     "2601": {
@@ -4082,6 +4199,30 @@
       "slot": "acc",
       "fixed": [
         "cast"
+      ]
+    },
+    "2907": {
+      "slot": "acc",
+      "fixed": [
+        "cast"
+      ]
+    },
+    "2910": {
+      "slot": "acc",
+      "fixed": [
+        "boss"
+      ]
+    },
+    "2911": {
+      "slot": "acc",
+      "fixed": [
+        "potion"
+      ]
+    },
+    "2957": {
+      "slot": "acc",
+      "fixed": [
+        "str"
       ]
     },
     "5002": {
@@ -4514,6 +4655,12 @@
         "agi"
       ]
     },
+    "5263": {
+      "slot": "head_top",
+      "fixed": [
+        "dr"
+      ]
+    },
     "5271": {
       "slot": "head_top",
       "fixed": [
@@ -4855,6 +5002,13 @@
       "slot": "weapon",
       "fixed": [
         "area"
+      ],
+      "weaponType": "단검"
+    },
+    "13078": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
       ],
       "weaponType": "단검"
     },
@@ -5298,6 +5452,13 @@
         "str"
       ]
     },
+    "13469": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "검"
+    },
     "15000": {
       "slot": "armor",
       "fixed": [
@@ -5315,6 +5476,36 @@
       "slot": "armor",
       "fixed": [
         "str"
+      ]
+    },
+    "15051": {
+      "slot": "armor",
+      "fixed": [
+        "str"
+      ]
+    },
+    "15068": {
+      "slot": "armor",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "15378": {
+      "slot": "armor",
+      "fixed": [
+        "vit"
+      ]
+    },
+    "15383": {
+      "slot": "armor",
+      "fixed": [
+        "hp"
+      ]
+    },
+    "15390": {
+      "slot": "armor",
+      "fixed": [
+        "hp"
       ]
     },
     "16000": {
@@ -5346,6 +5537,12 @@
         "vit"
       ]
     },
+    "18537": {
+      "slot": "head_top",
+      "fixed": [
+        "flee"
+      ]
+    },
     "18612": {
       "slot": "head_top",
       "fixed": [
@@ -5364,9 +5561,139 @@
         "dr"
       ]
     },
+    "18776": {
+      "slot": "head_top",
+      "fixed": [
+        "hp"
+      ]
+    },
+    "18941": {
+      "slot": "head_top",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "19295": {
+      "slot": "head_top",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "20710": {
+      "slot": "garment",
+      "fixed": [
+        "regen"
+      ]
+    },
+    "20935": {
+      "slot": "garment",
+      "fixed": [
+        "proj"
+      ]
+    },
+    "20939": {
+      "slot": "garment",
+      "fixed": [
+        "flee"
+      ]
+    },
+    "20945": {
+      "slot": "garment",
+      "fixed": [
+        "flee"
+      ]
+    },
+    "21055": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "양손검"
+    },
+    "22015": {
+      "slot": "shoes",
+      "fixed": [
+        "hp"
+      ]
+    },
+    "22199": {
+      "slot": "shoes",
+      "fixed": [
+        "spd"
+      ]
+    },
+    "22204": {
+      "slot": "shoes",
+      "fixed": [
+        "crit"
+      ]
+    },
+    "22206": {
+      "slot": "shoes",
+      "fixed": [
+        "cd"
+      ]
+    },
     "22847": {
       "slot": "acc",
       "fixed": []
+    },
+    "26007": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "boss"
+      ],
+      "weaponType": "양손창"
+    },
+    "26138": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "int"
+      ],
+      "weaponType": "롯드"
+    },
+    "28023": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "crit"
+      ],
+      "weaponType": "카타르"
+    },
+    "28223": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "라이플"
+    },
+    "28224": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "샷건"
+    },
+    "28907": {
+      "slot": "shield",
+      "fixed": [
+        "dr"
+      ]
+    },
+    "32027": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "창"
+    },
+    "32221": {
+      "slot": "acc",
+      "fixed": [
+        "luk"
+      ]
     },
     "39001": {
       "slot": "weapon",
@@ -5675,6 +6002,35 @@
       "fixed": [
         "area"
       ]
+    },
+    "560072": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "crit"
+      ]
+    },
+    "570002": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "악기"
+    },
+    "650047": {
+      "slot": "weapon",
+      "fixed": [
+        "dot",
+        "cast"
+      ],
+      "weaponType": "수리검"
+    },
+    "800042": {
+      "slot": "weapon",
+      "fixed": [
+        "dot"
+      ],
+      "weaponType": "권총"
     }
   },
   "raidVariantSource": {
@@ -5704,5 +6060,70 @@
       "39042",
       "39044"
     ]
+  },
+  "boundless": {
+    "version": "0.28.42",
+    "date": "2026-12-22",
+    "itemIds": [
+      1729,
+      1956,
+      1522,
+      1534,
+      1571,
+      1961,
+      15051,
+      2590,
+      2491,
+      2910,
+      2907,
+      2911,
+      5263,
+      18537,
+      570002,
+      650047,
+      13078,
+      26138,
+      1357,
+      1341,
+      28224,
+      1167,
+      28223,
+      1800,
+      1239,
+      21055,
+      32027,
+      28023,
+      26007,
+      13469,
+      800042,
+      560072,
+      2169,
+      2159,
+      28907,
+      2193,
+      2145,
+      15378,
+      20935,
+      22199,
+      2957,
+      15390,
+      20945,
+      22206,
+      18941,
+      15068,
+      20710,
+      22015,
+      18776,
+      15383,
+      20939,
+      22204,
+      32221,
+      19295
+    ],
+    "source": {
+      "file": "soul_linker-DllBVIRO.hz3c862a37.js",
+      "sha256": "de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583",
+      "symbol": "s6"
+    }
   }
 }

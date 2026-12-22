@@ -1421,6 +1421,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <label>最遠可打到的章節<select aria-label="最遠可打到的章節" value={settings.maxChapter ?? 0} onChange={event => update('maxChapter',Number(event.target.value))}>
      <option value="0">不限章節</option>{['一','二','三','四','五'].map((label,index) =>
       <option key={label} value={index+1}>第{label}章</option>)}
+     <option value="60">無際篇章 · 其一</option>
     </select></label>
     <label>自動推薦的最高合成等級<select value={settings.maxPlus} onChange={event => update('maxPlus',Number(event.target.value))}>
      <option value="0">不使用＋1～＋5</option>{[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}

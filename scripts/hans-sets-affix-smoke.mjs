@@ -20,7 +20,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    assert.equal(await tabs.getByRole('button',{name:'卡片套裝'}).getAttribute('aria-pressed'),'true');
    const view=page.locator('#card-sets');
    await view.getByRole('heading',{name:/^多卡套裝/}).waitFor();
-   assert.equal(await view.locator('.card-set-entry').count(),18);
+   assert.equal(await view.locator('.card-set-entry').count(),27);
    const s3=view.locator('.card-set-entry').filter({hasText:'沙之王朝的詛咒'});
    assert.match(await s3.innerText(),/3 件／5 件[\s\S]*主戰場、世界王、PVP/);
    const s5=view.locator('.card-set-entry').filter({hasText:'蟻之帝國'});

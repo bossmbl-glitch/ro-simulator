@@ -126,6 +126,6 @@ test('experience stages stay in sync with the current catalog (chapter five incl
   assert.deepEqual(stage.gs,current.lapGS,stage.id);
  }
  const covered=new Set(experienceData.stages.map(stage=>stage.id));
- assert.deepEqual(catalog.stages.filter(stage=>!covered.has(stage.id)).map(stage=>stage.id),['prt_castle']);
+ assert.deepEqual(catalog.stages.filter(stage=>!covered.has(stage.id)&&stage.chapter!==60).map(stage=>stage.id),['prt_castle']);
  assert.ok(experienceData.stages.some(stage=>byId.get(stage.id).chapter===5));
 });
