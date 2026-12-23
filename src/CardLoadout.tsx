@@ -502,6 +502,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   atk:settings.damageAtk===undefined ? withoutCards[{melee:'meleeAtk',ranged:'rangedAtk',magic:'matk'}[baseDamage.kind] as 'meleeAtk'|'rangedAtk'|'matk'] : baseDamage.atk+plannedAttack,
   crit:settings.damageCrit===undefined ? withoutCards.crit : baseDamage.crit+plannedLuck*.3,
   damage:settings.damageBonus ?? withoutCards.damageBonus,
+  vit:withoutCards.vit,
   critDamage:settings.damageCritBonus ?? (withoutCards.critMult-baseCriticalMultiplier)*100-overflowCritDamage(withoutCards.crit),
   bossElite:settings.damageBossElite ?? withoutCards.bossElite,
   bossUndead:settings.damageBossUndead ?? withoutCards.bossUndead,

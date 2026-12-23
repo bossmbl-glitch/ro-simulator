@@ -1,5 +1,5 @@
 import {effectiveFlee,effectiveRange,overflowCritDamage,ownReduction} from './combat-calculators.ts';
-import {baseCriticalMultiplier,damageAbilityStats} from './loadout-damage.ts';
+import {baseCriticalMultiplier,damageAbilityStats,vitDamageMultiplier} from './loadout-damage.ts';
 import v0260 from './data/hans-v0260.json' with {type:'json'};
 import v0282 from './data/hans-v0282.json' with {type:'json'};
 
@@ -28,6 +28,7 @@ export const panelFields = [
  ['damageBonus','目前傷害加成（%）'],['bossElite','目前對頭目與菁英怪傷害（%）'],
  ['bossUndead','目前對頭目與不死系傷害（%）'],['crit','目前暴擊率（%）'],['critMult','目前暴擊傷害倍率'],
  ['doubleCast','目前雙重施放（%）'],['rawFlee','未套上限的閃避（%）'],['rawRange','未套軟上限的範圍加成（%）'],
+ ['rawPierce','穿透率總值（含溢出，%）'],
  ['rawReduction','未套軟上限的減傷（%）'],['def','目前 DEF'],['armor','目前護甲'],
  ['dot','目前持續傷害加成（%）'],['castHaste','目前詠唱速度'],
  ['revives','目前復活次數'],['exp','目前 EXP 加成（%）'],['zeny','目前 Zeny 加成（%）'],
@@ -98,7 +99,7 @@ export function allocatedAttackDelta(plan:StatPlan,kind:keyof typeof attackField
 
 const referenceKeys = ['str','dex','int','luk','agi','vit','atk','matk','def','maxHpPct%','maxHp','haste','regen HP/s','potionMult%',
  'damageMult%','bossEliteMult%','bossUndeadMult%','critChance%','critMult%',
- 'doubleChance%','flee%','areaMult%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%',...damageAbilityStats] as const;
+ 'doubleChance%','flee%','areaMult%','pierceChance%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%',...damageAbilityStats] as const;
 export function capturePanelMetrics(totals:ReadonlyMap<string,number>):Record<string,number> {
  return Object.fromEntries(referenceKeys.map(key=>[key,totals.get(key) ?? 0]));
 }
@@ -128,6 +129,11 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
  const hpChange = totalDelta('vit')*.02+delta('maxHpPct%')/100;
  const hpBonus = vit*2+total('maxHpPct%');
  const flatHp = total('maxHp');
+ // A recorded damage bonus already includes the VIT multiplier of that snapshot.
+ const baselineVit = vit-totalDelta('vit');
+ const rawDamage = panel.damageBonus===undefined
+  ? 1+total('damageMult%')/100
+  : (1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)+delta('damageMult%')/100;
  return {
   hp:hp!==undefined
    ? baseHp!==undefined ? Math.max(0,Math.round(hp+baseHp*hpChange+delta('maxHp'))) : hpChange===0&&delta('maxHp')===0 ? hp : undefined
@@ -142,13 +148,14 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
    bonuses.rangedAtk+plan.other.str+total('str')+3*(plan.other.dex+total('dex'))+total('atk')),
   matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*delta('int')+delta('matk'),
    bonuses.matk+3*(plan.other.int+total('int'))+total('matk')),
-  vitDamage:damageFromVit(vit),
-  damageBonus:adjusted('damageBonus',damageFromVit(totalDelta('vit'))+delta('damageMult%'),damageFromVit(vit)+total('damageMult%')),
+  vit,vitDamage:damageFromVit(vit),
+  damageBonus:Math.max(0,(rawDamage*vitDamageMultiplier(vit)-1)*100),
   bossElite:adjusted('bossElite',delta('bossEliteMult%'),total('bossEliteMult%')),
   bossUndead:adjusted('bossUndead',delta('bossUndeadMult%'),total('bossUndeadMult%')),
   crit,critMult,
   doubleCast:adjusted('doubleCast',delta('doubleChance%')+doubleFromStats(totalDelta('dex'),totalDelta('luk')),
    total('doubleChance%')+doubleFromStats(stat('dex'),luk)),
+  rawPierce:adjusted('rawPierce',delta('pierceChance%'),total('pierceChance%')),
   flee:effectiveFlee(Math.max(0,(panel.rawFlee===undefined ? total('flee%')+agi*.2+luk*.1
    : panel.rawFlee+delta('flee%')+totalDelta('agi')*.2+totalDelta('luk')*.1)),0),
   range:(effectiveRange(panel.rawRange===undefined ? total('areaMult%') : panel.rawRange+delta('areaMult%'))-1)*100,

@@ -4,12 +4,15 @@ import v0260 from './data/hans-v0260.json' with {type:'json'};
 
 export type LoadoutDamage = {
  kind:'melee'|'ranged'|'magic'; tier:JobTier; target:'boss'|'normal';
- atk:number; damage:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
+ atk:number; damage:number; vit?:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
 };
 
 export const baseCriticalMultiplier = 1.6;
 
-export const damageStats = ['str','dex','int','luk','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
+export const damageStats = ['str','dex','int','luk','vit','damageMult%','bossUndeadMult%','bossEliteMult%','critChance%','critMult%'] as const;
+
+// HANS RO_STBA multiplies the accumulated damage multiplier by 1 + 0.002 × VIT.
+export const vitDamageMultiplier = (vit:number)=>1+Math.max(0,vit)*v0260.stats.vitDamagePct/100;
 
 export function loadoutAttack(config:LoadoutDamage,stat:(key:string)=>number):number {
  // Inputs already include the character's stats and equipment without cards.
@@ -21,7 +24,10 @@ export function loadoutAttack(config:LoadoutDamage,stat:(key:string)=>number):nu
 export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):number {
  const atk = loadoutAttack(config,stat);
  const factor = (bonus:number) => Math.max(0,1+bonus/100);
- const global = factor(config.damage+stat('damageMult%'));
+ const vit = config.vit ?? 0;
+ const baseDamage = (1+config.damage/100)/vitDamageMultiplier(vit);
+ const global = config.vit===undefined ? factor(config.damage+stat('damageMult%'))
+  : Math.max(0,baseDamage+stat('damageMult%')/100)*vitDamageMultiplier(vit+stat('vit'));
  const target = config.target === 'boss' ? factor((config.bossUndead ?? 0)+stat('bossUndeadMult%'))*factor((config.bossElite ?? 0)+stat('bossEliteMult%')) : 1;
  const luk = stat('luk');
  const crit = config.crit+stat('critChance%')+.3*luk;

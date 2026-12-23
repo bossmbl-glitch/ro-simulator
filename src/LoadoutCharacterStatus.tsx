@@ -2,6 +2,8 @@ import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {attackPower,type JobTier} from './damage-formula';
 import {attributes,statBonuses,type projectedPanel,type StatPlan} from './loadout-attributes';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
+import {vitDamageMultiplier} from './loadout-damage';
+import {computeOverflowDamage,OVERFLOW_RULES} from './overflow-damage';
 
 import type {loadoutTalentEffects} from './loadout-talents';
 type Segment = {label:string;text:string};
@@ -12,16 +14,21 @@ type Props = {
 function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  return <section className="loadout-status-group" aria-label={title}>
   <h3>{title}</h3>
-  <dl>{rows.map(({label,value,unit='',hint,precision,sources})=><div key={label}>
-   <dt><span>{label}</span>{hint&&<small className="loadout-status-hint">{hint}</small>}
-    {!!sources?.length&&<details className="loadout-stat-sources">
-     <summary>數值來源</summary>
-     <ul>{sources.map(source=><li key={source.label}><b>{source.label}</b> {source.text}</li>)}</ul>
-    </details>}
-   </dt>
-   <dd>{value===undefined?'—':(unit==='×'?unit:'')+
-    (precision===undefined?formatValue(value):value.toFixed(precision))+(unit==='×'?'':unit)}</dd>
-  </div>)}</dl>
+  <ul className="loadout-status-list">{rows.map(({label,value,unit='',hint,precision,sources})=>{
+   const content = <>
+    <span><span>{label}</span>{hint&&<small className="loadout-status-hint">{hint}</small>}</span>
+    <strong>{value===undefined?'—':(unit==='×'?unit:'')+
+     (precision===undefined?formatValue(value):value.toFixed(precision))+(unit==='×'?'':unit)}</strong>
+   </>;
+   return <li key={label}>
+    {sources?.length ? <details>
+     <summary className="loadout-status-value">{content}</summary>
+     <dl className="loadout-status-breakdown" aria-label={label+'數值來源'}>
+      {sources.map(source=><div key={source.label}><dt>{source.label}</dt><dd>{source.text}</dd></div>)}
+     </dl>
+    </details> : <div className="loadout-status-value">{content}</div>}
+   </li>;
+  })}</ul>
  </section>;
 }
 
@@ -38,6 +45,12 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
   return sourceRows;
  };
  const own=statBonuses(plan.planned);
+ const pierceCap = OVERFLOW_RULES.pierceCap*100;
+ const {pierceOverflowPct,pierceMult} = computeOverflowDamage({
+  pierceChancePct:panel.rawPierce,canPierce:true,doubleChancePct:0,canDouble:false,
+  castHastePts:0,dex:0,castKind:'none',pvp:false,
+ });
+ const vitMultiplier = vitDamageMultiplier(panel.vit);
  const attackRow = (label:string,value:number|undefined,keys:string[],allocation:number):StatusValue=>({
   label,value,sources:breakdown(keys,'+'+formatValue(allocation)),hint:value===undefined ? undefined : '威力 ×'+formatValue(attackPower(value,tier)),
  });
@@ -45,12 +58,27 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
   <StatGroup title="攻擊" rows={[
    attackRow('近戰 ATK',panel.meleeAtk,['atk','str'],own.meleeAtk),attackRow('遠程 ATK',panel.rangedAtk,['atk','str','dex'],own.rangedAtk),
    attackRow('魔法 MATK',panel.matk,['matk','int'],own.matk),
-   {label:'傷害加成',value:panel.damageBonus,unit:'%',sources:breakdown(['damageMult%','vit'],formatValue(own.vitDamage)+'%')},
+   {label:'傷害加成',value:panel.damageBonus,unit:'%',sources:[
+    ...breakdown(['damageMult%']),{label:'VIT 增傷乘區',text:'×'+vitMultiplier.toFixed(3)},
+   ]},
+   {label:'VIT 增傷',value:vitMultiplier,unit:'×',precision:3,sources:[
+    {label:'總 VIT',text:formatValue(panel.vit)},
+    {label:'傷害乘區',text:'每點 VIT ＋0.2%，乘入傷害加成。'},
+   ]},
    {label:'對頭目與菁英怪',value:panel.bossElite,unit:'%',sources:breakdown(['bossEliteMult%'])},
    {label:'對頭目與不死系',value:panel.bossUndead,unit:'%',sources:breakdown(['bossUndeadMult%'])},
    {label:'暴擊率',value:panel.crit,unit:'%',precision:2,sources:breakdown(['critChance%','luk'],formatValue(own.crit)+'%')},
    {label:'暴擊傷害',value:panel.critMult,unit:'×',precision:4,sources:breakdown(['critMult%','critChance%','luk'])},
    {label:'暴擊溢出增傷',value:overflowCritDamage(panel.crit),unit:'%'},
+   {label:'穿透率',value:Math.min(panel.rawPierce,pierceCap),unit:'%',sources:[
+    ...breakdown(['pierceChance%']),{label:'穿透率總值',text:formatValue(panel.rawPierce)+'%'},
+    {label:'穿透率上限',text:formatValue(pierceCap)+'%'},
+   ]},
+   {label:'穿透溢出增傷',value:pierceMult,unit:' 倍率',precision:2,
+    hint:pierceOverflowPct>0?'溢出 ＋'+formatValue(pierceOverflowPct)+'%':undefined,sources:[
+     {label:'適用技能',text:'具有穿透強化且非必定全穿透的投射物。'},
+     {label:'每下倍率',text:'未暴擊 ×'+(1+pierceMult).toFixed(2)+'，暴擊時加進暴擊倍率。'},
+    ]},
    {label:'雙重施放',value:panel.doubleCast,unit:'%',sources:breakdown(['doubleChance%','dex','luk'],formatValue(own.doubleCast)+'%')},
    {label:'持續傷害',value:panel.dot,unit:'%',sources:breakdown(['dotDmg%'])},
   ]}/>
@@ -83,8 +111,13 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
    const equipment = gear.get(key) ?? 0;
    return {
     label:key.toUpperCase(),value:plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0),
-    sources:breakdown([key],String(plan.planned[key])),
-    hint:'自行配點 '+plan.planned[key]+' · 裝備 '+formatValue(equipment)+' · 卡片 '+formatValue(card)+' · 其他 '+formatValue(plan.other[key]),
+    sources:[
+     {label:'職業基礎',text:'＋1'},
+     ...(plan.planned[key]>1 ? [{label:'素質點（自己分配）',text:'＋'+(plan.planned[key]-1)}] : []),
+     ...breakdown([key]),
+     ...(plan.other[key] ? [{label:'其他（坐騎、套裝等）',text:'＋'+formatValue(plan.other[key])}] : []),
+    ],
+    hint:key==='vit'?'傷害 ×'+vitMultiplier.toFixed(3):undefined,
    };
   })}/>
   {!!talents.conditional.length&&<section className="loadout-status-group loadout-conditional-effects">

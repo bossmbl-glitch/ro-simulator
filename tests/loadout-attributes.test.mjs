@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
+import {loadoutDamage} from '../src/loadout-damage.ts';
+import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
 test('HANS point brackets use the value before the increase',()=>{
  assert.deepEqual([1,10,11,62,100,101,110,111].map(nextAttributeCost),[2,2,3,8,11,12,12,13]);
@@ -129,4 +131,37 @@ test('recorded and unrecorded panels include only the relevant change in talent 
  const changed=projectedPanel(plan,new Map(),gear,new Map());
  assert.equal(changed.haste.toFixed(3),'100.734');
  assert.equal(changed.crit,18);
+});
+
+test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{
+ const gear = new Map([['damageMult%',200],['vit',45]]);
+ const cards = new Map([['vit',20],['damageMult%',100]]);
+ const planned = {...defaultStatPlan.base,vit:100};
+ const plan = {...defaultStatPlan,base:planned,planned,other:{...defaultStatPlan.other,vit:100}};
+ const combined = projectedPanel(plan,cards,gear);
+ assert.equal(combined.vit,265);
+ assert.equal(combined.vitDamage,53);
+ assert.equal(combined.damageBonus.toFixed(2),'512.00');
+ const baseline = {...plan,panel:{damageBonus:512},
+  reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear)};
+ const withoutCards = projectedPanel(baseline,new Map(),gear);
+ assert.equal(withoutCards.damageBonus.toFixed(2),'347.00');
+ const hit = loadoutDamage({kind:'melee',tier:1,target:'normal',atk:0,damage:withoutCards.damageBonus,
+  vit:withoutCards.vit,crit:0,critDamage:0,canCrit:false},key=>cards.get(key) ?? 0);
+ assert.equal(hit.toFixed(2),'6.12');
+});
+
+test('the pierce snapshot reproduces 75% cap with 230.4 points of conditional overflow',()=>{
+ const cards = new Map([['pierceChance%',175]]);
+ const gear = new Map([['pierceChance%',130.4]]);
+ const live=projectedPanel(defaultStatPlan,cards,gear);
+ assert.equal(live.rawPierce,305.4);
+ const recorded = {...defaultStatPlan,reference:capturePanelMetrics(cards),
+  gearReference:capturePanelMetrics(gear),panel:{rawPierce:live.rawPierce}};
+ assert.ok(isStatPlan(recorded));
+ assert.equal(projectedPanel(recorded,new Map(),gear).rawPierce.toFixed(1),'130.4');
+ const overflow=computeOverflowDamage({pierceChancePct:live.rawPierce,canPierce:true,
+  doubleChancePct:0,canDouble:false,castHastePts:0,dex:0,castKind:'none',pvp:false});
+ assert.equal(overflow.pierceOverflowPct,230.4);
+ assert.equal(overflow.pierceMult,11.52);
 });
