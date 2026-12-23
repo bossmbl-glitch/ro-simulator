@@ -26,6 +26,8 @@ export const panelFields = [
  ['hp','目前最大 HP'],['baseHp','基礎 HP'],['recovery','目前每秒回復'],['haste','目前急速'],
  ['potion','目前藥水效果（%）'],['meleeAtk','目前近戰 ATK'],['rangedAtk','目前遠程 ATK'],['matk','目前 MATK'],
  ['damageBonus','目前傷害加成（%）'],['bossElite','目前對頭目與菁英怪傷害（%）'],
+ ['cardDamage','卡片傷害加成（%）'],['talentDamage','天賦傷害加成（%）'],
+ ['petDamage','寵物傷害加成（%）'],['totalVit','目前總 VIT'],
  ['bossUndead','目前對頭目與不死系傷害（%）'],['crit','目前暴擊率（%）'],['critMult','目前暴擊傷害倍率'],
  ['doubleCast','目前雙重施放（%）'],['rawFlee','未套上限的閃避（%）'],['rawRange','未套軟上限的範圍加成（%）'],
  ['rawPierce','穿透率總值（含溢出，%）'],
@@ -41,6 +43,7 @@ export type StatPlan = {
  reference:Record<string,number>;
  gearReference?:Record<string,number>;
  talentReference?:Record<string,number>;
+ petDamageReference?:number;
  panel:Partial<Record<PanelField,number>>;
 };
 export const defaultStatPlan:StatPlan = {
@@ -106,20 +109,20 @@ export function capturePanelMetrics(totals:ReadonlyMap<string,number>):Record<st
 
 export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>) {
  const total = (key:string)=>(cards.get(key) ?? 0)+(gear?.get(key) ?? 0)+(talents?.get(key) ?? 0);
+ const cardDelta = (key:string)=>plan.reference[key]===undefined ? 0 : (cards.get(key) ?? 0)-plan.reference[key];
+ const talentDelta = (key:string)=>(talents?.get(key) ?? 0)-(plan.talentReference?.[key] ?? 0);
  const delta = (key:string)=>{
-  const cardChange = plan.reference[key]===undefined ? 0 : (cards.get(key) ?? 0)-plan.reference[key];
   const gearChange = plan.gearReference?.[key]===undefined ? 0 : (gear?.get(key) ?? 0)-plan.gearReference[key];
-  const talentChange=(talents?.get(key) ?? 0)-(plan.talentReference?.[key] ?? 0);
-  return cardChange+gearChange+talentChange;
+  return cardDelta(key)+gearChange+talentDelta(key);
  };
  const allocationDelta = (key:Attribute)=>plan.planned[key]-plan.base[key];
  const totalDelta = (key:Attribute)=>allocationDelta(key)+delta(key);
  const stat = (key:Attribute)=>plan.planned[key]+plan.other[key]+total(key);
  const bonuses = statBonuses(plan.planned);
- const vit = stat('vit');
+ const {panel} = plan;
+ const vit = panel.totalVit===undefined ? stat('vit') : Math.max(0,panel.totalVit+totalDelta('vit'));
  const agi = stat('agi');
  const luk = stat('luk');
- const {panel} = plan;
  const adjusted = (key:PanelField,amount:number,known:number)=>panel[key]===undefined?known:Math.max(0,panel[key]+amount);
  const {hp,baseHp} = panel;
  const crit = adjusted('crit',delta('critChance%')+critPerLuk*totalDelta('luk'),total('critChance%')+critPerLuk*luk);
@@ -131,9 +134,17 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
  const flatHp = total('maxHp');
  // A recorded damage bonus already includes the VIT multiplier of that snapshot.
  const baselineVit = vit-totalDelta('vit');
- const rawDamage = panel.damageBonus===undefined
-  ? 1+total('damageMult%')/100
-  : (1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)+delta('damageMult%')/100;
+ const damageKey = 'damageMult%';
+ const damageSources = {
+  gear:gear?.get(damageKey) ?? 0,
+  cards:panel.cardDamage===undefined ? cards.get(damageKey) ?? 0 : Math.max(0,panel.cardDamage+cardDelta(damageKey)),
+  talents:panel.talentDamage===undefined ? talents?.get(damageKey) ?? 0 : Math.max(0,panel.talentDamage+talentDelta(damageKey)),
+  pet:panel.petDamage ?? 0,
+ };
+ const knownDamage = Object.values(damageSources).reduce((sum,bonus)=>sum+bonus,0);
+ const rawDamageBonus = panel.damageBonus===undefined ? knownDamage
+  : ((1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)-1)*100+
+    delta(damageKey)+damageSources.pet-(plan.petDamageReference ?? damageSources.pet);
  return {
   hp:hp!==undefined
    ? baseHp!==undefined ? Math.max(0,Math.round(hp+baseHp*hpChange+delta('maxHp'))) : hpChange===0&&delta('maxHp')===0 ? hp : undefined
@@ -148,8 +159,8 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
    bonuses.rangedAtk+plan.other.str+total('str')+3*(plan.other.dex+total('dex'))+total('atk')),
   matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*delta('int')+delta('matk'),
    bonuses.matk+3*(plan.other.int+total('int'))+total('matk')),
-  vit,vitDamage:damageFromVit(vit),
-  damageBonus:Math.max(0,(rawDamage*vitDamageMultiplier(vit)-1)*100),
+  vit,vitDamage:damageFromVit(vit),damageSources,otherDamage:rawDamageBonus-knownDamage,
+  damageBonus:Math.max(0,((1+rawDamageBonus/100)*vitDamageMultiplier(vit)-1)*100),
   bossElite:adjusted('bossElite',delta('bossEliteMult%'),total('bossEliteMult%')),
   bossUndead:adjusted('bossUndead',delta('bossUndeadMult%'),total('bossUndeadMult%')),
   crit,critMult,
@@ -183,7 +194,9 @@ export function isStatPlan(value:unknown):value is StatPlan {
   within(value.budget,0,Number.MAX_SAFE_INTEGER-750) &&
   (value.baseLevel===undefined || within(value.baseLevel,1,maxBaseLevel)) &&
   (value.startingBudget===undefined || within(value.startingBudget,0,maxStartingBudget)) &&
+  (value.petDamageReference===undefined || typeof value.petDamageReference==='number' && Number.isFinite(value.petDamageReference) && value.petDamageReference>=0) &&
   attributes.every(key=>within(base[key],1,attributeCap(key))&&within(planned[key],1,attributeCap(key))&&within(other[key],0,Number.MAX_SAFE_INTEGER)) &&
   validReference(reference) && (gearReference===undefined || validReference(gearReference)) && (talentReference===undefined || validReference(talentReference)) &&
-  Object.entries(panel).every(([key,v])=>panelFields.some(([name])=>name===key)&&typeof v==='number'&&Number.isFinite(v)&&v>=0);
+  Object.entries(panel).every(([key,v])=>panelFields.some(([name])=>name===key)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&
+   (key!=='totalVit'||Number.isSafeInteger(v)));
 }

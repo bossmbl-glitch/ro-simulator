@@ -9,7 +9,7 @@ import type {loadoutTalentEffects} from './loadout-talents';
 type Segment = {label:string;text:string};
 type StatusValue = {label:string;value?:number;unit?:string;hint?:string;precision?:number;sources?:Segment[]};
 type Props = {
- plan:StatPlan; panel:ReturnType<typeof projectedPanel>; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents:ReturnType<typeof loadoutTalentEffects>; tier:JobTier;
+ plan:StatPlan; panel:ReturnType<typeof projectedPanel>; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents:ReturnType<typeof loadoutTalentEffects>; tier:JobTier; jobFactor:number;
 };
 function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  return <section className="loadout-status-group" aria-label={title}>
@@ -32,7 +32,7 @@ function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  </section>;
 }
 
-export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Props) {
+export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFactor}:Props) {
  const breakdown = (keys:string[],allocation?:string):Segment[]=>{
   const sourceRows:Segment[] = ([['裝備',gear],['卡片',cards]] as const).flatMap(([label,metrics])=>{
    const values=keys.filter(key=>metrics.get(key)).map(key=>
@@ -51,15 +51,24 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
   castHastePts:0,dex:0,castKind:'none',pvp:false,
  });
  const vitMultiplier = vitDamageMultiplier(panel.vit);
+ const damageFactor = 1+panel.damageBonus/100;
+ const damageBreakdown = [
+  {label:'裝備',value:panel.damageSources.gear},{label:'卡片',value:panel.damageSources.cards},
+  {label:'天賦',value:panel.damageSources.talents},{label:'寵物',value:panel.damageSources.pet},
+  {label:'面板基準差額',value:panel.otherDamage},
+ ].filter(({value})=>Math.abs(value)>=.005).map(({label,value})=>({label,text:(value>0?'+':'')+formatValue(value)+'%'}));
  const attackRow = (label:string,value:number|undefined,keys:string[],allocation:number):StatusValue=>({
   label,value,sources:breakdown(keys,'+'+formatValue(allocation)),hint:value===undefined ? undefined : '威力 ×'+formatValue(attackPower(value,tier)),
  });
  return <div className="loadout-character-panel">
   <StatGroup title="攻擊" rows={[
+   {label:'實際傷害倍率',value:damageFactor*jobFactor,unit:'×',precision:2,sources:[
+    {label:'傷害加成換算',text:'×'+damageFactor.toFixed(3)},{label:'職業係數',text:'×'+formatValue(jobFactor)},
+   ]},
    attackRow('近戰 ATK',panel.meleeAtk,['atk','str'],own.meleeAtk),attackRow('遠程 ATK',panel.rangedAtk,['atk','str','dex'],own.rangedAtk),
    attackRow('魔法 MATK',panel.matk,['matk','int'],own.matk),
    {label:'傷害加成',value:panel.damageBonus,unit:'%',sources:[
-    ...breakdown(['damageMult%']),{label:'VIT 增傷乘區',text:'×'+vitMultiplier.toFixed(3)},
+    ...damageBreakdown,{label:'VIT '+formatValue(panel.vit)+' 增傷乘區',text:'×'+vitMultiplier.toFixed(3)},
    ]},
    {label:'VIT 增傷',value:vitMultiplier,unit:'×',precision:3,sources:[
     {label:'總 VIT',text:formatValue(panel.vit)},
@@ -109,13 +118,16 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
   <StatGroup title="六圍" rows={attributes.map(key=>{
    const card = cards.get(key) ?? 0;
    const equipment = gear.get(key) ?? 0;
+   const modeled = plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0);
+   const value = key==='vit' ? panel.vit : modeled;
    return {
-    label:key.toUpperCase(),value:plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0),
+    label:key.toUpperCase(),value,
     sources:[
      {label:'職業基礎',text:'＋1'},
      ...(plan.planned[key]>1 ? [{label:'素質點（自己分配）',text:'＋'+(plan.planned[key]-1)}] : []),
      ...breakdown([key]),
      ...(plan.other[key] ? [{label:'其他（坐騎、套裝等）',text:'＋'+formatValue(plan.other[key])}] : []),
+     ...(value!==modeled ? [{label:'面板基準調整',text:formatValue(value-modeled)}] : []),
     ],
     hint:key==='vit'?'傷害 ×'+vitMultiplier.toFixed(3):undefined,
    };

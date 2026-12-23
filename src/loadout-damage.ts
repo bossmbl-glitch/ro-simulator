@@ -1,10 +1,11 @@
 import {attackPower,type JobTier} from './damage-formula.ts';
 import {overflowCritDamage} from './combat-calculators.ts';
 import v0260 from './data/hans-v0260.json' with {type:'json'};
+import jobBalance from './data/hans-job-balance-layers.json' with {type:'json'};
 
 export type LoadoutDamage = {
  kind:'melee'|'ranged'|'magic'; tier:JobTier; target:'boss'|'normal';
- atk:number; damage:number; vit?:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
+ atk:number; damage:number; vit?:number; jobFactor?:number; bossElite?:number; bossUndead?:number; crit:number; critDamage:number; canCrit:boolean; marked?:boolean; burning?:boolean; linkedTargets?:number;
 };
 
 export const baseCriticalMultiplier = 1.6;
@@ -13,6 +14,8 @@ export const damageStats = ['str','dex','int','luk','vit','damageMult%','bossUnd
 
 // HANS RO_STBA multiplies the accumulated damage multiplier by 1 + 0.002 × VIT.
 export const vitDamageMultiplier = (vit:number)=>1+Math.max(0,vit)*v0260.stats.vitDamagePct/100;
+const jobFactors:Readonly<Partial<Record<string,number>>> = jobBalance.M;
+export const characterJobDamageFactor = (job:string)=>jobFactors[job] ?? 1;
 
 export function loadoutAttack(config:LoadoutDamage,stat:(key:string)=>number):number {
  // Inputs already include the character's stats and equipment without cards.
@@ -34,7 +37,7 @@ export function loadoutDamage(config:LoadoutDamage,stat:(key:string)=>number):nu
  const criticalHit = baseCriticalMultiplier+(config.critDamage+stat('critMult%')+luk*v0260.stats.lukCritDamage*100+overflowCritDamage(crit))/100;
  const averageCrit = config.canCrit ? 1+Math.min(100,Math.max(0,crit))/100*Math.max(0,criticalHit-1) : 1;
  const abilities = modeledAbilityFactors(config,stat).reduce((product,{factor})=>product*factor,1);
- return attackPower(atk,config.tier)*global*target*averageCrit*abilities;
+ return attackPower(atk,config.tier)*global*(config.jobFactor ?? 1)*target*averageCrit*abilities;
 }
 
 // Use the strongest modeled instance per mechanic. Replaying the same trigger

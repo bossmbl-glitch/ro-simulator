@@ -13,7 +13,7 @@ import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
-import {baseCriticalMultiplier,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
+import {baseCriticalMultiplier,characterJobDamageFactor,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
@@ -496,9 +496,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const damageCopyLimit = settings.damageCopyLimit ?? 1;
  const jobInfo = rules.jobs.find(item=>item.id===context.job);
  const jobKind = jobInfo?.scaling;
+ const jobFactor = characterJobDamageFactor(context.job);
  const baseDamage:LoadoutDamage = {
   kind:settings.damageKind ?? (jobKind==='magic'||jobKind==='ranged'?jobKind:'melee'),
   tier:jobInfo && jobInfo.rank>=2 ? 2 : 1, target:settings.damageTarget ?? 'boss',
+  jobFactor,
   atk:settings.damageAtk ?? 100, damage:settings.damageBonus ?? 0, crit:settings.damageCrit ?? 0,
   bossElite:settings.damageBossElite ?? 0,bossUndead:settings.damageBossUndead ?? 0,
   critDamage:settings.damageCritBonus ?? 0, canCrit:settings.damageCanCrit ?? true,
@@ -1121,7 +1123,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </section>}
    {workspaceView==='points'&&<section className="loadout-points-layout" aria-label="素質配點與即時狀態">
     <div className="loadout-section"><h2>素質配點</h2>
-     <LoadoutAttributePlanner plan={statPlan} cards={currentDamageStats} gear={gearTotals} talents={talentTotals}
+     <LoadoutAttributePlanner plan={statPlan} totalVit={panel.vit} cards={currentDamageStats} gear={gearTotals} talents={talentTotals}
       onChange={plan=>{setStatPlan(plan);setFit(null);}}/>
     </div>
     <aside className="loadout-section loadout-live-summary" aria-label="配點即時變化">
@@ -1151,7 +1153,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       </div>)}
      </dl>
     </header>
-    <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={totals} gear={gearTotals} talents={talentEffects} tier={damage.tier}/>
+    <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={totals} gear={gearTotals} talents={talentEffects} tier={damage.tier} jobFactor={jobFactor}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色數值隨配裝、插卡、配點與天賦更新。可記錄遊戲面板基準來校正試算。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定面板基準</button>

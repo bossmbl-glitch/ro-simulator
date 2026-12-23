@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
-import {loadoutDamage} from '../src/loadout-damage.ts';
+import {characterJobDamageFactor,loadoutDamage} from '../src/loadout-damage.ts';
 import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
 test('HANS point brackets use the value before the increase',()=>{
@@ -164,4 +164,25 @@ test('the pierce snapshot reproduces 75% cap with 230.4 points of conditional ov
   doubleChancePct:0,canDouble:false,castHastePts:0,dex:0,castKind:'none',pvp:false});
  assert.equal(overflow.pierceOverflowPct,230.4);
  assert.equal(overflow.pierceMult,11.52);
+});
+
+test('damage detail calibration preserves known changes in cards, talents, pets and VIT',()=>{
+ const cards=new Map([['damageMult%',2612.64]]);
+ const talents=new Map([['damageMult%',0]]);
+ const plan={...defaultStatPlan,reference:capturePanelMetrics(cards),talentReference:capturePanelMetrics(talents),
+  panel:{cardDamage:2609.1,talentDamage:3,petDamage:9,totalVit:261}};
+ assert.ok(isStatPlan(plan));
+ const panel=projectedPanel(plan,cards,new Map(),talents);
+ assert.deepEqual(panel.damageSources,{gear:0,cards:2609.1,talents:3,pet:9});
+ assert.equal(panel.vit,261);
+ assert.equal(panel.damageBonus.toFixed(2),'4041.51');
+ const jobFactor=characterJobDamageFactor('guillotine_cross');
+ assert.equal(((1+panel.damageBonus/100)*jobFactor).toFixed(2),'55.50');
+ const changed=projectedPanel({...plan,planned:{...plan.planned,vit:11}},
+  new Map([['damageMult%',2602.64]]),new Map(),new Map([['damageMult%',1]]));
+ assert.equal(changed.vit,271);
+ assert.equal(changed.damageSources.cards.toFixed(2),'2599.10');
+ assert.equal(changed.damageSources.talents,4);
+ const recorded={...plan,petDamageReference:9,panel:{...plan.panel,damageBonus:4041.6,petDamage:0}};
+ assert.equal(projectedPanel(recorded,cards,new Map(),talents).damageBonus.toFixed(2),'4027.90');
 });
