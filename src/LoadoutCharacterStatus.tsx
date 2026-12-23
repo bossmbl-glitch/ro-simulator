@@ -77,6 +77,7 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
  const attackRow = (label:string,value:number|undefined,keys:string[],allocation:number):StatusValue=>({
   label,value,sources:breakdown(keys,'+'+formatValue(allocation)),hint:value===undefined ? undefined : '威力 ×'+formatValue(attackPower(value,tier)),
  });
+ const vitHpSource = {label:'VIT '+formatValue(panel.vit),text:'＋'+formatValue(panel.vitHpBonus)+'%'};
  return <div className="loadout-character-panel">
   <StatGroup title="攻擊" rows={[
    {label:'實際傷害倍率',value:damageFactor*jobFactor,unit:'×',precision:2,sources:[
@@ -119,8 +120,12 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    {label:'命中時暈眩',value:panel.stun,unit:'%',sources:breakdown(['stunChance%'])},
   ]}/>
   <StatGroup title="防禦" rows={[
-   {label:'最大 HP',value:panel.hp,sources:breakdown(['maxHp','maxHpPct%','vit'],formatValue(plan.planned.vit*2)+'%')},
-   {label:'最大 HP 加成',value:panel.hpBonus,unit:'%',sources:breakdown(['maxHpPct%','vit'],formatValue(plan.planned.vit*2)+'%')},
+   {label:'最大 HP',value:panel.hp,sources:[
+    ...(panel.baseHp===undefined ? [] : [{label:panel.baseHpSource==='input'?'手填基礎 HP':'職業基礎',text:formatValue(panel.baseHp)}]),
+    ...(plan.panel.hp===undefined ? [] : [{label:'已記錄的最大 HP',text:formatValue(plan.panel.hp)}]),
+    ...breakdown(['maxHp','maxHpPct%']),vitHpSource,
+   ]},
+   {label:'最大 HP 加成',value:panel.hpBonus,unit:'%',sources:[...breakdown(['maxHpPct%']),vitHpSource]},
    {label:'固定 HP 加成',value:panel.flatHp,sources:breakdown(['maxHp'])},
    {label:'減傷',value:panel.reduction,unit:'%',precision:1,sources:breakdown(['damageReduction%','vit'])},
    {label:'DEF',value:panel.def,sources:breakdown(['def']),hint:panel.def===undefined?undefined:'DEF 減傷 '+formatValue(panel.def/(panel.def+80)*100)+'%'},

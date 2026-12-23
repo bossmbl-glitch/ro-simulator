@@ -576,7 +576,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const plannedAttack = allocatedAttackDelta(statPlan,baseDamage.kind);
  const plannedLuck = statPlan.planned.luk-statPlan.base.luk;
  const panelCards = characterCardMetrics(equipped);
- const panel = projectedPanel(statPlan,panelCards,gearTotals,talentTotals);
+ const panel = projectedPanel(statPlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
  const withoutCards = projectedPanel(statPlan,new Map(),gearTotals,talentTotals);
  const damage:LoadoutDamage = {
   ...baseDamage,
@@ -592,7 +592,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const savedCards = Object.keys(statPlan.reference).length ? new Map(Object.entries(statPlan.reference)) : currentDamageStats;
  const savedGear = statPlan.gearReference ? new Map(Object.entries(statPlan.gearReference)) : gearTotals;
  const savedTalents=statPlan.talentReference ? new Map(Object.entries(statPlan.talentReference)) : new Map<string,number>();
- const beforePanel = projectedPanel(comparisonPlan,savedCards,savedGear,savedTalents);
+ const beforePanel = projectedPanel(comparisonPlan,savedCards,savedGear,savedTalents,jobInfo?.id);
  const attackField = {melee:'meleeAtk',ranged:'rangedAtk',magic:'matk'}[damage.kind] as 'meleeAtk'|'rangedAtk'|'matk';
  const panelDamage = (values:typeof panel,stat:(key:string)=>number)=>loadoutDamage({
   ...baseDamage,atk:values[attackField],damage:values.damageBonus,

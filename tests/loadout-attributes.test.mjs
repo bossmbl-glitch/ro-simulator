@@ -161,6 +161,24 @@ test('mount toggle adds five to each attribute without duplicating a recorded mo
  assert.equal(dismounted.meleeAtk,1853);
 });
 
+test('maximum HP uses the selected job and updates when dismounting without a manual base HP',()=>{
+ const cards = new Map([['maxHpPct%',189.23]]);
+ const gear = new Map([['vit',124],['maxHp',239.49]]);
+ const base = {...defaultStatPlan.base,vit:132};
+ const plan = {...defaultStatPlan,base,planned:base,mountEnabled:true,mountReference:true};
+ const project = (value)=>projectedPanel(value,cards,gear,undefined,'guillotine_cross');
+ const mounted = project(plan);
+ assert.equal(mounted.baseHp,375);
+ assert.equal(mounted.hp,4985);
+ const dismounted = project({...plan,mountEnabled:false});
+ assert.equal(dismounted.hp,4923);
+ assert.equal(dismounted.vitHpBonus,512);
+
+ const recorded = {...plan,panel:{hp:5046,totalVit:261}};
+ assert.equal(project(recorded).hp,5046);
+ assert.equal(project({...recorded,mountEnabled:false}).hp,4985);
+});
+
 test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{
  const gear = new Map([['damageMult%',200],['vit',45]]);
  const cards = new Map([['vit',20],['damageMult%',100]]);

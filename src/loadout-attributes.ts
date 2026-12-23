@@ -2,6 +2,7 @@ import {effectiveFlee,effectiveRange,overflowCritDamage,ownReduction} from './co
 import {baseCriticalMultiplier,damageAbilityStats,vitDamageMultiplier} from './loadout-damage.ts';
 import v0260 from './data/hans-v0260.json' with {type:'json'};
 import v0282 from './data/hans-v0282.json' with {type:'json'};
+import jobHealth from './data/hans-job-base-hp.json' with {type:'json'};
 
 export const attributes = ['str','agi','vit','int','dex','luk'] as const;
 export type Attribute = typeof attributes[number];
@@ -113,7 +114,10 @@ export function capturePanelMetrics(totals:ReadonlyMap<string,number>):Record<st
  return Object.fromEntries(referenceKeys.map(key=>[key,totals.get(key) ?? 0]));
 }
 
-export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>) {
+const jobBaseHp:Readonly<Partial<Record<string,number>>> = jobHealth.byJob;
+const hpPerVit = jobHealth.hpPerVit;
+
+export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>,job?:string) {
  const total = (key:string)=>(cards.get(key) ?? 0)+(gear?.get(key) ?? 0)+(talents?.get(key) ?? 0);
  const cardDelta = (key:string)=>plan.reference[key]===undefined ? 0 : (cards.get(key) ?? 0)-plan.reference[key];
  const talentDelta = (key:string)=>(talents?.get(key) ?? 0)-(plan.talentReference?.[key] ?? 0);
@@ -137,14 +141,21 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
  const critMult = adjusted('critMult',
   (delta('critMult%')+overflowCritDamage(crit)-overflowCritDamage(panel.crit ?? crit))/100+totalDelta('luk')*v0260.stats.lukCritDamage,
   baseCriticalMultiplier+(total('critMult%')+overflowCritDamage(crit))/100+luk*v0260.stats.lukCritDamage);
- const hpChange = totalDelta('vit')*.02+delta('maxHpPct%')/100;
- const hpBonus = vit*2+total('maxHpPct%');
+ const baseHpSource = baseHp!==undefined ? 'input' : 'job';
+ const knownBaseHp = baseHp ?? (job===undefined ? undefined : jobBaseHp[job]);
+ const hpChange = totalDelta('vit')*hpPerVit+delta('maxHpPct%')/100;
+ const vitHpBonus = vit*hpPerVit*100;
+ const hpBonus = vitHpBonus+total('maxHpPct%');
  const flatHp = total('maxHp');
  // HANS applies VIT and maximum-HP percentage after the fixed HP sources.
  const hpScale = 1+hpBonus/100;
- const projectedHp = baseHp===undefined ? undefined : (baseHp+flatHp)*hpScale;
- const baselineHp = baseHp===undefined ? undefined :
-  (baseHp+flatHp-delta('maxHp'))*(hpScale-hpChange);
+ const baselineScale = hpScale-hpChange;
+ const flatHpChange = delta('maxHp');
+ const baselineFixedHp = knownBaseHp===undefined
+  ? hp!==undefined && baselineScale>0 ? hp/baselineScale : undefined
+  : knownBaseHp+flatHp-flatHpChange;
+ const projectedHp = baselineFixedHp===undefined ? hp :
+  (hp ?? baselineFixedHp*baselineScale)+baselineFixedHp*hpChange+flatHpChange*hpScale;
  const rawMoveSpeed = adjusted('rawMoveSpeed',delta('speedMult%'),total('speedMult%'));
  const rawRange = adjusted('rawRange',delta('areaMult%'),total('areaMult%'));
  const rawFlee = adjusted('rawFlee',delta('flee%')+totalDelta('agi')*.2+totalDelta('luk')*.1,total('flee%')+agi*.2+luk*.1);
@@ -168,10 +179,8 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   : ((1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)-1)*100+
     delta(damageKey)+damageSources.pet-(plan.petDamageReference ?? damageSources.pet);
  return {
-  hp:projectedHp!==undefined && baselineHp!==undefined
-   ? Math.max(0,Math.round(hp===undefined ? projectedHp : hp+projectedHp-baselineHp))
-   : hpChange===0&&delta('maxHp')===0 ? hp : undefined,
-  hpBonus,flatHp,
+  hp:projectedHp===undefined ? undefined : Math.max(0,Math.round(projectedHp)),
+  hpBonus,flatHp,vitHpBonus,baseHp:knownBaseHp,baseHpSource,
   recovery:adjusted('recovery',totalDelta('vit')*.1+delta('regen HP/s'),vit*.1+total('regen HP/s')),
   potion:adjusted('potion',totalDelta('vit')*2+delta('potionMult%'),vit*2+total('potionMult%')),
   haste:adjusted('haste',hasteFromAgi(totalDelta('agi'))+delta('haste'),hasteFromAgi(agi)+total('haste')),
