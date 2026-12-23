@@ -7,7 +7,8 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,gearPanelStatFields,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
 import type {GsClass} from './equipment-gs';
@@ -97,6 +98,11 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
  const weaponFilter=weaponTypes.some(([key])=>key===weapon)?weapon:'all';
  const versions=item ? loadoutGearVersions(item,stages) : [];
  const result=item && gear ? evaluateLoadoutGear(item,gear,stages,job,grip) : null;
+ const combined=totalGearMetrics(result ? [result.effects] : []);
+ const pickupFactor=combined.get('pickupRadiusFactor');
+ if (pickupFactor!==undefined) combined.set('pickupRadius%',pickupFactor*100);
+ combined.delete('pickupRadiusFactor');
+ const combinedStats=[...combined].filter(([,value])=>value!==0);
  const affixOptions=item ? loadoutAffixOptions(item,result?.version,grip) : null;
  const drop=dropPatch(source,'all');
  const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')&&
@@ -115,6 +121,24 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
  };
  return <section className="loadout-section loadout-gear-editor" aria-label={label+'設定'}>
   <h3>{label}</h3>
+  {item&&gear&&<>
+   {(combinedStats.length>0||gear.skillDamage?.bonus!==undefined)&&<section aria-label="裝備屬性合計">
+    <h4>裝備屬性合計</h4>
+    <ul className="loadout-gear-effects">
+     {combinedStats.map(([key,value])=><li key={key}>
+      {metricLabel(key)} {value>0?'+':''}{formatValue(value)}{metricUnit(key)}
+     </li>)}
+     {gear.skillDamage?.bonus!==undefined&&<li>{skillDamageAffixNames[gear.skillDamage.id]} 傷害 +{formatValue(gear.skillDamage.bonus)}%</li>}
+    </ul>
+   </section>}
+   <div className="loadout-gear-score" aria-label="裝備 GS 明細">
+    {([
+     ['基礎 GS',scores.base],['插卡 GS',scores.cards],
+     ['精煉／升星 GS',scores.upgrade],['最終 GS',scores.final],
+    ] as const).map(([label,score])=><div key={label}><small>{label}</small>
+     <strong>{score?.toLocaleString('zh-TW') ?? '待確認'}</strong></div>)}
+   </div>
+  </>}
   <div className="loadout-gear-edit-grid">
    <div className="loadout-gear-catalog">
     <label className="loadout-gear-search"><Search size={17} aria-hidden="true"/>
@@ -202,13 +226,6 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
         }}/></label>}
       </div>
      </fieldset>}
-     <div className="loadout-gear-score" aria-label="裝備 GS 明細">
-      {([
-       ['基礎 GS',scores.base],['插卡 GS',scores.cards],
-       ['精煉／升星 GS',scores.upgrade],['最終 GS',scores.final],
-      ] as const).map(([label,score])=><div key={label}><small>{label}</small>
-       <strong>{score?.toLocaleString('zh-TW') ?? '待確認'}</strong></div>)}
-     </div>
      <details className="loadout-gear-panel">
       <summary>填入遊戲面板 GS</summary>
       <div className="loadout-fields">
@@ -251,7 +268,10 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
      {result?.partial&&<p className="loadout-effects">部分詞綴尚未計入。</p>}
      {item.gender&&<p className="loadout-effects">限{item.gender==='m'?'男性':'女性'}</p>}
      {result?.version?.enhancedChapter===4&&<p className="loadout-effects">第四章強化版的取得方式待確認。</p>}
-     {!!result?.effects.length&&<ul className="loadout-gear-effects">{result.effects.map((effect,index)=><li key={index}>{effect}</li>)}</ul>}
+     {!!result?.effects.length&&<details className="loadout-gear-panel">
+      <summary>裝備效果明細</summary>
+      <ul className="loadout-gear-effects">{result.effects.map((effect,index)=><li key={index}>{effect}</li>)}</ul>
+     </details>}
     </>}
    </div>
   </div>

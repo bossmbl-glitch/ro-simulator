@@ -259,6 +259,8 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-ban-buttons {display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
 
 .loadout-workspace-nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5rem,1fr));gap:6px}
+.loadout-weapon-plans button {text-align:left;min-width:0}
+.loadout-weapon-plans small {display:block;overflow-wrap:anywhere}
 .loadout-workspace[data-view=gear] {display:none}
 .loadout-gear-view {display:grid;gap:10px}
 .loadout-gear-total {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 10px;justify-content:flex-end}
@@ -333,7 +335,7 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-gear-config-heading div {flex:1;min-width:0;overflow-wrap:anywhere}
 .loadout-gear-config-heading :is(strong,small) {display:block}
 .loadout-gear-config-heading button {flex:none}
-.loadout-gear-score {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.loadout-gear-score {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));gap:8px;margin:8px 0}
 .loadout-gear-score div {display:grid;padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
 .loadout-gear-score strong {color:var(--wiki-accent);font-size:1.2rem;overflow-wrap:anywhere}
 @media(max-width:760px){

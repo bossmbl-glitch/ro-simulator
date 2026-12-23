@@ -90,11 +90,24 @@ const gearSlots:Record<string,string> = {
  'off:weapon':'weapon','off:shield':'shield',garment:'garment',shoes:'shoes','accessory-left':'acc','accessory-right':'acc',
 };
 const equipmentGsFields = [['base','基礎 GS'],['final','最終 GS']] as const;
-type Draft = {
+type WeaponPlan = {
  off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
+ equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>;
+};
+type WeaponPlans = {active:number; stored:(WeaponPlan|null)[]};
+const weaponPlanNames = ['方案 1','方案 2','方案 3','方案 4'] as const;
+const defaultWeaponPlans:WeaponPlans = {active:0,stored:weaponPlanNames.map(()=>null)};
+const emptyWeaponPlan:WeaponPlan = {off:'shield',extra:{},selected:{},locked:{}};
+const isWeaponKey = (key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
+const weaponEntries = <T,>(entries:Record<string,T> = {})=>Object.fromEntries(Object.entries(entries).filter(([key])=>isWeaponKey(key)));
+const withWeaponEntries = <T,>(entries:Record<string,T>,weapon?:Record<string,T>)=>({
+ ...Object.fromEntries(Object.entries(entries).filter(([key])=>!isWeaponKey(key))),...weaponEntries(weapon),
+});
+type Draft = WeaponPlan & {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
- equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>; statPlan?:StatPlan; talentBuilds?:Record<string,string>;
+ statPlan?:StatPlan; talentBuilds?:Record<string,string>;
  ascensionTargets?:AscensionTargets;
+ weaponPlans?:WeaponPlans;
 };
 type Save = {name:string; draft:Draft};
 type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
@@ -176,20 +189,27 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
    (entry.skillDamage.bonus===undefined || ratingValue(entry.skillDamage.bonus))) &&
   Array.isArray(entry.affixes) && entry.affixes.every(stringValue));
 
+const validWeaponPlan = (value:unknown):value is WeaponPlan =>
+ isRecord(value) && (value.off==='weapon'||value.off==='shield') &&
+ recordOf(value.extra,entry=>countValue(entry)&&entry<=2) &&
+ recordOf(value.selected,stringValue) && recordOf(value.locked,entry=>typeof entry==='boolean') &&
+ (value.required===undefined||recordOf(value.required,stringValue)) &&
+ (value.equipmentGs===undefined||validEquipmentGs(value.equipmentGs)) &&
+ (value.gearLoadout===undefined||validGearLoadout(value.gearLoadout));
+const validWeaponPlans = (value:unknown):value is WeaponPlans =>
+ isRecord(value) && countValue(value.active) && value.active<weaponPlanNames.length &&
+ Array.isArray(value.stored) && value.stored.length===weaponPlanNames.length &&
+ value.stored.every(plan=>plan===null||validWeaponPlan(plan));
+
 function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft = (draft:unknown) => {
   if (!isRecord(draft) || !isRecord(draft.settings)) return false;
   const {settings} = draft;
-  return (draft.off === 'weapon' || draft.off === 'shield') &&
-   typeof draft.lap === 'number' && Number.isInteger(draft.lap) && draft.lap >= 1 && draft.lap <= rules.max &&
+  return typeof draft.lap === 'number' && Number.isInteger(draft.lap) && draft.lap >= 1 && draft.lap <= rules.max &&
    rules.jobs.some(job => job.id === draft.job) &&
-   recordOf(draft.extra,entry => countValue(entry) && Number(entry) <= 2) &&
-   recordOf(draft.selected,stringValue) && recordOf(draft.locked,entry => typeof entry === 'boolean') &&
-   (draft.required === undefined || recordOf(draft.required,stringValue)) &&
-   (draft.equipmentGs === undefined || validEquipmentGs(draft.equipmentGs)) &&
-   (draft.gearLoadout === undefined || validGearLoadout(draft.gearLoadout)) &&
    (draft.statPlan === undefined || isStatPlan(draft.statPlan)) &&
    (draft.ascensionTargets === undefined || validAscensionTargets(draft.ascensionTargets)) &&
+   (draft.weaponPlans === undefined || validWeaponPlans(draft.weaponPlans)) &&
    (draft.talentBuilds === undefined || recordOf(draft.talentBuilds,stringValue)) &&
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
@@ -212,7 +232,8 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (settings.maxOpenings === undefined || (countValue(settings.maxOpenings) && Number(settings.maxOpenings) <= parts.length*2)) &&
    [settings.allowOpen,settings.costAware].every(entry => entry === undefined || typeof entry === 'boolean') &&
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
-   (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue));
+   (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
+   validWeaponPlan(draft);
  };
  return isRecord(value) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
@@ -235,12 +256,18 @@ function readStorage(cards:Card[]):Storage {
    const migrate = (items:Equipped) => Object.fromEntries(Object.entries(items).map(([hole,key]) =>
     [hole,key ? versionKey(key,draft.lap) : key]));
    const {baselineCards} = draft.settings;
+   const weaponPlans = validWeaponPlans(draft.weaponPlans) ? {
+    ...draft.weaponPlans,stored:draft.weaponPlans.stored.map(plan=>plan&&{
+     ...plan,selected:migrate(plan.selected),required:plan.required&&migrate(plan.required),
+    }),
+   } : undefined;
    return {...draft,selected:migrate(draft.selected),required:draft.required && migrate(draft.required),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
     statPlan:isStatPlan(draft.statPlan) ? draft.statPlan : undefined,
     ascensionTargets:validAscensionTargets(draft.ascensionTargets) ? draft.ascensionTargets : undefined,
     talentBuilds:recordOf(draft.talentBuilds,stringValue) ? draft.talentBuilds : undefined,
     equipmentGs:validEquipmentGs(draft.equipmentGs) ? draft.equipmentGs : undefined,
     gearLoadout:validGearLoadout(draft.gearLoadout) ? draft.gearLoadout : undefined,
+    weaponPlans,
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
@@ -318,6 +345,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [statPlan,setStatPlan] = useState(initial?.statPlan ?? defaultStatPlan);
  const [talentBuilds,setTalentBuilds] = useState(initial?.talentBuilds ?? {});
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
+ const [weaponPlans,setWeaponPlans] = useState(initial?.weaponPlans ?? defaultWeaponPlans);
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
  const [observedPanel,setObservedPanel] = useState(()=>readObservedPanel(location.hash.split('&')[0]));
@@ -410,13 +438,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
+ const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
   try {
    localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -825,6 +853,26 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   fitWorker.current = null;
   setSearching(false);
  }
+ function switchWeaponPlan(index:number) {
+  if (index===weaponPlans.active) return;
+  const target=weaponPlans.stored[index] ?? emptyWeaponPlan;
+  const stowed:WeaponPlan={
+   off,extra:weaponEntries(extra),selected:weaponEntries(selected),locked:weaponEntries(locked),
+   required:weaponEntries(requiredCards),equipmentGs:weaponEntries(equipmentGs),gearLoadout:weaponEntries(gearLoadout),
+  };
+  stopFit();setUndo(null);setActive(null);setGearEditor(null);setNotice('');
+  setWeaponPlans({active:index,stored:weaponPlans.stored.map((plan,slot)=>
+   slot===weaponPlans.active ? stowed : slot===index ? null : plan)});
+  setOff(target.off);
+  setExtra(previous=>withWeaponEntries(previous,target.extra));
+  setSelected(previous=>withWeaponEntries(previous,target.selected));
+  setLocked(previous=>withWeaponEntries(previous,target.locked));
+  setRequiredCards(previous=>withWeaponEntries(previous,target.required));
+  setEquipmentGs(previous=>withWeaponEntries(previous,target.equipmentGs));
+  setGearLoadout(previous=>withWeaponEntries(previous,target.gearLoadout));
+  setSettings(previous=>({...previous,baselineCardGs:null,baselineCards:undefined}));
+  setFit(null);
+ }
  function runFit() {
   stopFit();
   setFit(null);setUseAlternate(false);
@@ -857,6 +905,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});
+  setWeaponPlans(data.weaponPlans ?? defaultWeaponPlans);
   if (data.ascensionTargets) setAscensionTargets(data.ascensionTargets);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);
@@ -902,7 +951,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   if(restored==='invalid')setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
   if(restored==='restored')setBackupStatus('已匯入存檔。');
  }
- const pristineLoadout=off==='shield'&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
+ const pristineLoadout=off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
   [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
   JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
@@ -1100,6 +1149,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   </div>
   {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setOwned(undo.owned);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   {workspaceView==='gear'&&<section className="loadout-gear-view" aria-label="手動配裝">
+   <div className="loadout-workspace-nav loadout-weapon-plans" role="group" aria-label="武器方案">
+    {weaponPlanNames.map((name,index)=>{
+     const selected=index===weaponPlans.active;
+     const planGear=selected ? gearLoadout : weaponPlans.stored[index]?.gearLoadout;
+     const offType=selected ? off : weaponPlans.stored[index]?.off;
+     const mainName=gearItems.get(planGear?.main?.itemId ?? -1)?.name;
+     const offName=gearItems.get(planGear?.['off:'+offType]?.itemId ?? -1)?.name;
+     return <button type="button" key={name} aria-label={'武器'+name} aria-pressed={selected} onClick={()=>switchWeaponPlan(index)}>
+      <strong>{name}</strong><small>{[mainName,offName].filter(Boolean).join(' ／ ') || '空白方案'}</small>
+     </button>;
+    })}
+   </div>
+   <p className="loadout-effects">切換主手、副手與各自的插卡，其他裝備共用。</p>
    <div className="loadout-gear-total" aria-live="polite">
     <span>預估總 GS</span> <strong>{gearTotal.toLocaleString('zh-TW')}</strong>
     <small>裝備 GS 已計入 {finalEquipment.count}／{layout.length} 件 · 含已知卡片 GS</small>
