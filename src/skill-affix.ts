@@ -31,6 +31,9 @@ const NEEDS_SHIELD=new Set<string>(rules.needsShieldSkills);
 const WEAPON_RESTRICTED=rules.weaponRestrictedSkills as Record<string,string[]>;
 const DAMAGING_BY_JOB=rules.damagingSkillsByJob as Record<string,string[]>;
 const SKILL_NAMES=rules.skillNames as Record<string,string>;
+export const skillDamageAffixNames:Readonly<Record<string,string>> = Object.fromEntries(
+ [...new Set(Object.values(DAMAGING_BY_JOB).flat())].map(id=>[id,SKILL_NAMES[id]??id])
+);
 
 const JOB_MAP=new Map<string,SkillAffixJob>(rules.jobs.map(j=>[j.id,j]));
 const FIRST_JOBS=rules.jobs.filter(j=>!j.base).map(j=>j.id);

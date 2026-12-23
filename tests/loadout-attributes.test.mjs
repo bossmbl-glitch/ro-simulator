@@ -107,14 +107,14 @@ test('the live panel combines gear, cards and allocation, including recorded sou
  const plan={...defaultStatPlan,planned,panel:{baseHp:1000}};
  const live=projectedPanel(plan,cards,gear);
  assert.equal(live.meleeAtk,139);
- assert.equal(live.hp,1370);
+ assert.equal(live.hp,1386);
  assert.equal(live.def,40);
- assert.equal(live.crit,15.3);
+ assert.equal(live.crit,18.3);
  const recorded={...plan,reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear),
   panel:{baseHp:1000,hp:1270,meleeAtk:115,crit:40,def:60}};
  const changed=projectedPanel(recorded,new Map(),new Map([['atk',90],['str',12],['def',50],['critChance%',7]]));
  assert.equal(changed.meleeAtk,165);
- assert.equal(changed.hp,1120);
+ assert.equal(changed.hp,1109);
  assert.equal(changed.crit,32);
  assert.equal(changed.def,70);
 });
@@ -125,12 +125,24 @@ test('recorded and unrecorded panels include only the relevant change in talent 
  const talents=new Map([['haste',6],['critChance%',2]]);
  const plain=projectedPanel({...defaultStatPlan,planned},new Map(),gear,talents);
  assert.equal(plain.haste.toFixed(3),'23.407');
- assert.equal(plain.crit,2.3);
+ assert.equal(plain.crit,5.3);
  const plan={...defaultStatPlan,planned,talentReference:capturePanelMetrics(talents),panel:{haste:100,crit:20}};
  assert.equal(projectedPanel(plan,new Map(),gear,talents).haste.toFixed(3),'106.734');
  const changed=projectedPanel(plan,new Map(),gear,new Map());
  assert.equal(changed.haste.toFixed(3),'100.734');
  assert.equal(changed.crit,18);
+});
+
+test('expanded HANS panel uses the movement cap, multiplicative pickup and source totals',()=>{
+ const cards=new Map([['speedMult%',70],['stunChance%',95.2],['pickupRadiusFactor',1405/130],['castHaste',266.5]]);
+ const gear=new Map([['speedMult%',38],['stunChance%',20.8]]);
+ const talents=new Map([['speedMult%',22.5],['projSpeedMult%',20]]);
+ const panel=projectedPanel(defaultStatPlan,cards,gear,talents);
+ assert.equal(panel.moveSpeed.toFixed(1),'79.0');
+ assert.equal(panel.pickupRadius,1535);
+ assert.equal(panel.castHaste,266.5);
+ assert.equal(panel.stun,116);
+ assert.equal(panel.projectileSpeed,20);
 });
 
 test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{

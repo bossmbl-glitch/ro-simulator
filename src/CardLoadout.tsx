@@ -10,6 +10,7 @@ import {gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
+import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
@@ -23,7 +24,7 @@ import type {ReactNode} from 'react';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, formatValue, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, characterCardMetrics, formatValue, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
@@ -167,6 +168,9 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
    (entry.actualGs.panelCardGs===undefined || countValue(entry.actualGs.panelCardGs)) &&
    validScores(entry.actualGs)) &&
   (entry.disabledAffixSources===undefined||Array.isArray(entry.disabledAffixSources)&&entry.disabledAffixSources.every(isOptionalGearAffixSource)) &&
+  (entry.skillDamage===undefined || isRecord(entry.skillDamage) && typeof entry.skillDamage.id==='string' &&
+   Object.hasOwn(skillDamageAffixNames,entry.skillDamage.id) &&
+   (entry.skillDamage.bonus===undefined || ratingValue(entry.skillDamage.bonus))) &&
   Array.isArray(entry.affixes) && entry.affixes.every(stringValue));
 
 function isBackup(value:unknown,rules:LapRules):value is Backup {
@@ -431,6 +435,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
  const gearTotals = totalGearMetrics(equippedGear.flatMap(({result})=>result ? [result.effects] : []));
+ const gearSkillDamage = equippedGear.flatMap(({gear,item})=>{
+  const affix=gear?.skillDamage;
+  return item&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
+ });
  useEffect(()=>{
   if (statPlan.gearReference!==undefined || !Object.values(statPlan.panel).some(value=>value!==undefined)) return;
   setStatPlan({...statPlan,gearReference:capturePanelMetrics(gearTotals),reference:Object.keys(statPlan.reference).length
@@ -508,7 +516,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  };
  const plannedAttack = allocatedAttackDelta(statPlan,baseDamage.kind);
  const plannedLuck = statPlan.planned.luk-statPlan.base.luk;
- const panel = projectedPanel(statPlan,totals,gearTotals,talentTotals);
+ const panelCards = characterCardMetrics(equipped);
+ const panel = projectedPanel(statPlan,panelCards,gearTotals,talentTotals);
  const withoutCards = projectedPanel(statPlan,new Map(),gearTotals,talentTotals);
  const damage:LoadoutDamage = {
   ...baseDamage,
@@ -1153,7 +1162,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       </div>)}
      </dl>
     </header>
-    <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={totals} gear={gearTotals} talents={talentEffects} tier={damage.tier} jobFactor={jobFactor}/>
+    <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={panelCards} gear={gearTotals} talents={talentEffects}
+     tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色數值隨配裝、插卡、配點與天賦更新。可記錄遊戲面板基準來校正試算。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定面板基準</button>

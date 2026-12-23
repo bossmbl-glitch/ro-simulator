@@ -55,11 +55,12 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
    const baseId = card.id % rules.cardStep;
    const level = cardAbilityLevel(card.raidVariant ? 7 : lap,card.raidDifficulty,plus,!!card.raidVariant);
    const ability = cardAbilityText(baseId,level);
+   const passiveLifesteal = (cardAbilities[baseId]?.lifesteal?.[level-1] ?? 0)*100;
    const abilityDamage = damageAbilityValues(baseId,cardAbilities[baseId]?.levels[level-1]);
    if (ability) special.push(ability);
    const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special, abilityDamage,
+    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special, abilityDamage, passiveLifesteal,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
     gs:raidUpgrade ? cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };
@@ -94,8 +95,17 @@ export function totalMetrics(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export function loadoutDamageStats(cards:(CardOption|null)[]) {
+export function characterCardMetrics(cards:(CardOption|null)[]) {
  const totals = totalMetrics(cards);
+ const pickup = cards.reduce((factor,card)=>factor*(1+(card?.metrics.get('pickupRadius%') ?? 0)/100),1);
+ const lifesteal = cards.reduce((sum,card)=>sum+(card?.passiveLifesteal ?? 0),0);
+ totals.set('pickupRadiusFactor',pickup-1);
+ totals.set('lifesteal%',lifesteal+(totals.get('lifesteal%') ?? 0));
+ return totals;
+}
+
+export function loadoutDamageStats(cards:(CardOption|null)[]) {
+ const totals = characterCardMetrics(cards);
  for (const card of cards) {
   for (const [key,value] of card?.abilityDamage ?? []) totals.set(key,Math.max(totals.get(key) ?? 0,value));
  }

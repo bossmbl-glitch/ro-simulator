@@ -1,15 +1,17 @@
-import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
+import {castSeconds,cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {attackPower,type JobTier} from './damage-formula';
 import {attributes,statBonuses,type projectedPanel,type StatPlan} from './loadout-attributes';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {vitDamageMultiplier} from './loadout-damage';
 import {computeOverflowDamage,OVERFLOW_RULES} from './overflow-damage';
+import {skillDamageAffixNames} from './skill-affix';
 
 import type {loadoutTalentEffects} from './loadout-talents';
 type Segment = {label:string;text:string};
 type StatusValue = {label:string;value?:number;unit?:string;hint?:string;precision?:number;sources?:Segment[]};
 type Props = {
  plan:StatPlan; panel:ReturnType<typeof projectedPanel>; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents:ReturnType<typeof loadoutTalentEffects>; tier:JobTier; jobFactor:number;
+ gearSkillDamage:{id:string;source:string;bonus:number}[];
 };
 function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  return <section className="loadout-status-group" aria-label={title}>
@@ -24,7 +26,7 @@ function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
     {sources?.length ? <details>
      <summary className="loadout-status-value">{content}</summary>
      <dl className="loadout-status-breakdown" aria-label={label+'數值來源'}>
-      {sources.map(source=><div key={source.label}><dt>{source.label}</dt><dd>{source.text}</dd></div>)}
+      {sources.map((source,index)=><div key={source.label+':'+index}><dt>{source.label}</dt><dd>{source.text}</dd></div>)}
      </dl>
     </details> : <div className="loadout-status-value">{content}</div>}
    </li>;
@@ -32,7 +34,7 @@ function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  </section>;
 }
 
-export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFactor}:Props) {
+export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFactor,gearSkillDamage}:Props) {
  const breakdown = (keys:string[],allocation?:string):Segment[]=>{
   const sourceRows:Segment[] = ([['裝備',gear],['卡片',cards]] as const).flatMap(([label,metrics])=>{
    const values=keys.filter(key=>metrics.get(key)).map(key=>
@@ -46,17 +48,31 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
  };
  const own=statBonuses(plan.planned);
  const pierceCap = OVERFLOW_RULES.pierceCap*100;
- const {pierceOverflowPct,pierceMult} = computeOverflowDamage({
-  pierceChancePct:panel.rawPierce,canPierce:true,doubleChancePct:0,canDouble:false,
+ const {pierceOverflowPct,pierceMult,doubleOverflowPct,doubleMult} = computeOverflowDamage({
+  pierceChancePct:panel.rawPierce,canPierce:true,doubleChancePct:panel.doubleCast,canDouble:true,
   castHastePts:0,dex:0,castKind:'none',pvp:false,
  });
  const vitMultiplier = vitDamageMultiplier(panel.vit);
  const damageFactor = 1+panel.damageBonus/100;
+ const pickupFromCards = 130*(cards.get('pickupRadiusFactor') ?? 0);
+ const pickupFromGear = (130+pickupFromCards)*(gear.get('pickupRadiusFactor') ?? 0);
+ const pickupBaselineChange = panel.pickupRadius-Math.round(130+pickupFromCards+pickupFromGear);
  const damageBreakdown = [
   {label:'裝備',value:panel.damageSources.gear},{label:'卡片',value:panel.damageSources.cards},
   {label:'天賦',value:panel.damageSources.talents},{label:'寵物',value:panel.damageSources.pet},
   {label:'面板基準差額',value:panel.otherDamage},
  ].filter(({value})=>Math.abs(value)>=.005).map(({label,value})=>({label,text:(value>0?'+':'')+formatValue(value)+'%'}));
+ const skillRows = new Map<string,{label:string;value:number;unit:string;sources:Segment[]}>();
+ const addSkillDamage = (id:string,source:string,bonus:number)=>{
+  if (!bonus) return;
+  const row = skillRows.get(id) ?? {label:skillDamageAffixNames[id] ?? id,value:0,unit:'%',sources:[]};
+  row.value += bonus;
+  row.sources.push({label:source,text:'+'+formatValue(bonus)+'%'});
+  skillRows.set(id,row);
+ };
+ for (const {id,source,bonus} of gearSkillDamage) addSkillDamage(id,source,bonus);
+ for (const effect of talents.applied)
+  if (effect.key.startsWith('skillDamage:')) addSkillDamage(effect.key.slice('skillDamage:'.length),'天賦 · '+effect.name,effect.value);
  const attackRow = (label:string,value:number|undefined,keys:string[],allocation:number):StatusValue=>({
   label,value,sources:breakdown(keys,'+'+formatValue(allocation)),hint:value===undefined ? undefined : '威力 ×'+formatValue(attackPower(value,tier)),
  });
@@ -76,7 +92,9 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    ]},
    {label:'對頭目與菁英怪',value:panel.bossElite,unit:'%',sources:breakdown(['bossEliteMult%'])},
    {label:'對頭目與不死系',value:panel.bossUndead,unit:'%',sources:breakdown(['bossUndeadMult%'])},
-   {label:'暴擊率',value:panel.crit,unit:'%',precision:2,sources:breakdown(['critChance%','luk'],formatValue(own.crit)+'%')},
+   {label:'暴擊率',value:panel.crit,unit:'%',precision:2,sources:[
+    {label:'職業基礎',text:'+3%'},...breakdown(['critChance%','luk'],formatValue(own.crit)+'%'),
+   ]},
    {label:'暴擊傷害',value:panel.critMult,unit:'×',precision:4,sources:breakdown(['critMult%','critChance%','luk'])},
    {label:'暴擊溢出增傷',value:overflowCritDamage(panel.crit),unit:'%'},
    {label:'穿透率',value:Math.min(panel.rawPierce,pierceCap),unit:'%',sources:[
@@ -88,8 +106,16 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
      {label:'適用技能',text:'具有穿透強化且非必定全穿透的投射物。'},
      {label:'每下倍率',text:'未暴擊 ×'+(1+pierceMult).toFixed(2)+'，暴擊時加進暴擊倍率。'},
     ]},
-   {label:'雙重施放',value:panel.doubleCast,unit:'%',sources:breakdown(['doubleChance%','dex','luk'],formatValue(own.doubleCast)+'%')},
+   {label:'雙重施放',value:Math.min(panel.doubleCast,100),unit:'%',sources:[
+    ...breakdown(['doubleChance%','dex','luk'],formatValue(own.doubleCast)+'%'),
+    {label:'含溢出的總值',text:formatValue(panel.doubleCast)+'%'},
+   ]},
+   {label:'雙重施放溢出增傷',value:doubleMult,unit:' 倍率',precision:2,
+    hint:doubleOverflowPct>0?'溢出 ＋'+formatValue(doubleOverflowPct)+'%':undefined,
+    sources:[{label:'適用技能',text:'可雙重施放的技能。未暴擊 ×'+(1+doubleMult).toFixed(2)+'，暴擊時加進暴擊倍率。'}]},
+   {label:'投射物速度',value:panel.projectileSpeed,unit:'%',sources:breakdown(['projSpeedMult%'])},
    {label:'持續傷害',value:panel.dot,unit:'%',sources:breakdown(['dotDmg%'])},
+   {label:'命中時暈眩',value:panel.stun,unit:'%',sources:breakdown(['stunChance%'])},
   ]}/>
   <StatGroup title="防禦" rows={[
    {label:'最大 HP',value:panel.hp,sources:breakdown(['maxHp','maxHpPct%','vit'],formatValue(plan.planned.vit*2)+'%')},
@@ -98,21 +124,38 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    {label:'減傷',value:panel.reduction,unit:'%',precision:1,sources:breakdown(['damageReduction%','vit'])},
    {label:'DEF',value:panel.def,sources:breakdown(['def']),hint:panel.def===undefined?undefined:'DEF 減傷 '+formatValue(panel.def/(panel.def+80)*100)+'%'},
    {label:'護甲',value:panel.armor,sources:breakdown(['armor'])},
-   {label:'閃避',value:panel.flee,unit:'%',precision:1,sources:breakdown(['flee%','agi','luk'])},
+   {label:'閃避',value:panel.flee,unit:'%',precision:1,sources:[
+    ...breakdown(['flee%','agi','luk']),{label:'套用上限前',text:formatValue(panel.rawFlee)+'%'},
+   ]},
    {label:'回復',value:panel.recovery,unit:' HP/s',sources:breakdown(['regen HP/s','vit'])},
+   {label:'吸血',value:panel.lifesteal,unit:'%',sources:breakdown(['lifesteal%'])},
    {label:'藥水效果',value:panel.potion,unit:'%',sources:breakdown(['potionMult%','vit'])},
    {label:'復活',value:panel.revives,unit:' 次',sources:breakdown(['revives'])},
   ]}/>
   <div className="loadout-status-utilities">
    <StatGroup title="機動與範圍" rows={[
+    {label:'移動速度',value:panel.moveSpeed,unit:'%',precision:1,sources:[
+     ...breakdown(['speedMult%']),{label:'套用軟上限前',text:formatValue(panel.rawMoveSpeed)+'%'},
+    ]},
     {label:'急速',value:panel.haste,precision:1,sources:breakdown(['haste','agi'],formatValue(own.haste)),
      hint:panel.haste===undefined?undefined:'冷卻縮短 '+((1-cooldownSeconds(1,panel.haste))*100).toFixed(1)+'%'},
-    {label:'詠唱速度',value:panel.castHaste,sources:breakdown(['castHaste'])},
-    {label:'範圍',value:panel.range,unit:'%',precision:1,sources:breakdown(['areaMult%'])},
+    {label:'詠唱速度',value:panel.castHaste,
+     hint:'詠唱縮短 '+((1-castSeconds(1,0,panel.castHaste,false))*100).toFixed(1)+'%',
+     sources:breakdown(['castHaste'])},
+    {label:'範圍',value:panel.range,unit:'%',precision:1,sources:[
+     ...breakdown(['areaMult%']),{label:'套用軟上限前',text:formatValue(panel.rawRange)+'%'},
+    ]},
+    {label:'拾取範圍',value:panel.pickupRadius,sources:[
+     {label:'職業基礎',text:'130'},
+     ...(pickupFromCards ? [{label:'卡片',text:'+'+formatValue(pickupFromCards)}] : []),
+     ...(pickupFromGear ? [{label:'裝備',text:'+'+formatValue(pickupFromGear)}] : []),
+     ...(pickupBaselineChange ? [{label:'遊戲面板基準差額',text:formatValue(pickupBaselineChange)}] : []),
+    ]},
    ]}/>
    <StatGroup title="收益" rows={[
     {label:'EXP',value:panel.exp,unit:'%',sources:breakdown(['expMult%'])},
     {label:'Zeny',value:panel.zeny,unit:'%',sources:breakdown(['zenyMult%'])},
+    {label:'尋寶率（掉落品質）',value:panel.discovery,unit:'%',sources:breakdown(['discovery%'])},
    ]}/>
   </div>
   <StatGroup title="六圍" rows={attributes.map(key=>{
@@ -132,6 +175,7 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
     hint:key==='vit'?'傷害 ×'+vitMultiplier.toFixed(3):undefined,
    };
   })}/>
+  {!!skillRows.size&&<StatGroup title="技能傷害（天賦、裝備詞綴）" rows={[...skillRows.values()].sort((a,b)=>b.value-a.value)}/>}
   {!!talents.conditional.length&&<section className="loadout-status-group loadout-conditional-effects">
    <h3>天賦技能與條件效果</h3>
    <details className="loadout-stat-sources">

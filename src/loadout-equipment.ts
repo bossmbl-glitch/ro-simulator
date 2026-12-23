@@ -8,7 +8,7 @@ import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
-export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs};
+export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs;skillDamage?:{id:string;bonus?:number}};
 
 export const GEAR_AFFIX_SOURCES = [
  ['total','面板合計'],['ordinary','一般詞綴'],['difficulty','額外難度詞綴'],['seal','刻印'],
@@ -91,6 +91,7 @@ gearMetricKeys.set('傷害加成','damageMult');
 
 export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<string,number> {
  const totals = new Map<string,number>();
+ let pickup = 1;
  for (const line of effects.flat()) {
   const entry = /^(.+?) ([+-]\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(line.trim());
   if (!entry) continue;
@@ -98,8 +99,10 @@ export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<str
   if (base===undefined) continue;
   const unit = base==='regen' ? ' HP/s' : entry[3] ?? '';
   const key = base+unit;
+  if(key==='pickupRadius%') pickup *= 1+Number(entry[2])/100;
   totals.set(key,(totals.get(key) ?? 0)+Number(entry[2]));
  }
+ if(pickup!==1) totals.set('pickupRadiusFactor',pickup-1);
  return totals;
 }
 

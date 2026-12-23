@@ -19,3 +19,14 @@ test('equipment panel includes passive talent ranks but excludes special skill a
  assert.equal(conditional.conditional[0].id,'thief.0.toxicology');
  assert.equal(loadoutTalentEffects(data,'swordsman',poison).totals.size,0);
 });
+
+test('assassin movement and projectile passives use the documented ranks',()=>{
+ const assassin=data.jobs.find(entry=>entry.job==='assassin');
+ const build=encodeCareer(data,createCareer(data,assassin,{
+  'assassin.2.p0':5,'assassin.2.p1':5,'assassin.2.p2':5,'assassin.2.p3':5,'assassin.2.p4':5,
+  'assassin.2.s1':1,'assassin.2.s2':1,'assassin.2.s1a1':3,
+ }));
+ const {totals}=loadoutTalentEffects(data,'assassin',build);
+ assert.equal(totals.get('speedMult%'),7.5);
+ assert.equal(totals.get('projSpeedMult%'),20);
+});

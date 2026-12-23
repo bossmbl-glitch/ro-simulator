@@ -11,6 +11,7 @@ import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearSc
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
 import type {GsClass} from './equipment-gs';
+import {skillDamageAffixNames} from './skill-affix';
 
 type Props = {
  label:string; choices:Equipment[]; gear?:LoadoutGear; item?:Equipment; stages:Map<string,Stage>;
@@ -19,6 +20,7 @@ type Props = {
 const preferredVersion = (versions:GearTierOption[]) => versions.filter(version=>!version.enhanced).at(-1)??versions.at(-1);
 const levels = (max:number,prefix:string) => Array.from({length:max+1},(_,index)=>
  <option value={index} key={index}>{prefix}{index}</option>);
+const skillDamageOptions = Object.entries(skillDamageAffixNames).sort((a,b)=>a[1].localeCompare(b[1],'zh-Hant'));
 
 const affixSectionLabels:Record<GearAffixSource,string> = {
  ordinary:'基礎詞綴',seal:'刻印詞綴',difficulty:'難度詞綴',total:'面板合計',
@@ -182,6 +184,24 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}
        hasDifficulty={!!(result?.version?.difficulty || result?.version?.enhanced)}
        gear={gear} onChange={onChange}/>}
+     {(gear.quality===EQUIPMENT_QUALITIES.length-1||gear.skillDamage)&&<fieldset className="loadout-gear-panel">
+      <legend>技能傷害詞綴</legend>
+      <div className="loadout-fields">
+       <label>技能<select aria-label="技能傷害詞綴" value={gear.skillDamage?.id ?? ''} onChange={event=>{
+        const id=event.currentTarget.value;
+        onChange({...gear,skillDamage:id ? {id} : undefined});
+       }}>
+        <option value="">選擇技能</option>
+        {skillDamageOptions.map(([id,name])=><option value={id} key={id}>{name}</option>)}
+       </select></label>
+       {gear.skillDamage&&<label>面板傷害加成（%）<input type="number" min="0" step="any" inputMode="decimal"
+        aria-label="技能面板傷害加成（%）" value={gear.skillDamage.bonus ?? ''} onChange={event=>{
+         const input=event.currentTarget;
+         if(input.validity.badInput||input.value!==''&&(!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0))return;
+         onChange({...gear,skillDamage:{id:gear.skillDamage!.id,bonus:input.value===''?undefined:input.valueAsNumber}});
+        }}/></label>}
+      </div>
+     </fieldset>}
      <div className="loadout-gear-score" aria-label="裝備 GS 明細">
       {([
        ['基礎 GS',scores.base],['插卡 GS',scores.cards],

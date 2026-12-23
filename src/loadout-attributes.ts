@@ -31,6 +31,8 @@ export const panelFields = [
  ['bossUndead','目前對頭目與不死系傷害（%）'],['crit','目前暴擊率（%）'],['critMult','目前暴擊傷害倍率'],
  ['doubleCast','目前雙重施放（%）'],['rawFlee','未套上限的閃避（%）'],['rawRange','未套軟上限的範圍加成（%）'],
  ['rawPierce','穿透率總值（含溢出，%）'],
+ ['rawMoveSpeed','移速加成總值（未套軟上限，%）'],['projectileSpeed','目前投射物速度加成（%）'],
+ ['pickupRadius','目前拾取範圍'],['stun','目前命中時暈眩（%）'],['lifesteal','目前吸血（%）'],['discovery','目前尋寶率（%）'],
  ['rawReduction','未套軟上限的減傷（%）'],['def','目前 DEF'],['armor','目前護甲'],
  ['dot','目前持續傷害加成（%）'],['castHaste','目前詠唱速度'],
  ['revives','目前復活次數'],['exp','目前 EXP 加成（%）'],['zeny','目前 Zeny 加成（%）'],
@@ -102,7 +104,8 @@ export function allocatedAttackDelta(plan:StatPlan,kind:keyof typeof attackField
 
 const referenceKeys = ['str','dex','int','luk','agi','vit','atk','matk','def','maxHpPct%','maxHp','haste','regen HP/s','potionMult%',
  'damageMult%','bossEliteMult%','bossUndeadMult%','critChance%','critMult%',
- 'doubleChance%','flee%','areaMult%','pierceChance%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%',...damageAbilityStats] as const;
+ 'doubleChance%','flee%','areaMult%','pierceChance%','damageReduction%','armor','dotDmg%','castHaste','revives','expMult%','zenyMult%',
+ 'speedMult%','projSpeedMult%','pickupRadiusFactor','stunChance%','lifesteal%','discovery%',...damageAbilityStats] as const;
 export function capturePanelMetrics(totals:ReadonlyMap<string,number>):Record<string,number> {
  return Object.fromEntries(referenceKeys.map(key=>[key,totals.get(key) ?? 0]));
 }
@@ -125,13 +128,27 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
  const luk = stat('luk');
  const adjusted = (key:PanelField,amount:number,known:number)=>panel[key]===undefined?known:Math.max(0,panel[key]+amount);
  const {hp,baseHp} = panel;
- const crit = adjusted('crit',delta('critChance%')+critPerLuk*totalDelta('luk'),total('critChance%')+critPerLuk*luk);
+ const crit = adjusted('crit',delta('critChance%')+critPerLuk*totalDelta('luk'),3+total('critChance%')+critPerLuk*luk);
  const critMult = adjusted('critMult',
   (delta('critMult%')+overflowCritDamage(crit)-overflowCritDamage(panel.crit ?? crit))/100+totalDelta('luk')*v0260.stats.lukCritDamage,
   baseCriticalMultiplier+(total('critMult%')+overflowCritDamage(crit))/100+luk*v0260.stats.lukCritDamage);
  const hpChange = totalDelta('vit')*.02+delta('maxHpPct%')/100;
  const hpBonus = vit*2+total('maxHpPct%');
  const flatHp = total('maxHp');
+ // HANS applies VIT and maximum-HP percentage after the fixed HP sources.
+ const hpScale = 1+hpBonus/100;
+ const projectedHp = baseHp===undefined ? undefined : (baseHp+flatHp)*hpScale;
+ const baselineHp = baseHp===undefined ? undefined :
+  (baseHp+flatHp-delta('maxHp'))*(hpScale-hpChange);
+ const rawMoveSpeed = adjusted('rawMoveSpeed',delta('speedMult%'),total('speedMult%'));
+ const rawRange = adjusted('rawRange',delta('areaMult%'),total('areaMult%'));
+ const rawFlee = adjusted('rawFlee',delta('flee%')+totalDelta('agi')*.2+totalDelta('luk')*.1,total('flee%')+agi*.2+luk*.1);
+ const pickupKey = 'pickupRadiusFactor';
+ const pickupCards = 1+(cards.get(pickupKey) ?? 0);
+ const pickupGear = 1+(gear?.get(pickupKey) ?? 0);
+ const pickupFactor = pickupGear*pickupCards;
+ const baselinePickupFactor = (1+(plan.reference[pickupKey] ?? pickupCards-1))*
+  (1+(plan.gearReference?.[pickupKey] ?? pickupGear-1));
  // A recorded damage bonus already includes the VIT multiplier of that snapshot.
  const baselineVit = vit-totalDelta('vit');
  const damageKey = 'damageMult%';
@@ -146,9 +163,9 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   : ((1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)-1)*100+
     delta(damageKey)+damageSources.pet-(plan.petDamageReference ?? damageSources.pet);
  return {
-  hp:hp!==undefined
-   ? baseHp!==undefined ? Math.max(0,Math.round(hp+baseHp*hpChange+delta('maxHp'))) : hpChange===0&&delta('maxHp')===0 ? hp : undefined
-   : baseHp===undefined ? undefined : Math.max(0,Math.round(baseHp*(1+hpBonus/100)+flatHp)),
+  hp:projectedHp!==undefined && baselineHp!==undefined
+   ? Math.max(0,Math.round(hp===undefined ? projectedHp : hp+projectedHp-baselineHp))
+   : hpChange===0&&delta('maxHp')===0 ? hp : undefined,
   hpBonus,flatHp,
   recovery:adjusted('recovery',totalDelta('vit')*.1+delta('regen HP/s'),vit*.1+total('regen HP/s')),
   potion:adjusted('potion',totalDelta('vit')*2+delta('potionMult%'),vit*2+total('potionMult%')),
@@ -167,9 +184,14 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   doubleCast:adjusted('doubleCast',delta('doubleChance%')+doubleFromStats(totalDelta('dex'),totalDelta('luk')),
    total('doubleChance%')+doubleFromStats(stat('dex'),luk)),
   rawPierce:adjusted('rawPierce',delta('pierceChance%'),total('pierceChance%')),
-  flee:effectiveFlee(Math.max(0,(panel.rawFlee===undefined ? total('flee%')+agi*.2+luk*.1
-   : panel.rawFlee+delta('flee%')+totalDelta('agi')*.2+totalDelta('luk')*.1)),0),
-  range:(effectiveRange(panel.rawRange===undefined ? total('areaMult%') : panel.rawRange+delta('areaMult%'))-1)*100,
+  rawFlee,flee:effectiveFlee(rawFlee,0),
+  rawRange,range:(effectiveRange(rawRange)-1)*100,
+  rawMoveSpeed,moveSpeed:(effectiveRange(rawMoveSpeed)-1)*100,
+  pickupRadius:Math.round(panel.pickupRadius===undefined ? 130*pickupFactor : panel.pickupRadius*pickupFactor/(baselinePickupFactor || 1)),
+  projectileSpeed:adjusted('projectileSpeed',delta('projSpeedMult%'),total('projSpeedMult%')),
+  stun:adjusted('stun',delta('stunChance%'),total('stunChance%')),
+  lifesteal:adjusted('lifesteal',delta('lifesteal%'),total('lifesteal%')),
+  discovery:adjusted('discovery',delta('discovery%'),total('discovery%')),
   reduction:ownReduction(panel.rawReduction===undefined ? total('damageReduction%')+vit*v0260.stats.vitReductionRating
    : panel.rawReduction+delta('damageReduction%')+totalDelta('vit')*v0260.stats.vitReductionRating)*100,
   def:adjusted('def',delta('def'),total('def')),
