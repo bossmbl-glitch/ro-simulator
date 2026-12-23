@@ -62,6 +62,10 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
    </select></label>
    <label>目前總 GS<input type="number" min="0" step="1" inputMode="numeric" value={base} placeholder="填遊戲面板總 GS"
     onChange={event=>setBase(event.currentTarget.value)}/></label>
+   <label>關卡章節<select aria-label="關卡章節" value={visibleFilter} onChange={event=>setChapterFilter(event.currentTarget.value)}>
+    <option value="all">全部章節</option>
+    {filters.map(group=><option key={group} value={group}>{sourceGroupLabels[group]}</option>)}
+   </select></label>
   </div>
   <dl className="loadout-stats loadout-ascension-stats" aria-label="升階結果" aria-live="polite">
    <div><dt>預估總 GS</dt><dd>{projected===null ? '—' : number(projected)}</dd></div>
@@ -70,15 +74,9 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
   </dl>
   <p className="loadout-effects">升階後卡片 GS {result.projectedCardGs===null ? '待確認' : number(result.projectedCardGs)}。
    {inputGs===null ? ' 填目前遊戲總 GS 後可試算升階後總 GS。' : ' 總 GS 以目前輸入值加上卡片 GS 差額估算。'}
-   {' '}缺卡已扣除卡冊及可用的已插卡，材料按各階已知配方計算。</p>
+   {' '}缺卡已扣除卡冊及可用的已插卡，材料按各階已知配方計算。
+   {visibleFilter!=='all'&&' 上方 GS 與缺卡數為整套配裝合計。'}</p>
   {hasLimited&&<p className="loadout-effects">部分卡片只能試算到較低階。表內已列出這些卡片的預估等級。</p>}
-  <div className="loadout-fields loadout-ascension-filter">
-   <label>關卡章節<select aria-label="關卡章節" value={visibleFilter} onChange={event=>setChapterFilter(event.currentTarget.value)}>
-    <option value="all">全部章節</option>
-    {filters.map(group=><option key={group} value={group}>{sourceGroupLabels[group]}</option>)}
-   </select></label>
-   {visibleFilter!=='all'&&<small>上方 GS 與缺卡數為整套配裝合計。</small>}
-  </div>
   <div className="loadout-ascension-list" aria-label="身上卡片、庫存與缺少材料">
    {groups.map(({group,rows})=><section className="loadout-ascension-chapter-group" key={group} aria-label={sourceGroupLabels[group]}>
     <h3 className="loadout-ascension-chapter">{sourceGroupLabels[group]}</h3>

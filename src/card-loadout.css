@@ -373,8 +373,7 @@
 .loadout-live-summary small[data-change=down] {color:var(--wiki-accent)}
 .loadout-ascension-list,.loadout-ascension-chapter-group {display:grid;gap:7px}
 .loadout-ascension-chapter-group + .loadout-ascension-chapter-group {margin-block-start:5px}
-.loadout-ascension-filter {align-items:center}
-.loadout-ascension-chapter {margin:0;padding:3px 0;border-bottom:1px solid var(--wiki-border);color:var(--wiki-accent);font-size:.95rem}
+.loadout-panel .loadout-ascension-chapter {margin:0;padding:3px 0;border-bottom:1px solid var(--wiki-border);color:var(--wiki-accent);font-size:.95rem}
 .loadout-ascension-chapters {flex-basis:100%}
 .loadout-ascension-row {padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
 .loadout-ascension-row header {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
