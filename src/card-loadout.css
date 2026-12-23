@@ -156,7 +156,12 @@
 .container.loadout-container {max-width:1360px}
 .loadout-card-column {display:grid;gap:8px;min-width:0}
 .loadout-card-column h2,.loadout-status-column h2 {margin:0;font-size:1.12rem}
-.loadout-status-column {display:grid;gap:10px;min-width:0;background:var(--wiki-raised)}
+.loadout-status-column {display:grid;gap:8px;min-width:0;background:var(--wiki-raised)}
+.loadout-status-header {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.loadout-status-header h2 {margin:0}
+.loadout-status-header .loadout-equipment-totals {flex:1 1 23rem;max-width:35rem}
+.loadout-status-header .loadout-equipment-totals>div {padding:4px 7px;flex-wrap:wrap}
+.loadout-status-column > button {justify-self:start}
 .loadout-status-tabs {display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .loadout-status-tabs button[aria-pressed=true],.loadout-workspace-nav button[aria-pressed=true] {
  background:var(--wiki-accent-soft);border-color:var(--wiki-accent);font-weight:700;
@@ -191,15 +196,29 @@
  .loadout .loadout-attribute-step button[data-step=bulk] {width:31px;font-size:.75rem}
 }
 
-.loadout-character-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.loadout-character-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:start}
+.loadout-status-utilities {display:grid;gap:8px;min-width:0}
 .loadout-status-group {min-width:0;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
-.loadout-status-group h3 {margin:0;padding:8px 10px;border-bottom:1px solid var(--wiki-border);font-size:.94rem;color:var(--wiki-accent)}
-.loadout-status-group dl {margin:0;padding:0 10px}
-.loadout-status-group dl > div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 0}
+.loadout-status-group h3 {margin:0;padding:5px 8px;border-bottom:1px solid var(--wiki-border);font-size:.94rem;color:var(--wiki-accent)}
+.loadout-status-group dl {margin:0;padding:0 8px}
+.loadout-status-group dl > div {display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 0}
 .loadout-status-group dl > div+div {border-top:1px solid var(--wiki-border)}
 .loadout-status-group dt {min-width:0;font-size:.85rem}
-.loadout-status-group dd {margin:0;text-align:end;font-size:.91rem;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.loadout-status-group small {display:block;margin-top:2px;line-height:1.3;font-size:.73rem}
+.loadout-status-group dd {flex:none;max-width:45%;margin:0;text-align:end;font-size:.91rem;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.loadout-status-hint {margin-inline-start:6px;font-size:.76rem}
+.loadout-status-group dt .loadout-stat-sources {display:inline;margin:0 0 0 5px}
+.loadout-status-group dt .loadout-stat-sources summary {
+ display:inline-flex;align-items:center;gap:3px;padding:2px 3px;color:var(--wiki-muted);font-size:.76rem;font-weight:500;white-space:nowrap;
+}
+.loadout-status-group dt .loadout-stat-sources summary::before {content:"";border:.27em solid transparent;border-inline-start:.38em solid currentColor}
+.loadout-status-group dt .loadout-stat-sources[open] summary::before {transform:rotate(90deg)}
+.loadout-status-group .loadout-stat-sources ul {overflow-wrap:anywhere}
+.loadout-conditional-effects > details {padding-inline:8px}
+
+@media (min-width:720px) {
+ .loadout-character-panel {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .loadout-conditional-effects {grid-column:1/-1}
+}
 
 .loadout-summary {flex-wrap:wrap}
 .loadout-summary-actions {display:flex;flex-wrap:wrap;gap:6px}

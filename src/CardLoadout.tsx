@@ -1127,13 +1127,15 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <button type="button" onClick={()=>setWorkspaceView('stats')}>查看角色狀態</button>
    </section>}
    {workspaceView==='stats'&&<aside className="loadout-status-column loadout-section" aria-label="角色狀態">
-    <h2>角色狀態</h2>
-    <dl className="loadout-stats loadout-equipment-totals">
-     {equipmentTotals.map(({field,label,total,count})=><div key={field}>
-      <dt>{label} <small>{count}／{layout.length} 件</small></dt>
-      <dd>{count ? total.toLocaleString('zh-TW') : '—'}</dd>
-     </div>)}
-    </dl>
+    <header className="loadout-status-header">
+     <h2>角色狀態</h2>
+     <dl className="loadout-stats loadout-equipment-totals">
+      {equipmentTotals.map(({field,label,total,count})=><div key={field}>
+       <dt>{label} <small>{count}／{layout.length} 件</small></dt>
+       <dd>{count ? total.toLocaleString('zh-TW') : '—'}</dd>
+      </div>)}
+     </dl>
+    </header>
     <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={totals} gear={gearTotals} talents={talentEffects} tier={damage.tier}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色數值隨配裝、插卡、配點與天賦更新。可記錄遊戲面板基準來校正試算。</p>

@@ -13,7 +13,7 @@ function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  return <section className="loadout-status-group" aria-label={title}>
   <h3>{title}</h3>
   <dl>{rows.map(({label,value,unit='',hint,precision,sources})=><div key={label}>
-   <dt>{label}{hint&&<small>{hint}</small>}
+   <dt><span>{label}</span>{hint&&<small className="loadout-status-hint">{hint}</small>}
     {!!sources?.length&&<details className="loadout-stat-sources">
      <summary>數值來源</summary>
      <ul>{sources.map(source=><li key={source.label}><b>{source.label}</b> {source.text}</li>)}</ul>
@@ -66,16 +66,18 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
    {label:'藥水效果',value:panel.potion,unit:'%',sources:breakdown(['potionMult%','vit'])},
    {label:'復活',value:panel.revives,unit:' 次',sources:breakdown(['revives'])},
   ]}/>
-  <StatGroup title="機動與範圍" rows={[
-   {label:'急速',value:panel.haste,precision:1,sources:breakdown(['haste','agi'],formatValue(own.haste)),
-    hint:panel.haste===undefined?undefined:'冷卻縮短 '+((1-cooldownSeconds(1,panel.haste))*100).toFixed(1)+'%'},
-   {label:'詠唱速度',value:panel.castHaste,sources:breakdown(['castHaste'])},
-   {label:'範圍',value:panel.range,unit:'%',precision:1,sources:breakdown(['areaMult%'])},
-  ]}/>
-  <StatGroup title="收益" rows={[
-   {label:'EXP',value:panel.exp,unit:'%',sources:breakdown(['expMult%'])},
-   {label:'Zeny',value:panel.zeny,unit:'%',sources:breakdown(['zenyMult%'])},
-  ]}/>
+  <div className="loadout-status-utilities">
+   <StatGroup title="機動與範圍" rows={[
+    {label:'急速',value:panel.haste,precision:1,sources:breakdown(['haste','agi'],formatValue(own.haste)),
+     hint:panel.haste===undefined?undefined:'冷卻縮短 '+((1-cooldownSeconds(1,panel.haste))*100).toFixed(1)+'%'},
+    {label:'詠唱速度',value:panel.castHaste,sources:breakdown(['castHaste'])},
+    {label:'範圍',value:panel.range,unit:'%',precision:1,sources:breakdown(['areaMult%'])},
+   ]}/>
+   <StatGroup title="收益" rows={[
+    {label:'EXP',value:panel.exp,unit:'%',sources:breakdown(['expMult%'])},
+    {label:'Zeny',value:panel.zeny,unit:'%',sources:breakdown(['zenyMult%'])},
+   ]}/>
+  </div>
   <StatGroup title="六圍" rows={attributes.map(key=>{
    const card = cards.get(key) ?? 0;
    const equipment = gear.get(key) ?? 0;
@@ -85,7 +87,7 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier}:Prop
     hint:'自行配點 '+plan.planned[key]+' · 裝備 '+formatValue(equipment)+' · 卡片 '+formatValue(card)+' · 其他 '+formatValue(plan.other[key]),
    };
   })}/>
-  {!!talents.conditional.length&&<section className="loadout-status-group">
+  {!!talents.conditional.length&&<section className="loadout-status-group loadout-conditional-effects">
    <h3>天賦技能與條件效果</h3>
    <details className="loadout-stat-sources">
     <summary>查看 {talents.conditional.length} 項效果</summary>
