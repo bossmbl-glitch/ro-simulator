@@ -980,7 +980,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </div>
   </div>
   {showAscension&&<Panel title="升階目標" onClose={()=>setShowAscension(false)}>
-   <LoadoutAscensionPreview slots={slots} versions={byKey} stock={available} owned={owned} recipes={recipes} initialGs={ascensionBaseGs}/>
+   <LoadoutAscensionPreview slots={slots} versions={byKey} stages={stages} stock={available} owned={owned} recipes={recipes} initialGs={ascensionBaseGs}/>
   </Panel>}
   <div className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
    <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>setWorkspaceView('gear')}>手動配裝</button>

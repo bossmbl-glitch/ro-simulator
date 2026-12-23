@@ -2,6 +2,7 @@ import type {Source,Stage} from './types';
 
 export type StageChapter='all'|'60'|'1'|'2'|'3'|'4'|'5';
 
+export const stageChapterOrder = [60,5,4,3,2,1] as const;
 export const stageChapterLabels = {60:'無際篇章',1:'第一章',2:'第二章',3:'第三章',4:'第四章',5:'第五章'} as const;
 
 export function parseStageChapter(value:string|null):StageChapter {
@@ -15,12 +16,12 @@ export function stageChapterGroups(stages:Stage[],chapter:StageChapter,matches:(
  const filtered=stages.filter(stage=>
   (chapter==='all'||String(stage.chapter)===chapter)&&matches(stage)
  );
- return ([60,5,4,3,2,1] as const).map(number=>({
+ return stageChapterOrder.map(number=>({
   chapter:number,
   stages:filtered.filter(stage=>Number(stage.chapter)===number)
  })).filter(group=>group.stages.length>0);
 }
 
-export function sourceChapterMatches(source:Source,chapter:StageChapter,stages:Map<string,Stage>){
+export function sourceChapterMatches(source:Source,chapter:StageChapter,stages:ReadonlyMap<string,Stage>){
  return chapter==='all'||source.stageRefs.some(ref=>ref.verified&&String(stages.get(ref.stageId)?.chapter)===chapter);
 }

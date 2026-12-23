@@ -1,5 +1,6 @@
 import {loadoutCostEstimator,type CostRecipe} from './loadout-cost.ts';
 import type {CardOption,FitSlot} from './card-loadout.ts';
+import type {Card} from './types';
 
 export function previewLoadoutAscension(
  slots:FitSlot[],
@@ -18,14 +19,14 @@ export function previewLoadoutAscension(
   }
   return current;
  });
- const rows = new Map<number,{name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;limited:number}>();
+ const rows = new Map<number,{card:Card;name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;limited:number}>();
  let delta:number|null = 0;
  let projectedCardGs:number|null = 0;
  slots.forEach(({current},index)=>{
   const next = proposed[index];
   if (!current || !next) return;
   const id = current.card.id;
-  const row = rows.get(id) ?? {name:current.card.name,current:new Map(),proposed:new Map(),limited:0};
+  const row = rows.get(id) ?? {card:current.card,name:current.card.name,current:new Map(),proposed:new Map(),limited:0};
   row.current.set(current,(row.current.get(current) ?? 0)+1);
   row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
   if (next.plus<goal) row.limited++;
