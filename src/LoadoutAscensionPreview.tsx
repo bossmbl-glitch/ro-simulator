@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import {jerryAscension} from './jerry-card-ascension';
-import {previewLoadoutAscension} from './loadout-ascension';
+import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
-import {sourceChapterMatches,stageChapterLabels,stageChapterOrder} from './stage-chapter';
+import {stageChapterLabels,stageChapterOrder} from './stage-chapter';
 import type {CardOption,FitSlot} from './card-loadout';
 import type {CostRecipe} from './loadout-cost';
 import type {Stage} from './types';
@@ -14,6 +14,8 @@ type Props = {
  stock:Record<string,number>;
  owned:Record<string,number>;
  recipes:CostRecipe[];
+ targets:AscensionTargets;
+ onTargetsChange:(targets:AscensionTargets)=>void;
  initialGs?:number;
 };
 const number = (value:number)=>value.toLocaleString('zh-TW');
@@ -26,20 +28,37 @@ const versionCounts = (cards:Map<CardOption,number>)=>
 
 const sourceGroups = [...stageChapterOrder,'cross','raid','event','other'] as const;
 const sourceGroupLabels = {...stageChapterLabels,cross:'跨章節',raid:'副本',event:'活動',other:'其他／未確認章節'};
+const levels = jerryAscension.map((_,index)=>index+1);
+const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
-export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,initialGs}:Props) {
- const [goal,setGoal] = useState(2);
+export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,initialGs}:Props) {
+ const {defaultGoal,byCard} = targets;
  const [base,setBase] = useState(initialGs?.toString() ?? '');
  const [chapterFilter,setChapterFilter] = useState('all');
- const result = previewLoadoutAscension(slots,versions,stock,recipes,goal);
+ const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard);
  if (!result.rows.length) return <p>目前沒有已插卡片。插卡後即可查看升階試算。</p>;
+ const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
+ const expeditionStages = [...stages.values()];
+ const stageNumbers = new Map<string,string>();
+ for (const chapter of stageChapterOrder) {
+  if (chapter===60) continue;
+  expeditionStages.filter(stage=>stage.chapter===chapter&&!stage.season&&!stage.story)
+   .forEach((stage,index)=>stageNumbers.set(stage.id,chapter+'-'+(index+1)));
+ }
+ function setCardGoal(id:number,value:string) {
+  const next = new Map(byCard);
+  if (value==='default') next.delete(id);
+  else next.set(id,Number(value));
+  onTargetsChange({...targets,byCard:next});
+ }
  const sourceRows = result.rows.map(row=>{
-  const chapters = stageChapterOrder.filter(chapter=>row.card.sources.some(source=>
-   sourceChapterMatches(source,`${chapter}`,stages)));
+  const stageIds = new Set(row.card.sources.flatMap(source=>source.stageRefs.flatMap(ref=>ref.verified ? [ref.stageId] : [])));
+  const dropStages = expeditionStages.filter(stage=>stageIds.has(stage.id));
+  const chapters = stageChapterOrder.filter(chapter=>dropStages.some(stage=>stage.chapter===chapter));
   const fromEvent = row.card.sources.some(source=>source.sourceType==='event');
   const fallback = row.card.raidVariant ? 'raid' : fromEvent ? 'event' : 'other';
   const group = chapters.length>1 ? 'cross' : chapters[0] ?? fallback;
-  return {...row,chapters,group};
+  return {...row,chapters,group,dropStages};
  });
  const filters = sourceGroups.filter(group=>sourceRows.some(row=>
   row.group===group || row.chapters.some(chapter=>chapter===group)));
@@ -57,8 +76,10 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
  const {materials} = result;
  return <>
   <div className="loadout-fields">
-   <label>目標等級<select value={goal} onChange={event=>setGoal(Number(event.currentTarget.value))}>
-    {jerryAscension.map((_,index)=><option key={index} value={index+1}>改⁵＋{index+1}</option>)}
+   <label>預設目標等級<select aria-label="預設目標等級" value={defaultGoal}
+    onChange={event=>onTargetsChange({...targets,defaultGoal:Number(event.currentTarget.value)})}>
+    <option value={0}>維持現況</option>
+    {levels.map(level=><option key={level} value={level}>改⁵＋{level}</option>)}
    </select></label>
    <label>目前總 GS<input type="number" min="0" step="1" inputMode="numeric" value={base} placeholder="填遊戲面板總 GS"
     onChange={event=>setBase(event.currentTarget.value)}/></label>
@@ -82,14 +103,37 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
     <h3 className="loadout-ascension-chapter">{sourceGroupLabels[group]}</h3>
     {rows.map(row=>{
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
+     const selectedGoal = byCard.get(row.id);
+     const cardLevels = levels.flatMap(level=>{
+      const option = versions.get(row.id+':'+level);
+      return option && recipeOutputs.has(option.key) ? [{level,label:version(option)}] : [];
+     });
      return <section className="loadout-ascension-row" key={row.id} aria-label={row.name}>
-      <header><strong>{row.name}</strong>
+      <header>
+       <div className="loadout-ascension-card">
+        <strong>{row.name}</strong>
+        {row.dropStages.length>0&&<ul className="loadout-ascension-stages" aria-label="掉落關卡">
+         {row.dropStages.map(stage=>{
+          const prefix = stageNumbers.get(stage.id) ?? (stage.season ? '節慶' : stage.story ? '劇情' : stageChapterLabels[stage.chapter]);
+          return <li key={stage.id}>{prefix} · {stage.name}</li>;
+         })}
+        </ul>}
+       </div>
        <div className="loadout-ascension-change">
         <span className="loadout-ascension-current">{versionCounts(row.current)}</span>
         <span className="loadout-ascension-next" data-upgraded={changed}>→ {versionCounts(row.proposed)}</span>
        </div>
+       <label className="loadout-ascension-target">預計等級
+        <select aria-label={row.name+'預計等級'} value={selectedGoal ?? 'default'}
+         onChange={event=>setCardGoal(row.id,event.currentTarget.value)}>
+         <option value="default">用預設（{defaultGoalLabel(defaultGoal)}）</option>
+         <option value={0}>維持現況</option>
+         {!!selectedGoal&&!cardLevels.some(({level})=>level===selectedGoal)&&
+          <option value={selectedGoal}>＋{selectedGoal}（配方待確認）</option>}
+         {cardLevels.map(({level,label})=><option key={level} value={level}>{label}</option>)}
+        </select>
+       </label>
        {row.limited>0&&<small className="loadout-ascension-limited">部分或全部未達目標</small>}
-       {row.chapters.length>1&&<small className="loadout-ascension-chapters">{row.chapters.map(chapter=>stageChapterLabels[chapter]).join('、')}</small>}
       </header>
       {row.materials.length ? <dl>
        {row.materials.map(({key,missing,used})=>{

@@ -8,6 +8,7 @@ import {equipmentUsableBy} from './weapon-filters';
 import {isTwoHandedGear} from './equipment-stats';
 import {gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
+import type {AscensionTargets} from './loadout-ascension';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
@@ -336,6 +337,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [sharedPanel,setSharedPanel] = useState(()=>readDamagePanel(location.hash,rules));
  const [showFit,setShowFit] = useState(()=>!!sharedPanel);
  const [showAscension,setShowAscension] = useState(false);
+ const [ascensionTargets,setAscensionTargets] = useState<AscensionTargets>(()=>({defaultGoal:2,byCard:new Map()}));
  const [settings,setSettings] = useState(initial?.settings ?? defaultSettings);
  const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
@@ -981,7 +983,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </div>
   </div>
   {showAscension&&<Panel title="升階目標" onClose={()=>setShowAscension(false)}>
-   <LoadoutAscensionPreview slots={slots} versions={byKey} stages={stages} stock={available} owned={owned} recipes={recipes} initialGs={ascensionBaseGs}/>
+   <LoadoutAscensionPreview slots={slots} versions={byKey} stages={stages} stock={available} owned={owned}
+    recipes={recipes} targets={ascensionTargets} onTargetsChange={setAscensionTargets} initialGs={ascensionBaseGs}/>
   </Panel>}
   <div className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
    <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>setWorkspaceView('gear')}>手動配裝</button>

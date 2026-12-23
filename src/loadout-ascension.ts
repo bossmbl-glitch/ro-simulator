@@ -2,17 +2,21 @@ import {loadoutCostEstimator,type CostRecipe} from './loadout-cost.ts';
 import type {CardOption,FitSlot} from './card-loadout.ts';
 import type {Card} from './types';
 
+export type AscensionTargets = {defaultGoal:number;byCard:ReadonlyMap<number,number>};
+
 export function previewLoadoutAscension(
  slots:FitSlot[],
  versions:ReadonlyMap<string,CardOption>,
  stock:Record<string,number>,
  recipes:CostRecipe[],
  goal:number,
+ goalsByCard?:ReadonlyMap<number,number>,
 ) {
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
- const proposed = slots.map(({current})=>{
-  if (!current || current.plus>=goal) return current;
-  for (let level=goal;level>current.plus;level--) {
+ const targets = slots.map(({current})=>current ? goalsByCard?.get(current.card.id) ?? goal : 0);
+ const proposed = slots.map(({current},index)=>{
+  if (!current) return null;
+  for (let level=targets[index];level>current.plus;level--) {
    const key = current.card.id+':'+level;
    const option = versions.get(key);
    if (option && recipeOutputs.has(key)) return option;
@@ -29,7 +33,7 @@ export function previewLoadoutAscension(
   const row = rows.get(id) ?? {card:current.card,name:current.card.name,current:new Map(),proposed:new Map(),limited:0};
   row.current.set(current,(row.current.get(current) ?? 0)+1);
   row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
-  if (next.plus<goal) row.limited++;
+  if (next.plus<targets[index]) row.limited++;
   rows.set(id,row);
   if (current!==next && delta!==null) {
    delta = current.gs===null || next.gs===null ? null : delta+next.gs-current.gs;

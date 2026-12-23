@@ -6,7 +6,7 @@
 .loadout-summary strong {margin-inline-start:6px;color:var(--wiki-accent);font-size:1.45rem}
 .loadout-grid,.loadout-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .loadout-part {display:grid;gap:5px;align-content:start;min-width:0;padding:8px}
-.loadout button,.loadout-panel button,.loadout-fields :is(input,select),.loadout-current-level select {
+.loadout button,.loadout-panel button,.loadout-fields :is(input,select),.loadout-current-level select,.loadout-ascension-target select {
   min-height:38px;padding:6px 10px;background:var(--wiki-field);border:1px solid var(--wiki-border);
   border-radius:var(--wiki-radius-control);color:var(--wiki-text);font:inherit;
 }
@@ -379,9 +379,13 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-ascension-list,.loadout-ascension-chapter-group {display:grid;gap:7px}
 .loadout-ascension-chapter-group + .loadout-ascension-chapter-group {margin-block-start:5px}
 .loadout-panel .loadout-ascension-chapter {margin:0;padding:3px 0;border-bottom:1px solid var(--wiki-border);color:var(--wiki-accent);font-size:.95rem}
-.loadout-ascension-chapters {flex-basis:100%}
 .loadout-ascension-row {padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
 .loadout-ascension-row header {display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:3px 12px}
+.loadout-ascension-card {display:flex;min-width:0;align-items:baseline;flex-wrap:wrap;gap:3px 8px}
+.loadout-ascension-stages {display:flex;flex-wrap:wrap;gap:2px 7px;min-width:0;list-style:none;padding:0;margin:0;color:var(--wiki-muted);font-size:.76rem}
+.loadout-ascension-target {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-inline-start:auto;color:var(--wiki-muted);font-size:.8rem}
+.loadout-ascension-target select {min-height:34px;max-width:100%;padding:4px 6px}
+.loadout-ascension-row .loadout-ascension-limited {flex-basis:100%}
 .loadout-ascension-row dl {margin:3px 0 0}
 .loadout-ascension-material {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:4px 0}
 .loadout-ascension-material dd {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0}

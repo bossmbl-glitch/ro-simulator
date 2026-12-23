@@ -348,3 +348,29 @@ test('Katrinn requires nine more base cards when only the installed +1 and six b
  const anotherPlusOne=previewLoadoutAscension(slots,versions,{[base.key]:6,[current.key]:2},recipes,2);
  assert.deepEqual(anotherPlusOne.materials.missing,[{key:base.key,count:4}]);
 });
+
+test('ascension overrides apply to all copies of one card before costing the whole loadout',()=>{
+ const rules = catalog.lapRules;
+ const options = cardOptions(catalog.cards.filter(card=>[4147,4276,4365].includes(card.id)),rules,'guillotine_cross');
+ const versions = new Map(options.map(option=>[option.key,option]));
+ const baphomet = versions.get('4147:0:6');
+ const deathKnight = versions.get('4276:0:6');
+ const katrinn = versions.get('4365:0:6');
+ const baphometOne = versions.get('4147:1');
+ const katrinnTwo = versions.get('4365:2');
+ const slots = [slot('main:0','weapon',baphomet),slot('main:1','weapon',baphomet),
+  slot('main:2','weapon',deathKnight),slot('head-top:0','headgear',katrinn)];
+ const recipes = loadoutRecipes(options,rules);
+ const stock = {[baphomet.key]:3,[deathKnight.key]:1,[katrinn.key]:1};
+ const overrides = new Map([[4147,1],[4276,0]]);
+ const result = previewLoadoutAscension(slots,versions,stock,recipes,2,overrides);
+ assert.deepEqual(result.rows.map(row=>[...row.proposed].map(([option,count])=>[option.key,count])),
+  [[[baphometOne.key,2]],[[deathKnight.key,1]],[[katrinnTwo.key,1]]]);
+ assert.deepEqual(result.rows.map(row=>row.limited),[0,0,0]);
+ assert.deepEqual(result.materials.missing,[{key:baphomet.key,count:7},{key:katrinn.key,count:19}]);
+ assert.equal(result.materials.points,11_500_000);
+ assert.equal(result.delta,2*(baphometOne.gs-baphomet.gs)+katrinnTwo.gs-katrinn.gs);
+ const selectedOnly = previewLoadoutAscension(slots,versions,stock,recipes,0,overrides);
+ assert.deepEqual(selectedOnly.materials.missing,[{key:baphomet.key,count:7}]);
+ assert.equal(selectedOnly.materials.points,3_000_000);
+});
