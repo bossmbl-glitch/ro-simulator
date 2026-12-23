@@ -106,6 +106,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
     {rows.map(row=>{
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
      const selectedGoal = byCard[row.id];
+     const goal = selectedGoal ?? defaultGoal;
+     const achieved = goal>0 && [...row.current.keys()].every(card=>card.plus>=goal);
      const cardLevels = levels.flatMap(level=>{
       const option = versions.get(row.id+':'+level);
       return option && recipeOutputs.has(option.key) ? [{level,label:version(option)}] : [];
@@ -123,7 +125,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
        </div>
        <div className="loadout-ascension-change">
         <span className="loadout-ascension-current">{versionCounts(row.current)}</span>
-        <span className="loadout-ascension-next" data-upgraded={changed}>→ {versionCounts(row.proposed)}</span>
+        {achieved ? <span className="loadout-ascension-ready">已達目標</span>
+         : changed&&<span className="loadout-ascension-next" data-upgraded>→ {versionCounts(row.proposed)}</span>}
        </div>
        <label className="loadout-ascension-target">預計等級
         <select aria-label={row.name+'預計等級'} value={selectedGoal ?? 'default'}
@@ -135,7 +138,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
          {cardLevels.map(({level,label})=><option key={level} value={level}>{label}</option>)}
         </select>
        </label>
-       {row.limited>0&&<small className="loadout-ascension-limited">部分或全部未達目標</small>}
+       {row.limited>0 ? <small className="loadout-ascension-limited">目前配方無法讓所有已插卡達到目標</small>
+        : changed&&<small className="loadout-ascension-plan-status">{row.missing.length>0?'補齊材料後可達目標':'依試算可達目標'}</small>}
       </header>
       {row.materials.length ? <dl>
        {row.materials.map(({key,missing,used})=>{
@@ -149,7 +153,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
          </dd>
         </div>;
        })}
-     </dl> : <span className="loadout-ascension-ready">無需材料</span>}
+     </dl> : !achieved&&<span className="loadout-ascension-ready">無需材料</span>}
     </section>;
     })}
    </section>)}

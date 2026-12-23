@@ -385,7 +385,7 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-ascension-stages {display:flex;flex-wrap:wrap;gap:2px 7px;min-width:0;list-style:none;padding:0;margin:0;color:var(--wiki-muted);font-size:.76rem}
 .loadout-ascension-target {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-inline-start:auto;color:var(--wiki-muted);font-size:.8rem}
 .loadout-ascension-target select {min-height:34px;max-width:100%;padding:4px 6px}
-.loadout-ascension-row .loadout-ascension-limited {flex-basis:100%}
+.loadout-ascension-row :is(.loadout-ascension-limited,.loadout-ascension-plan-status) {flex-basis:100%}
 .loadout-ascension-row dl {margin:3px 0 0}
 .loadout-ascension-material {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:4px 0}
 .loadout-ascension-material dd {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin:0}
