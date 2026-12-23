@@ -15,7 +15,6 @@ test('primary seal values follow the selected attribute and displayed gear tier'
  const t8=loadoutAffixOptions(itemAtT8,normal(8),'shield');
  assert.equal(resolveLoadoutAffix('seal|@str',t8).text,'STR +8');
  assert.equal(resolveLoadoutAffix('seal|@vit',t8).text,'VIT +8');
- assert.equal(resolveLoadoutAffix('seal|@crit',t8).text,undefined);
 
  const cap=item(5170);
  const t10=loadoutAffixOptions(cap,{tier:10,raid:true,difficulty:5},'shield');
@@ -25,6 +24,18 @@ test('primary seal values follow the selected attribute and displayed gear tier'
  const evaluate=value=>totalGearMetrics([evaluateLoadoutGear(cap,value,stages,'melee','shield').effects]);
  assert.equal(evaluate(gear).get('dex'),12);
  assert.equal(evaluate({...gear,disabledAffixSources:['seal']}).get('dex'),undefined);
+});
+test('attack seals use the displayed tier while preserving their units and item eligibility',()=>{
+ const cap=item(5170);
+ const t10=loadoutAffixOptions(cap,{tier:10,raid:true,difficulty:5},'shield');
+ assert.deepEqual(['crit','cd','area','pierce'].map(key=>resolveLoadoutAffix('seal|@'+key,t10).text),
+  ['暴擊率 +10%','急速 +10','範圍 +10%',undefined]);
+ assert.equal(resolveLoadoutAffix('seal|@pierce',loadoutAffixOptions(item(2354),normal(9),'shield')).text,'穿透率 +9%');
+ assert.equal(resolveLoadoutAffix('seal|@crit',loadoutAffixOptions(cap,normal(11),'shield')).text,'暴擊率 +11%');
+ const gear={itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:4,affixes:['seal|@cd']};
+ const evaluate=value=>totalGearMetrics([evaluateLoadoutGear(cap,value,stages,'melee','shield').effects]);
+ assert.equal(evaluate(gear).get('haste'),12.16);
+ assert.equal(evaluate({...gear,disabledAffixSources:['seal']}).get('haste'),undefined);
 });
 test('a measured stat is used for the equipped item and disappears with the item',()=>{
  const shoe=item(2426);

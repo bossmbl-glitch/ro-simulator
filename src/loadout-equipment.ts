@@ -45,8 +45,8 @@ export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefi
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
  const difficulty=difficultyAffixOptions(item,version,grip);
- // In-game checks put the primary seal's base value at the displayed tier (T8 +8, T10 +10).
- const sealPrimaryValue=version ? String(version.tier) : '';
+ // Use the displayed tier for seal values. Each affix keeps its own unit.
+ const sealValue=version ? String(version.tier) : '';
  return {
   ordinary,
   difficulty:version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
@@ -55,8 +55,8 @@ export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefi
     unit:option.displayValue?.endsWith('%') || ['crit','critDmg','area','pierce','spd','flee'].includes(option.key) ? '%' : '',
    }))})).filter(group=>group.choices.length),
   seal:[
-   {label:'主屬性',choices:primary.map(choice=>({...choice,value:sealPrimaryValue}))},
-   {label:'攻擊',choices:attack.map(choice=>({...choice,value:''}))},
+   {label:'主屬性',choices:primary.map(choice=>({...choice,value:sealValue}))},
+   {label:'攻擊',choices:attack.map(choice=>({...choice,value:sealValue}))},
   ].filter(group=>group.choices.length),
  };
 }

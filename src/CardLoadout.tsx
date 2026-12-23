@@ -1291,7 +1291,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage} gearVitSources={gearVitSources}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色狀態依目前的配點、裝備、卡片、天賦和坐騎估算。未收錄的套裝與詞綴會造成試算差異。</p>
-    <button type="button" onClick={()=>setWorkspaceView('points')}>設定素質與遊戲面板紀錄</button>
+    <button type="button" onClick={()=>setWorkspaceView('points')}>設定配點與額外加成</button>
     <details className="loadout-stat-baseline">
      <summary>配點前後比較</summary>
     <table className="loadout-attribute-table" aria-label="配點前後比較">

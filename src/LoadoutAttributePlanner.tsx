@@ -20,6 +20,13 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
   ['急速',bonuses.haste,''],['雙重施放',bonuses.doubleCast,'%'],
  ] as const;
  const baseLevel = plan.baseLevel ?? 1;
+ const panelInput = ([key,label]:typeof panelFields[number])=><label key={key}>{label}
+  <input type="number" min="0" step={isAttributePanelField(key)?1:'any'} inputMode={isAttributePanelField(key)?'numeric':'decimal'} placeholder="選填" value={plan.panel[key] ?? ''}
+   onChange={event=>{
+    const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,isAttributePanelField(key));
+    if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
+   }}/>
+ </label>;
  return <section className="loadout-attributes" aria-label="素質配點">
   <div className="loadout-fields">
    <label>配點起點<select value={plan.mode} onChange={event=>{
@@ -79,7 +86,7 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
    </div>)}</dl>
   </section>
   <details className="loadout-stat-baseline">
-   <summary>輸入目前配點與遊戲面板紀錄</summary>
+   <summary>設定起始配點與其他加成</summary>
    <p className="loadout-effects">其他加成可填尚未自動計算的來源。裝備、卡片與天賦的已知數值會自動加上。</p>
    <table className="loadout-attribute-table">
     <thead><tr><th scope="col">素質</th><th scope="col">目前自行配點</th><th scope="col">其他加成</th></tr></thead>
@@ -97,13 +104,13 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
       }}/></td>
     </tr>)}</tbody>
    </table>
-   <p className="loadout-effects">基礎 HP 和寵物傷害會參與試算。其餘欄位可保存遊戲「詳細能力」供對照。</p>
-   <div className="loadout-fields">{panelFields.map(([key,label])=><label key={key}>{label}
-    <input type="number" min="0" step={isAttributePanelField(key)?1:'any'} inputMode={isAttributePanelField(key)?'numeric':'decimal'} placeholder="選填" value={plan.panel[key] ?? ''}
-     onChange={event=>{
-      const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,isAttributePanelField(key));
-      if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
-     }}/></label>)}</div>
+   <p className="loadout-effects">基礎 HP 留空會採職業預設值。寵物有額外傷害加成時可在這裡填入。</p>
+   <div className="loadout-fields">{panelFields.filter(([key])=>key==='baseHp'||key==='petDamage').map(panelInput)}</div>
+  </details>
+  <details className="loadout-stat-baseline">
+   <summary>遊戲面板對照紀錄</summary>
+   <p className="loadout-effects">這些數字只供對照。換裝或改配點後，角色狀態會依目前配置重算。</p>
+   <div className="loadout-fields">{panelFields.filter(([key])=>key!=='baseHp'&&key!=='petDamage').map(panelInput)}</div>
   </details>
  </section>;
 }
