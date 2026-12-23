@@ -362,7 +362,7 @@ test('ascension overrides apply to all copies of one card before costing the who
   slot('main:2','weapon',deathKnight),slot('head-top:0','headgear',katrinn)];
  const recipes = loadoutRecipes(options,rules);
  const stock = {[baphomet.key]:3,[deathKnight.key]:1,[katrinn.key]:1};
- const overrides = new Map([[4147,1],[4276,0]]);
+ const overrides = {4147:1,4276:0};
  const result = previewLoadoutAscension(slots,versions,stock,recipes,2,overrides);
  assert.deepEqual(result.rows.map(row=>[...row.proposed].map(([option,count])=>[option.key,count])),
   [[[baphometOne.key,2]],[[deathKnight.key,1]],[[katrinnTwo.key,1]]]);

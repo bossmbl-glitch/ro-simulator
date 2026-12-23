@@ -2,7 +2,14 @@ import {loadoutCostEstimator,type CostRecipe} from './loadout-cost.ts';
 import type {CardOption,FitSlot} from './card-loadout.ts';
 import type {Card} from './types';
 
-export type AscensionTargets = {defaultGoal:number;byCard:ReadonlyMap<number,number>};
+export type AscensionTargets = {
+ defaultGoal:number;
+ byCard:Readonly<Partial<Record<number,number>>>;
+ currentGs?:string;
+ chapterFilter?:string;
+};
+
+export const defaultAscensionTargets:AscensionTargets = {defaultGoal:2,byCard:{}};
 
 export function previewLoadoutAscension(
  slots:FitSlot[],
@@ -10,10 +17,10 @@ export function previewLoadoutAscension(
  stock:Record<string,number>,
  recipes:CostRecipe[],
  goal:number,
- goalsByCard?:ReadonlyMap<number,number>,
+ goalsByCard?:AscensionTargets['byCard'],
 ) {
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
- const targets = slots.map(({current})=>current ? goalsByCard?.get(current.card.id) ?? goal : 0);
+ const targets = slots.map(({current})=>current ? goalsByCard?.[current.card.id] ?? goal : 0);
  const proposed = slots.map(({current},index)=>{
   if (!current) return null;
   for (let level=targets[index];level>current.plus;level--) {

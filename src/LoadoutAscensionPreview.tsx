@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import {jerryAscension} from './jerry-card-ascension';
 import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
@@ -32,9 +31,8 @@ const levels = jerryAscension.map((_,index)=>index+1);
 const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
 export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,initialGs}:Props) {
- const {defaultGoal,byCard} = targets;
- const [base,setBase] = useState(initialGs?.toString() ?? '');
- const [chapterFilter,setChapterFilter] = useState('all');
+ const {defaultGoal,byCard,chapterFilter='all'} = targets;
+ const base = targets.currentGs ?? initialGs?.toString() ?? '';
  const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard);
  if (!result.rows.length) return <p>目前沒有已插卡片。插卡後即可查看升階試算。</p>;
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
@@ -46,9 +44,9 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
    .forEach((stage,index)=>stageNumbers.set(stage.id,chapter+'-'+(index+1)));
  }
  function setCardGoal(id:number,value:string) {
-  const next = new Map(byCard);
-  if (value==='default') next.delete(id);
-  else next.set(id,Number(value));
+  const next = {...byCard};
+  if (value==='default') delete next[id];
+  else next[id] = Number(value);
   onTargetsChange({...targets,byCard:next});
  }
  const sourceRows = result.rows.map(row=>{
@@ -81,9 +79,13 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
     <option value={0}>維持現況</option>
     {levels.map(level=><option key={level} value={level}>改⁵＋{level}</option>)}
    </select></label>
-   <label>目前總 GS<input type="number" min="0" step="1" inputMode="numeric" value={base} placeholder="填遊戲面板總 GS"
-    onChange={event=>setBase(event.currentTarget.value)}/></label>
-   <label>關卡章節<select aria-label="關卡章節" value={visibleFilter} onChange={event=>setChapterFilter(event.currentTarget.value)}>
+   <label>目前總 GS<input aria-label="目前總 GS" type="number" min="0" max={Number.MAX_SAFE_INTEGER} step="1" inputMode="numeric" value={base} placeholder="填遊戲面板總 GS"
+    onChange={event=>{
+     const {value,validity} = event.currentTarget;
+     if (validity.valid) onTargetsChange({...targets,currentGs:value});
+    }}/></label>
+   <label>關卡章節<select aria-label="關卡章節" value={visibleFilter}
+    onChange={event=>onTargetsChange({...targets,chapterFilter:event.currentTarget.value})}>
     <option value="all">全部章節</option>
     {filters.map(group=><option key={group} value={group}>{sourceGroupLabels[group]}</option>)}
    </select></label>
@@ -103,7 +105,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
     <h3 className="loadout-ascension-chapter">{sourceGroupLabels[group]}</h3>
     {rows.map(row=>{
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
-     const selectedGoal = byCard.get(row.id);
+     const selectedGoal = byCard[row.id];
      const cardLevels = levels.flatMap(level=>{
       const option = versions.get(row.id+':'+level);
       return option && recipeOutputs.has(option.key) ? [{level,label:version(option)}] : [];

@@ -8,7 +8,7 @@ import {equipmentUsableBy} from './weapon-filters';
 import {isTwoHandedGear} from './equipment-stats';
 import {gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
-import type {AscensionTargets} from './loadout-ascension';
+import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
 import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
@@ -93,6 +93,7 @@ type Draft = {
  off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
  equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>; statPlan?:StatPlan; talentBuilds?:Record<string,string>;
+ ascensionTargets?:AscensionTargets;
 };
 type Save = {name:string; draft:Draft};
 type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
@@ -145,9 +146,15 @@ function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
 
 const priceValue = (value:unknown) => typeof value === 'number' && value >= 0 &&
  Number.isSafeInteger(Math.round(value*10)) && Math.round(value*10)/10 === value;
-const recordOf = (value:unknown, valid:(entry:unknown)=>boolean) =>
+const recordOf = (value:unknown, valid:(entry:unknown)=>boolean):value is Record<string,unknown> =>
  isRecord(value) && Object.entries(value).every(([key,entry]) =>
   !['__proto__','constructor','prototype'].includes(key) && valid(entry));
+const validAscensionGoal = (value:unknown) => countValue(value) && value<=5;
+const validAscensionTargets = (value:unknown):value is AscensionTargets =>
+ isRecord(value) && validAscensionGoal(value.defaultGoal) && recordOf(value.byCard,validAscensionGoal) &&
+ Object.keys(value.byCard).every(key=>/^\d+$/.test(key) && countValue(Number(key))) &&
+ (value.currentGs===undefined || typeof value.currentGs==='string' && countValue(Number(value.currentGs))) &&
+ (value.chapterFilter===undefined || typeof value.chapterFilter==='string');
 const validScores = (value:unknown):value is EquipmentGs =>
  isRecord(value) && equipmentGsFields.every(([field])=>value[field] === undefined || countValue(value[field]));
 const validEquipmentGs = (value:unknown):value is Record<string,EquipmentGs> => recordOf(value,validScores);
@@ -175,6 +182,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (draft.equipmentGs === undefined || validEquipmentGs(draft.equipmentGs)) &&
    (draft.gearLoadout === undefined || validGearLoadout(draft.gearLoadout)) &&
    (draft.statPlan === undefined || isStatPlan(draft.statPlan)) &&
+   (draft.ascensionTargets === undefined || validAscensionTargets(draft.ascensionTargets)) &&
    (draft.talentBuilds === undefined || recordOf(draft.talentBuilds,stringValue)) &&
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
@@ -222,6 +230,7 @@ function readStorage(cards:Card[]):Storage {
    const {baselineCards} = draft.settings;
    return {...draft,selected:migrate(draft.selected),required:draft.required && migrate(draft.required),preserve:draft.preserve.map(key => versionKey(key,draft.lap)),
     statPlan:isStatPlan(draft.statPlan) ? draft.statPlan : undefined,
+    ascensionTargets:validAscensionTargets(draft.ascensionTargets) ? draft.ascensionTargets : undefined,
     talentBuilds:recordOf(draft.talentBuilds,stringValue) ? draft.talentBuilds : undefined,
     equipmentGs:validEquipmentGs(draft.equipmentGs) ? draft.equipmentGs : undefined,
     gearLoadout:validGearLoadout(draft.gearLoadout) ? draft.gearLoadout : undefined,
@@ -337,7 +346,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [sharedPanel,setSharedPanel] = useState(()=>readDamagePanel(location.hash,rules));
  const [showFit,setShowFit] = useState(()=>!!sharedPanel);
  const [showAscension,setShowAscension] = useState(false);
- const [ascensionTargets,setAscensionTargets] = useState<AscensionTargets>(()=>({defaultGoal:2,byCard:new Map()}));
+ const [ascensionTargets,setAscensionTargets] = useState(initial?.ascensionTargets ?? defaultAscensionTargets);
  const [settings,setSettings] = useState(initial?.settings ?? defaultSettings);
  const [minimums,setMinimums] = useState<Minimum[]>(initial?.minimums ?? []);
  const [preserve,setPreserve] = useState<string[]>(initial?.preserve ?? []);
@@ -359,13 +368,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
+ const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve};
  useEffect(() => {
   try {
    localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,saves,owned,raidRecipes,cardPrices]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -762,6 +771,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});
+  if (data.ascensionTargets) setAscensionTargets(data.ascensionTargets);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);
  }
@@ -808,7 +818,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  }
  const pristineLoadout=off==='shield'&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
   [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
-  JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings);
+  JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
+  JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
  const comparison = showCompare ? compare.map(index => {
   const save = saves[index];
   if (!save) return null;
