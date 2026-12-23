@@ -12,7 +12,7 @@ import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
-import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,projectedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
+import {allocatedAttackDelta,capturePanelMetrics,defaultStatPlan,isStatPlan,panelFields,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {baseCriticalMultiplier,characterJobDamageFactor,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
@@ -288,6 +288,7 @@ function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
 }
 
 function readVitLink(hash:string) {
+ if (hash.startsWith('#game-panel=')) hash = '#'+(hash.split('&')[1] ?? '');
  const payload = /^#gear-vit=(0|1),(.{1,240})$/.exec(hash);
  if (!payload) return null;
  const byItem = new Map<number,number>();
@@ -317,12 +318,15 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
- const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'>(()=>vitLink?'stats':'gear');
+ const [observedPanel,setObservedPanel] = useState(()=>readObservedPanel(location.hash.split('&')[0]));
+ const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'>(()=>vitLink||observedPanel?'stats':'gear');
  useEffect(()=>{
   const handleHash = ()=>{
    const next=readVitLink(location.hash);
+   const observed=readObservedPanel(location.hash.split('&')[0]);
    setVitLink(next);
-   if (next) setWorkspaceView('stats');
+   setObservedPanel(observed);
+   if (next||observed) setWorkspaceView('stats');
   };
   window.addEventListener('hashchange',handleHash);
   return ()=>window.removeEventListener('hashchange',handleHash);
@@ -388,6 +392,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  useEffect(() => () => fitWorker.current?.terminate(),[]);
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
+ const changeJob = (job:string)=>{
+  if (statPlan.observedJob && job!==statPlan.observedJob)
+   setStatPlan({...statPlan,observedJob:undefined,panel:{},reference:{},gearReference:undefined,talentReference:undefined});
+  setContext(previous=>({...previous,job}));
+ };
  const packedTalent=talentBuilds[context.job] ?? '';
  const {data:talentCatalog,error:talentError}=useTalentCatalog(!!packedTalent||workspaceView==='talents');
  const talentEffects=useMemo(()=>loadoutTalentEffects(talentCatalog,context.job,packedTalent),[talentCatalog,context.job,packedTalent]);
@@ -470,17 +479,21 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   const vit = gear ? vitLink.byItem.get(gear.itemId) : undefined;
   return gear&&item&&vit!==undefined ? [{partKey,gear,item,vit}] : [];
  }) : [];
+ const nextGearVit = (gearTotals.get('vit') ?? 0)+vitMatches.reduce((delta,{partKey,vit})=>
+  delta+vit-(gearVitSources.find(source=>source.partKey===partKey)?.vit ?? 0),0);
+ function applyGearVit() {
+  if (!vitMatches.length) return;
+  const updates = Object.fromEntries(vitMatches.map(({partKey,gear,vit})=>[partKey,{...gear,panelVit:vit}]));
+  setGearLoadout(previous=>({...previous,...updates}));
+ }
  function clearVitLink() {
   setVitLink(null);
   if (location.hash.startsWith('#gear-vit=')) history.replaceState(history.state,'',location.pathname+location.search);
  }
  function applyVitLink() {
   if (!vitLink||!vitMatches.length) return;
-  const updates = Object.fromEntries(vitMatches.map(({partKey,gear,vit})=>[partKey,{...gear,panelVit:vit}]));
   const fullMatch = new Set(vitMatches.map(({item})=>item.id)).size===vitLink.expectedCount;
-  const nextGearVit = (gearTotals.get('vit') ?? 0)+vitMatches.reduce((delta,{partKey,vit})=>
-   delta+vit-(gearVitSources.find(source=>source.partKey===partKey)?.vit ?? 0),0);
-  setGearLoadout(previous=>({...previous,...updates}));
+  applyGearVit();
   setStatPlan(previous=>({
    ...previous,mountEnabled:vitLink.mountEnabled,mountReference:vitLink.mountEnabled,
    other:{...previous.other,vit:0},
@@ -576,6 +589,22 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const plannedAttack = allocatedAttackDelta(statPlan,baseDamage.kind);
  const plannedLuck = statPlan.planned.luk-statPlan.base.luk;
  const panelCards = characterCardMetrics(equipped);
+ function clearObservedPanel() {
+  setObservedPanel(null);
+  setVitLink(null);
+  if (location.hash.startsWith('#game-panel=')) history.replaceState(history.state,'',location.pathname+location.search);
+ }
+ function applyObservedPanel() {
+  if (!observedPanel || observedPanel.job!==context.job) return;
+  const {base,panel,mountEnabled,job} = observedPanel;
+  stopFit();setFit(null);
+  const calibratedGear = new Map(gearTotals).set('vit',nextGearVit);
+  applyGearVit();
+  setStatPlan(previous=>recordPanelReference({...previous,mode:'current',base,planned:base,panel,mountEnabled,observedJob:job},
+   currentDamageStats,calibratedGear,talentTotals));
+  clearObservedPanel();
+  setNotice('已記錄遊戲面板基準。');
+ }
  const panel = projectedPanel(statPlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
  const withoutCards = projectedPanel(statPlan,new Map(),gearTotals,talentTotals);
  const damage:LoadoutDamage = {
@@ -1078,7 +1107,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
    </select></label>
-   <label>職業<select aria-label="配裝職業" value={context.job} onChange={event => {setContext({...context,job:event.target.value});update('baselineCardGs',null);}}>
+   <label>職業<select aria-label="配裝職業" value={context.job} onChange={event => {changeJob(event.target.value);update('baselineCardGs',null);}}>
     {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
    </select></label>
   </div>
@@ -1197,7 +1226,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </section>}
    {workspaceView==='points'&&<section className="loadout-points-layout" aria-label="素質配點與即時狀態">
     <div className="loadout-section"><h2>素質配點</h2>
-     <LoadoutAttributePlanner plan={statPlan} totalVit={panel.vit} cards={currentDamageStats} gear={gearTotals} talents={talentTotals}
+     <LoadoutAttributePlanner plan={statPlan} totalStats={panel.stats} cards={currentDamageStats} gear={gearTotals} talents={talentTotals}
       onChange={plan=>{setStatPlan(plan);setFit(null);}}/>
     </div>
     <aside className="loadout-section loadout-live-summary" aria-label="配點即時變化">
@@ -1237,7 +1266,23 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       {statPlan.mountEnabled?'已騎乘坐騎 · 六圍各＋5':'未騎乘坐騎'}
      </button>
     </div>
-    {vitLink&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
+    {observedPanel&&<section className="loadout-section" aria-label="遊戲面板校正預覽">
+     <h3>遊戲面板校正預覽</h3>
+     <p>以遊戲的「詳細能力」更新面板基準、目前配點和坐騎狀態。套用前請確認目前配裝與截圖相同。</p>
+     {vitLink&&<p>符合截圖的裝備 {vitMatches.length}／{vitLink.expectedCount} 件，會一併更新這些裝備的 VIT。</p>}
+     <details>
+      <summary>查看 {Object.keys(observedPanel.panel).length} 項遊戲數值</summary>
+      <dl className="loadout-stats">{panelFields.filter(([key])=>observedPanel.panel[key]!==undefined).map(([key,label])=>
+       <div key={key}><dt>{label}</dt><dd>{formatValue(observedPanel.panel[key]!)}</dd></div>)}</dl>
+     </details>
+     {observedPanel.job!==context.job&&<p>這份基準適用於{rules.jobs.find(job=>job.id===observedPanel.job)?.name ?? '另一個職業'}，請先核對配裝職業。</p>}
+     <div className="loadout-fields">
+      <button type="button" className="loadout-primary" disabled={observedPanel.job!==context.job||!!packedTalent&&!talentCatalog&&!talentError} onClick={applyObservedPanel}>套用遊戲面板校正</button>
+      <button type="button" onClick={clearObservedPanel}>略過校正</button>
+     </div>
+    </section>}
+    {statPlan.observedJob===context.job&&<p className="loadout-effects">已套用遊戲面板基準。變更配點、坐騎、裝備或插卡時，會以已知數值計算差額。</p>}
+    {vitLink&&!observedPanel&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
      <h3>裝備 VIT 校正預覽</h3>
      <p>目前配裝符合 {vitMatches.length}／{vitLink.expectedCount} 件。套用後會更新符合的裝備與坐騎設定。</p>
      <ul>{vitMatches.map(({partKey,item,vit})=><li key={partKey}>{item.name}　VIT ＋{vit}</li>)}</ul>
@@ -1462,7 +1507,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    {sharedPanel&&<div className="loadout-section">
     <p>從連結帶入{rules.jobs.find(job=>job.id===sharedPanel.job)?.name}的未插卡基準。請核對估算值，再按「計算配法」。</p>
     <button type="button" onClick={()=>{
-     setContext(previous=>({...previous,job:sharedPanel.job}));
+     changeJob(sharedPanel.job);
      setSettings(previous=>({...previous,...sharedPanel.values,mode:'damage',ranking:'damage',damageKind:undefined,damageTarget:'boss',
       damageLinks:0,damageMarked:false,damageBurning:false,damageCanCrit:true,baselineCardGs:null,baselineCards:undefined}));
      history.replaceState(history.state,'',location.pathname+location.search);

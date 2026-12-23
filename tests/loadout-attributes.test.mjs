@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
 import {characterJobDamageFactor,loadoutDamage} from '../src/loadout-damage.ts';
 import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
@@ -177,6 +177,25 @@ test('maximum HP uses the selected job and updates when dismounting without a ma
  const recorded = {...plan,panel:{hp:5046,totalVit:261}};
  assert.equal(project(recorded).hp,5046);
  assert.equal(project({...recorded,mountEnabled:false}).hp,4985);
+});
+
+test('an observed game panel is saved with its allocation, gear and talent baselines',()=>{
+ const snapshot = readObservedPanel('#game-panel=assassin,1,80,1,45,1,1,1;totalStr=124,totalVit=90,totalInt=10,damageBonus=372.5,haste=12.5');
+ assert.ok(snapshot);
+ assert.equal(readObservedPanel('#game-panel=assassin,1,80,1,45,1,1,1;totalVit=90.5'),null);
+ assert.equal(readObservedPanel('#game-panel=assassin,1,80,1,45,1,1,1;haste=10,haste=15'),null);
+ const cards = new Map([['vit',10]]);
+ const gear = new Map([['str',30]]);
+ const talents = new Map([['haste',8]]);
+ const {base,panel,mountEnabled,job} = snapshot;
+ const plan=recordPanelReference({...defaultStatPlan,base,planned:base,panel,mountEnabled,observedJob:job},cards,gear,talents);
+ assert.ok(isStatPlan(JSON.parse(JSON.stringify(plan))));
+ const mounted=projectedPanel(plan,cards,gear,talents,job);
+ assert.deepEqual([mounted.stats.str,mounted.stats.vit,mounted.stats.int,mounted.haste],[124,90,10,12.5]);
+ assert.equal(mounted.damageBonus.toFixed(1),'372.5');
+ const changed=projectedPanel({...plan,mountEnabled:false},new Map(),gear,talents,job);
+ assert.deepEqual([changed.stats.str,changed.stats.vit,changed.stats.int],[119,75,5]);
+ assert.equal(changed.damageBonus.toFixed(1),'360.5');
 });
 
 test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{

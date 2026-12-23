@@ -74,17 +74,28 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
  for (const {id,source,bonus} of gearSkillDamage) addSkillDamage(id,source,bonus);
  for (const effect of talents.applied)
   if (effect.key.startsWith('skillDamage:')) addSkillDamage(effect.key.slice('skillDamage:'.length),'天賦 · '+effect.name,effect.value);
- const attackRow = (label:string,value:number|undefined,keys:string[],allocation:number):StatusValue=>({
-  label,value,sources:breakdown(keys,'+'+formatValue(allocation)),hint:value===undefined ? undefined : '威力 ×'+formatValue(attackPower(value,tier)),
- });
+ const recorded = (field:keyof StatPlan['panel'],unit=''):Segment[]=>{
+  const value = plan.panel[field];
+  return value===undefined ? [] : [{label:'遊戲面板基準',text:formatValue(value)+unit}];
+ };
+ const attackRow = (label:string,field:'meleeAtk'|'rangedAtk'|'matk',powerField:'meleePower'|'rangedPower'|'magicPower',keys:string[],allocation:number):StatusValue=>{
+  const value = panel[field];
+  const baseline = plan.panel[field];
+  const referencePower = plan.panel[powerField];
+  const power = attackPower(value,tier)*100;
+  const displayPower = referencePower===undefined||baseline===undefined ? power : referencePower*power/(attackPower(baseline,tier)*100);
+  return {label,value,sources:[...recorded(field),...breakdown(keys,'+'+formatValue(allocation))],
+   hint:'威力 '+displayPower.toLocaleString('zh-TW',{maximumFractionDigits:displayPower>=10000?0:1})+'%'};
+ };
  const vitHpSource = {label:'VIT '+formatValue(panel.vit),text:'＋'+formatValue(panel.vitHpBonus)+'%'};
  return <div className="loadout-character-panel">
   <StatGroup title="攻擊" rows={[
    {label:'實際傷害倍率',value:damageFactor*jobFactor,unit:'×',precision:2,sources:[
     {label:'傷害加成換算',text:'×'+damageFactor.toFixed(3)},{label:'職業係數',text:'×'+formatValue(jobFactor)},
    ]},
-   attackRow('近戰 ATK',panel.meleeAtk,['atk','str'],own.meleeAtk),attackRow('遠程 ATK',panel.rangedAtk,['atk','str','dex'],own.rangedAtk),
-   attackRow('魔法 MATK',panel.matk,['matk','int'],own.matk),
+   attackRow('近戰 ATK','meleeAtk','meleePower',['atk','str'],own.meleeAtk),
+   attackRow('遠程 ATK','rangedAtk','rangedPower',['atk','str','dex'],own.rangedAtk),
+   attackRow('魔法 MATK','matk','magicPower',['matk','int'],own.matk),
    {label:'傷害加成',value:panel.damageBonus,unit:'%',sources:[
     ...damageBreakdown,{label:'VIT '+formatValue(panel.vit)+' 增傷乘區',text:'×'+vitMultiplier.toFixed(3)},
    ]},
@@ -95,9 +106,9 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    {label:'對頭目與菁英怪',value:panel.bossElite,unit:'%',sources:breakdown(['bossEliteMult%'])},
    {label:'對頭目與不死系',value:panel.bossUndead,unit:'%',sources:breakdown(['bossUndeadMult%'])},
    {label:'暴擊率',value:panel.crit,unit:'%',precision:2,sources:[
-    {label:'職業基礎',text:'+3%'},...breakdown(['critChance%','luk'],formatValue(own.crit)+'%'),
+    ...recorded('crit','%'),{label:'職業基礎',text:'+3%'},...breakdown(['critChance%','luk'],formatValue(own.crit)+'%'),
    ]},
-   {label:'暴擊傷害',value:panel.critMult,unit:'×',precision:4,sources:breakdown(['critMult%','critChance%','luk'])},
+   {label:'暴擊傷害',value:panel.critMult,unit:'×',precision:4,sources:[...recorded('critMult',' 倍'),...breakdown(['critMult%','critChance%','luk'])]},
    {label:'暴擊溢出增傷',value:overflowCritDamage(panel.crit),unit:'%'},
    {label:'穿透率',value:Math.min(panel.rawPierce,pierceCap),unit:'%',sources:[
     ...breakdown(['pierceChance%']),{label:'穿透率總值',text:formatValue(panel.rawPierce)+'%'},
@@ -109,15 +120,15 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
      {label:'每下倍率',text:'未暴擊 ×'+(1+pierceMult).toFixed(2)+'，暴擊時加進暴擊倍率。'},
     ]},
    {label:'雙重施放',value:Math.min(panel.doubleCast,100),unit:'%',sources:[
-    ...breakdown(['doubleChance%','dex','luk'],formatValue(own.doubleCast)+'%'),
+    ...recorded('doubleCast','%'),...breakdown(['doubleChance%','dex','luk'],formatValue(own.doubleCast)+'%'),
     {label:'含溢出的總值',text:formatValue(panel.doubleCast)+'%'},
    ]},
    {label:'雙重施放溢出增傷',value:doubleMult,unit:' 倍率',precision:2,
     hint:doubleOverflowPct>0?'溢出 ＋'+formatValue(doubleOverflowPct)+'%':undefined,
     sources:[{label:'適用技能',text:'可雙重施放的技能。未暴擊 ×'+(1+doubleMult).toFixed(2)+'，暴擊時加進暴擊倍率。'}]},
    {label:'投射物速度',value:panel.projectileSpeed,unit:'%',sources:breakdown(['projSpeedMult%'])},
-   {label:'持續傷害',value:panel.dot,unit:'%',sources:breakdown(['dotDmg%'])},
-   {label:'命中時暈眩',value:panel.stun,unit:'%',sources:breakdown(['stunChance%'])},
+   {label:'持續傷害',value:panel.dot,unit:'%',sources:[...recorded('dot','%'),...breakdown(['dotDmg%'])]},
+   {label:'命中時暈眩',value:panel.stun,unit:'%',sources:[...recorded('stun','%'),...breakdown(['stunChance%'])]},
   ]}/>
   <StatGroup title="防禦" rows={[
    {label:'最大 HP',value:panel.hp,sources:[
@@ -128,26 +139,26 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    {label:'最大 HP 加成',value:panel.hpBonus,unit:'%',sources:[...breakdown(['maxHpPct%']),vitHpSource]},
    {label:'固定 HP 加成',value:panel.flatHp,sources:breakdown(['maxHp'])},
    {label:'減傷',value:panel.reduction,unit:'%',precision:1,sources:breakdown(['damageReduction%','vit'])},
-   {label:'DEF',value:panel.def,sources:breakdown(['def']),hint:panel.def===undefined?undefined:'DEF 減傷 '+formatValue(panel.def/(panel.def+80)*100)+'%'},
-   {label:'護甲',value:panel.armor,sources:breakdown(['armor'])},
+   {label:'DEF',value:panel.def,sources:[...recorded('def'),...breakdown(['def'])],hint:panel.def===undefined?undefined:'DEF 減傷 '+formatValue(panel.def/(panel.def+80)*100)+'%'},
+   {label:'護甲',value:panel.armor,sources:[...recorded('armor'),...breakdown(['armor'])]},
    {label:'閃避',value:panel.flee,unit:'%',precision:1,sources:[
     ...breakdown(['flee%','agi','luk']),{label:'套用上限前',text:formatValue(panel.rawFlee)+'%'},
    ]},
-   {label:'回復',value:panel.recovery,unit:' HP/s',sources:breakdown(['regen HP/s','vit'])},
+   {label:'回復',value:panel.recovery,unit:' HP/s',sources:[...recorded('recovery',' HP/s'),...breakdown(['regen HP/s','vit'])]},
    {label:'吸血',value:panel.lifesteal,unit:'%',sources:breakdown(['lifesteal%'])},
-   {label:'藥水效果',value:panel.potion,unit:'%',sources:breakdown(['potionMult%','vit'])},
+   {label:'藥水效果',value:panel.potion,unit:'%',sources:[...recorded('potion','%'),...breakdown(['potionMult%','vit'])]},
    {label:'復活',value:panel.revives,unit:' 次',sources:breakdown(['revives'])},
   ]}/>
   <div className="loadout-status-utilities">
    <StatGroup title="機動與範圍" rows={[
     {label:'移動速度',value:panel.moveSpeed,unit:'%',precision:1,sources:[
-     ...breakdown(['speedMult%']),{label:'套用軟上限前',text:formatValue(panel.rawMoveSpeed)+'%'},
+     ...recorded('rawMoveSpeed','%（套用軟上限前）'),...breakdown(['speedMult%']),{label:'套用軟上限前',text:formatValue(panel.rawMoveSpeed)+'%'},
     ]},
-    {label:'急速',value:panel.haste,precision:1,sources:breakdown(['haste','agi'],formatValue(own.haste)),
+    {label:'急速',value:panel.haste,precision:1,sources:[...recorded('haste'),...breakdown(['haste','agi'],formatValue(own.haste))],
      hint:panel.haste===undefined?undefined:'冷卻縮短 '+((1-cooldownSeconds(1,panel.haste))*100).toFixed(1)+'%'},
     {label:'詠唱速度',value:panel.castHaste,
      hint:'詠唱縮短 '+((1-castSeconds(1,0,panel.castHaste,false))*100).toFixed(1)+'%',
-     sources:breakdown(['castHaste'])},
+     sources:[...recorded('castHaste'),...breakdown(['castHaste'])]},
     {label:'範圍',value:panel.range,unit:'%',precision:1,sources:[
      ...breakdown(['areaMult%']),{label:'套用軟上限前',text:formatValue(panel.rawRange)+'%'},
     ]},
@@ -169,7 +180,7 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
    const equipment = gear.get(key) ?? 0;
    const mount = mountAttributeBonus(plan);
    const modeled = plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0)+mount;
-   const value = key==='vit' ? panel.vit : modeled;
+   const value = panel.stats[key];
    return {
     label:key.toUpperCase(),value,
     sources:[

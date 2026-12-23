@@ -1,16 +1,16 @@
 import {
- attributes,attributeCap,attributeChangeCost,capturePanelMetrics,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
- mountAttributeBonus,rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,
+ attributes,attributeCap,attributeChangeCost,isAttributePanelField,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
+ rebirthMaximum,recordPanelReference,remainingAttributePoints,startingAttributePoints,statBonuses,
 } from './loadout-attributes';
 import type {StatPlan} from './loadout-attributes';
 
-type Props = {plan:StatPlan; totalVit:number; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents?:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
+type Props = {plan:StatPlan; totalStats:StatPlan['planned']; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents?:ReadonlyMap<string,number>; onChange:(plan:StatPlan)=>void};
 const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
  const value = input.valueAsNumber;
  return Number.isFinite(value)&&value>=min&&value<=max&&(!whole||Number.isSafeInteger(value)) ? value : undefined;
 };
 
-export function LoadoutAttributePlanner({plan,totalVit,cards,gear,talents,onChange}:Props) {
+export function LoadoutAttributePlanner({plan,totalStats,cards,gear,talents,onChange}:Props) {
  const remaining = remainingAttributePoints(plan);
  const bonuses = statBonuses(plan.planned);
  const bonusRows = [
@@ -68,7 +68,7 @@ export function LoadoutAttributePlanner({plan,totalVit,cards,gear,talents,onChan
      {stepButton(-10)}{stepButton(-1)}
      <b>{value}</b>
      {stepButton(1)}{stepButton(10)}
-    </div></td><td>{key==='vit'?totalVit:value+plan.other[key]+(cards.get(key) ?? 0)+(gear.get(key) ?? 0)+(talents?.get(key) ?? 0)+mountAttributeBonus(plan)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
+    </div></td><td>{totalStats[key]}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
    })}</tbody>
   </table>
   <section className="loadout-stat-bonuses" aria-label="六圍提供的加成">
@@ -99,14 +99,12 @@ export function LoadoutAttributePlanner({plan,totalVit,cards,gear,talents,onChan
     </tr>)}</tbody>
    </table>
    <div className="loadout-fields">{panelFields.map(([key,label])=><label key={key}>{label}
-    <input type="number" min="0" step={key==='totalVit'?1:'any'} inputMode={key==='totalVit'?'numeric':'decimal'} placeholder="選填" value={plan.panel[key] ?? ''}
+    <input type="number" min="0" step={isAttributePanelField(key)?1:'any'} inputMode={isAttributePanelField(key)?'numeric':'decimal'} placeholder="選填" value={plan.panel[key] ?? ''}
      onChange={event=>{
-      const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,key==='totalVit');
+      const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,isAttributePanelField(key));
       if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
      }}/></label>)}</div>
-   <button type="button" onClick={()=>onChange({...plan,reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear),
-    talentReference:talents&&capturePanelMetrics(talents),petDamageReference:plan.panel.petDamage ?? 0,
-    mountReference:!!plan.mountEnabled})}>記錄目前配裝與插卡為面板基準</button>
+   <button type="button" onClick={()=>onChange(recordPanelReference(plan,cards,gear,talents))}>記錄目前配裝與插卡為面板基準</button>
    <p className="loadout-effects">填目前遊戲面板數字前，先確認自行配點、配裝與插卡和遊戲一致。記錄目前配裝後再開始調整。標註未套上限的欄位請填各來源原始加總。</p>
   </details>
  </section>;
