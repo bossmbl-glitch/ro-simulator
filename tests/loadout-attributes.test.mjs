@@ -145,6 +145,22 @@ test('expanded HANS panel uses the movement cap, multiplicative pickup and sourc
  assert.equal(panel.projectileSpeed,20);
 });
 
+test('mount toggle adds five to each attribute without duplicating a recorded mount bonus',()=>{
+ const gear = new Map([['vit',124]]);
+ const base = {...defaultStatPlan.base,vit:132};
+ const plan = {...defaultStatPlan,base,planned:base};
+ assert.equal(projectedPanel(plan,new Map(),gear).vit,256);
+ const mounted=projectedPanel({...plan,mountEnabled:true},new Map(),gear);
+ assert.equal(mounted.vit,261);
+ assert.equal(mounted.meleeAtk,18);
+ assert.equal(mounted.matk,18);
+ const captured={...plan,mountEnabled:true,mountReference:true,panel:{totalVit:261,meleeAtk:1868}};
+ assert.equal(projectedPanel(captured,new Map(),gear).meleeAtk,1868);
+ const dismounted=projectedPanel({...captured,mountEnabled:false},new Map(),gear);
+ assert.equal(dismounted.vit,256);
+ assert.equal(dismounted.meleeAtk,1853);
+});
+
 test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{
  const gear = new Map([['damageMult%',200],['vit',45]]);
  const cards = new Map([['vit',20],['damageMult%',100]]);

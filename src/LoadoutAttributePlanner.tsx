@@ -1,6 +1,6 @@
 import {
  attributes,attributeCap,attributeChangeCost,capturePanelMetrics,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
- rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,
+ mountAttributeBonus,rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,
 } from './loadout-attributes';
 import type {StatPlan} from './loadout-attributes';
 
@@ -68,7 +68,7 @@ export function LoadoutAttributePlanner({plan,totalVit,cards,gear,talents,onChan
      {stepButton(-10)}{stepButton(-1)}
      <b>{value}</b>
      {stepButton(1)}{stepButton(10)}
-    </div></td><td>{key==='vit'?totalVit:value+plan.other[key]+(cards.get(key) ?? 0)+(gear.get(key) ?? 0)+(talents?.get(key) ?? 0)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
+    </div></td><td>{key==='vit'?totalVit:value+plan.other[key]+(cards.get(key) ?? 0)+(gear.get(key) ?? 0)+(talents?.get(key) ?? 0)+mountAttributeBonus(plan)}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
    })}</tbody>
   </table>
   <section className="loadout-stat-bonuses" aria-label="六圍提供的加成">
@@ -105,7 +105,8 @@ export function LoadoutAttributePlanner({plan,totalVit,cards,gear,talents,onChan
       if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
      }}/></label>)}</div>
    <button type="button" onClick={()=>onChange({...plan,reference:capturePanelMetrics(cards),gearReference:capturePanelMetrics(gear),
-    talentReference:talents&&capturePanelMetrics(talents),petDamageReference:plan.panel.petDamage ?? 0})}>記錄目前配裝與插卡為面板基準</button>
+    talentReference:talents&&capturePanelMetrics(talents),petDamageReference:plan.panel.petDamage ?? 0,
+    mountReference:!!plan.mountEnabled})}>記錄目前配裝與插卡為面板基準</button>
    <p className="loadout-effects">填目前遊戲面板數字前，先確認自行配點、配裝與插卡和遊戲一致。記錄目前配裝後再開始調整。標註未套上限的欄位請填各來源原始加總。</p>
   </details>
  </section>;

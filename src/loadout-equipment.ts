@@ -8,7 +8,7 @@ import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
-export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs;skillDamage?:{id:string;bonus?:number}};
+export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs;skillDamage?:{id:string;bonus?:number};panelVit?:number};
 
 export const GEAR_AFFIX_SOURCES = [
  ['total','面板合計'],['ordinary','一般詞綴'],['difficulty','額外難度詞綴'],['seal','刻印'],
@@ -76,10 +76,13 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  const affixes=resolved.flatMap(({text})=>text?[text]:[]);
  const base=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier:1,affixes}) : null;
  const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
+ const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
+  ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
  return {
   version,multiplier,baseGs:base?.values[job],gearGs:refined?.values[job],partial:(refined?.partial ?? false)||resolved.some(({text})=>!text),
-  effects:[...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
-   ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))],
+  effects:gear.panelVit===undefined ? effects : [
+   ...effects.filter(effect=>!totalGearMetrics([[effect]]).has('vit')),'VIT +'+gear.panelVit,
+  ],
  };
 }
 

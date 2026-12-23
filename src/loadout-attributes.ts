@@ -46,12 +46,15 @@ export type StatPlan = {
  gearReference?:Record<string,number>;
  talentReference?:Record<string,number>;
  petDamageReference?:number;
+ mountEnabled?:boolean;
+ mountReference?:boolean;
  panel:Partial<Record<PanelField,number>>;
 };
 export const defaultStatPlan:StatPlan = {
  mode:'current',rebirths:0,budget:0,base:starting,planned:starting,
  other:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},reference:{},panel:{},
 };
+export const mountAttributeBonus = (plan:StatPlan)=>plan.mountEnabled ? 5 : 0;
 export function attributeCap(key:Attribute):number {
  return v0282.statCap.stats.includes(key.toUpperCase()) ? v0282.statCap.after : v0282.statCap.before;
 }
@@ -119,8 +122,10 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   return cardDelta(key)+gearChange+talentDelta(key);
  };
  const allocationDelta = (key:Attribute)=>plan.planned[key]-plan.base[key];
- const totalDelta = (key:Attribute)=>allocationDelta(key)+delta(key);
- const stat = (key:Attribute)=>plan.planned[key]+plan.other[key]+total(key);
+ const mount = mountAttributeBonus(plan);
+ const mountDelta = mount-(plan.mountReference===undefined ? mount : plan.mountReference ? 5 : 0);
+ const totalDelta = (key:Attribute)=>allocationDelta(key)+delta(key)+mountDelta;
+ const stat = (key:Attribute)=>plan.planned[key]+plan.other[key]+total(key)+mount;
  const bonuses = statBonuses(plan.planned);
  const {panel} = plan;
  const vit = panel.totalVit===undefined ? stat('vit') : Math.max(0,panel.totalVit+totalDelta('vit'));
@@ -170,12 +175,12 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   recovery:adjusted('recovery',totalDelta('vit')*.1+delta('regen HP/s'),vit*.1+total('regen HP/s')),
   potion:adjusted('potion',totalDelta('vit')*2+delta('potionMult%'),vit*2+total('potionMult%')),
   haste:adjusted('haste',hasteFromAgi(totalDelta('agi'))+delta('haste'),hasteFromAgi(agi)+total('haste')),
-  meleeAtk:adjusted('meleeAtk',allocatedAttackDelta(plan,'melee')+3*delta('str')+delta('atk'),
-   bonuses.meleeAtk+3*(plan.other.str+total('str'))+total('atk')),
-  rangedAtk:adjusted('rangedAtk',allocatedAttackDelta(plan,'ranged')+delta('str')+3*delta('dex')+delta('atk'),
-   bonuses.rangedAtk+plan.other.str+total('str')+3*(plan.other.dex+total('dex'))+total('atk')),
-  matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*delta('int')+delta('matk'),
-   bonuses.matk+3*(plan.other.int+total('int'))+total('matk')),
+  meleeAtk:adjusted('meleeAtk',allocatedAttackDelta(plan,'melee')+3*(delta('str')+mountDelta)+delta('atk'),
+   bonuses.meleeAtk+3*(stat('str')-plan.planned.str)+total('atk')),
+  rangedAtk:adjusted('rangedAtk',allocatedAttackDelta(plan,'ranged')+delta('str')+3*delta('dex')+4*mountDelta+delta('atk'),
+   bonuses.rangedAtk+stat('str')-plan.planned.str+3*(stat('dex')-plan.planned.dex)+total('atk')),
+  matk:adjusted('matk',allocatedAttackDelta(plan,'magic')+3*(delta('int')+mountDelta)+delta('matk'),
+   bonuses.matk+3*(stat('int')-plan.planned.int)+total('matk')),
   vit,vitDamage:damageFromVit(vit),damageSources,otherDamage:rawDamageBonus-knownDamage,
   damageBonus:Math.max(0,((1+rawDamageBonus/100)*vitDamageMultiplier(vit)-1)*100),
   bossElite:adjusted('bossElite',delta('bossEliteMult%'),total('bossEliteMult%')),
@@ -217,6 +222,7 @@ export function isStatPlan(value:unknown):value is StatPlan {
   (value.baseLevel===undefined || within(value.baseLevel,1,maxBaseLevel)) &&
   (value.startingBudget===undefined || within(value.startingBudget,0,maxStartingBudget)) &&
   (value.petDamageReference===undefined || typeof value.petDamageReference==='number' && Number.isFinite(value.petDamageReference) && value.petDamageReference>=0) &&
+  [value.mountEnabled,value.mountReference].every(flag=>flag===undefined||typeof flag==='boolean') &&
   attributes.every(key=>within(base[key],1,attributeCap(key))&&within(planned[key],1,attributeCap(key))&&within(other[key],0,Number.MAX_SAFE_INTEGER)) &&
   validReference(reference) && (gearReference===undefined || validReference(gearReference)) && (talentReference===undefined || validReference(talentReference)) &&
   Object.entries(panel).every(([key,v])=>panelFields.some(([name])=>name===key)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&

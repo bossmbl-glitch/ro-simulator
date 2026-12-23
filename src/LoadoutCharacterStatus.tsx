@@ -1,6 +1,6 @@
 import {castSeconds,cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {attackPower,type JobTier} from './damage-formula';
-import {attributes,statBonuses,type projectedPanel,type StatPlan} from './loadout-attributes';
+import {attributes,mountAttributeBonus,statBonuses,type projectedPanel,type StatPlan} from './loadout-attributes';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {vitDamageMultiplier} from './loadout-damage';
 import {computeOverflowDamage,OVERFLOW_RULES} from './overflow-damage';
@@ -12,6 +12,7 @@ type StatusValue = {label:string;value?:number;unit?:string;hint?:string;precisi
 type Props = {
  plan:StatPlan; panel:ReturnType<typeof projectedPanel>; cards:ReadonlyMap<string,number>; gear:ReadonlyMap<string,number>; talents:ReturnType<typeof loadoutTalentEffects>; tier:JobTier; jobFactor:number;
  gearSkillDamage:{id:string;source:string;bonus:number}[];
+ gearVitSources:{name:string;vit:number}[];
 };
 function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  return <section className="loadout-status-group" aria-label={title}>
@@ -34,7 +35,7 @@ function StatGroup({title,rows}:{title:string;rows:StatusValue[]}) {
  </section>;
 }
 
-export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFactor,gearSkillDamage}:Props) {
+export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFactor,gearSkillDamage,gearVitSources}:Props) {
  const breakdown = (keys:string[],allocation?:string):Segment[]=>{
   const sourceRows:Segment[] = ([['裝備',gear],['卡片',cards]] as const).flatMap(([label,metrics])=>{
    const values=keys.filter(key=>metrics.get(key)).map(key=>
@@ -161,7 +162,8 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
   <StatGroup title="六圍" rows={attributes.map(key=>{
    const card = cards.get(key) ?? 0;
    const equipment = gear.get(key) ?? 0;
-   const modeled = plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0);
+   const mount = mountAttributeBonus(plan);
+   const modeled = plan.planned[key]+plan.other[key]+card+equipment+(talents.totals.get(key) ?? 0)+mount;
    const value = key==='vit' ? panel.vit : modeled;
    return {
     label:key.toUpperCase(),value,
@@ -169,7 +171,9 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,talents,tier,jobFa
      {label:'職業基礎',text:'＋1'},
      ...(plan.planned[key]>1 ? [{label:'素質點（自己分配）',text:'＋'+(plan.planned[key]-1)}] : []),
      ...breakdown([key]),
-     ...(plan.other[key] ? [{label:'其他（坐騎、套裝等）',text:'＋'+formatValue(plan.other[key])}] : []),
+     ...(key==='vit' ? gearVitSources.map(item=>({label:item.name,text:'＋'+formatValue(item.vit)})) : []),
+     ...(mount ? [{label:'坐騎',text:'＋'+mount}] : []),
+     ...(plan.other[key] ? [{label:'其他加成',text:'＋'+formatValue(plan.other[key])}] : []),
      ...(value!==modeled ? [{label:'面板基準調整',text:formatValue(value-modeled)}] : []),
     ],
     hint:key==='vit'?'傷害 ×'+vitMultiplier.toFixed(3):undefined,

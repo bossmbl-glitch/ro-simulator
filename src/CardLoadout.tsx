@@ -162,6 +162,7 @@ const validEquipmentGs = (value:unknown):value is Record<string,EquipmentGs> => 
 
 const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
  recordOf(value,entry=>isRecord(entry) && countValue(entry.itemId) && stringValue(entry.version) &&
+  (entry.panelVit===undefined || countValue(entry.panelVit)) &&
   countValue(entry.refine) && entry.refine<=10 && countValue(entry.stars) && entry.stars<=10 &&
   countValue(entry.quality) && entry.quality<=4 && (entry.actualGs===undefined ||
    isRecord(entry.actualGs) && (entry.actualGs.cardGs===undefined || countValue(entry.actualGs.cardGs)) &&
@@ -286,6 +287,22 @@ function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
  });
 }
 
+function readVitLink(hash:string) {
+ const payload = /^#gear-vit=(0|1),(.{1,240})$/.exec(hash);
+ if (!payload) return null;
+ const byItem = new Map<number,number>();
+ for (const pair of payload[2].split(',')) {
+  const match=/^(\d+(?:\/\d+)*)=(\d+)$/.exec(pair);
+  if (!match||!countValue(Number(match[2]))) return null;
+  for (const value of match[1].split('/')) {
+   const itemId = Number(value);
+   if (!countValue(itemId)||byItem.has(itemId)) return null;
+   byItem.set(itemId,Number(match[2]));
+  }
+ }
+ return {mountEnabled:payload[1]==='1',byItem,expectedCount:payload[2].split(',').length};
+}
+
 export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,lap,job,onContext}:{
  cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
@@ -299,7 +316,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [talentBuilds,setTalentBuilds] = useState(initial?.talentBuilds ?? {});
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
- const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'>('gear');
+ const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
+ const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'>(()=>vitLink?'stats':'gear');
+ useEffect(()=>{
+  const handleHash = ()=>{
+   const next=readVitLink(location.hash);
+   setVitLink(next);
+   if (next) setWorkspaceView('stats');
+  };
+  window.addEventListener('hashchange',handleHash);
+  return ()=>window.removeEventListener('hashchange',handleHash);
+ },[]);
  const [pickerOwned,setPickerOwned] = useState(true);
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
@@ -435,6 +462,38 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
  const gearTotals = totalGearMetrics(equippedGear.flatMap(({result})=>result ? [result.effects] : []));
+ const gearVitSources = equippedGear.flatMap(({item,result,partKey})=>{
+  const vit = result&&totalGearMetrics([result.effects]).get('vit');
+  return item&&vit ? [{name:item.name,partKey,vit}] : [];
+ });
+ const vitMatches = vitLink ? equippedGear.flatMap(({partKey,gear,item})=>{
+  const vit = gear ? vitLink.byItem.get(gear.itemId) : undefined;
+  return gear&&item&&vit!==undefined ? [{partKey,gear,item,vit}] : [];
+ }) : [];
+ function clearVitLink() {
+  setVitLink(null);
+  if (location.hash.startsWith('#gear-vit=')) history.replaceState(history.state,'',location.pathname+location.search);
+ }
+ function applyVitLink() {
+  if (!vitLink||!vitMatches.length) return;
+  const updates = Object.fromEntries(vitMatches.map(({partKey,gear,vit})=>[partKey,{...gear,panelVit:vit}]));
+  const fullMatch = new Set(vitMatches.map(({item})=>item.id)).size===vitLink.expectedCount;
+  const nextGearVit = (gearTotals.get('vit') ?? 0)+vitMatches.reduce((delta,{partKey,vit})=>
+   delta+vit-(gearVitSources.find(source=>source.partKey===partKey)?.vit ?? 0),0);
+  setGearLoadout(previous=>({...previous,...updates}));
+  setStatPlan(previous=>({
+   ...previous,mountEnabled:vitLink.mountEnabled,mountReference:vitLink.mountEnabled,
+   other:{...previous.other,vit:0},
+   ...(fullMatch ? {panel:{...previous.panel,totalVit:undefined}} : {}),
+   gearReference:{...(previous.gearReference ?? capturePanelMetrics(gearTotals)),vit:nextGearVit},
+   reference:{...previous.reference,vit:currentDamageStats.get('vit') ?? 0},
+   talentReference:{...previous.talentReference,vit:talentTotals.get('vit') ?? 0},
+  }));
+  stopFit();
+  setFit(null);
+  clearVitLink();
+  setNotice('已更新 '+vitMatches.length+' 件裝備的實測 VIT 和坐騎設定。');
+ }
  const gearSkillDamage = equippedGear.flatMap(({gear,item})=>{
   const affix=gear?.skillDamage;
   return item&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
@@ -529,7 +588,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   bossElite:settings.damageBossElite ?? withoutCards.bossElite,
   bossUndead:settings.damageBossUndead ?? withoutCards.bossUndead,
  };
- const comparisonPlan = {...statPlan,planned:statPlan.base};
+ const comparisonPlan = {...statPlan,planned:statPlan.base,mountEnabled:statPlan.mountReference ?? statPlan.mountEnabled};
  const savedCards = Object.keys(statPlan.reference).length ? new Map(Object.entries(statPlan.reference)) : currentDamageStats;
  const savedGear = statPlan.gearReference ? new Map(Object.entries(statPlan.gearReference)) : gearTotals;
  const savedTalents=statPlan.talentReference ? new Map(Object.entries(statPlan.talentReference)) : new Map<string,number>();
@@ -1083,7 +1142,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <LoadoutGearEditor key={editorPartKey} label={editedPart.label} choices={gearChoices}
      gear={editedGear} item={editedItem} stages={stages} job={gearClass} grip={editorGrip} artwork={gearArtwork}
      scores={loadoutGearScores(editedResult,editedGear?.actualGs,editorCardGs)} cardGs={editorCardGs}
-     onChange={next=>setGearEditor({...gearEditor,changes:{...gearEditor.changes,[editorPartKey]:next ?? null}})}/>
+     onChange={next=>{
+      const recalculated = next&&editedGear&&(
+       next.version!==editedGear.version||next.quality!==editedGear.quality||next.refine!==editedGear.refine||
+       next.stars!==editedGear.stars||next.affixes!==editedGear.affixes||next.disabledAffixSources!==editedGear.disabledAffixSources);
+      setGearEditor({...gearEditor,changes:{...gearEditor.changes,[editorPartKey]:
+       recalculated ? {...next,panelVit:undefined} : next ?? null}});
+     }}/>
   </Panel>}
   <div className="loadout-workspace" data-view={workspaceView}>
    {workspaceView==='cards'&&<section className="loadout-card-column" aria-label="裝備插卡">
@@ -1162,8 +1227,27 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       </div>)}
      </dl>
     </header>
+    <div className="loadout-fields">
+     <button type="button" aria-pressed={!!statPlan.mountEnabled}
+      onClick={()=>{
+       stopFit();setFit(null);
+       setStatPlan(previous=>({...previous,mountEnabled:!previous.mountEnabled,
+        mountReference:previous.mountReference ?? !!previous.mountEnabled}));
+      }}>
+      {statPlan.mountEnabled?'已騎乘坐騎 · 六圍各＋5':'未騎乘坐騎'}
+     </button>
+    </div>
+    {vitLink&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
+     <h3>裝備 VIT 校正預覽</h3>
+     <p>目前配裝符合 {vitMatches.length}／{vitLink.expectedCount} 件。套用後會更新符合的裝備與坐騎設定。</p>
+     <ul>{vitMatches.map(({partKey,item,vit})=><li key={partKey}>{item.name}　VIT ＋{vit}</li>)}</ul>
+     <div className="loadout-fields">
+      <button type="button" className="loadout-primary" disabled={!vitMatches.length} onClick={applyVitLink}>套用 VIT 校正</button>
+      <button type="button" onClick={clearVitLink}>關閉預覽</button>
+     </div>
+    </section>}
     <LoadoutCharacterStatus plan={statPlan} panel={panel} cards={panelCards} gear={gearTotals} talents={talentEffects}
-     tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage}/>
+     tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage} gearVitSources={gearVitSources}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色數值隨配裝、插卡、配點與天賦更新。可記錄遊戲面板基準來校正試算。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定面板基準</button>
