@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,nextAttributeCost,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,liveStatPlan,nextAttributeCost,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
 import {characterJobDamageFactor,loadoutDamage} from '../src/loadout-damage.ts';
 import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
@@ -196,6 +196,23 @@ test('an observed game panel is saved with its allocation, gear and talent basel
  const changed=projectedPanel({...plan,mountEnabled:false},new Map(),gear,talents,job);
  assert.deepEqual([changed.stats.str,changed.stats.vit,changed.stats.int],[119,75,5]);
  assert.equal(changed.damageBonus.toFixed(1),'360.5');
+});
+
+test('live calculations use the current build even when a different game panel is recorded',()=>{
+ const allocation = {...defaultStatPlan.planned,str:20,vit:10};
+ const cards = new Map([['damageMult%',100],['haste',20]]);
+ const gear = new Map([['atk',50],['vit',10],['def',8]]);
+ const talents = new Map([['damageMult%',10]]);
+ const saved = recordPanelReference({...defaultStatPlan,base:allocation,planned:allocation,
+  panel:{hp:9999,totalVit:200,meleeAtk:4000,def:200,damageBonus:7000,petDamage:9}},cards,gear,talents);
+ const simulate=(plan,gear,cards)=>projectedPanel(liveStatPlan(plan),cards,gear,talents,'knight');
+ const current=simulate(saved,gear,cards);
+ assert.deepEqual([current.hp,current.vit,current.meleeAtk,current.def,current.armor],[504,20,110,8,1]);
+ assert.equal(current.damageBonus.toFixed(2),'127.76');
+ const changed=simulate({...saved,planned:{...allocation,str:22,vit:8}},new Map([['atk',12],['vit',4]]),new Map());
+ assert.deepEqual([changed.hp,changed.vit,changed.meleeAtk,changed.def,changed.armor],[446,12,78,0,1]);
+ assert.equal(changed.damageBonus.toFixed(2),'21.86');
+ assert.equal(saved.panel.hp,9999);
 });
 
 test('VIT multiplies equipment damage and a recorded panel only applies the change',()=>{

@@ -1,14 +1,19 @@
 import type {Equipment,Stage} from './types.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
-import {gearVersionKey} from './equipment-difficulty.ts';
+import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentBaseGs,type GsClass} from './equipment-gs.ts';
 import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
+import gearSets from './data/hans-gear-sets.json' with {type:'json'};
 import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
-export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs;skillDamage?:{id:string;bonus?:number};panelVit?:number};
+export const gearPanelStatFields = [
+ ['atk','ATK'],['matk','MATK'],['def','DEF'],['str','STR'],['agi','AGI'],['int','INT'],['dex','DEX'],['luk','LUK'],
+] as const;
+type GearPanelStat = typeof gearPanelStatFields[number][0];
+export type LoadoutGear = {itemId:number;version:string;quality:number;refine:number;stars:number;affixes:string[];disabledAffixSources?:OptionalGearAffixSource[];actualGs?:GearPanelGs;skillDamage?:{id:string;bonus?:number};panelVit?:number;panelStats?:Partial<Record<GearPanelStat,number>>};
 
 export const GEAR_AFFIX_SOURCES = [
  ['total','面板合計'],['ordinary','一般詞綴'],['difficulty','額外難度詞綴'],['seal','刻印'],
@@ -78,10 +83,16 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
  const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
   ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
+ const observed = new Map<string,string>();
+ for (const [key,label] of gearPanelStatFields) {
+  const value = gear.panelStats?.[key];
+  if (value!==undefined) observed.set(key,label+' +'+value);
+ }
+ if (gear.panelVit!==undefined) observed.set('vit','VIT +'+gear.panelVit);
  return {
   version,multiplier,baseGs:base?.values[job],gearGs:refined?.values[job],partial:(refined?.partial ?? false)||resolved.some(({text})=>!text),
-  effects:gear.panelVit===undefined ? effects : [
-   ...effects.filter(effect=>!totalGearMetrics([[effect]]).has('vit')),'VIT +'+gear.panelVit,
+  effects:!observed.size ? effects : [
+   ...effects.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values(),
   ],
  };
 }
@@ -91,6 +102,7 @@ const gearMetricKeys = new Map<string,string>(Object.entries(statLabels).flatMap
 for (const key of ['atk','matk','def']) gearMetricKeys.set(key,key);
 gearMetricKeys.set('雙重施放','doubleChance');
 gearMetricKeys.set('傷害加成','damageMult');
+gearMetricKeys.set('經驗值','expMult');
 
 export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<string,number> {
  const totals = new Map<string,number>();
@@ -109,6 +121,14 @@ export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<str
  return totals;
 }
 
+export function activeLoadoutGearSets(equipped:readonly {itemId:number;version:GearTierOption}[]) {
+ return gearSets.sets.flatMap(set=>{
+  const eligible = new Set(equipped.filter(({itemId,version})=>gearSetPieceEligible(set,itemId,version)).map(({itemId})=>itemId));
+  const pieces = set.pieces.filter(group=>group.some(({id})=>eligible.has(id))).length;
+  const effects = set.bonuses.filter(bonus=>bonus.pieces<=pieces).flatMap(bonus=>bonus.effects);
+  return effects.length ? [{id:set.id,name:set.name,pieces,effects}] : [];
+ });
+}
 
 export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|null,actual:GearPanelGs|undefined,cardGs:number){
  const cardDelta=cardGs-(actual?.cardGs ?? cardGs);

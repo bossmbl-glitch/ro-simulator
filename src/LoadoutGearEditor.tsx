@@ -7,7 +7,7 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,gearPanelStatFields,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
 import type {GsClass} from './equipment-gs';
@@ -227,14 +227,26 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
       </div>
       <p className="loadout-effects">填入目前配裝的面板值。之後在同一件裝備換卡，會按試算的卡片 GS 差額更新。</p>
      </details>
-    <div className="loadout-fields">
+    <details className="loadout-gear-panel">
+     <summary>填入這件裝備的實測屬性</summary>
+     <p className="loadout-effects">填入單件裝備的數值，包含強化與詞綴，插卡在角色狀態中另計。更改裝備版本、強化或詞綴後會改用試算。</p>
+     <div className="loadout-fields">
      <label>實測裝備 VIT<input type="number" min="0" step="1" inputMode="numeric" aria-label="實測裝備 VIT"
       placeholder="沿用裝備試算" value={gear.panelVit ?? ''} onChange={event=>{
        const input=event.currentTarget;
        if(input.validity.badInput||input.value!==''&&(!Number.isSafeInteger(input.valueAsNumber)||input.valueAsNumber<0))return;
        onChange({...gear,panelVit:input.value===''?undefined:input.valueAsNumber});
       }}/></label>
-    </div>
+      {gearPanelStatFields.map(([key,label])=><label key={key}>實測裝備 {label}
+       <input type="number" min="0" step="any" inputMode="decimal" aria-label={'實測裝備 '+label}
+        placeholder="沿用裝備試算" value={gear.panelStats?.[key] ?? ''} onChange={event=>{
+         const input=event.currentTarget;
+         if(input.validity.badInput||input.value!==''&&(!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0))return;
+         onChange({...gear,panelStats:{...gear.panelStats,[key]:input.value===''?undefined:input.valueAsNumber}});
+        }}/>
+      </label>)}
+     </div>
+    </details>
      <p className="loadout-effects">基礎包含已輸入的詞綴。缺少的難度或技能詞綴可能影響試算。</p>
      {result?.partial&&<p className="loadout-effects">部分詞綴尚未計入。</p>}
      {item.gender&&<p className="loadout-effects">限{item.gender==='m'?'男性':'女性'}</p>}

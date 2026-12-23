@@ -124,6 +124,11 @@ export function recordPanelReference(plan:StatPlan,cards:ReadonlyMap<string,numb
   talentReference:talents&&capturePanelMetrics(talents),petDamageReference:plan.panel.petDamage ?? 0,mountReference:!!plan.mountEnabled};
 }
 
+export function liveStatPlan(plan:StatPlan):StatPlan {
+ return {...plan,panel:{baseHp:plan.panel.baseHp,petDamage:plan.panel.petDamage},reference:{},
+  gearReference:undefined,talentReference:undefined,mountReference:undefined,petDamageReference:undefined};
+}
+
 export function readObservedPanel(hash:string) {
  const match = /^#game-panel=([a-z0-9_]+),(0|1),([\d,]+);(.{1,1400})$/.exec(hash);
  if (!match) return null;
@@ -142,6 +147,7 @@ export function readObservedPanel(hash:string) {
 }
 
 const jobBaseHp:Readonly<Partial<Record<string,number>>> = jobHealth.byJob;
+const jobBaseArmor:Readonly<Partial<Record<string,number>>> = jobHealth.armorByJob;
 const hpPerVit = jobHealth.hpPerVit;
 
 export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>,job?:string) {
@@ -159,6 +165,7 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
  const modeledStat = (key:Attribute)=>plan.planned[key]+plan.other[key]+total(key)+mount;
  const bonuses = statBonuses(plan.planned);
  const {panel} = plan;
+ const baseArmor = job===undefined ? 0 : jobBaseArmor[job] ?? 0;
  const adjusted = (key:PanelField,amount:number,known:number)=>panel[key]===undefined?known:Math.max(0,panel[key]+amount);
  const stat = (key:Attribute)=>adjusted(totalFields[key],totalDelta(key),modeledStat(key));
  const stats = {str:stat('str'),agi:stat('agi'),vit:stat('vit'),int:stat('int'),dex:stat('dex'),luk:stat('luk')};
@@ -238,7 +245,7 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   reduction:ownReduction(panel.rawReduction===undefined ? total('damageReduction%')+vit*v0260.stats.vitReductionRating
    : panel.rawReduction+delta('damageReduction%')+totalDelta('vit')*v0260.stats.vitReductionRating)*100,
   def:adjusted('def',delta('def'),total('def')),
-  armor:adjusted('armor',delta('armor'),total('armor')),
+  baseArmor,armor:adjusted('armor',delta('armor'),baseArmor+total('armor')),
   dot:adjusted('dot',delta('dotDmg%'),total('dotDmg%')),
   castHaste:adjusted('castHaste',delta('castHaste'),total('castHaste')),
   revives:adjusted('revives',delta('revives'),total('revives')),

@@ -4,11 +4,35 @@ import {readFileSync} from 'node:fs';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,equipmentSearchEffects,gearRecord} from '../src/equipment-stats.ts';
 import {equipmentTier,equipmentTierOptions,equipmentMatchesTier,parseTierFilter} from '../src/tier.ts';
 import {attributeMatches} from '../src/search.ts';
+import {activeLoadoutGearSets,evaluateLoadoutGear,totalGearMetrics} from '../src/loadout-equipment.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const projection=JSON.parse(readFileSync(new URL('../src/data/hans-equipment-rules.json',import.meta.url),'utf8'));
 const stages=new Map(catalog.stages.map(s=>[s.id,s]));
 const item=id=>catalog.items.find(x=>x.id===id);
 const normal=tier=>({tier,raid:false});
+test('a measured stat is used for the equipped item and disappears with the item',()=>{
+ const shoe=item(2426);
+ const gear={itemId:shoe.id,version:'normal:8',quality:4,refine:0,stars:0,affixes:['STR +3'],
+  panelVit:15,panelStats:{def:30.3,str:0}};
+ const {effects}=evaluateLoadoutGear(shoe,gear,stages,'melee','shield');
+ const metrics=totalGearMetrics([effects]);
+ assert.equal(metrics.get('def'),30.3);
+ assert.equal(metrics.get('vit'),15);
+ assert.equal(metrics.get('str'),0);
+ assert.ok(!totalGearMetrics([]).has('def'));
+ assert.equal(totalGearMetrics([evaluateLoadoutGear(shoe,{...gear,panelStats:undefined},stages,'melee','shield').effects]).get('str'),3);
+});
+test('gear sets count eligible groups and add only the bonuses still active after a swap',()=>{
+ const ear={itemId:5068,version:normal(8)};
+ const shoes={itemId:2432,version:normal(8)};
+ const pieces=[ear,shoes,{itemId:5066,version:normal(8)},{itemId:5072,version:normal(8)}];
+ const effects=activeLoadoutGearSets(pieces).find(set=>set.id==='sabbath');
+ assert.equal(effects.pieces,3);
+ const metrics=totalGearMetrics([effects.effects]);
+ assert.deepEqual([metrics.get('int'),metrics.get('dex'),metrics.get('damageMult%')],[4,3,5]);
+ assert.deepEqual(activeLoadoutGearSets([ear,{...shoes,version:normal(7)}]),[]);
+ assert.deepEqual(activeLoadoutGearSets([ear,ear]),[]);
+});
 test('all 860 catalog gear records and 45 extra raid entries are represented',()=>{
  assert.equal(Object.keys(projection.records).length,905);
  assert.equal(Object.values(projection.records).filter(r=>r.fixed.length).length,821);
