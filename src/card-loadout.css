@@ -318,6 +318,8 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 }
 .loadout-gear-edit-grid {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;margin-top:10px}
 .loadout-gear-catalog,.loadout-gear-config {min-width:0;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);padding:10px;background:var(--wiki-raised)}
+.loadout-gear-catalog {grid-area:1/1}
+.loadout-gear-config {grid-area:1/2}
 .loadout-gear-search {display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-muted)}
 .loadout-gear-search input {flex:1;min-width:0;border:0;padding:9px 0;background:none;color:var(--wiki-text);font:inherit}
 .loadout-gear-search input:focus {outline:none}
@@ -335,11 +337,19 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-gear-config-heading div {flex:1;min-width:0;overflow-wrap:anywhere}
 .loadout-gear-config-heading :is(strong,small) {display:block}
 .loadout-gear-config-heading button {flex:none}
+.loadout-gear-summary {margin-block:10px}
+.loadout-gear-summary h4 {margin:0 0 6px}
+.loadout-gear-summary dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+.loadout-gear-summary dl > div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;min-width:0;padding:7px 8px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
+.loadout-gear-summary dt {min-width:0;overflow-wrap:anywhere}
+.loadout-gear-summary dd {margin:0;color:var(--wiki-accent);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .loadout-gear-score {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7.5rem,100%),1fr));gap:8px;margin:8px 0}
 .loadout-gear-score div {display:grid;padding:8px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field)}
 .loadout-gear-score strong {color:var(--wiki-accent);font-size:1.2rem;overflow-wrap:anywhere}
 @media(max-width:760px){
  .loadout-gear-edit-grid {grid-template-columns:minmax(0,1fr)}
+ .loadout-gear-config {grid-area:1/1}
+ .loadout-gear-catalog {grid-area:2/1}
  .loadout-gear-results {max-height:265px}
 }
 @media(max-width:460px){

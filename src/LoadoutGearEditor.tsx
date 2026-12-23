@@ -120,28 +120,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
   const version=preferredVersion(options);
   onChange({itemId:selected.id,version:version ? gearVersionKey(version) : '',quality:4,refine:0,stars:0,affixes:[]});
  };
- return <section className="loadout-section loadout-gear-editor" aria-label={label+'設定'}>
-  <h3>{label}</h3>
-  {item&&gear&&<>
-   {(combinedStats.length>0||gear.skillDamage?.bonus!==undefined)&&<section aria-label="裝備屬性合計">
-    <h4>裝備屬性合計</h4>
-    <ul className="loadout-gear-effects">
-     {combinedStats.map(([key,value])=><li key={key}>
-      {metricLabel(key)} {value>0?'+':''}{formatValue(value)}{metricUnit(key)}
-     </li>)}
-     {gear.skillDamage?.bonus!==undefined&&<li>{skillDamageAffixNames[gear.skillDamage.id]} 傷害 +{formatValue(gear.skillDamage.bonus)}%</li>}
-    </ul>
-   </section>}
-   <div className="loadout-gear-score" aria-label="裝備 GS 明細">
-    {([
-     ['基礎 GS',scores.base],['插卡 GS',scores.cards],
-     ['精煉／升星 GS',scores.upgrade],['最終 GS',scores.final],
-    ] as const).map(([label,score])=><div key={label}><small>{label}</small>
-     <strong>{score?.toLocaleString('zh-TW') ?? '待確認'}</strong></div>)}
-   </div>
-  </>}
-  <div className="loadout-gear-edit-grid">
-   <div className="loadout-gear-catalog">
+ const catalog=<div className="loadout-gear-catalog">
     <label className="loadout-gear-search"><Search size={17} aria-hidden="true"/>
      <input type="search" aria-label="搜尋裝備" placeholder="搜尋裝備名稱或屬性" value={query} onChange={event=>{
       setQuery(event.currentTarget.value);setLimit(12);
@@ -179,7 +158,10 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
      })}
      {matches.length>limit&&<li><button type="button" className="loadout-gear-more" onClick={()=>setLimit(limit+12)}>顯示更多裝備</button></li>}
     </ul>
-   </div>
+ </div>;
+ return <section className="loadout-section loadout-gear-editor" aria-label={label+'設定'}>
+  <h3>{label}</h3>
+  <div className="loadout-gear-edit-grid">
    <div className="loadout-gear-config">
     <div className="loadout-gear-config-heading">
      <span className="loadout-gear-icon" aria-hidden="true">{item ? artwork(item) : <Shield size={22} aria-hidden="true"/>}</span>
@@ -190,6 +172,17 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
     </div>
     {!item&&<p className="loadout-effects">選擇裝備後即可調整版本與強化。</p>}
     {item && gear && <>
+     <section className="loadout-gear-summary" aria-label="裝備屬性合計">
+      <h4>總屬性</h4>
+      {combinedStats.length>0||gear.skillDamage?.bonus!==undefined ? <dl>
+       {combinedStats.map(([key,value])=><div key={key}>
+        <dt>{gearPanelStatFields.find(([stat])=>stat===key)?.[1]??metricLabel(key)}</dt><dd>{value>0?'+':''}{formatValue(value)}{metricUnit(key)}</dd>
+       </div>)}
+       {gear.skillDamage?.bonus!==undefined&&<div>
+        <dt>{skillDamageAffixNames[gear.skillDamage.id]} 傷害</dt><dd>+{formatValue(gear.skillDamage.bonus)}%</dd>
+       </div>}
+      </dl> : <p className="loadout-effects">目前無可加總的屬性。</p>}
+     </section>
      <div className="loadout-fields">
       <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>onChange({...gear,actualGs:undefined,version:event.currentTarget.value})}>
        {!versions.length&&<option value="">版本未確認</option>}
@@ -227,6 +220,13 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
         }}/></label>}
       </div>
      </fieldset>}
+     <div className="loadout-gear-score" aria-label="裝備 GS 明細">
+      {([
+       ['基礎 GS',scores.base],['插卡 GS',scores.cards],
+       ['精煉／升星 GS',scores.upgrade],['最終 GS',scores.final],
+      ] as const).map(([label,score])=><div key={label}><small>{label}</small>
+       <strong>{score?.toLocaleString('zh-TW') ?? '待確認'}</strong></div>)}
+     </div>
      <details className="loadout-gear-panel">
       <summary>填入遊戲面板 GS</summary>
       <div className="loadout-fields">
@@ -275,6 +275,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
      </details>}
     </>}
    </div>
+   {catalog}
   </div>
  </section>;
 }
