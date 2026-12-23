@@ -45,6 +45,8 @@ export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefi
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
  const difficulty=difficultyAffixOptions(item,version,grip);
+ // In-game checks put the primary seal's base value at the displayed tier (T8 +8, T10 +10).
+ const sealPrimaryValue=version ? String(version.tier) : '';
  return {
   ordinary,
   difficulty:version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
@@ -53,9 +55,7 @@ export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefi
     unit:option.displayValue?.endsWith('%') || ['crit','critDmg','area','pierce','spd','flee'].includes(option.key) ? '%' : '',
    }))})).filter(group=>group.choices.length),
   seal:[
-   // Only this Jerry item/version and STR roll has a matching player panel.
-   {label:'主屬性',choices:primary.map(choice=>({...choice,value:choice.key==='str'&&item.id===5170&&version?.raid&&
-    version.tier===10&&version.difficulty===5?'10':''}))},
+   {label:'主屬性',choices:primary.map(choice=>({...choice,value:sealPrimaryValue}))},
    {label:'攻擊',choices:attack.map(choice=>({...choice,value:''}))},
   ].filter(group=>group.choices.length),
  };

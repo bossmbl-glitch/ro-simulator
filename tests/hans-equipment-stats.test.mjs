@@ -4,12 +4,28 @@ import {readFileSync} from 'node:fs';
 import {equipmentBaseStats,fixedEquipmentEffects,equipmentAffixPools,equipmentSearchEffects,gearRecord} from '../src/equipment-stats.ts';
 import {equipmentTier,equipmentTierOptions,equipmentMatchesTier,parseTierFilter} from '../src/tier.ts';
 import {attributeMatches} from '../src/search.ts';
-import {activeLoadoutGearSets,evaluateLoadoutGear,totalGearMetrics} from '../src/loadout-equipment.ts';
+import {activeLoadoutGearSets,evaluateLoadoutGear,loadoutAffixOptions,resolveLoadoutAffix,totalGearMetrics} from '../src/loadout-equipment.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const projection=JSON.parse(readFileSync(new URL('../src/data/hans-equipment-rules.json',import.meta.url),'utf8'));
 const stages=new Map(catalog.stages.map(s=>[s.id,s]));
 const item=id=>catalog.items.find(x=>x.id===id);
 const normal=tier=>({tier,raid:false});
+test('primary seal values follow the selected attribute and displayed gear tier',()=>{
+ const itemAtT8=item(2426);
+ const t8=loadoutAffixOptions(itemAtT8,normal(8),'shield');
+ assert.equal(resolveLoadoutAffix('seal|@str',t8).text,'STR +8');
+ assert.equal(resolveLoadoutAffix('seal|@vit',t8).text,'VIT +8');
+ assert.equal(resolveLoadoutAffix('seal|@crit',t8).text,undefined);
+
+ const cap=item(5170);
+ const t10=loadoutAffixOptions(cap,{tier:10,raid:true,difficulty:5},'shield');
+ assert.equal(resolveLoadoutAffix('seal|@str',t10).text,'STR +10');
+ assert.equal(resolveLoadoutAffix('seal|@dex',t10).text,'DEX +10');
+ const gear={itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:4,affixes:['seal|@dex']};
+ const evaluate=value=>totalGearMetrics([evaluateLoadoutGear(cap,value,stages,'melee','shield').effects]);
+ assert.equal(evaluate(gear).get('dex'),12);
+ assert.equal(evaluate({...gear,disabledAffixSources:['seal']}).get('dex'),undefined);
+});
 test('a measured stat is used for the equipped item and disappears with the item',()=>{
  const shoe=item(2426);
  const gear={itemId:shoe.id,version:'normal:8',quality:4,refine:0,stars:0,affixes:['STR +3'],
