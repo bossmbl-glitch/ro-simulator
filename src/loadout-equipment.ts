@@ -1,13 +1,13 @@
 import type {Equipment,Stage} from './types.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
-import {equipmentBaseGs,type GsClass} from './equipment-gs.ts';
-import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
+import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './equipment-gs.ts';
+import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearAffixMultiplier,gearRecord,isOneHandedGear,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import gearSets from './data/hans-gear-sets.json' with {type:'json'};
 import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
-export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number};
+export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number;grip?:OneHandGrip};
 export type GearPanelGsField = 'base'|'final'|'panelCardGs';
 export const gearPanelStatFields = [
  ['atk','ATK'],['matk','MATK'],['def','DEF'],['str','STR'],['agi','AGI'],['int','INT'],['dex','DEX'],['luk','LUK'],
@@ -40,13 +40,13 @@ export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
  return options;
 }
 
-export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip){
- const ordinary=equipmentAffixChoices(item,version,grip);
+export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip)){
+ const ordinary=equipmentAffixChoices(item,version,grip,affixMultiplier);
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
- const difficulty=difficultyAffixOptions(item,version,grip);
+ const difficulty=difficultyAffixOptions(item,version,grip,affixMultiplier);
  // Use the displayed tier for seal values. Each affix keeps its own unit.
- const sealValue=version ? String(version.tier) : '';
+ const sealValue=version ? String(version.tier*affixMultiplier) : '';
  return {
   ordinary,
   difficulty:version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
@@ -79,8 +79,15 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  });
  const resolved=activeAffixes.map(entry=>resolveLoadoutAffix(entry,affixOptions));
  const affixes=resolved.flatMap(({text})=>text?[text]:[]);
- const base=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier:1,affixes}) : null;
- const refined=version ? equipmentBaseGs(item,version,gear.quality,undefined,grip,{multiplier,affixes}) : null;
+ const legacyOptions=loadoutAffixOptions(item,version,grip,1);
+ const legacyAffixes=activeAffixes.flatMap(entry=>{
+  const {text}=resolveLoadoutAffix(entry,legacyOptions);
+  return text?[text]:[];
+ });
+ const base=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier:1,affixes,legacyAffixes}) : null;
+ const refined=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier,affixes,legacyAffixes}) : null;
+ const baseRule=base?.rules[job];
+ const scoreRule=refined?.rules[job];
  const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
   ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
  const observed = new Map<string,string>();
@@ -90,7 +97,9 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  }
  if (gear.panelVit!==undefined) observed.set('vit','VIT +'+gear.panelVit);
  return {
-  version,multiplier,baseGs:base?.values[job],gearGs:refined?.values[job],partial:(refined?.partial ?? false)||resolved.some(({text})=>!text),
+  version,multiplier,baseGs:baseRule&&scoreEquipment(baseRule,0),gearGs:scoreRule&&scoreEquipment(scoreRule,0),scoreRule,
+  scoreGrip:isOneHandedGear(item) ? grip : undefined,
+  partial:(refined?.partial ?? false)||resolved.some(({text})=>!text),
   effects:!observed.size ? effects : [
    ...effects.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values(),
   ],
@@ -130,13 +139,20 @@ export function activeLoadoutGearSets(equipped:readonly {itemId:number;version:G
  });
 }
 
-export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|null,actual:GearPanelGs|undefined,cardGs:number){
- const cardDelta=cardGs-(actual?.cardGs ?? cardGs);
- const cards=actual?.panelCardGs===undefined ? cardGs : Math.max(0,actual.panelCardGs+cardDelta);
+export function matchingGearPanelGs(result:ReturnType<typeof evaluateLoadoutGear>|null,actual:GearPanelGs|undefined) {
+ return result?.scoreGrip && actual?.grip && result.scoreGrip!==actual.grip ? undefined : actual;
+}
+export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|null,recorded:GearPanelGs|undefined,cardGs:number){
+ const actual=matchingGearPanelGs(result,recorded);
+ const scoreFor=(score:number)=>result?.scoreRule ? equipmentCardGs(result.scoreRule,score) : score;
+ const projectedCards=scoreFor(cardGs);
+ const originalCards=scoreFor(actual?.cardGs ?? cardGs);
+ const cardDelta=projectedCards-originalCards;
+ const cards=actual?.panelCardGs===undefined ? projectedCards : Math.max(0,actual.panelCardGs+cardDelta);
  const base=actual?.base ?? result?.baseGs;
  const estimatedUpgrade=result?.gearGs===undefined || result.baseGs===undefined ? undefined : result.gearGs-result.baseGs;
  const estimatedGear=base===undefined||estimatedUpgrade===undefined ? undefined : base+estimatedUpgrade;
- const gear=actual?.final===undefined ? estimatedGear : actual.final-(actual.panelCardGs ?? actual.cardGs ?? cardGs);
+ const gear=actual?.final===undefined ? estimatedGear : actual.final-(actual.panelCardGs ?? originalCards);
  const final=actual?.final===undefined ? gear===undefined ? undefined : gear+cards : Math.max(0,actual.final+cardDelta);
  const upgrade=actual?.final!==undefined && base!==undefined && gear!==undefined
   ? gear>=base ? gear-base : undefined
@@ -144,8 +160,9 @@ export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|
  return {base,cards,upgrade,final,gear};
 }
 
-export function updateGearPanelGs(actual:GearPanelGs|undefined,field:GearPanelGsField,value:number|undefined,cardGs:number):GearPanelGs{
- const scores=loadoutGearScores(null,actual,cardGs);
- return {base:actual?.base,final:scores.final,panelCardGs:actual?.panelCardGs===undefined?undefined:scores.cards,
-  cardGs,[field]:value};
+export function updateGearPanelGs(recorded:GearPanelGs|undefined,field:GearPanelGsField,value:number|undefined,cardGs:number,result:ReturnType<typeof evaluateLoadoutGear>|null=null):GearPanelGs{
+ const actual=matchingGearPanelGs(result,recorded);
+ const scores=loadoutGearScores(result,actual,cardGs);
+ return {base:actual?.base,final:actual?.final===undefined?undefined:scores.final,panelCardGs:actual?.panelCardGs===undefined?undefined:scores.cards,
+  cardGs,grip:result?.scoreGrip ?? actual?.grip,[field]:value};
 }

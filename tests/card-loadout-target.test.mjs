@@ -83,6 +83,17 @@ test('unopened sockets are counted only when used and existing sockets win equiv
  assert.equal(withOpening.best?.gs,872);
 });
 
+test('two more sockets on a two-handed weapon use the same equipment GS rounding',()=>{
+ const weapon=card('small','weapon',3);
+ const gsRule={kind:'twoHand',legacy:20,gear:20};
+ const slots=Array.from({length:8},(_,i)=>({...slot('weapon',i<6?weapon:null,i<6),
+  id:'main:'+i,partKey:'main',gsRule,unopened:i>=6}));
+ const request={...input,base:0,target:42,candidates:[weapon],slots,maxOpenings:2};
+ assert.equal(optimizeCards(request).best?.gs,42);
+ assert.equal(optimizeCards(request).best?.opened,2);
+ assert.equal(optimizeCards({...request,maxOpenings:1}).best,undefined);
+});
+
 test('a timeout on existing sockets does not trigger an opening plan', t => {
  let checks = 0;
  t.mock.method(performance,'now',() => checks++ === 0 ? 0 : 2000);

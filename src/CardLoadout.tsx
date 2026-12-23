@@ -5,7 +5,7 @@ import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
 import {activeLoadoutGearSets,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {equipmentUsableBy} from './weapon-filters';
-import {isTwoHandedGear} from './equipment-stats';
+import {isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
 import {gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
@@ -24,7 +24,7 @@ import type {ReactNode} from 'react';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
-import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, characterCardMetrics, formatValue, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
+import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, characterCardMetrics, formatValue, loadoutCardGs, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
@@ -33,6 +33,7 @@ import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFT
 import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
+import v0282 from './data/hans-v0282.json' with {type:'json'};
 
 function Panel({title,children,onClose,headerAction,headerNote,wide=false}:{
  title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;
@@ -99,6 +100,9 @@ const weaponPlanNames = ['方案 1','方案 2','方案 3','方案 4'] as const;
 const defaultWeaponPlans:WeaponPlans = {active:0,stored:weaponPlanNames.map(()=>null)};
 const emptyWeaponPlan:WeaponPlan = {off:'shield',extra:{},selected:{},locked:{}};
 const isWeaponKey = (key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
+const socketCaps = v0282.holePunch.maxSlots;
+const savedExtraLimit = (key:string)=>key==='main' ? socketCaps.twoHand-4 : key==='off:shield' ? socketCaps.shield-2 : 2;
+const maximumOpenings = parts.length*2+socketCaps.shield-4;
 const weaponEntries = <T,>(entries:Record<string,T> = {})=>Object.fromEntries(Object.entries(entries).filter(([key])=>isWeaponKey(key)));
 const withWeaponEntries = <T,>(entries:Record<string,T>,weapon?:Record<string,T>)=>({
  ...Object.fromEntries(Object.entries(entries).filter(([key])=>!isWeaponKey(key))),...weaponEntries(weapon),
@@ -182,6 +186,7 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
   countValue(entry.quality) && entry.quality<=4 && (entry.actualGs===undefined ||
    isRecord(entry.actualGs) && (entry.actualGs.cardGs===undefined || countValue(entry.actualGs.cardGs)) &&
    (entry.actualGs.panelCardGs===undefined || countValue(entry.actualGs.panelCardGs)) &&
+   (entry.actualGs.grip===undefined || ['shield','bare','dual'].includes(String(entry.actualGs.grip))) &&
    validScores(entry.actualGs)) &&
   (entry.disabledAffixSources===undefined||Array.isArray(entry.disabledAffixSources)&&entry.disabledAffixSources.every(isOptionalGearAffixSource)) &&
   (entry.skillDamage===undefined || isRecord(entry.skillDamage) && typeof entry.skillDamage.id==='string' &&
@@ -191,7 +196,8 @@ const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
 
 const validWeaponPlan = (value:unknown):value is WeaponPlan =>
  isRecord(value) && (value.off==='weapon'||value.off==='shield') &&
- recordOf(value.extra,entry=>countValue(entry)&&entry<=2) &&
+ recordOf(value.extra,countValue) && Object.entries(value.extra).every(([key,count])=>
+  typeof count==='number'&&count<=savedExtraLimit(key)) &&
  recordOf(value.selected,stringValue) && recordOf(value.locked,entry=>typeof entry==='boolean') &&
  (value.required===undefined||recordOf(value.required,stringValue)) &&
  (value.equipmentGs===undefined||validEquipmentGs(value.equipmentGs)) &&
@@ -229,7 +235,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    countValue(settings.maxPlus) && Number(settings.maxPlus) <= 5 &&
    (settings.maxChapter === undefined || countValue(settings.maxChapter)) &&
    (settings.maxPoints === undefined || countValue(settings.maxPoints)) &&
-   (settings.maxOpenings === undefined || (countValue(settings.maxOpenings) && Number(settings.maxOpenings) <= parts.length*2)) &&
+   (settings.maxOpenings === undefined || (countValue(settings.maxOpenings) && settings.maxOpenings <= maximumOpenings)) &&
    [settings.allowOpen,settings.costAware].every(entry => entry === undefined || typeof entry === 'boolean') &&
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
@@ -305,14 +311,19 @@ function readDamagePanel(hash:string,rules:LapRules) {
  return {job:match[1],values:{damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead}};
 }
 
-function activeHoles(draft:Pick<Draft,'off'|'extra'>) {
- return parts.flatMap(([id,label,baseType]) => {
+function socketLayout(draft:Pick<Draft,'off'|'extra'>,twoHandedMain:boolean) {
+ return parts.map(([id,label,baseType]) => {
   const type = id === 'off' ? draft.off : baseType;
   const partKey = id === 'off' ? id + ':' + draft.off : id;
   const base = type === 'weapon' ? 4 : 2;
   const name = id === 'off' ? '副手・' + (type === 'weapon' ? '武器' : '盾牌') : label;
-  return Array.from({length:base+(draft.extra[partKey] ?? 0)},(_,index) =>
+  const blocked = id==='off'&&twoHandedMain;
+  const max = blocked ? 0 : type==='weapon' ? twoHandedMain ? socketCaps.twoHand : socketCaps.oneHand :
+   type==='shield' ? socketCaps.shield : socketCaps.other;
+  const extra = blocked ? 0 : Math.min(draft.extra[partKey] ?? 0,max-base);
+  const holes=Array.from({length:blocked ? 0 : base+extra},(_,index) =>
    ({id:partKey+':'+index,part:id,type,partKey,base,name,index}));
+  return {id,label:name,type,partKey,base,max,extra,blocked,holes};
  });
 }
 
@@ -448,29 +459,40 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
- const slots = activeHoles(draft).map(hole => {
+ const mainGear = gearItems.get(gearLoadout.main?.itemId ?? -1);
+ const twoHandedMain = !!mainGear && isTwoHandedGear(mainGear);
+ const socketParts = socketLayout(draft,twoHandedMain);
+ const selectedSlots = socketParts.flatMap(part=>part.holes).map(hole => {
   const current = byKey.get(selected[hole.id] ?? '') ?? null;
   const required = byKey.get(requiredCards[hole.id] ?? '');
   // A locked, explicitly specified card is fixed by the solver's required assignment.
   const isLocked = !!locked[hole.id];
   return {...hole,current,required,copyLimitExempt:isLocked,locked:isLocked && (!required || required.key === current?.key)};
  });
- const layout = parts.map(([id]) => {
-  const holes = slots.filter(hole => hole.part === id);
-  const {name:label,type,partKey,base} = holes[0];
-  return {id,label,type,partKey,base,holes};
- });
+ const layout = socketParts.map(part=>({...part,holes:selectedSlots.filter(hole=>hole.part===part.id)}));
+ const equipmentCount=layout.filter(part=>!part.blocked).length;
  const gearJob = rules.jobs.find(item=>item.id===context.job)?.scaling;
  const gearClass = gearJob==='magic' || gearJob==='ranged' ? gearJob : 'melee';
- const grip = gearLoadout['off:'+off] ? off==='shield' ? 'shield' : 'dual' : 'bare';
+ const grip:OneHandGrip = !twoHandedMain&&gearLoadout['off:'+off] ? off==='shield' ? 'shield' : 'dual' : 'bare';
+ function rememberMainGrip(gear:Record<string,LoadoutGear>):Record<string,LoadoutGear> {
+  const main=gear.main;
+  if(mainGear&&isOneHandedGear(mainGear)&&main?.actualGs&&!main.actualGs.grip)
+   return {...gear,main:{...main,actualGs:{...main.actualGs,grip}}};
+  return gear;
+ }
  const equippedGear = layout.map(part=>{
-  const gear = gearLoadout[part.partKey];
+  const gear = part.blocked ? undefined : gearLoadout[part.partKey];
   const item = gearItems.get(gear?.itemId ?? -1);
   const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip) : null;
   const cardGs = part.holes.reduce((sum,hole)=>sum+(hole.current?.gs ?? 0),0);
   const gearScores = loadoutGearScores(result,gear?.actualGs,cardGs);
-  const scores = item ? gearScores : equipmentGs[part.partKey];
+  const scores = item ? gearScores : part.blocked ? undefined : equipmentGs[part.partKey];
   return {...part,gear,item,result,cardGs,scores,gearScores};
+ });
+ const gsRules = new Map(equippedGear.map(part=>[part.partKey,part.result?.scoreRule]));
+ const slots = selectedSlots.map(hole=>{
+  const rule=gsRules.get(hole.partKey);
+  return {...hole,socketIndex:hole.index,unopened:false,gsRule:rule?.kind==='normal' ? undefined : rule};
  });
  const equipmentTotals = equipmentGsFields.map(([field,label])=>{
   const scores = equippedGear.map(part=>part.scores?.[field]).filter(score=>score !== undefined);
@@ -486,12 +508,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const editorOffGear = gearEditor?.id==='off' ? editedGear : gearLoadout['off:'+editorOff];
  const editorGrip = editorOffGear ? editorOff==='shield' ? 'shield' : 'dual' : 'bare';
  const editedResult = editedItem&&editedGear ? evaluateLoadoutGear(editedItem,editedGear,stages,gearClass,editorGrip) : null;
- const editorCardGs = editorPartKey===editedPart?.partKey ? editedPart?.cardGs ?? 0 :
-  activeHoles({...draft,off:editorOff}).filter(hole=>hole.partKey===editorPartKey)
-   .reduce((sum,hole)=>sum+(byKey.get(selected[hole.id] ?? '')?.gs ?? 0),0);
- const mainGear = equippedGear.find(part=>part.id==='main')?.item;
+ const editorTwoHanded = editedPart?.id==='main' ? !!editedItem&&isTwoHandedGear(editedItem) : twoHandedMain;
+ const editorCardGs = socketLayout({...draft,off:editorOff},editorTwoHanded).find(part=>part.partKey===editorPartKey)
+  ?.holes.reduce((sum,hole)=>sum+(byKey.get(selected[hole.id] ?? '')?.gs ?? 0),0) ?? 0;
  const offGear = equippedGear.find(part=>part.id==='off')?.item;
- const twoHandedMain = !!mainGear && isTwoHandedGear(mainGear);
  const blocksOffType = (type:typeof off) => type!==off && twoHandedMain && !!gearLoadout['off:'+type];
  const gearChoices = editedPart&&editorPartKey ? [...gearItems.values()].filter(item=>
   item.slot===gearSlots[editorPartKey] && equipmentUsableBy(item,context.job) &&
@@ -537,18 +557,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  });
  const currentEffects = [...new Map(equipped.filter(card => card?.special.length).map(card => [card!.key,card!])).values()];
  const floors = [...minimums.filter(item => item.key),...preserve.map(key => ({key:'effect:'+key,value:1}))];
- const totalGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
- const recordedGs = settings.baseline && settings.baselineCardGs===totalGs && settings.baselineCards &&
+ const rawCardGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const totalGs = loadoutCardGs(slots,equipped);
+ const recordedGs = settings.baseline && settings.baselineCardGs===rawCardGs && settings.baselineCards &&
   slots.every(hole=>settings.baselineCards?.[hole.id]===hole.current?.key)
   ? Number(settings.baseline) : undefined;
  const finalEquipment = equipmentTotals[1];
- const ascensionBaseGs = recordedGs ?? (finalEquipment.count===layout.length ? finalEquipment.total : undefined);
+ const ascensionBaseGs = recordedGs ?? (finalEquipment.count===equipmentCount ? finalEquipment.total : undefined);
  const unknown = equipped.some(card => card && card.gs === null);
  const part = layout.find(item => item.id === active?.part);
  const slot = active?.hole!=null ? part?.holes[active.hole] : undefined;
  const overviewCards = part && !slot ? part.holes.map(hole=>hole.current) : [];
  const overviewFilled = overviewCards.filter(card=>card!==null).length;
- const overviewKnownGs = overviewCards.reduce((sum,card)=>sum+(card?.gs ?? 0),0);
+ const overviewKnownGs = loadoutCardGs(slots.filter(hole=>hole.part===part?.id),overviewCards);
  const overviewUnknownGs = overviewCards.some(card=>card?.gs===null);
  const currentCard = slot?.current;
  const currentCardLevels = currentCard ? options.filter(option=>option.card.id===currentCard.card.id &&
@@ -569,9 +590,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const grouped = [...groups].map(([id,versions]) => ({id,versions,top:versions.slice().sort(byGs)[0]}));
  if (sortGs) grouped.sort((a,b) => byGs(a.top,b.top));
  const availableOpenings = layout.flatMap(part => {
-  const holes = Array.from({length:Math.max(0,part.base+2-part.holes.length)},(_,offset) => {
+  const holes = Array.from({length:part.max-part.holes.length},(_,offset) => {
    const index = part.holes.length+offset;
-   return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,copyLimitExempt:false,required:undefined,unopened:true};
+   const rule=gsRules.get(part.partKey);
+   return {...part.holes[0],id:part.partKey+':'+index,index,socketIndex:part.holes.length,current:null,locked:false,copyLimitExempt:false,required:undefined,unopened:true,
+    gsRule:rule?.kind==='normal' ? undefined : rule};
   });
   const firstLocked = holes.findIndex(hole => locked[hole.id]);
   return firstLocked < 0 ? holes : holes.slice(0,firstLocked);
@@ -663,20 +686,25 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   ['單次命中倍率',beforeHit,currentHit,'×'],
  ] as const;
  const hasTarget = settings.target.trim()!=='';
+ const baselineCards = settings.baselineCards;
+ const baselineCardGs = baselineCards && settings.baselineCardGs!==null ? loadoutCardGs(slots,
+  slots.map(slot=>byKey.get(baselineCards[slot.id] ?? '') ?? null)) : settings.baselineCardGs;
  const hasGsBaseline = settings.baseline!=='' && countValue(Number(settings.baseline)) &&
-  settings.baselineCardGs!==null && Number(settings.baseline)>=settings.baselineCardGs;
- const baseGs = hasGsBaseline ? Number(settings.baseline)-(settings.baselineCardGs ?? 0) : 0;
+  baselineCardGs!==null && Number(settings.baseline)>=baselineCardGs;
+ const hasEquipmentGs = finalEquipment.count===equipmentCount;
+ const baseGs = hasGsBaseline ? Number(settings.baseline)-baselineCardGs : hasEquipmentGs ? Math.max(0,gearTotal-totalGs) : 0;
+ const fitBaseline = hasGsBaseline ? Number(settings.baseline) : baseGs+totalGs;
  const costAware = hasTarget || settings.maxPoints !== undefined;
  const budget = costAware ? settings.maxPoints : undefined;
  const openings = new Map<string,{name:string;count:number}>();
- const changes = best ? fitSlots.flatMap((hole,index) => {
+ const changes = best ? fitSlots.flatMap<typeof fitSlots[number]&{card:CardOption|null;newHole:boolean}>((hole,index) => {
   const card = best.cards[index];
-  if ('unopened' in hole && hole.unopened) {
+  if (hole.unopened) {
    if (!card) return [];
    const count = openings.get(hole.partKey)?.count ?? 0;
    openings.set(hole.partKey,{name:hole.name,count:count+1});
    // New sockets of the same item are interchangeable. Fill from the first unopened one.
-   const nextIndex = hole.base+(extra[hole.partKey] ?? 0)+count;
+   const nextIndex = hole.socketIndex+count;
    return [{...hole,id:hole.partKey+':'+nextIndex,index:nextIndex,card,newHole:true}];
   }
   return hole.current?.key === card?.key ? [] : [{...hole,card,newHole:false}];
@@ -774,7 +802,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   [...fixedCopies.values()].some(count=>count>damageCopyLimit);
  const guidedCards = slots.map(hole => hole.required ?? hole.current);
  const guidedTotals = totalMetrics(guidedCards);
- const guidedGs = guidedCards.reduce((sum,card) => sum + (card?.gs ?? 0),0);
+ const guidedGs = loadoutCardGs(slots,guidedCards);
  const bannedEffect = preserve.some(key=>{
   const option = byKey.get(key);
   return option && bannedIds.has(baseCardId(option.card,rules));
@@ -960,10 +988,20 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   if (!save) return null;
   const data = save.draft;
   const variants = new Map(cardOptions(cards,rules,data.job).map(option => [option.key,option]));
-  const byHole = activeHoles(data).map(hole => ({...hole,card:variants.get(data.selected[hole.id] ?? '')}));
+  const main = gearItems.get(data.gearLoadout?.main?.itemId ?? -1);
+  const twoHanded=!!main&&isTwoHandedGear(main);
+  const grip:OneHandGrip = !twoHanded&&data.gearLoadout?.['off:'+data.off] ? data.off==='shield' ? 'shield' : 'dual' : 'bare';
+  const byHole = socketLayout(data,twoHanded).flatMap(part=>{
+   const gear=data.gearLoadout?.[part.partKey];
+   const item=gearItems.get(gear?.itemId ?? -1);
+   const scaling=rules.jobs.find(job=>job.id===data.job)?.scaling;
+   const job=scaling==='magic'||scaling==='ranged' ? scaling : 'melee';
+   const gsRule=item&&gear&&part.holes.length ? evaluateLoadoutGear(item,gear,stages,job,grip).scoreRule : undefined;
+   return part.holes.map(hole=>({...hole,gsRule,card:variants.get(data.selected[hole.id] ?? '')}));
+  });
   const equipped = byHole.map(hole => hole.card ?? null);
   return {name:save.name,byHole,totals:totalMetrics(equipped),
-   gs:equipped.reduce((sum,option) => sum+(option?.gs ?? 0),0),
+   gs:loadoutCardGs(byHole.map(hole=>({...hole,current:hole.card ?? null,locked:false})),equipped),
    unknown:equipped.some(option => option?.gs === null)};
  }) : [];
  const [left,right] = comparison;
@@ -1164,7 +1202,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <p className="loadout-effects">切換主手、副手與各自的插卡，其他裝備共用。</p>
    <div className="loadout-gear-total" aria-live="polite">
     <span>預估總 GS</span> <strong>{gearTotal.toLocaleString('zh-TW')}</strong>
-    <small>裝備 GS 已計入 {finalEquipment.count}／{layout.length} 件 · 含已知卡片 GS</small>
+    <small>裝備 GS 已計入 {finalEquipment.count}／{equipmentCount} 件 · 含已知卡片 GS</small>
    </div>
    <div className="loadout-gear-board">
     <div className="loadout-gear-portrait">
@@ -1178,7 +1216,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       return <section className="loadout-gear-slot" data-selected={gearEditor?.id===id} key={id}>
        <button type="button" className="loadout-gear-select" aria-haspopup="dialog" aria-label={'選擇'+row.label+'裝備'} onClick={()=>setGearEditor({id:row.id,off,changes:{}})}>
         <span className="loadout-gear-icon">{row.item ? gearArtwork(row.item) : row.type==='weapon' ? <Swords size={20}/> : <Shield size={20}/>}</span>
-        <span><small>{row.label}</small><strong>{row.item?.name ?? '未裝備'}</strong>
+        <span><small>{row.label}</small><strong>{row.item?.name ?? (row.blocked ? '雙手武器占用' : '未裝備')}</strong>
          {gear&&<small>{[row.result?.version && gearVersionLabel(row.result.version),gear.refine>0 && '＋'+gear.refine,gear.stars>0 && '★'+gear.stars].filter(Boolean).join(' · ')}</small>}
         </span>
        </button>
@@ -1200,7 +1238,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+'｜裝備設定'} wide onClose={()=>setGearEditor(null)}
    headerAction={<button type="button" className="loadout-primary" onClick={()=>{
     setGearLoadout(previous=>{
-     const next={...previous};
+     const next={...(gearEditor.id==='off' ? rememberMainGrip(previous) : previous)};
      for (const [key,gear] of Object.entries(gearEditor.changes)) {
       if (gear) next[key]=gear;
       else delete next[key];
@@ -1234,7 +1272,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   <p className="loadout-effects loadout-equipment-hint">可填寫遊戲中的基礎 GS 與最終 GS。未填欄位使用手動配裝的試算值。</p>
   {equipmentTotals.some(({count})=>count>0)&&<dl className="loadout-stats loadout-equipment-totals" aria-label="已填裝備 GS 合計">
    {equipmentTotals.map(({field,label,total,count})=><div key={field}>
-    <dt>{label}合計 <small>{count}／{layout.length} 件</small></dt>
+    <dt>{label}合計 <small>{count}／{equipmentCount} 件</small></dt>
     <dd>{count ? total.toLocaleString('zh-TW') : '—'}</dd>
    </div>)}
   </dl>}
@@ -1300,7 +1338,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      <h2>角色狀態</h2>
      <dl className="loadout-stats loadout-equipment-totals">
       {equipmentTotals.map(({field,label,total,count})=><div key={field}>
-       <dt>{label} <small>{count}／{layout.length} 件</small></dt>
+       <dt>{label} <small>{count}／{equipmentCount} 件</small></dt>
        <dd>{count ? total.toLocaleString('zh-TW') : '—'}</dd>
       </div>)}
      </dl>
@@ -1383,15 +1421,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
      setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
      setUndo(null);
+     setGearLoadout(rememberMainGrip);
+     setFit(null);
      setOff(nextOff);
     }}><option value="weapon" disabled={blocksOffType('weapon')}>武器</option><option value="shield" disabled={blocksOffType('shield')}>盾牌</option></select></label>}
-    <label>額外打孔<select value={extra[part.partKey] ?? 0} onChange={event => {
+    {part.blocked ? <p className="loadout-effects">雙手武器已占用副手欄位。</p> : <label>額外打孔<select value={part.extra} onChange={event => {
      const count = Number(event.target.value);
      const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
      if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
-     setUndo(null);setExtra({...extra,[part.partKey]:count});
+     setUndo(null);setFit(null);setExtra({...extra,[part.partKey]:count});
      setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
-    }}>{[0,1,2].map(value => <option key={value}>{value}</option>)}</select></label>
+    }}>{Array.from({length:part.max-part.base+1},(_,value)=><option key={value}>{value}</option>)}</select></label>}
    </div>
    {notice && <p role="status">{notice}</p>}
    <div className="loadout-socket-overview" role="group" aria-label="插卡孔位">
@@ -1596,7 +1636,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       setSettings(previous=>({...previous,baseline,baselineCardGs:null,baselineCards:undefined}));setFit(null);
      }}/></label>
      <button type="button" disabled={!settings.baseline || unknown || !countValue(Number(settings.baseline)) || Number(settings.baseline)<totalGs} onClick={()=>{
-      setSettings(previous=>({...previous,baselineCardGs:totalGs,
+      setSettings(previous=>({...previous,baselineCardGs:rawCardGs,
        baselineCards:Object.fromEntries(slots.map(hole=>[hole.id,hole.current?.key]))}));
       setFit(null);
      }}>記錄目前配裝</button>
@@ -1693,7 +1733,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       <option key={index+1} value={index+1}>{index+1} 孔</option>)}
     </select></label>
    </div>
-   <p className="loadout-effects">這是整套配裝的新開孔上限。每個部位最多額外開 2 孔。</p>
+   <p className="loadout-effects">這是整套配裝的新開孔上限，每件裝備依類型計算可開孔數。</p>
    {!!settings.maxChapter && <p className="loadout-effects">章節限制用於搜尋一般卡及英雄卡。已插的卡與鎖定的指定卡可保留；團隊副本卡用「卡片類型」篩選。</p>}
    {settings.source === 'owned' && <p className="loadout-effects">可在「我的庫存」或選卡面板修改卡冊張數。已插卡由目前配裝帶入。</p>}
    <section aria-label="指定試算卡">
@@ -1718,7 +1758,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      </li>;
      })}</ul>
      <p>只套用指定卡後，卡片 GS {totalGs} → {guidedGs}
-      {hasTarget && settings.baselineCardGs !== null && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
+      {hasTarget && (hasGsBaseline || hasEquipmentGs) && '，預估總 GS '+(fitInput.base+guidedGs)}</p>
      {!!minimums.length && <>
       <small>僅套用指定卡的屬性（搜尋前）</small>
       <dl className="loadout-stats">{minimums.map((minimum,index) =>
@@ -1795,7 +1835,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       <ul>{[...new Map(best.cards.filter(card=>card?.special.length).map(card=>[card!.key,card!])).values()].map(card=>
        <li key={card.key}><LoadoutCardEffects card={card} fallback={card.name}/></li>)}</ul>
      </details>}
-     {hasTarget && <p>基準 {settings.baseline} → 預估 {fitTotal}（{fitTotal-Number(settings.baseline) >= 0 ? '+' : ''}{fitTotal-Number(settings.baseline)}） · 目標 {settings.target}</p>}
+     {hasTarget && <p>基準 {fitBaseline} → 預估 {fitTotal}（{fitTotal-fitBaseline >= 0 ? '+' : ''}{fitTotal-fitBaseline}） · 目標 {settings.target}</p>}
 
      {!!minimums.length && <section aria-label="完整配法的屬性條件">
       <h4>完整配法的屬性條件</h4>

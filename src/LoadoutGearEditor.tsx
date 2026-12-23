@@ -7,7 +7,7 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,matchingGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
@@ -98,6 +98,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
  const weaponFilter=weaponTypes.some(([key])=>key===weapon)?weapon:'all';
  const versions=item ? loadoutGearVersions(item,stages) : [];
  const result=item && gear ? evaluateLoadoutGear(item,gear,stages,job,grip) : null;
+ const currentPanelGs=matchingGearPanelGs(result,gear?.actualGs);
  const combined=totalGearMetrics(result ? [result.effects] : []);
  const pickupFactor=combined.get('pickupRadiusFactor');
  if (pickupFactor!==undefined) combined.set('pickupRadius%',pickupFactor*100);
@@ -233,12 +234,12 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
         ['base','面板基礎 GS',scores.base],['panelCardGs','面板插卡 GS',scores.cards],['final','面板最終 GS',scores.final],
        ] satisfies [GearPanelGsField,string,number|undefined][]).map(([field,label,score])=><label key={field}>{label}
         <input type="number" min="0" step="1" inputMode="numeric" aria-label={label}
-         placeholder="選填" value={gear.actualGs?.[field]===undefined?'':score??''}
+         placeholder="選填" value={currentPanelGs?.[field]===undefined?'':score??''}
          onChange={event=>{
           const input=event.currentTarget;
           const value=input.valueAsNumber;
           if(input.validity.badInput||input.value!==''&&(!Number.isSafeInteger(value)||value<0))return;
-          onChange({...gear,actualGs:updateGearPanelGs(gear.actualGs,field,input.value===''?undefined:value,cardGs)});
+          onChange({...gear,actualGs:updateGearPanelGs(gear.actualGs,field,input.value===''?undefined:value,cardGs,result)});
          }}/>
        </label>)}
       </div>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {petEffectText} from '../src/pets.ts';
-import {equipmentBaseGs} from '../src/equipment-gs.ts';
+import {equipmentBaseGs,equipmentBaseGsWith} from '../src/equipment-gs.ts';
 import {evaluateLoadoutGear,loadoutGearScores,updateGearPanelGs} from '../src/loadout-equipment.ts';
 import {equipmentBaseStats,unscaleEquipmentAffixValue} from '../src/equipment-stats.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
@@ -36,6 +36,31 @@ test('manual equipment GS keeps the base at zero upgrades and counts known affix
  const withStrength=preview(1.5,['STR +8']);
  assert.ok(withStrength.values.melee>preview(1.5).values.melee);
  assert.deepEqual(preview(1.5,['STR +8','STR +1..2','效果待確認']),{...withStrength,partial:true});
+});
+
+test('loadout GS combines installed cards and grip modifiers before rounding',()=>{
+ const stages=new Map(catalog.stages.map(stage=>[stage.id,stage]));
+ const settings={quality:0,refine:0,stars:0,affixes:[],version:'normal:5'};
+ const option={tier:5,raid:false};
+ const rawCards=137;
+ for (const [id,grip,k,ck,gk] of [[1117,'bare',2,1.75,1.3],[1202,'shield',1,1.3,1.11],
+  [2102,'shield',1.5,1.3,1.11],[1202,'bare',1.5,1.3,1],[1202,'dual',1,1,1]]) {
+  const gear=item(id);
+  const result=evaluateLoadoutGear(gear,{...settings,itemId:id},stages,'melee',grip);
+  assert.ok(result.version,String(id));
+  const old=equipmentBaseGsWith(gear,option,0,undefined,true,1).values.melee;
+  const next=equipmentBaseGsWith(gear,option,0,undefined,false,k).values.melee;
+  const expected=id===1117 ? Math.max(Math.round((old+rawCards)*1.75),Math.round(next*gk+rawCards*ck)) :
+   Math.max(old+rawCards,Math.round((next+rawCards*ck)*gk));
+  const scores=loadoutGearScores(result,undefined,rawCards);
+  assert.equal(scores.final,expected,String(id)+' '+grip);
+  assert.equal(scores.gear+scores.cards,expected);
+ }
+ const shielded=evaluateLoadoutGear(item(1202),{...settings,itemId:1202},stages,'melee','shield');
+ const bare=evaluateLoadoutGear(item(1202),{...settings,itemId:1202},stages,'melee','bare');
+ const manual=updateGearPanelGs(undefined,'final',400,137,shielded);
+ assert.equal(loadoutGearScores(shielded,manual,137).final,400);
+ assert.equal(loadoutGearScores(bare,manual,137).final,loadoutGearScores(bare,undefined,137).final);
 });
 
 test('Jerry Feather Beret separates base, upgrade and card GS with the displayed rounding',()=>{

@@ -9,6 +9,7 @@ import {cardGsContribution} from './card-ranking.ts';
 import {cardEffects, cardName, cardScore, plusCardScore} from './laps.ts';
 import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {getRaidFusionPreview, RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
+import {equipmentCardGs,equipmentCardGsBounds,type EquipmentGsRule} from './equipment-gs.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import type {Card, LapRules, Stage} from './types';
 
@@ -112,7 +113,21 @@ export function loadoutDamageStats(cards:(CardOption|null)[]) {
  return totals;
 }
 
-export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; socketIndex?:number; unopened?:boolean; required?:CardOption; copyLimitExempt?:boolean};
+export type FitSlot = {id:string; type:string; current:CardOption|null; locked:boolean; partKey?:string; socketIndex?:number; unopened?:boolean; required?:CardOption; copyLimitExempt?:boolean; gsRule?:EquipmentGsRule};
+export function loadoutCardGs(slots:readonly FitSlot[],cards:readonly (CardOption|null)[]){
+ const grouped=new Map<string,{rule:EquipmentGsRule;raw:number}>();
+ let total=0;
+ slots.forEach((slot,index)=>{
+  const gs=cards[index]?.gs ?? 0;
+  if(!slot.gsRule){total+=gs;return;}
+  const key=slot.partKey ?? slot.id;
+  const group=grouped.get(key);
+  if(group)group.raw+=gs;
+  else grouped.set(key,{rule:slot.gsRule,raw:gs});
+ });
+ for(const {rule,raw} of grouped.values())total+=equipmentCardGs(rule,raw);
+ return total;
+}
 export type Minimum = {key:string; value:number};
 export type FitInput = {
  slots:FitSlot[]; candidates:CardOption[]; inventory:Record<string,number>|null;
@@ -328,6 +343,14 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  }
  const affordable = damage && input.cost && ((card:CardOption|null)=>
   Number(fitsCostConditions(visitCost(card),input.cost!)));
+ const gsGroups = new Map<string,{rule:EquipmentGsRule;raw:number}>();
+ const socketGsGroups = slots.map(slot=>{
+  if(!slot.gsRule)return undefined;
+  const key=slot.partKey ?? slot.id;
+  const group=gsGroups.get(key) ?? {rule:slot.gsRule,raw:0};
+  gsGroups.set(key,group);
+  return group;
+ });
  const pool = slots.map(slot => {
   const protectsAttribute = dimensions.some(key => key.startsWith('effect:')
    ? key === 'effect:'+slot.current?.key : (slot.current?.metrics.get(key) ?? 0)>0);
@@ -337,9 +360,10 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   const seen = new Set<string>();
   return options.map(card => {
    const change = Number(card?.key !== slot.current?.key);
-   const gs = card?.gs ?? 0;
+   const rawGs = card?.gs ?? 0;
+   const [minGs,gs] = slot.gsRule ? equipmentCardGsBounds(slot.gsRule,rawGs) : [rawGs,rawGs];
    const stats = dimensions.map(key => key.startsWith('effect:') ? Number('effect:'+card?.key === key) : (isDamageAbilityStat(key) ? card?.abilityDamage : card?.metrics)?.get(key) ?? 0);
-   return {card,change,gs,stats,damage:scoreDamage?.(stats) ?? 0};
+   return {card,change,gs,minGs,rawGs,stats,damage:scoreDamage?.(stats) ?? 0};
   }).sort((a,b) => (favorChanges ? a.change - b.change : 0) ||
     (live?.preferGs && !protectsAttribute && input.cost
      ? Number(fitsCostConditions(visitCost(b.card),input.cost))-Number(fitsCostConditions(visitCost(a.card),input.cost)) ||
@@ -351,7 +375,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
     (isolatedEstimate ? comparePlanCost(visitCost(a.card),visitCost(b.card)) : 0) ||
     (mode==='attribute' ? b.stats[priorityIndex]-a.stats[priorityIndex] : 0) || b.gs-a.gs)
    .filter(option => {
-    const signature = inventory || estimate || copyLimit ? option.card?.key ?? '' : JSON.stringify([option.change,option.gs,option.stats]);
+    const signature = inventory || estimate || copyLimit ? option.card?.key ?? '' : JSON.stringify([option.change,option.rawGs,option.stats]);
     if (seen.has(signature)) return false;
     seen.add(signature);
     return true;
@@ -362,7 +386,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   const previous = slots[index-1];
   return (mode === 'target' || mode === 'damage') && previous && slot.type === previous.type &&
    slot.current?.key === previous.current?.key && slot.required?.key === previous.required?.key && slot.locked === previous.locked &&
-   copyLimitExempt[index]===copyLimitExempt[index-1] && !!slot.unopened === !!previous.unopened;
+   socketGsGroups[index]===socketGsGroups[index-1]&&copyLimitExempt[index]===copyLimitExempt[index-1] && !!slot.unopened === !!previous.unopened;
  });
  const upper = Array.from({length:slots.length + 1},() =>
   Array.from({length:slots.length + 1},() => Array(dimensions.length + 1).fill(0) as number[]));
@@ -370,7 +394,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
  const extendBound = (suffix:number,value:number,dim:number) =>
   value===-Infinity || suffix===-Infinity ? -Infinity : dim===0 ? suffix+value : mergeStat(suffix,value,dim-1);
  for (let index = slots.length - 1; index >= 0; index--) {
-  lowerGs[index] = lowerGs[index+1] + Math.min(...pool[index].map(option => option.gs));
+  lowerGs[index] = lowerGs[index+1] + Math.min(...pool[index].map(option => option.minGs));
   const bestByChange = [0,1].map(changed => {
    const eligible = pool[index].filter(option => option.change === changed);
    return [Math.max(...eligible.map(option => option.gs)),
@@ -461,7 +485,7 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
   }
   const firstChoice = interchangeable[index] ? previousChoice : 0;
   if (!inventory && !estimate && !copyLimit) {
-   const signature = [gs,opened,firstChoice,...stats].join(':');
+   const signature = [gs,opened,firstChoice,...stats,...Array.from(gsGroups.values(),group=>group.raw)].join(':');
    const previousChanges = visited[index].get(signature);
    if (previousChanges !== undefined && previousChanges <= changes) return;
    if (previousChanges !== undefined || cachedStates < 200000) {
@@ -480,10 +504,14 @@ function searchCards(input:FitInput, options:SearchOptions, phase:SocketPhase, s
    if (copyLimit && baseId !== undefined && used >= copyLimit.count) continue;
    if (inventory && key) remaining.set(key,available-1);
    if (baseId !== undefined) copies.set(baseId,used+1);
+   const group=socketGsGroups[index];
+   const addedGs=group ? equipmentCardGs(group.rule,group.raw+option.rawGs)-equipmentCardGs(group.rule,group.raw) : option.rawGs;
+   if(group)group.raw+=option.rawGs;
    path.push(option.card);
-   search(index+1,gs+option.gs,changes+option.change,stats.map((value,dim) => mergeStat(value,option.stats[dim],dim)),maxChanges,
+   search(index+1,gs+addedGs,changes+option.change,stats.map((value,dim) => mergeStat(value,option.stats[dim],dim)),maxChanges,
     opened + Number(!!slots[index].unopened && option.card !== null),choice);
    path.pop();
+   if(group)group.raw-=option.rawGs;
    if (baseId !== undefined) copies.set(baseId,used);
    if (inventory && key) remaining.set(key,available);
    if (!complete || exactTargetFound(maxChanges)) break;

@@ -1,5 +1,5 @@
 import {loadoutCostEstimator,type CostRecipe} from './loadout-cost.ts';
-import type {CardOption,FitSlot} from './card-loadout.ts';
+import {loadoutCardGs,type CardOption,type FitSlot} from './card-loadout.ts';
 import type {Card} from './types';
 
 export type AscensionTargets = {
@@ -31,8 +31,7 @@ export function previewLoadoutAscension(
   return current;
  });
  const rows = new Map<number,{card:Card;name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;limited:number}>();
- let delta:number|null = 0;
- let projectedCardGs:number|null = 0;
+ let unknownDelta = false;
  slots.forEach(({current},index)=>{
   const next = proposed[index];
   if (!current || !next) return;
@@ -42,10 +41,7 @@ export function previewLoadoutAscension(
   row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
   if (next.plus<targets[index]) row.limited++;
   rows.set(id,row);
-  if (current!==next && delta!==null) {
-   delta = current.gs===null || next.gs===null ? null : delta+next.gs-current.gs;
-  }
-  if (projectedCardGs!==null) projectedCardGs = next.gs===null ? null : projectedCardGs+next.gs;
+  if (current!==next && (current.gs===null||next.gs===null)) unknownDelta=true;
  });
  const materials = loadoutCostEstimator({stock,recipes,ownedOnly:true},slots)(proposed,true);
  const materialKeys = new Set([
@@ -67,6 +63,7 @@ export function previewLoadoutAscension(
  return {
   rows:[...rows].map(([id,row])=>({id,...row,materials:byCard.get(id) ?? [],
    missing:materials.missing.filter(({key})=>versions.get(key)?.card.id===id)})),
-  delta,projectedCardGs,materials,
+  delta:unknownDelta ? null : loadoutCardGs(slots,proposed)-loadoutCardGs(slots,slots.map(slot=>slot.current)),
+  projectedCardGs:proposed.some(card=>card?.gs===null) ? null : loadoutCardGs(slots,proposed),materials,
  };
 }

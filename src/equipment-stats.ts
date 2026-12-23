@@ -102,10 +102,9 @@ export function equipmentSearchEffects(item:Equipment):string[]{
 const PIERCE_WEAPONS=new Set(GEAR_DIFFICULTY_SOURCE.ordinaryAffix.pierceWeaponTypes);
 const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'');
 const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
-export function equipmentAffixChoices(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'){
+export function equipmentAffixChoices(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip)){
  const r=gearRecord(item);if(!r||r.starter)return [];
  const tier=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
- const affixMultiplier=gearAffixMultiplier(item,grip);
  const groups=[
   {label:'能力值',keys:primaryKeys},
   {label:'攻擊類',keys:[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])]},
@@ -156,12 +155,12 @@ export const HELL_AFFIX_RANGES=GEAR_DIFFICULTIES.filter(difficulty=>difficulty.i
 }));
 
 /** Server chooses the random affix. Known values follow the library examples; crit damage base is not published. */
-export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield'):DifficultyAffix[]{
+export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip)):DifficultyAffix[]{
  const r=gearRecord(item),d=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  if(!r||r.starter||!option||!d)return [];
  const make=(key:string,group:DifficultyAffix['group']):DifficultyAffix=>{
   const name=statName(key);
-  const values=difficultyAffixValue(key,option.tier,d,gearAffixMultiplier(item,grip));
+  const values=difficultyAffixValue(key,option.tier,d,affixMultiplier);
   const label=values.displayValue===null?name+'（基礎數值待核實）':name+' '+values.displayValue;
   return {key,stat:equipmentStatId(key),name,group,label,...values};
  };
