@@ -871,11 +871,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   const total = inventory.reduce((sum,item) => sum+item.count,0);
   const equippedTotal = inventory.reduce((sum,item) => sum+item.equippedCount,0);
   const usableTotal = inventory.reduce((sum,item) => sum+item.usable,0);
-  return <section className="loadout" aria-label="我的庫存">
-   <div className="loadout-summary">
+  return <section className="loadout loadout-inventory-page" aria-label="我的庫存">
+   <header className="loadout-inventory-header">
     <h2>我的庫存</h2>
+    <dl className="loadout-inventory-totals" aria-label="庫存統計">
+     <div><dt>卡冊</dt><dd>{total.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>已插</dt><dd>{equippedTotal.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>可用</dt><dd>{usableTotal.toLocaleString('zh-TW')} 張</dd></div>
+    </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
-   </div>
+   </header>
    {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
     <h3>庫存更新預覽</h3>
     {canImport ? <>
@@ -906,10 +911,21 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     </> : <p role="alert">庫存更新連結含有無法辨識的卡片版本或張數。</p>}
     <button type="button" onClick={clearInventoryLink}>關閉預覽</button>
    </section>}
-   <p>卡冊 <strong>{total.toLocaleString('zh-TW')}</strong> 張 · 已插 {equippedTotal.toLocaleString('zh-TW')} 張 · 可用 {usableTotal.toLocaleString('zh-TW')} 張</p>
-   <small>已插張數依目前配裝。可用張數包含未鎖定、可拔下的已插卡。</small>
-   <div className="loadout-fields"><button type="button" className="loadout-primary"
-    onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button></div>
+   <div className="loadout-fields loadout-inventory-toolbar">
+    {!!inventory.length && <>
+     <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
+      onChange={event => setInventoryQuery(event.target.value)}/></label>
+     <label>排序<select value={inventorySort} onChange={event => setInventorySort(event.target.value)}>
+      <option value="count-desc">張數多 → 少</option>
+      <option value="count-asc">張數少 → 多</option>
+      <option value="name">卡名</option>
+      <option value="version">版本高 → 低</option>
+      <option value="rank">MVP → 小王 → 一般</option>
+     </select></label>
+    </>}
+    <button type="button" className="loadout-primary"
+     onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button>
+   </div>
    {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
     inventoryNotice && <p role="status">{inventoryNotice}</p>}
    {inventoryEdit!==null&&<InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
@@ -920,17 +936,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      setInventoryEdit(null);
     }}/>}
    {inventory.length ? <>
-    <div className="loadout-fields">
-     <label>搜尋庫存<input type="search" value={inventoryQuery} placeholder="卡名、版本或小王／MVP"
-      onChange={event => setInventoryQuery(event.target.value)}/></label>
-     <label>排序<select value={inventorySort} onChange={event => setInventorySort(event.target.value)}>
-      <option value="count-desc">張數多 → 少</option>
-      <option value="count-asc">張數少 → 多</option>
-      <option value="name">卡名</option>
-      <option value="version">版本高 → 低</option>
-      <option value="rank">MVP → 小王 → 一般</option>
-     </select></label>
-    </div>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
      <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
@@ -939,6 +944,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      </tr>)}</tbody>
     </table> : <p>找不到符合的卡片。</p>}
    </> : <p>目前沒有庫存。可用「新增卡片」登記卡冊張數。</p>}
+   <small>已插依目前配裝。可用包含可拔下的未鎖定卡片。</small>
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">

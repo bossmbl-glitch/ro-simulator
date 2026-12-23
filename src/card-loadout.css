@@ -85,12 +85,43 @@
 .loadout-current>small {flex-basis:100%}
 .loadout-fit-settings {margin:0;padding:0;min-width:0;border:0}
 
+.loadout-inventory-page {gap:8px;min-width:0}
+.loadout-inventory-page > p {margin:0}
+.loadout-inventory-header {
+  display:flex;align-items:center;flex-wrap:wrap;column-gap:16px;row-gap:4px;
+  padding:6px 8px;background:var(--wiki-raised);border:1px solid var(--wiki-border);
+  border-radius:var(--wiki-radius-control);
+}
+.loadout-inventory-header h2 {margin:0;font-size:1.2rem}
+.loadout-inventory-header button {margin-inline-start:auto}
+.loadout-inventory-totals {display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font-size:.86rem}
+.loadout-inventory-totals div {display:flex;align-items:baseline;gap:4px}
+.loadout-inventory-totals dt {color:var(--wiki-muted)}
+.loadout-inventory-totals dd {margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.loadout-inventory-totals div:last-child dd {color:var(--wiki-accent)}
+.loadout-inventory-toolbar {gap:6px;margin:0}
+.loadout-inventory-toolbar label:first-child {flex:1 1 9rem;max-width:22rem}
+.loadout-inventory-toolbar label:last-of-type {flex:0 1 10rem}
 .loadout-inventory {width:100%;border-collapse:collapse;text-align:start}
-.loadout-inventory :is(th,td) {padding:8px;border-bottom:1px solid var(--wiki-border);text-align:start}
+.loadout-inventory :is(th,td) {padding:3px 7px;border-bottom:1px solid var(--wiki-border);text-align:start}
+.loadout-inventory td:first-child {overflow-wrap:anywhere}
 .loadout-inventory :is(th,td):nth-child(n+3) {text-align:end;white-space:nowrap}
 .loadout-inventory th {background:var(--wiki-raised)}
-.loadout .loadout-stock-edit {min-height:44px;padding:4px 7px;font-variant-numeric:tabular-nums}
-.loadout-stock-edit span {display:block;color:var(--wiki-accent);font-size:.72rem}
+.loadout .loadout-stock-edit {min-height:32px;padding:3px 6px;font-variant-numeric:tabular-nums}
+.loadout-stock-edit span {color:var(--wiki-accent);font-size:.72rem}
+
+@media (max-width:560px) {
+  .loadout-inventory-totals {order:1;flex-basis:100%}
+  .loadout-inventory-toolbar label:first-child {flex:1 1 5.5rem}
+  .loadout-inventory-toolbar label:last-of-type {flex:0 1 6rem}
+  .loadout-inventory-toolbar select {text-overflow:ellipsis}
+  .loadout-inventory :is(th,td) {padding-inline:4px}
+  .loadout-stock-edit span {display:block}
+}
+
+@media (pointer:coarse) {
+  .loadout .loadout-stock-edit {min-height:44px}
+}
 
 .inventory-rank {font-weight:700}
 .inventory-rank-mini {color:#83c1ff}
