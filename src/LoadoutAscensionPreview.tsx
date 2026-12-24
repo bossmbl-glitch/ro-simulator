@@ -17,6 +17,7 @@ type Props = {
  recipes:CostRecipe[];
  targets:AscensionTargets;
  onTargetsChange:(targets:AscensionTargets)=>void;
+ onEditStock:(key:string)=>void;
  initialGs?:number;
 };
 const number = (value:number)=>value.toLocaleString('zh-TW');
@@ -32,7 +33,7 @@ const sourceGroupLabels = {...stageChapterLabels,cross:'跨章節',raid:'副本'
 const levels = jerryAscension.map((_,index)=>index+1);
 const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
-export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,initialGs}:Props) {
+export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,onEditStock,initialGs}:Props) {
  const [showAchieved,setShowAchieved] = useState(false);
  const {defaultGoal,byCard,bySlot,chapterFilter='all'} = targets;
  const base = targets.currentGs ?? initialGs?.toString() ?? '';
@@ -190,7 +191,10 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
         const option=versions.get(key);
         return <div className="loadout-ascension-material" key={key}>
          <dt>{option ? version(option) : key}</dt>
-         <dd><span className="loadout-in-stock">庫存 {number(owned[key] ?? 0)} 張</span>
+         <dd>{option ? <button type="button" className="loadout-in-stock loadout-ascension-stock-edit"
+          aria-label={'修改 '+row.name+' '+version(option)+' 庫存張數'} onClick={()=>onEditStock(key)}>
+          庫存 {number(owned[key] ?? 0)} 張
+         </button> : <span className="loadout-in-stock">庫存 {number(owned[key] ?? 0)} 張</span>}
           {missing>0 ? <span className="loadout-ascension-shortage">還缺 <strong>{number(missing)} 張</strong></span>
            : <span className="loadout-ascension-ready">已備齊</span>}
           {used>0&&<small>試算會用掉現有 {number(used)} 張（含可用的已插卡）</small>}

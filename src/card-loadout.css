@@ -422,6 +422,11 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-ascension-material dd small {color:var(--wiki-muted)}
 .loadout-ascension-material :is(.loadout-in-stock,.loadout-ascension-shortage,.loadout-ascension-ready) {border-radius:5px;padding:2px 6px}
 .loadout-ascension-material .loadout-in-stock {background:#213853}
+.loadout-panel .loadout-ascension-stock-edit {
+  min-height:30px;padding:2px 6px;border-color:#426680;color:#92cbff;text-decoration:underline;text-underline-offset:2px;
+}
+.loadout-panel .loadout-ascension-stock-edit:hover {border-color:var(--wiki-accent)}
+@media(pointer:coarse) {.loadout-panel .loadout-ascension-stock-edit {min-height:36px}}
 .loadout-ascension-material .loadout-ascension-shortage {background:#3a2b25}
 .loadout-ascension-material .loadout-ascension-ready {background:#1b3935}
 @media(max-width:740px) {.loadout-points-layout {grid-template-columns:minmax(0,1fr)}}

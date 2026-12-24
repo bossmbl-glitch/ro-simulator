@@ -154,7 +154,7 @@ function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
      </select></label>
     </div>}
    <div className="loadout-fields">
-    <label>卡冊張數<input type="number" min="0" step="1" inputMode="numeric" required value={amount}
+    <label>卡冊張數<input type="number" min="0" step="1" inputMode="numeric" required autoFocus={!!initialKey} value={amount}
      onChange={event=>setAmount(event.target.value)}/></label>
    </div>
    <p className="loadout-effects">輸入目前卡冊的總張數，可填 0 清除庫存。</p>
@@ -870,6 +870,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   stopFit();
   setFit(null);setUndo(null);
  }
+ function renderInventoryEditor() {
+  return inventoryEdit===null ? null : <InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
+   onClose={()=>setInventoryEdit(null)} onSave={(key,count)=>{
+    changeOwnedCount(key,count);
+    if (showInventory) {
+     setInventoryNotice('已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。');
+     if (!inventoryEdit) setInventoryQuery('');
+    }
+    setInventoryEdit(null);
+   }}/>;
+ }
  function changePrice(key:string,value:string) {
   const price = Number(value);
   if (!priceValue(price)) return;
@@ -1144,13 +1155,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </section>}
    {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
     inventoryNotice && <p role="status">{inventoryNotice}</p>}
-   {inventoryEdit!==null&&<InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
-    onClose={()=>setInventoryEdit(null)} onSave={(key,count)=>{
-     changeOwnedCount(key,count);
-     setInventoryNotice('已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。');
-     if (!inventoryEdit) setInventoryQuery('');
-     setInventoryEdit(null);
-    }}/>}
+   {renderInventoryEditor()}
    {inventory.length ? <>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
@@ -1195,10 +1200,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <button className="loadout-primary" onClick={() => {setFit(null);setShowFit(true);}}>自動配卡</button>
    </div>
   </div>
-  {showAscension&&<Panel title="升階目標" onClose={()=>setShowAscension(false)}>
-   <LoadoutAscensionPreview slots={slots} versions={byKey} stages={stages} stock={available} owned={owned}
-    recipes={recipes} targets={ascensionTargets} onTargetsChange={setAscensionTargets} initialGs={ascensionBaseGs}/>
-  </Panel>}
+  {showAscension&&<>
+   <Panel title="升階目標" onClose={()=>{setShowAscension(false);setInventoryEdit(null);}}>
+    <LoadoutAscensionPreview slots={slots} versions={byKey} stages={stages} stock={available} owned={owned}
+     recipes={recipes} targets={ascensionTargets} onTargetsChange={setAscensionTargets} initialGs={ascensionBaseGs}
+     onEditStock={setInventoryEdit}/>
+   </Panel>
+   {renderInventoryEditor()}
+  </>}
   <div className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
    <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>setWorkspaceView('gear')}>手動配裝</button>
    <button type="button" aria-pressed={workspaceView==='cards'} onClick={()=>setWorkspaceView('cards')}>裝備插卡</button>
