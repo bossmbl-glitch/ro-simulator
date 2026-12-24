@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {jerryAscension} from './jerry-card-ascension';
 import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
@@ -32,6 +33,7 @@ const levels = jerryAscension.map((_,index)=>index+1);
 const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
 export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,initialGs}:Props) {
+ const [showAchieved,setShowAchieved] = useState(false);
  const {defaultGoal,byCard,bySlot,chapterFilter='all'} = targets;
  const base = targets.currentGs ?? initialGs?.toString() ?? '';
  const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard,bySlot);
@@ -64,21 +66,23 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
   const fromEvent = row.card.sources.some(source=>source.sourceType==='event');
   const fallback = row.card.raidVariant ? 'raid' : fromEvent ? 'event' : 'other';
   const group = chapters.length>1 ? 'cross' : chapters[0] ?? fallback;
-  return {...row,chapters,group,dropStages};
+  const achieved = row.copies.some(copy=>copy.goal>0) && row.copies.every(copy=>copy.current.plus>=copy.goal);
+  return {...row,chapters,group,dropStages,achieved};
  });
  const filters = sourceGroups.filter(group=>sourceRows.some(row=>
   row.group===group || row.chapters.some(chapter=>chapter===group)));
  const visibleFilter = filters.some(group=>String(group)===chapterFilter) ? chapterFilter : 'all';
  const groups = sourceGroups.flatMap(group=>{
   if (visibleFilter!=='all' && String(group)!==visibleFilter) return [];
-  const rows = sourceRows.filter(row=>row.group===group ||
-   (visibleFilter!=='all' && row.chapters.some(chapter=>chapter===group)));
+  const rows = sourceRows.filter(row=>(showAchieved||!row.achieved) && (row.group===group ||
+   (visibleFilter!=='all' && row.chapters.some(chapter=>chapter===group))));
   return rows.length ? [{group,rows}] : [];
  });
  const entered = Number(base);
  const inputGs = base.trim() && Number.isSafeInteger(entered) && entered>=0 ? entered : null;
  const projected = inputGs===null || result.delta===null ? null : inputGs+result.delta;
  const hasLimited = result.rows.some(row=>row.limited>0);
+ const achievedCount = sourceRows.filter(row=>row.achieved).length;
  const {materials} = result;
  return <>
   <div className="loadout-fields">
@@ -97,6 +101,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
     <option value="all">全部章節</option>
     {filters.map(group=><option key={group} value={group}>{sourceGroupLabels[group]}</option>)}
    </select></label>
+   <label className="loadout-check"><input type="checkbox" checked={showAchieved}
+    onChange={event=>setShowAchieved(event.target.checked)}/>顯示已達目標（{number(achievedCount)}）</label>
   </div>
   <dl className="loadout-stats loadout-ascension-stats" aria-label="升階結果" aria-live="polite">
    <div><dt>預估總 GS</dt><dd>{projected===null ? '—' : number(projected)}</dd></div>
@@ -108,6 +114,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
    {' '}缺卡已扣除卡冊及可用的已插卡，材料按各階已知配方計算。
    {visibleFilter!=='all'&&' 上方 GS 與缺卡數為整套配裝合計。'}</p>
   {hasLimited&&<p className="loadout-effects">部分卡片只能試算到較低階。表內已列出這些卡片的預估等級。</p>}
+  {!groups.length&&<p className="loadout-effects">這個章節的卡片都已達目標。</p>}
   <div className="loadout-ascension-list" aria-label="身上卡片、庫存與缺少材料">
    {groups.map(({group,rows})=><section className="loadout-ascension-chapter-group" key={group} aria-label={sourceGroupLabels[group]}>
     <h3 className="loadout-ascension-chapter">{sourceGroupLabels[group]}</h3>
@@ -115,7 +122,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
      const selectedGoal = byCard[row.id];
      const goal = selectedGoal ?? defaultGoal;
-     const achieved = row.copies.some(copy=>copy.goal>0) && row.copies.every(copy=>copy.current.plus>=copy.goal);
+     const {achieved} = row;
      const overrideCount = row.copies.filter(copy=>bySlot?.[copy.slotId]?.cardId===row.id).length;
      const currentVersions = [...row.current.keys()];
      const effectVersions = [
