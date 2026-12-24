@@ -3,7 +3,8 @@ import {mercenary as growth,guild as community} from './data/hans-v02831.json';
 import {useEffect, useRef, useState} from 'react';
 import {PendingBadge} from './PendingBadge';
 import {jerryAscension,jerryAscensionAnnouncement} from './jerry-card-ascension';
-import {FUSION_LEVELS,formatFee,levelMultiplier} from './card-fusion';
+import {formatFee} from './card-fusion';
+import {CardGrowthTable} from './CardGrowthTable';
 import {RAID_FUSION_PREVIEW,RAID_FUSION_SOURCE,getRaidFusionPreview} from './raid-fusion-preview';
 import type {RaidFusionKind} from './raid-fusion-preview';
 import twoHanded from './data/hans-two-handed.json';
@@ -109,20 +110,16 @@ export function NewSystemsGuide() {
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
   <details className="combat-details" id="card-fusion-rules" {...linked('fusion')}><summary>卡片合成師</summary>
-   <p>依 Jerry {jerryAscensionAnnouncement} 公告，使用同名、同階的卡片合成 1 張下一階卡片。最高為改⁵＋5，手續費以卡普拉點數計。</p>
+   <p>依 Jerry {jerryAscensionAnnouncement} 公告，使用同名、同階的卡片合成 1 張下一階卡片。下表可試算至改⁵＋5，手續費以卡普拉點數計。</p>
    <table className="combat-table" aria-label="卡片升階合成需求與手續費">
     <thead><tr><th scope="col">升階後等級</th><th scope="col">一般／小王／MVP</th><th scope="col">隱藏王</th><th scope="col">單次手續費</th></tr></thead>
     <tbody>{jerryAscension.map((step,index)=><tr key={index}>
      <th scope="row">改⁵＋{index+1}</th><td>{step.cards} 張</td><td>{step.hiddenCards} 張</td><td>{formatFee(step.fee)}</td>
     </tr>)}</tbody>
    </table>
-   <p className="combat-note">公告提供改⁵＋1 至＋5 的材料和費用。效果倍率沿用維基既有資料，供試算參考。個別卡片和副本卡的效果請看卡片詳情。</p>
-   <table className="combat-table" aria-label="改⁵＋N 效果倍率試算">
-    <thead><tr><th scope="col">等級</th><th scope="col">一般</th><th scope="col">小王</th><th scope="col">MVP／隱藏王</th></tr></thead>
-    <tbody>{FUSION_LEVELS.map((label,index)=><tr key={label}><th scope="row">{label}</th>
-     {(['normal','mini','mvp'] as const).map(tier=><td key={tier}>×{levelMultiplier(tier,index)}</td>)}
-    </tr>)}</tbody>
-   </table>
+   <p>V0.18.3 公告的倍率<strong>以改⁵的效果為基準</strong>。MVP 卡＋5在公告寫約 8 倍，倍率設定為 7.96 倍。一般卡也列出＋4、＋5供試算；個別卡片可選到哪一階，以遊戲內卡片合成師為準。副本卡和有獨立倍率的卡請看卡片詳情。</p>
+   <CardGrowthTable/>
+   <p className="combat-note">豹皮怪卡片改⁵拾取範圍為 +70%。依一般卡＋5倍率 ×4.4 試算為 +308%。</p>
   </details>
   <details className="combat-details"><summary>副本卡合成</summary>
    <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準（V0.27.0 的手續費倍率是否同樣套用在副本卡上，尚未核對）；不用一般卡改⁵的公式。各級效果、GS 與難度升階試算在<a href="?page=cards&cv=none&rm=0">副本卡</a>的卡片詳情。</p>
