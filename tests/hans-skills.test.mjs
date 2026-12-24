@@ -103,7 +103,7 @@ test('HANS balance releases distinguish announcements from verified snapshot del
  const newest=history.releases.find(r=>r.version==='0.14.3');
  const earlier=history.releases.find(r=>r.version==='0.14.1');
  const changes=(entry,id)=>entry.changes.find(change=>change.id===id).values;
- assert.equal(history.checkedAt,'2026-12-22');
+ assert.equal(history.checkedAt,'2026-12-23');
  assert.deepEqual(changes(earlier,'asura_strike').cooldown,[22,10]);
  assert.deepEqual(changes(newest,'asura_strike').cooldown,[10,4.9]);
  assert.deepEqual(changes(newest,'call_spirits').baseDamage,[16,54]);

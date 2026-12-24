@@ -26,6 +26,20 @@
 .ele-pill[data-kind="avoid-mob"]{background:#332326;border-color:#8a5156;color:#f0b7b2;font-weight:600}
 .ele-notes{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 12em}
 .ele-note{padding:5px 9px;border-radius:6px;background:#2c2a1d;border:1px solid #6b5e36;color:#f2e2b6;font-size:.82rem;line-height:1.45;overflow-wrap:anywhere}
+.ele-note-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;text-align:left;cursor:pointer;font-family:inherit;box-sizing:border-box}
+.ele-note-toggle:hover,.ele-note-toggle:focus-visible{border-color:#c9a959;background:#353120}
+.ele-note-text{min-width:0;flex:1 1 0;overflow-wrap:anywhere}
+.ele-note-caret,.boundless-note-caret{flex:none;color:#ffd98e;font-size:.76rem;font-weight:700;white-space:nowrap}
+.ele-note-details{margin:2px 0 0;padding:8px 10px 8px 24px;border-radius:6px;background:#222017;border:1px solid #574c2c;color:#efe3c2;font-size:.8rem;line-height:1.5;overflow-wrap:anywhere}
+.ele-note-details li+li{margin-top:4px}
+.ele-notes>.ele-note-details:first-child{margin-top:0}
+.boundless-quick-wrap{padding:0 12px 10px;background:var(--wiki-raised);min-width:0;box-sizing:border-box}
+.boundless-note-pill{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 11px;border-radius:8px;border:1px solid #6b5e36;background:#29261a;color:#f2e2b6;font-family:inherit;font-size:.82rem;line-height:1.4;text-align:left;cursor:pointer;box-sizing:border-box;min-width:0}
+.boundless-note-pill:hover,.boundless-note-pill:focus-visible{border-color:#c9a959;background:#342f1f}
+.boundless-note-badge{flex:none;padding:1px 7px;border-radius:999px;background:#43391e;border:1px solid #85723c;color:#ffd98e;font-size:.75rem;font-weight:700;white-space:nowrap}
+.boundless-note-short{flex:1 1 0;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.boundless-quick-panel{margin-top:8px;min-width:0}
+.boundless-quick-panel .boundless-stage-ele{margin:0}
 .boundless-forge{scroll-margin-top:72px;min-width:0;box-sizing:border-box}
 .boundless-forge ul{margin:0;padding-left:1.2em;overflow-wrap:anywhere}
 .boundless-forge strong{color:var(--wiki-accent)}

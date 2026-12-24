@@ -6062,8 +6062,8 @@
     ]
   },
   "boundless": {
-    "version": "0.28.42",
-    "date": "2026-12-22",
+    "version": "0.33.2",
+    "date": "2026-12-23",
     "itemIds": [
       1729,
       1956,
@@ -6121,8 +6121,8 @@
       19295
     ],
     "source": {
-      "file": "soul_linker-DllBVIRO.hz3c862a37.js",
-      "sha256": "de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583",
+      "file": "soul_linker-DllBVIRO.hzf2e49e6f.js",
+      "sha256": "27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196",
       "symbol": "s6"
     }
   }

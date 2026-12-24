@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {cardScore} from '../src/laps.ts';
 import {setBonusLines,summarizeSetBonuses} from '../src/gear-sets.ts';
 import {hasConfirmedAcquisition} from '../src/acquisition.ts';
+import {STAGE_NOTE_DETAILS} from '../src/boundless-notes.ts';
 
 const readJson = (rel) => JSON.parse(readFileSync(new URL('../' + rel, import.meta.url), 'utf8'));
 const catalog = readJson('public/data/catalog.json');
@@ -82,6 +83,7 @@ test('BD1 element forge exposes 10 stones and 23 fixed-element weapons', () => {
   for (const weapon of bd1.eleForge.fixedWeapons) {
     assert.ok(Number.isInteger(weapon.id) && weapon.element && weapon.elementName, JSON.stringify(weapon));
   }
+  assert.deepEqual(bd1.eleForge.upgrade, { maxLevel: 10, maxBonus: 0.6, handMultiplier: 1.75, exchangeRate: 3, chapterElements: ['火', '水', '風', '地', '聖', '暗', '念'] });
   assert.equal(bd1.worldBossLostDragon.id, 'giant_lost_dragon');
   assert.equal(bd1.worldBossLostDragon.headgear.id, 19295);
 });
@@ -90,10 +92,18 @@ test('BD1 stageElements covers all 13 stages and replaces eleChart', () => {
   assert.equal('eleChart' in bd1, false);
   assert.deepEqual(Object.keys(bd1.stageElements).sort(), [...bd1.stageIds].sort());
   const maLake = bd1.stageElements.bd1_ma_lake;
-  assert.equal(maLake.avoidZero.length, 0);
-  assert.deepEqual(maLake.weak.map((e) => [e.name, e.min]), [['念', 0.25]]);
-  assert.equal(maLake.safe.length, 9);
-  assert.deepEqual(maLake.monsterElements, ['無 Lv1（未標示，依遊戲預設）']);
+  assert.deepEqual(maLake.monsterElements, ['暗 Lv2', '風 Lv3', '無 Lv2', '水 Lv1/4']);
+  assert.deepEqual(maLake.official.map((o) => [o.target, o.attack]), [['水', ['風']], ['風', ['地']], ['暗', ['聖']]]);
+  assert.deepEqual(maLake.safe, ['無']);
+  assert.deepEqual(maLake.usable.map((e) => [e.name, e.min, e.max]), [['地', 0.75, 2], ['聖', 0.75, 1.5]]);
+  assert.deepEqual(maLake.hidden, { id: 'leak', name: '讓特', element: '暗', level: 2, attack: ['聖'], rate: 1.5 });
+  // 官方公告：馬來亞區地屬性每隻都打得動；沒有任何怪物缺少屬性標示。
+  for (const [id, info] of Object.entries(bd1.stageElements)) {
+    assert.ok(info.official.length && info.official.every((o) => o.min > 1), id);
+    assert.ok(info.monsterElements.every((e) => !e.includes('未標示')), id);
+    if (id.startsWith('bd1_ma_')) assert.ok(!info.avoidZero.some((e) => e.name === '地'), id);
+    assert.equal(!!info.hidden, bd1.regions.some((r) => r.bossStage === id), id);
+  }
   const lavaF1 = bd1.stageElements.bd1_lava_f1;
   assert.ok(lavaF1.specialNotes.some((n) => n.includes('鈽鐳巨人王') && n.includes('×3')));
   const lavaB = bd1.stageElements.bd1_lava_b;
@@ -184,4 +194,51 @@ test('BD1 enhanced preview, gear set eligibility, labels, and lookup shortcuts',
   assert.ok(hrefs('失落之龍').includes('?page=events#world-boss-lost-dragon'));
   assert.ok(hrefs('黃龍天翼').includes('?page=events#world-boss-lost-dragon'));
   assert.ok(hrefs('南海秘境套裝').includes('?page=sets'));
+});
+
+test('BD1 stage note details cover all 13 stages with concise labels and expandable items', () => {
+  assert.deepEqual(Object.keys(STAGE_NOTE_DETAILS).sort(), [...bd1.stageIds].sort());
+  const stageById = new Map(catalog.stages.map((s) => [s.id, s]));
+  const clock = (sec) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  for (const id of bd1.stageIds) {
+    const note = STAGE_NOTE_DETAILS[id];
+    assert.ok(note && note.short.trim().length > 0, 'missing short label for ' + id);
+    assert.ok(note.summary.trim().length > 0, 'missing summary for ' + id);
+    assert.ok(Array.isArray(note.details) && note.details.length >= 2, 'missing details for ' + id);
+    assert.ok(note.details.every((line) => typeof line === 'string' && line.trim().length > 0), 'empty detail line for ' + id);
+    const stage = stageById.get(id);
+    const finalBoss = stage.bossSchedule?.filter((b) => !b.intruder).at(-1);
+    if (finalBoss) {
+      const joined = note.details.join('\n');
+      assert.ok(joined.includes(clock(finalBoss.seconds)), `${id} boss time mismatch, expected ${clock(finalBoss.seconds)}`);
+    }
+  }
+  const banned = /客戶端|用戶端|伺服器|預設|參數|圖書館記載|參考血量|S12|S13|S14|S15|卡套|熔岩獸皮|雷吉亞狩獵|時間超越套裝|卡片）|×1\.05|×0\.8|1\.05×0\.8/;
+  for (const id of bd1.stageIds) {
+    const note = STAGE_NOTE_DETAILS[id];
+    const all = [note.short, note.summary, ...note.details].join('\n');
+    assert.doesNotMatch(all, banned, id + ' contains non-gameplay wording');
+    assert.ok(note.details.length <= 3, id + ' should keep at most 3 detail lines');
+    assert.ok(note.short.length <= 24, id + ' short label too long: ' + note.short);
+    assert.ok(note.summary.length <= 30, id + ' summary too long: ' + note.summary);
+    for (const line of note.details) assert.ok(line.length <= 110, id + ' detail line too long: ' + line);
+  }
+  const regionBossStages = new Set(bd1.regions.map((r) => r.bossStage));
+  for (const hb of bd1.hiddenBosses) {
+    const region = bd1.regions.find((r) => r.id === hb.region);
+    const joined = STAGE_NOTE_DETAILS[region.bossStage].details.join('\n');
+    assert.ok(joined.includes('8:00 隱藏王「' + hb.name + '」（10% 闖入，60 殺保底卡）'), region.bossStage + ' hidden boss line');
+  }
+  for (const id of bd1.stageIds) {
+    if (!regionBossStages.has(id)) assert.doesNotMatch(STAGE_NOTE_DETAILS[id].details.join('\n'), /隱藏王/, id);
+  }
+  const relicB = STAGE_NOTE_DETAILS.bd1_relic_b.details.join('\n');
+  assert.match(relicB, /暗 200%.*不死 175%/);
+  assert.doesNotMatch(relicB, /其餘 \d+ 屬性 0%/);
+  assert.match(relicB, /審判.*真實傷害/);
+  assert.match(STAGE_NOTE_DETAILS.bd1_relic_b.short, /審判真傷.*半血轉不死/);
+  assert.match(STAGE_NOTE_DETAILS.bd1_lava_b.short, /非水僅 10%.*地脈/);
+  assert.match(STAGE_NOTE_DETAILS.bd1_phant_b.details.join('\n'), /虛無斬.*25%.*聖遺物碎片.*10 秒前/);
+  assert.doesNotMatch(STAGE_NOTE_DETAILS.bd1_phant_f1.details.join('\n'), /隱藏王/);
+  assert.doesNotMatch(STAGE_NOTE_DETAILS.bd1_relic_f1.short + STAGE_NOTE_DETAILS.bd1_relic_f1.summary, /攻速|降攻降速/);
 });

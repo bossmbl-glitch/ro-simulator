@@ -1,6 +1,6 @@
 {
-  "version": "0.28.42",
-  "date": "2026-12-22",
+  "version": "0.33.2",
+  "date": "2026-12-23",
   "title": "無際篇章 · 其一",
   "chapter": 60,
   "recommendedGs": 30000,
@@ -112,12 +112,12 @@
       "nameEn": "Malaya",
       "order": 0,
       "elements": [
-        "water",
-        "shadow"
+        "shadow",
+        "water"
       ],
       "elementNames": [
-        "水",
-        "暗"
+        "暗",
+        "水"
       ],
       "stages": [
         "bd1_ma_fild",
@@ -2049,12 +2049,27 @@
       }
     ],
     "rules": [
-      "鍛造的屬性只在無際篇章有效；解鎖無際篇章且連線中才能鍛造。",
+      "鍛造加成在無際篇章與第一～五章生效；解鎖無際篇章且連線中才能鍛造。",
       "初始武器、倉庫裡的武器與固定屬性的武器不能鍛造。",
-      "屬性石由各區域掉落（每區兩種）；當天的屬性石／材料達上限後，之後的掉落機率會降低。",
+      "屬性石由各區域掉落，聖骸遺跡、幽冥幻境也會掉落（V0.30.1 公告）；當天的屬性石／材料達上限後，之後的掉落機率會降低。",
       "每週巡禮完成可得自選屬性石券（1 張換 1 顆）。",
       "每個周目第一次打倒各區域的區域王可得屬性轉換器券（每張 1 小時，最多延長到 3 小時，只在該區域生效）。"
     ],
+    "upgrade": {
+      "maxLevel": 10,
+      "maxBonus": 0.6,
+      "handMultiplier": 1.75,
+      "exchangeRate": 3,
+      "chapterElements": [
+        "火",
+        "水",
+        "風",
+        "地",
+        "聖",
+        "暗",
+        "念"
+      ]
+    },
     "voucher": {
       "hours": 1,
       "capSeconds": 10800,
@@ -2360,137 +2375,523 @@
   "stageElements": {
     "bd1_ma_fild": {
       "monsterElements": [
-        "無 Lv1（未標示，依遊戲預設）"
+        "地 Lv2",
+        "暗 Lv2",
+        "風 Lv3",
+        "水 Lv1"
       ],
-      "avoidZero": [],
+      "official": [
+        {
+          "target": "地",
+          "attack": [
+            "火"
+          ],
+          "min": 1.75,
+          "max": 1.75
+        },
+        {
+          "target": "風",
+          "attack": [
+            "地"
+          ],
+          "min": 2,
+          "max": 2
+        },
+        {
+          "target": "暗",
+          "attack": [
+            "聖"
+          ],
+          "min": 1.5,
+          "max": 1.5
+        }
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        }
+      ],
       "weak": [
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 0.5,
+          "max": 2
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "min": 0.5,
+          "max": 1.75
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.25,
+          "max": 1.25
+        },
         {
           "id": "ghost",
           "name": "念",
-          "min": 0.25,
-          "max": 0.25
+          "min": 0.5,
+          "max": 1
         }
       ],
-      "recommended": [],
+      "recommended": [
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 1,
+          "max": 1.5
+        }
+      ],
+      "usable": [],
       "safe": [
-        "無",
-        "水",
-        "地",
-        "火",
-        "風",
-        "毒",
-        "聖",
-        "暗",
-        "不死"
+        "無"
       ],
       "specialNotes": []
     },
     "bd1_ma_buwaya": {
       "monsterElements": [
-        "無 Lv1（未標示，依遊戲預設）"
+        "地 Lv2",
+        "無 Lv2",
+        "水 Lv1/4",
+        "暗 Lv2"
       ],
-      "avoidZero": [],
-      "weak": [
+      "official": [
+        {
+          "target": "水",
+          "attack": [
+            "風"
+          ],
+          "min": 1.75,
+          "max": 2
+        },
+        {
+          "target": "地",
+          "attack": [
+            "火"
+          ],
+          "min": 1.75,
+          "max": 1.75
+        }
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss",
+          "against": [
+            "水"
+          ]
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "boss",
+          "against": [
+            "水"
+          ]
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        },
         {
           "id": "ghost",
           "name": "念",
+          "scope": "boss",
+          "against": [
+            "無"
+          ]
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        }
+      ],
+      "weak": [
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 0.5,
+          "max": 1
+        },
+        {
+          "id": "wind",
+          "name": "風",
           "min": 0.25,
-          "max": 0.25
+          "max": 2
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.25,
+          "max": 1.25
         }
       ],
       "recommended": [],
+      "usable": [
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 0.75,
+          "max": 1.5
+        }
+      ],
       "safe": [
-        "無",
-        "水",
-        "地",
-        "火",
-        "風",
-        "毒",
-        "聖",
-        "暗",
-        "不死"
+        "無"
       ],
       "specialNotes": []
     },
     "bd1_ma_turtle": {
       "monsterElements": [
-        "無 Lv1（未標示，依遊戲預設）"
+        "無 Lv2",
+        "地 Lv2",
+        "火 Lv2",
+        "風 Lv2",
+        "水 Lv1",
+        "暗 Lv2"
       ],
-      "avoidZero": [],
-      "weak": [
+      "official": [
+        {
+          "target": "地",
+          "attack": [
+            "火"
+          ],
+          "min": 1.75,
+          "max": 1.75
+        },
+        {
+          "target": "風",
+          "attack": [
+            "地"
+          ],
+          "min": 1.75,
+          "max": 1.75
+        },
+        {
+          "target": "火",
+          "attack": [
+            "水"
+          ],
+          "min": 1.75,
+          "max": 1.75
+        }
+      ],
+      "avoidZero": [
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "mob",
+          "against": [
+            "火"
+          ]
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        },
         {
           "id": "ghost",
           "name": "念",
-          "min": 0.25,
-          "max": 0.25
+          "scope": "mob",
+          "against": [
+            "無"
+          ]
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
         }
       ],
-      "recommended": [],
+      "weak": [
+        {
+          "id": "water",
+          "name": "水",
+          "min": 0.25,
+          "max": 1.75
+        },
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 0.25,
+          "max": 1.75
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.25,
+          "max": 1.25
+        }
+      ],
+      "recommended": [
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 1,
+          "max": 1.5
+        }
+      ],
+      "usable": [],
       "safe": [
-        "無",
-        "水",
-        "地",
-        "火",
-        "風",
-        "毒",
-        "聖",
-        "暗",
-        "不死"
+        "無"
       ],
       "specialNotes": []
     },
     "bd1_ma_hosp": {
       "monsterElements": [
-        "無 Lv1（未標示，依遊戲預設）"
+        "暗 Lv2",
+        "水 Lv1"
       ],
-      "avoidZero": [],
+      "official": [
+        {
+          "target": "暗",
+          "attack": [
+            "聖"
+          ],
+          "min": 1.5,
+          "max": 1.5
+        }
+      ],
+      "avoidZero": [
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "boss",
+          "against": [
+            "暗"
+          ]
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "boss",
+          "against": [
+            "暗"
+          ]
+        }
+      ],
       "weak": [
+        {
+          "id": "water",
+          "name": "水",
+          "min": 0.25,
+          "max": 0.75
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "min": 0.5,
+          "max": 0.75
+        },
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.25,
+          "max": 1
+        },
         {
           "id": "ghost",
           "name": "念",
-          "min": 0.25,
-          "max": 0.25
+          "min": 0.5,
+          "max": 1
         }
       ],
-      "recommended": [],
+      "recommended": [
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 1,
+          "max": 1.5
+        }
+      ],
+      "usable": [
+        {
+          "id": "wind",
+          "name": "風",
+          "min": 0.75,
+          "max": 1.75
+        }
+      ],
       "safe": [
-        "無",
-        "水",
-        "地",
-        "火",
-        "風",
-        "毒",
-        "聖",
-        "暗",
-        "不死"
+        "無"
       ],
       "specialNotes": []
     },
     "bd1_ma_lake": {
       "monsterElements": [
-        "無 Lv1（未標示，依遊戲預設）"
+        "暗 Lv2",
+        "風 Lv3",
+        "無 Lv2",
+        "水 Lv1/4"
       ],
-      "avoidZero": [],
-      "weak": [
+      "official": [
+        {
+          "target": "水",
+          "attack": [
+            "風"
+          ],
+          "min": 1.75,
+          "max": 2
+        },
+        {
+          "target": "風",
+          "attack": [
+            "地"
+          ],
+          "min": 2,
+          "max": 2
+        },
+        {
+          "target": "暗",
+          "attack": [
+            "聖"
+          ],
+          "min": 1.5,
+          "max": 1.5
+        }
+      ],
+      "avoidZero": [
+        {
+          "id": "water",
+          "name": "水",
+          "scope": "boss",
+          "against": [
+            "風",
+            "水"
+          ]
+        },
+        {
+          "id": "fire",
+          "name": "火",
+          "scope": "boss",
+          "against": [
+            "水"
+          ]
+        },
+        {
+          "id": "wind",
+          "name": "風",
+          "scope": "mob",
+          "against": [
+            "風"
+          ]
+        },
+        {
+          "id": "shadow",
+          "name": "暗",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        },
         {
           "id": "ghost",
           "name": "念",
+          "scope": "boss",
+          "against": [
+            "無"
+          ]
+        },
+        {
+          "id": "undead",
+          "name": "不死",
+          "scope": "mob",
+          "against": [
+            "暗"
+          ]
+        }
+      ],
+      "weak": [
+        {
+          "id": "poison",
+          "name": "毒",
           "min": 0.25,
-          "max": 0.25
+          "max": 1
         }
       ],
       "recommended": [],
-      "safe": [
-        "無",
-        "水",
-        "地",
-        "火",
-        "風",
-        "毒",
-        "聖",
-        "暗",
-        "不死"
+      "usable": [
+        {
+          "id": "earth",
+          "name": "地",
+          "min": 0.75,
+          "max": 2
+        },
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 0.75,
+          "max": 1.5
+        }
       ],
+      "safe": [
+        "無"
+      ],
+      "hidden": {
+        "id": "leak",
+        "name": "讓特",
+        "element": "暗",
+        "level": 2,
+        "attack": [
+          "聖"
+        ],
+        "rate": 1.5
+      },
       "specialNotes": []
     },
     "bd1_lava_f1": {
@@ -2498,16 +2899,40 @@
         "火 Lv1～3",
         "地 Lv1～2"
       ],
+      "official": [
+        {
+          "target": "火",
+          "attack": [
+            "水"
+          ],
+          "min": 1.5,
+          "max": 2
+        },
+        {
+          "target": "地",
+          "attack": [
+            "火"
+          ],
+          "min": 1.5,
+          "max": 1.75
+        }
+      ],
       "avoidZero": [
         {
           "id": "earth",
           "name": "地",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "火"
+          ]
         },
         {
           "id": "fire",
           "name": "火",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "火"
+          ]
         }
       ],
       "weak": [
@@ -2544,6 +2969,7 @@
           "max": 1.25
         }
       ],
+      "usable": [],
       "safe": [
         "無",
         "聖",
@@ -2556,24 +2982,51 @@
     "bd1_lava_b": {
       "monsterElements": [
         "地 Lv2～3",
-        "火 Lv2～4",
-        "無 Lv1（隱藏王）"
+        "火 Lv2～4"
+      ],
+      "official": [
+        {
+          "target": "地",
+          "attack": [
+            "火"
+          ],
+          "min": 1.75,
+          "max": 2
+        },
+        {
+          "target": "火",
+          "attack": [
+            "水"
+          ],
+          "min": 1.75,
+          "max": 2
+        }
       ],
       "avoidZero": [
         {
           "id": "earth",
           "name": "地",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "地",
+            "火"
+          ]
         },
         {
           "id": "fire",
           "name": "火",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "火"
+          ]
         },
         {
           "id": "wind",
           "name": "風",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "地"
+          ]
         }
       ],
       "weak": [
@@ -2587,7 +3040,7 @@
           "id": "undead",
           "name": "不死",
           "min": 0.25,
-          "max": 1
+          "max": 0.75
         }
       ],
       "recommended": [
@@ -2598,9 +3051,27 @@
           "max": 2
         }
       ],
+      "usable": [
+        {
+          "id": "poison",
+          "name": "毒",
+          "min": 0.75,
+          "max": 1.25
+        }
+      ],
       "safe": [
         "無"
       ],
+      "hidden": {
+        "id": "lost_dragon",
+        "name": "失落之龍",
+        "element": "暗",
+        "level": 3,
+        "attack": [
+          "聖"
+        ],
+        "rate": 1.75
+      },
       "specialNotes": [
         "波伊塔塔血量 50% 以上時有【熔岩甲殼】，非水屬性攻擊只剩 10% 傷害；破殼後恢復正常。"
       ]
@@ -2610,21 +3081,40 @@
         "毒 Lv1～2",
         "風 Lv1/3/4"
       ],
+      "official": [
+        {
+          "target": "風",
+          "attack": [
+            "地"
+          ],
+          "min": 1.5,
+          "max": 2
+        }
+      ],
       "avoidZero": [
         {
           "id": "water",
           "name": "水",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
         },
         {
           "id": "wind",
           "name": "風",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
         },
         {
           "id": "poison",
           "name": "毒",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "毒"
+          ]
         }
       ],
       "weak": [
@@ -2655,6 +3145,7 @@
           "max": 2
         }
       ],
+      "usable": [],
       "safe": [
         "無",
         "火"
@@ -2664,34 +3155,66 @@
     "bd1_marsh_b": {
       "monsterElements": [
         "風 Lv1～4",
-        "毒 Lv3",
-        "無 Lv1（隱藏王）"
+        "毒 Lv3"
+      ],
+      "official": [
+        {
+          "target": "風",
+          "attack": [
+            "地"
+          ],
+          "min": 1.5,
+          "max": 2
+        },
+        {
+          "target": "毒",
+          "attack": [
+            "聖"
+          ],
+          "min": 1.25,
+          "max": 1.25
+        }
       ],
       "avoidZero": [
         {
           "id": "water",
           "name": "水",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
         },
         {
           "id": "wind",
           "name": "風",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "風"
+          ]
         },
         {
           "id": "poison",
           "name": "毒",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "毒"
+          ]
         },
         {
           "id": "shadow",
           "name": "暗",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "毒"
+          ]
         },
         {
           "id": "undead",
           "name": "不死",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "毒"
+          ]
         }
       ],
       "weak": [
@@ -2710,10 +3233,28 @@
           "max": 2
         }
       ],
+      "usable": [
+        {
+          "id": "holy",
+          "name": "聖",
+          "min": 0.75,
+          "max": 1.25
+        }
+      ],
       "safe": [
         "無",
         "火"
       ],
+      "hidden": {
+        "id": "lady_tanee",
+        "name": "嗒妮小姐",
+        "element": "風",
+        "level": 3,
+        "attack": [
+          "地"
+        ],
+        "rate": 2
+      },
       "specialNotes": []
     },
     "bd1_relic_f1": {
@@ -2721,55 +3262,103 @@
         "不死 Lv1/3/4",
         "聖 Lv2～4"
       ],
+      "official": [
+        {
+          "target": "不死",
+          "attack": [
+            "火",
+            "聖"
+          ],
+          "min": 1.25,
+          "max": 2
+        },
+        {
+          "target": "聖",
+          "attack": [
+            "暗"
+          ],
+          "min": 1.5,
+          "max": 2
+        }
+      ],
       "avoidZero": [
         {
           "id": "water",
           "name": "水",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "earth",
           "name": "地",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "fire",
           "name": "火",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "wind",
           "name": "風",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "poison",
           "name": "毒",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "不死",
+            "聖"
+          ]
         },
         {
           "id": "holy",
           "name": "聖",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "shadow",
           "name": "暗",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "不死"
+          ]
         },
         {
           "id": "ghost",
           "name": "念",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "undead",
           "name": "不死",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "不死"
+          ]
         }
       ],
       "weak": [],
       "recommended": [],
+      "usable": [],
       "safe": [
         "無"
       ],
@@ -2778,61 +3367,117 @@
     "bd1_relic_b": {
       "monsterElements": [
         "聖 Lv2～4",
-        "不死 Lv1/3",
-        "無 Lv1（隱藏王）"
+        "不死 Lv1/3"
+      ],
+      "official": [
+        {
+          "target": "聖",
+          "attack": [
+            "暗"
+          ],
+          "min": 1.5,
+          "max": 2
+        },
+        {
+          "target": "不死",
+          "attack": [
+            "聖"
+          ],
+          "min": 1.5,
+          "max": 2
+        }
       ],
       "avoidZero": [
         {
           "id": "water",
           "name": "水",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "earth",
           "name": "地",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "fire",
           "name": "火",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "wind",
           "name": "風",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "poison",
           "name": "毒",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖",
+            "不死"
+          ]
         },
         {
           "id": "holy",
           "name": "聖",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "shadow",
           "name": "暗",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "不死"
+          ]
         },
         {
           "id": "ghost",
           "name": "念",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "聖"
+          ]
         },
         {
           "id": "undead",
           "name": "不死",
-          "scope": "mob"
+          "scope": "mob",
+          "against": [
+            "不死"
+          ]
         }
       ],
       "weak": [],
       "recommended": [],
+      "usable": [],
       "safe": [
         "無"
       ],
+      "hidden": {
+        "id": "skogul_b1",
+        "name": "皮影魔",
+        "element": "暗",
+        "level": 3,
+        "attack": [
+          "聖"
+        ],
+        "rate": 1.75
+      },
       "specialNotes": [
         "墮落女武神血量 50% 以下【墮落】改用不死屬性技能。"
       ]
@@ -2842,16 +3487,32 @@
         "念 Lv1～3",
         "無 Lv3～4"
       ],
+      "official": [
+        {
+          "target": "念",
+          "attack": [
+            "念"
+          ],
+          "min": 1.25,
+          "max": 1.75
+        }
+      ],
       "avoidZero": [
         {
           "id": "neutral",
           "name": "無",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "念"
+          ]
         },
         {
           "id": "ghost",
           "name": "念",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "無"
+          ]
         }
       ],
       "weak": [
@@ -2863,6 +3524,7 @@
         }
       ],
       "recommended": [],
+      "usable": [],
       "safe": [
         "水",
         "地",
@@ -2877,19 +3539,34 @@
     "bd1_phant_b": {
       "monsterElements": [
         "念 Lv1/3/4",
-        "無 Lv3～4",
-        "無 Lv1（隱藏王）"
+        "無 Lv3～4"
+      ],
+      "official": [
+        {
+          "target": "念",
+          "attack": [
+            "念"
+          ],
+          "min": 1.25,
+          "max": 2
+        }
       ],
       "avoidZero": [
         {
           "id": "neutral",
           "name": "無",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "念"
+          ]
         },
         {
           "id": "ghost",
           "name": "念",
-          "scope": "boss"
+          "scope": "boss",
+          "against": [
+            "無"
+          ]
         }
       ],
       "weak": [
@@ -2901,6 +3578,7 @@
         }
       ],
       "recommended": [],
+      "usable": [],
       "safe": [
         "水",
         "地",
@@ -2910,6 +3588,16 @@
         "暗",
         "不死"
       ],
+      "hidden": {
+        "id": "torturous_redeemer",
+        "name": "折磨救贖者",
+        "element": "地",
+        "level": 3,
+        "attack": [
+          "火"
+        ],
+        "rate": 2
+      },
       "specialNotes": []
     }
   },
@@ -2954,12 +3642,12 @@
   ],
   "source": {
     "main": {
-      "file": "main-BNOcv2PN.hz471496ad.js",
-      "sha256": "47cfaa90fa67baeb7ca3e4631cbc2da7361ab132b3106b90f876d66388f3ad91"
+      "file": "main-BNOcv2PN.hzd8c55239.js",
+      "sha256": "43d29c3a7ff233eebd273e802b67d981cfd8dfa809e072e5d42d6639073de770"
     },
     "soul": {
-      "file": "soul_linker-DllBVIRO.hz3c862a37.js",
-      "sha256": "de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583"
+      "file": "soul_linker-DllBVIRO.hzf2e49e6f.js",
+      "sha256": "27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196"
     },
     "manifest": {
       "file": "manifest.json",

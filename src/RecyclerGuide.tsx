@@ -42,13 +42,14 @@ export function RecyclerGuide(){
       {pity!==''&&!validPity&&<p className="combat-note" role="alert">保底抽數必須是正整數。</p>}
       <details className="combat-tool-advanced"><summary>試算模型與限制</summary><p>未提供保底時，至少中一次的理論機率為 1 − (1 − p)^n；平均首次中獎抽數為 1/p。輸入保底後，僅模擬「到第 N 抽必定取得指定目標卡」這種假設；若遊戲保底是保證稀有度、卡池類別或每日歸零，結果不適用。</p><p>一至六週目的卡池、團隊副本卡池與各自保底互不混算。第三章的同階卡片權重及不同章節、週目卡池內容不應憑空推斷。</p></details>
     </div>
-    <details className="combat-details"><summary>回收數量、四章卡權重與副本卡規則</summary>
+    <details className="combat-details"><summary>回收數量、各章卡權重與副本卡規則</summary>
      <ul className="combat-key-points">
       <li><strong>回收點數</strong>：MVP 卡 10 點、小王卡 2 點、一般卡 1 點；每 100 點抽 1 張（單次最多 10 抽），依週目各自累計點數、各自每日 20 抽與各自保底（連續 50 抽未中 MVP 卡時保底）。</li>
       <li><strong>各章節單張權重（2026-12-10 更新）</strong>：第一、二章同等級卡片為基準（1×）；第三章卡片單張機率為一、二章同級卡的 <strong>1/2（0.5×）</strong>；2026-12-10 起第四章卡片也加入卡池，單張機率為一、二章同級卡的 <strong>1/4（0.25×）</strong>。保底抽出 MVP 卡亦依同比例加權。</li>
+      <li><strong>無際篇章卡（V0.32.0 公告）</strong>：已開放無際篇章的玩家，1～6 週目卡池多了 74 張無際卡，單張機率都比第一～五章的卡低，MVP 卡的總機率不變。實際機率與保底以回收員的「機率表」為準。</li>
       <li><strong>限制</strong>：節慶卡可回收換點數但不可抽中；「・改⁵+N」與「・副本+N」合成卡不可回收；・副本卡與難度卡回收換「副本點數」，僅抽副本卡池。實際卡池與即時機率以伺服器設定為準。</li>
      </ul>
     </details>
-    <p className="combat-note">資料依據：HANS 圖書館與 2026-12-10 靜態客戶端（RO_CR）；自行輸入機率的試算區塊僅供參考。</p>
+    <p className="combat-note">資料依據：HANS 圖書館與 2026-12-10 靜態客戶端（RO_CR）、V0.32.0 公告；自行輸入機率的試算區塊僅供參考。</p>
   </div>;
 }

@@ -1,5 +1,39 @@
 [
   {
+    "date": "2026-12-23",
+    "title": "屬性鍛造、核心卡與無際屬性更新",
+    "items": [
+      {
+        "text": "新增屬性鍛造 +10 的加成、手別倍率與生效範圍",
+        "href": "?page=stages&ch=60#element-forge"
+      },
+      {
+        "text": "無際 13 關新增剋制屬性與隱藏王屬性，補上馬來亞區怪物屬性",
+        "href": "?page=stages&ch=60"
+      },
+      {
+        "text": "更新 6 張暴擊系核心卡的特殊能力",
+        "href": "?page=events#v0332"
+      },
+      {
+        "text": "修正監視者等 8 張小王卡的特殊能力與監視者 GS",
+        "href": "?page=cards&detail=card:4392"
+      },
+      {
+        "text": "新增世界王每週輪替表",
+        "href": "?page=combat#worldboss"
+      },
+      {
+        "text": "卡片回收員補上無際篇章卡池",
+        "href": "?page=combat#recycler"
+      },
+      {
+        "text": "新增 V0.29.0～V0.33.2 公告",
+        "href": "?page=notes"
+      }
+    ]
+  },
+  {
     "date": "2026-12-22",
     "title": "無際篇章 · 其一與副本卡數值修正",
     "items": [
@@ -16,7 +50,7 @@
         "href": "?page=sets"
       },
       {
-        "text": "無際裝備補齊圖示與快速篩選，各關卡新增推薦／0% 無效屬性與特殊機制提示，並補充轉屬入口",
+        "text": "無際裝備補齊圖示與快速篩選，各關標題新增精簡「⚠ 注意」可點開推薦／0% 屬性與實戰機制，並補轉屬與念屬性提醒",
         "href": "?page=stages&ch=60#boundless-summary"
       },
       {

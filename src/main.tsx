@@ -58,7 +58,7 @@ import {buildLookupIndex} from './site-lookup';
 import type {LookupResult} from './site-lookup';
 import './raids.css';
 import './wiki-layout.css';
-import {BoundlessChapterNote,BoundlessStageElementNote,BoundlessSummary,WeaponElementForgeNote} from './BoundlessSummary';
+import {BoundlessChapterNote,BoundlessStageElementNote,BoundlessStageQuickNote,BoundlessSummary,WeaponElementForgeNote} from './BoundlessSummary';
 import {CARD_SOURCES,readCardSources,writeCardSources} from './card-sources';
 import type {CardSource} from './card-sources';
 import {CARD_QUICK_KEYS,defaultCardQuick,loadCardQuick,saveCardQuick,readCardQuick,writeCardQuick,matchesCardQuick,highestCardVersions} from './card-quick-filters';
@@ -239,7 +239,7 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
 }
 const CARD_DESKTOP='(min-width: 1024px)';
 const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
-const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-pressure','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v02831','#v02827','#v02824','#v0282','#v0280','#world-boss-lost-dragon'];
+const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-pressure','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0332','#v02831','#v02827','#v02824','#v0282','#v0280','#world-boss-lost-dragon'];
 const STAGE_ANCHORS=['#boundless-summary','#element-forge'];
 const pageHash=(page:Page,stageChapter?:StageChapter)=>{
  const hash=location.hash;
@@ -903,6 +903,10 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
  openDetail:(kind:Kind,id:string|number)=>void;slot?:string;job?:string;tierFilter?:string;source?:string;showUnknown?:boolean;initialKind?:'all'|'item'|'card';onGearChange?:(slot:string,job:string)=>void;
 }){
  const [expanded,setExpanded]=useState<Set<string>>(()=>new Set());
+ const [expandedQuick,setExpandedQuick]=useState<Set<string>>(()=>new Set());
+ const [expandedNotes,setExpandedNotes]=useState<Set<string>>(()=>new Set());
+ const toggleQuick=(id:string)=>setExpandedQuick(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next});
+ const toggleNote=(id:string)=>setExpandedNotes(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next});
  const [kind,setKind]=useState(initialKind);
  const [localSlot,setLocalSlot]=useState(initialKind==='card'?'all':slot);
  const [localCardSlot,setLocalCardSlot]=useState(initialKind==='card'?slot:'all');
@@ -968,7 +972,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
     <LapPicker rules={data.lapRules} lap={lap} setLap={setLap}/>
    </div>
   </details></div>
-  <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>setExpanded(new Set())}>全部收合</button></div>}</div>
+  <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>{setExpanded(new Set());setExpandedQuick(new Set());setExpandedNotes(new Set());}}>全部收合</button></div>}</div>
   {stageChapter==='60'&&<BoundlessSummary/>}
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
    <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===60?'六週目皆為 T10（首領／小王可升級「・T10・無際」）':group.chapter===5?'Lv 97–99 · 六週目皆為 T10（可升級 T10・第五章）':group.chapter===4?'Lv 96–99 · 四至六週目 T10':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
@@ -976,11 +980,12 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
    const rows=rowsByStage.get(stage.id)??stageRows(data,stage.id).filter(row=>eligible(row,stage.id,query));
    const opened=expanded.has(stage.id);
    return <section className="stage-entry" key={stage.id}>
-    <button type="button" className="stage-heading" id={'stage-heading-'+stage.id} aria-expanded={opened} aria-controls={'stage-'+stage.id} onClick={()=>setExpanded(previous=>{const next=new Set(previous);if(next.has(stage.id))next.delete(stage.id);else next.add(stage.id);return next})}>
+    <button type="button" className="stage-heading" id={'stage-heading-'+stage.id} aria-expanded={opened} aria-controls={opened?'stage-'+stage.id:undefined} onClick={()=>setExpanded(previous=>{const next=new Set(previous);if(next.has(stage.id))next.delete(stage.id);else next.add(stage.id);return next})}>
      <StageArtwork name={stage.name} path={stage.image?.officialPath}/>
      <span className="result-main"><strong>{stage.name}</strong><small>{stageLapInfo(stage,lap)?(stage.chapter===4?chapter4GearTierText(stage,lap,'all'):stageTierLabel(stage,lap))+' · GS '+stageLapInfo(stage,lap)!.gs+' · ':stageTierLabel(stage,lap)+' · '}Lv {stage.levels}{stage.season?' · 活動':stage.story?' · 劇情':''}{stage.chapter===4&&stage.planned?' · 開放待確認':''} · {rows.filter(r=>r.source.verificationState==='official').length} 筆掉落{rows.some(r=>r.source.verificationState!=='official')?' · '+rows.filter(r=>r.source.verificationState!=='official').length+' 筆待核關聯':''}</small></span>
      <ChevronDown size={20} style={{transform:opened?'rotate(180deg)':undefined}}/>
     </button>
+    {stage.chapter===60&&<BoundlessStageQuickNote stageId={stage.id} stageOpen={opened} panelOpen={expandedQuick.has(stage.id)} onTogglePanel={()=>toggleQuick(stage.id)}/>}
     {opened&&<div id={'stage-'+stage.id} className="stage-body">
      <details className="stage-notes"><summary>關卡說明<small>{stageLapInfo(stage,lap)?['掉落與門檻',stage.lapHp&&'怪物倍率',stage.runLengthSeconds!==undefined&&'時間',stage.unlockAfterStageId&&'前置條件',(isChapter4FestivalStage(stage.id)||isChapter5Festival(stage.id))&&'活動流程'].filter(Boolean).join('・'):'此週目無遠征設定'}</small></summary>
      <p className="stage-lap-note">{stageLapInfo(stage,lap)?'第'+lap+'週目：'+stageTierLabel(stage,lap)+(stage.chapter===1?data.lapRules.suffix[lap-1]:'')+' 裝備'+(isChapter4FestivalStage(stage.id)||isChapter5Festival(stage.id)?'；MVP 與闖入 Boss 掉落'+data.lapRules.suffix[lap-1]+'專屬節慶卡（伺服器擲骰寄信箱），通關另累積節慶點數至節慶司儀抽獎':'、'+data.lapRules.suffix[lap-1]+'卡片')+'。GS '+stageLapInfo(stage,lap)!.gs+' 為入場門檻；實際裝備品質、詞綴與精煉仍為隨機。':'此關卡沒有該週目的遠征設定，不能將下列掉落當作該週目可取得。'}</p>
@@ -993,7 +998,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
      {stage.duoBossIds&&<p className="stage-lap-note"><strong>雙頭目・{stage.duoName}</strong>：{stage.duoBossIds.map(id=>monsterMap.get(id)?.name??id).join(' ＋ ')} 同時登場。</p>}
      <FestivalNotes id={stage.id}/>
      </details>
-     {stage.chapter===60&&<BoundlessStageElementNote stageId={stage.id}/>}
+     {stage.chapter===60&&<BoundlessStageElementNote stageId={stage.id} detailOpen={expandedNotes.has(stage.id)} onToggleDetail={()=>toggleNote(stage.id)}/>}
      <div className="stage-encounters">
       <div className="stage-encounter-group">
        <strong>一般怪物（{stage.normalMonsterIds.length}）</strong>

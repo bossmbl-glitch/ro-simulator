@@ -376,9 +376,9 @@
   "festivalPlusAllowed": true,
   "updatedAt": "2026-12-12",
   "bd1": {
-    "version": "0.28.42",
-    "date": "2026-12-22",
-    "source": "RO_CARDFLOOR.C4C / CL（main-BNOcv2PN.hz471496ad.js）",
+    "version": "0.33.2",
+    "date": "2026-12-23",
+    "source": "RO_CARDFLOOR.C4C / CL（main-BNOcv2PN.hzd8c55239.js）",
     "tiers": {
       "normal": [
         4220,

@@ -1,0 +1,66 @@
+{
+  "version": "0.33.2",
+  "date": "2026-12-23",
+  "directory": "hans-20261223",
+  "note": "官方即時公告檔已到 V0.33.2；用戶端畫面仍標示 HANS V0.28.42。版本號以公告為準，資料以同時下載的用戶端檔為準。",
+  "main": {
+    "file": "main-BNOcv2PN.hzd8c55239.js",
+    "sha256": "43d29c3a7ff233eebd273e802b67d981cfd8dfa809e072e5d42d6639073de770"
+  },
+  "soul": {
+    "file": "soul_linker-DllBVIRO.hzf2e49e6f.js",
+    "sha256": "27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196"
+  },
+  "manifest": {
+    "file": "manifest.json",
+    "sha256": "f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762"
+  },
+  "news": {
+    "file": "hans-news.json",
+    "sha256": "d08bd81c41ecd0dd0f220d744ba9437fa9d688d2190d601c68517509a52fed79"
+  },
+  "releases": [
+    "0.33.2",
+    "0.32.0",
+    "0.30.1",
+    "0.29.0"
+  ],
+  "coreCardIds": [
+    4147,
+    4430,
+    4485,
+    4487,
+    4993,
+    4997
+  ],
+  "templateCardIds": [
+    4352,
+    4392,
+    4640,
+    4651,
+    4675,
+    4677,
+    4679,
+    4682
+  ],
+  "scoreCardIds": [
+    4392,
+    4640
+  ],
+  "abilityCardIds": [
+    4147,
+    4352,
+    4392,
+    4430,
+    4485,
+    4487,
+    4640,
+    4651,
+    4675,
+    4677,
+    4679,
+    4682,
+    4993,
+    4997
+  ]
+}

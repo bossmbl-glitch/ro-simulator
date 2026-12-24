@@ -1,16 +1,16 @@
 {
-  "version": "0.28.42",
-  "date": "2026-12-22",
-  "directory": "hans-20261222b",
+  "version": "0.33.2",
+  "date": "2026-12-23",
+  "directory": "hans-20261223",
   "title": "無際篇章 · 其一",
-  "note": "官方公告「無際篇章 · 其一」正式開放（建議戰力 30,000+）；用戶端版本標題仍為 0.28.42。本檔記錄同版用戶端靜態解析的關卡、怪物、卡片與裝備 ID，供匯入與驗證比對。",
+  "note": "官方公告「無際篇章 · 其一」正式開放（V0.29.0，建議戰力 30,000+）；本檔已改以 V0.33.2 同版用戶端重新核對，關卡、怪物、卡片與裝備 ID 不變，怪物屬性補齊。用戶端畫面仍標示 0.28.42。",
   "main": {
-    "file": "main-BNOcv2PN.hz471496ad.js",
-    "sha256": "47cfaa90fa67baeb7ca3e4631cbc2da7361ab132b3106b90f876d66388f3ad91"
+    "file": "main-BNOcv2PN.hzd8c55239.js",
+    "sha256": "43d29c3a7ff233eebd273e802b67d981cfd8dfa809e072e5d42d6639073de770"
   },
   "soul": {
-    "file": "soul_linker-DllBVIRO.hz3c862a37.js",
-    "sha256": "de1f771edd59c1b9ccfd208ebc72666cc289228e29d0194eee743ba7a0088583"
+    "file": "soul_linker-DllBVIRO.hzf2e49e6f.js",
+    "sha256": "27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196"
   },
   "manifest": {
     "file": "manifest.json",

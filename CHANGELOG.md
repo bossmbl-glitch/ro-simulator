@@ -1,5 +1,39 @@
 # Changelog
 
+## 2026-12-23
+
+- 同步 HANS V0.29.0～V0.33.2 公告與來源雜湊（mechanicsLatest 升至 0.33.2；用戶端畫面仍標示 0.28.42）。來源清單見 `docs/HANS_V0332_SOURCE.json`。
+  - main-BNOcv2PN.hzd8c55239.js  43d29c3a7ff233eebd273e802b67d981cfd8dfa809e072e5d42d6639073de770
+  - soul_linker-DllBVIRO.hzf2e49e6f.js  27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196
+  - manifest.json  f22f5aeec6dc2cb6146c06b010b258bf9009137a86509e6f89c211b1ba017762
+- 卡片特殊能力 140 張依用戶端 22 階數值表全量比對，更新 14 張：6 張暴擊系核心卡（4147、4430、4485、4487、4993、4997），以及 8 張小王／英雄卡（4352、4392、4640、4651、4675、4677、4679、4682）。監視者 4392、4640 的戰力係數同步更新。
+- 無際篇章補上馬來亞區怪物與 5 隻隱藏王的屬性。逐關列出官方剋制建議，並與屬性表交叉核對；隱藏王不列入逐關倍率，另行顯示。
+- 屬性鍛造補上 +10、手別倍率、生效範圍、屬性石兌換與轉換器「無屬性」。各級成功率、費用與加成由伺服器設定，未列數值。
+- 補充世界王每週輪替、卡片回收員無際卡池、轉移卡片、材料分頁、停用神格切換與 3 倍速。
+- V0.28.42 公告只保留官方四條，無際篇章內容改列於 V0.29.0。
+- 新增 `scripts/import-hans-v0332.cjs`；先執行 `scripts/import-hans-bd1.cjs` 再執行此檔。
+- 驗證方式為 npm run typecheck、npm test、VITE_PUBLIC_MODE=1 npm run build、npm run smoke、node scripts/verify-public-dist.mjs。
+
+## 2026-12-22
+
+- 同步 HANS V0.28.41～V0.28.42 繁中公告與來源雜湊（mechanicsLatest 升至 0.28.42，0.28.40 移入 previous 鏈）。
+  - main-BNOcv2PN.hz3fa67be8.js  f3c81a3b31a8193f0798c2e49b846de422976b50be5fb7efd363bd53613b85b6
+  - soul_linker-DllBVIRO.hz3e3256ea.js  c0dc5eba05f903df637ee44435261de34d6a1d12e7c16eda3c62584af0a3920d
+  - manifest.json  22ac636682196ffc6688231657c82e705f95e65a7032db364df1f71b36187fd0
+- 卡片特殊能力表（101 張）依 main 數值表全量比對，34 張有差異者同步 22 階數值：第四、五章卡片副本欄（改造 index 6）與難度／副本＋N 欄（index 12～21），以及英雄卡 4969～4979 的改 0～改 5；卡片戰力表 MX／MV2 同步 34 張卡的副本欄，RF／MC／CHM 不變。MVP 卡片說明依同版 soul_linker 的 RO_CMB 表更新。
+- 關卡資料新增 `bossSchedule`（33 關），由 soul_linker 關卡設定（yW）的 bosses 與 intruder 靜態解析，並補齊原缺的 `runLengthSeconds`；關卡展開後依出現時間列出 Boss，同秒出現者各自標示。
+- 承傷說明區分團隊副本一般預警王招（上限 95%、無敵可擋；世界樹的詛咒不套用王招倍率；冥界之鐘為致死判定、顯示 999）、光環扣血（每秒比例扣血、無無敵判斷與倍率上限）與世界王預警技（最大 HP 60%、無敵可擋），一般關卡與副本雜兵仍適用承傷公式；團隊副本規則補上承傷與 V0.28.41 傷害顯示說明。
+- 傭兵說明補上 V0.28.41 起使用主人部分護甲，比例由伺服器設定（merc.cfg.armorShare）。
+- 驗證方式為 npm run typecheck、npm test、VITE_PUBLIC_MODE=1 npm run build、node scripts/verify-public-dist.mjs。
+
+## 2026-12-21
+
+- [關卡分頁恢復經驗計算並精簡介面說明](?page=experience)。
+- 裝備詳情恢復精簡版基礎 GS 試算。
+- 同步 HANS V0.28.36～V0.28.40 公告、卡片屬性、監視者戰力與特效聯動。
+- 新增地獄Ⅴ機制、合成與掉落說明，王血與怪物倍率待副本管理員視窗確認。
+- 補充傭兵升級、插卡、外觀、積分賽雕像與稱號、溢出顯示及傷害上限。
+
 ## 2026-12-20
 
 - 同步 HANS V0.28.28～V0.28.31 繁中公告與來源雜湊，保留 40 職、246 招技能資料。

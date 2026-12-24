@@ -1,4 +1,4 @@
-// 無際篇章 · 其一（hans-20261222b）靜態增量匯入。
+// 無際篇章 · 其一靜態增量匯入（快照見 docs/HANS_BD1_SOURCE.json）。
 // 三份快照先驗證 SHA-256，只以 TypeScript AST 讀取字面值，不執行上游程式碼；
 // 全部檢查通過後才以 .tmp 暫存檔逐檔原子替換，可重複執行且結果不變。
 const fs = require('node:fs');
@@ -10,8 +10,8 @@ const { inspect } = require('./hans-static.cjs');
 
 const root = path.resolve(__dirname, '..');
 const source = JSON.parse(fs.readFileSync(path.join(root, 'docs/HANS_BD1_SOURCE.json'), 'utf8'));
-assert.equal(source.directory, 'hans-20261222b');
-assert.equal(source.version, '0.28.42');
+assert.equal(source.directory, 'hans-20261223');
+assert.equal(source.version, '0.33.2');
 const directory = process.argv[2] || path.join(root, 'evidence', source.directory);
 
 function readVerified(entry) {
@@ -752,10 +752,10 @@ const eleIndex = Object.fromEntries(eleCfg.E.map((e, i) => [e, i]));
 const chartRate = (a, d, lv) => eleCfg.F[(a * eleCfg.E.length + d) * 4 + lv - 1];
 const hiddenIdSet = new Set(hiddenBosses.map((h) => h.id));
 const stageElements = Object.fromEntries(stages.map((stage) => {
-  const allIds = [...new Set([...stage.normalMonsterIds, ...stage.bossMonsterIds])];
+  // 隱藏王只有 10% 機率出現，與遊戲的逐關建議一樣不列入，另外輸出 hidden。
+  const allIds = [...new Set([...stage.normalMonsterIds, ...stage.bossMonsterIds])].filter((id) => !hiddenIdSet.has(id));
   const bossSet = new Set(stage.bossMonsterIds);
   const levelsByEle = new Map();
-  let missingHidden = false;
   let missingNonHidden = false;
   let hasExplicit = false;
   const mobs = allIds.map((id) => {
@@ -769,8 +769,7 @@ const stageElements = Object.fromEntries(stages.map((stage) => {
       levelsByEle.get(el).add(lv);
       return { id, d: eleIndex[el], lv, isBoss: bossSet.has(id) };
     }
-    if (hiddenIdSet.has(id)) missingHidden = true;
-    else missingNonHidden = true;
+    missingNonHidden = true;
     return { id, d: eleIndex.neutral, lv: 1, isBoss: bossSet.has(id) };
   });
   const monsterElements = [];
@@ -783,22 +782,23 @@ const stageElements = Object.fromEntries(stages.map((stage) => {
       const range = min === max ? String(min) : (max - min + 1 === sorted.length ? min + '～' + max : sorted.join('/'));
       monsterElements.push(eleCfg.NZ[eleIndex[el]] + ' Lv' + range);
     }
-    if (missingHidden) monsterElements.push('無 Lv1（隱藏王）');
     if (missingNonHidden) monsterElements.push('無 Lv1（未標示，依遊戲預設）');
   }
-  const avoidZero = [], weak = [], recommended = [], safe = [];
+  const avoidZero = [], weak = [], recommended = [], usable = [], safe = [];
   for (let a = 0; a < eleCfg.E.length; a++) {
     let minR = Infinity, maxR = -Infinity, bossZero = false;
+    const against = new Set();
     for (const mob of mobs) {
       const r = chartRate(a, mob.d, mob.lv);
       if (r < minR) minR = r;
       if (r > maxR) maxR = r;
-      if (r === 0 && mob.isBoss) bossZero = true;
+      if (r === 0) { against.add(eleCfg.NZ[mob.d]); if (mob.isBoss) bossZero = true; }
     }
-    if (minR === 0) avoidZero.push({ id: eleCfg.E[a], name: eleCfg.NZ[a], scope: bossZero ? 'boss' : 'mob' });
+    if (minR === 0) avoidZero.push({ id: eleCfg.E[a], name: eleCfg.NZ[a], scope: bossZero ? 'boss' : 'mob', against: [...against] });
     else if (minR <= 0.5) weak.push({ id: eleCfg.E[a], name: eleCfg.NZ[a], min: minR, max: maxR });
     if (minR >= 1 && maxR > 1) recommended.push({ id: eleCfg.E[a], name: eleCfg.NZ[a], min: minR, max: maxR });
     else if (minR === 1 && maxR === 1) safe.push(eleCfg.NZ[a]);
+    else if (minR > 0.5 && maxR > 1) usable.push({ id: eleCfg.E[a], name: eleCfg.NZ[a], min: minR, max: maxR });
   }
   recommended.sort((a, b) => b.max - a.max || b.min - a.min);
   const bs = bossCfg.stages[stage.id];
@@ -817,7 +817,27 @@ const stageElements = Object.fromEntries(stages.map((stage) => {
     assert.ok(Number.isFinite(bs.mech.at) && bs.mech.to === 'undead', 'Invalid fall config');
     specialNotes.push('墮落女武神血量 ' + Math.round(bs.mech.at * 100) + '% 以下【墮落】改用不死屬性技能。');
   }
-  return [stage.id, { monsterElements, avoidZero, weak, recommended, safe, specialNotes }];
+  // 選關畫面的官方建議：怪物屬性 → 建議攻擊屬性，並與屬性表交叉核對為有利。
+  const hints = bd1.ehS[stage.id];
+  assert.ok(hints?.length, 'Missing official element hints ' + stage.id);
+  const official = hints.map(({ d, atk }) => {
+    const levels = [...(levelsByEle.get(d) || [])];
+    assert.ok(levels.length, 'Hint element absent from stage ' + stage.id + ' ' + d);
+    const rates = atk.flatMap((a) => levels.map((lv) => chartRate(eleIndex[a], eleIndex[d], lv)));
+    assert.ok(rates.every((r) => r > 1), 'Hint is not an advantage ' + stage.id + ' ' + d);
+    return { target: eleCfg.NZ[eleIndex[d]], attack: atk.map((a) => eleCfg.NZ[eleIndex[a]]), min: Math.min(...rates), max: Math.max(...rates) };
+  });
+  let hidden;
+  if (stage.intruder) {
+    const def = monsterDefs.get(stage.intruder.id);
+    assert.ok(Array.isArray(def.ele), 'Hidden boss without element ' + stage.intruder.id);
+    const [el, lv] = def.ele;
+    const rates = eleCfg.E.map((_, a) => chartRate(a, eleIndex[el], lv));
+    const rate = Math.max(...rates);
+    hidden = { id: stage.intruder.id, name: monsters.find((m) => m.id === stage.intruder.id).name, element: eleCfg.NZ[eleIndex[el]], level: lv,
+      attack: eleCfg.NZ.filter((_, a) => rates[a] === rate), rate };
+  }
+  return [stage.id, { monsterElements, official, avoidZero, weak, recommended, usable, safe, ...(hidden && { hidden }), specialNotes }];
 }));
 const bd1Data = {
   version: source.version,
@@ -843,12 +863,14 @@ const bd1Data = {
       elementName: bd1.ele[bd1.ledger[id]]?.[0], region: stoneRegion.get(id),
     })),
     rules: [
-      '鍛造的屬性只在無際篇章有效；解鎖無際篇章且連線中才能鍛造。',
+      '鍛造加成在無際篇章與第一～五章生效；解鎖無際篇章且連線中才能鍛造。',
       '初始武器、倉庫裡的武器與固定屬性的武器不能鍛造。',
-      '屬性石由各區域掉落（每區兩種）；當天的屬性石／材料達上限後，之後的掉落機率會降低。',
+      '屬性石由各區域掉落，聖骸遺跡、幽冥幻境也會掉落（V0.30.1 公告）；當天的屬性石／材料達上限後，之後的掉落機率會降低。',
       '每週巡禮完成可得自選屬性石券（1 張換 1 顆）。',
       '每個周目第一次打倒各區域的區域王可得屬性轉換器券（每張 ' + bd1.vch.h + ' 小時，最多延長到 ' + bd1.vch.cap / 3600 + ' 小時，只在該區域生效）。',
     ],
+    // 以下數值取自 V0.30.1／V0.33.2 公告；各級成功率、石頭數、點數與加成由伺服器設定，用戶端沒有內建。
+    upgrade: { maxLevel: 10, maxBonus: 0.6, handMultiplier: 1.75, exchangeRate: 3, chapterElements: ['火', '水', '風', '地', '聖', '暗', '念'] },
     voucher: { hours: bd1.vch.h, capSeconds: bd1.vch.cap, icons: bd1.vchIcon },
     fixedWeapons: Object.entries(fixedElement).map(([id, element]) => ({
       id: Number(id), name: itemById.get(Number(id)).name, element, elementName: eleCfg.NZ[eleCfg.E.indexOf(element)],
@@ -899,7 +921,7 @@ assert.equal(new Set(catalog.monsters.map((x) => x.id)).size, catalog.monsters.l
 // 12. 來源稽核與平衡紀錄
 // =========================================================================
 const audit = getJson('docs/HANS_SOURCE_AUDIT.json');
-const scope = '無際篇章 · 其一正式開放（建議戰力 30,000+，用戶端版本仍為 0.28.42）：5 區域、13 關、89 隻怪物、75 張卡片（含 9 組卡片套裝）、54 件裝備與道具（含 5 套區域裝備套裝）、屬性石與屬性鍛造、5 把鑰匙、5 隻隱藏王與世界王巨大失落之龍。';
+const scope = 'V0.29.0～V0.33.2：馬來亞區怪物與 5 隻隱藏王補上屬性、逐關建議攻擊屬性、屬性鍛造 +10 與適用範圍、6 張暴擊系核心卡，以及 8 張小王卡（監視者、變異的闇●劍士、變異的闇●弓箭手、沙漠之狼首領、泥人巨像、巨卵巢與兩張英雄卡）的特殊能力與戰力。無際篇章關卡、怪物、卡片與裝備登錄不變。';
 if (audit.mechanicsLatest.directory !== source.directory) {
   audit.mechanicsLatest = {
     date: source.date,
@@ -916,23 +938,10 @@ if (audit.mechanicsLatest.directory !== source.directory) {
 } else {
   Object.assign(audit.mechanicsLatest, { scope, cardIds: source.cardIds, itemIds: source.itemIds, main: source.main, soul: source.soul, manifest: source.manifest });
 }
-assert.equal(audit.mechanicsLatest.previous.directory, 'hans-20261222');
+assert.equal(audit.mechanicsLatest.previous.directory, 'hans-20261222b');
 audit.gearSetsLatest = { version: source.version, date: source.date, directory: source.directory, main: source.main };
 
-const releaseNote = '[新增] 「無際篇章 · 其一」正式開放（建議戰力 30,000+）：第五章六周目最後一關通關且戰力 17,000 以上即可進入；共 5 個區域（馬來亞區、熔岩谷、風暴沼澤、聖骸遺跡、幽冥幻境）、13 關，六個周目皆掉落 T10，撿取後有機會升級為「・T10・無際」（有效 Tier 11）。';
-const releaseNote2 = '[新增] 無際篇章新增 75 張卡片（含 9 組卡片套裝、11 張小王機制卡、13 張王卡與隱藏王卡特殊能力）、5 套區域裝備套裝、屬性石與屬性鍛造、5 把區域鑰匙，以及 5 隻隱藏王（8 分鐘 10% 機率闖入，打倒 60 次未掉卡必定送 1 張）與世界王巨大失落之龍。';
-function patchRelease(file) {
-  const doc = getJson(file);
-  doc.checkedAt = source.date;
-  const top = doc.releases[0];
-  assert.equal(top.version, '0.28.42');
-  top.notes = [...top.notes.filter((n) => !n.includes('無際篇章')), releaseNote, releaseNote2];
-  top.scope = '無際篇章 · 其一';
-  return doc;
-}
-const releasesDoc = patchRelease('docs/HANS_BALANCE_RELEASES.json');
-const balanceDoc = patchRelease('public/data/balance.json');
-assert.deepEqual(balanceDoc.releases[0], releasesDoc.releases[0]);
+// 公告由 import-hans-v0332.cjs 依官方即時公告檔寫入。
 
 // =========================================================================
 // 13. 寫出
@@ -950,8 +959,6 @@ writeAllOutputs([
   putJson('src/data/hans-equipment-rules.json', eqRules),
   putJson('src/data/hans-equipment-difficulty.json', difficulty),
   putJson('docs/HANS_SOURCE_AUDIT.json', audit),
-  putJson('docs/HANS_BALANCE_RELEASES.json', releasesDoc),
-  putJson('public/data/balance.json', balanceDoc),
 ]);
 console.log(JSON.stringify({
   stages: catalog.stages.length, monsters: catalog.monsters.length, cards: catalog.cards.length, items: catalog.items.length,

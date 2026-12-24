@@ -16,13 +16,14 @@ import {INTRUDER_AT} from '../src/stage-intruder.ts';
 const source=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
 const sha=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 // Cards whose 22-level ability rows and raid-column GS values changed in V0.28.41.
+// 4993 and 4997 changed again in V0.30.1 (see hans-v0332.test.mjs).
 const CHANGED=['4121','4146','4148','4236','4357','4359','4363','4365','4367','4374','4376','4403','4462','4968',
- '4969','4970','4971','4972','4973','4974','4975','4976','4977','4978','4979','4989','4990','4991','4992','4993','4994','4995','4996','4997'];
+ '4969','4970','4971','4972','4973','4974','4975','4976','4977','4978','4979','4989','4990','4991','4992','4994','4995','4996'];
 const HEROES=['4969','4970','4971','4972','4973','4974','4975','4976','4977','4978','4979'];
 const LOWER_IS_BETTER=new Set(['cd','every','n']);
 
 test('V0.28.42 source chain keeps the 12/22 snapshot as previous under BD1',()=>{
- const cur=audit.mechanicsLatest;
+ const cur=audit.mechanicsLatest.previous;
  assert.deepEqual([cur.version,cur.date,cur.directory],['0.28.42','2026-12-22','hans-20261222b']);
  const m=cur.previous;
  assert.deepEqual([m.version,m.date,m.directory],['0.28.42','2026-12-22','hans-20261222']);
@@ -31,10 +32,11 @@ test('V0.28.42 source chain keeps the 12/22 snapshot as previous under BD1',()=>
  assert.equal(m.manifest.sha256,'22ac636682196ffc6688231657c82e705f95e65a7032db364df1f71b36187fd0');
  assert.equal(m.previous.version,'0.28.40');
  assert.equal(m.previous.main.sha256,'9eb4ccc144cae94ece3fb61cfa59483aa0663725d0cd7b1d12797b467fa2c6ad');
- assert.equal(descriptions.soulSha256,cur.soul.sha256);
- assert.deepEqual(balance.releases.slice(0,3).map(r=>r.version),['0.28.42','0.28.41','0.28.40']);
- assert.match(balance.releases[1].notes.join(''),/實際扣掉的血量.*傭兵現在會使用你一部分的護甲.*・副本／難度版效果低於原卡/);
- assert.match(balance.releases[0].notes.join(''),/卡片套裝.*鐵匠/);
+ assert.equal(descriptions.soulSha256,audit.mechanicsLatest.soul.sha256);
+ const at=balance.releases.findIndex(r=>r.version==='0.28.42');
+ assert.deepEqual(balance.releases.slice(at,at+3).map(r=>r.version),['0.28.42','0.28.41','0.28.40']);
+ assert.match(balance.releases[at+1].notes.join(''),/實際扣掉的血量.*傭兵現在會使用你一部分的護甲.*・副本／難度版效果低於原卡/);
+ assert.match(balance.releases[at].notes.join(''),/卡片套裝.*鐵匠/);
 });
 
 test('Wounded Morocc Hero card 4979 keeps +60% damage and 3% heal from 改 0 to 改 5, GS 894 at 改⁵',()=>{
@@ -49,10 +51,10 @@ test('Wounded Morocc Hero card 4979 keeps +60% damage and 3% heal from 改 0 to 
  assert.equal(cardScore(card,catalog.lapRules,6,'knight'),894);
 });
 
-test('34 V0.28.41 cards match the audited 12/22 ability and GS tables',()=>{
+test('V0.28.41 cards match the audited 12/22 ability and GS tables',()=>{
  assert.equal(Object.keys(abilities).length,140);
- assert.equal(sha(CHANGED.map(id=>abilities[id].levels)),'64000b91cdb4a9fcedf0ad63b4a9342425523f1e02d81a2e8fa17dd2fcda27cf');
- assert.equal(sha(CHANGED.map(id=>[model.MX[id],model.MV2[id]])),'221beace9f128aa4c30855b16dc496585000f0722f538b4e95859b27ffb95527');
+ assert.equal(sha(CHANGED.map(id=>abilities[id].levels)),'fdf55f75ad86efe2e430c33739be05ab9640afd1899f9343b10f69072ca996a5');
+ assert.equal(sha(CHANGED.map(id=>[model.MX[id],model.MV2[id]])),'c8cf14379ca3d38f198f29fe91e5ccec217a3b4e8e07be1d14dd5f5151cb9ed3');
  // Spot values from the raid column and Hero 改 0.
  assert.equal(abilities['4121'].levels[6].mult,5.3053);
  assert.equal(abilities['4121'].levels[12].mult,7.958);

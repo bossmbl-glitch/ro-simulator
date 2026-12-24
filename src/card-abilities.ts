@@ -17,6 +17,11 @@ interface Details {trigger:AbilityTrigger;tags?:AbilityTag[];describe:Descriptio
 const pct = (value:number)=>Number((value*100).toFixed(3))+'%';
 const num = (value:number)=>Number(value.toFixed(2));
 
+/** 暴擊系核心卡共用說明（V0.30.1）。打回目標的總量為 solo ×（K − 其他敵人數）÷ K，K 取 soloN 與彈跳數較小者；冷卻中的暴擊只保留 2 秒。 */
+const soloText=(p:Params,bounce=Infinity)=>`旁邊沒有其他敵人時，目標自己受到單隻傷害的 ${pct(p.solo)}；其他敵人不到 ${Math.min(p.soloN,bounce)} 隻時，依缺少的比例打回目標。`;
+const overflowText=(p:Params)=>`冷卻中的暴擊有 ${pct(p.ov)} 併進下一次（只保留 2 秒）。`;
+const CRIT_LIMIT='PVP、公會戰、主戰場暴擊加成減半（不低於原本）；世界王沒有新加成。';
+
 export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  [OPENING_SKILL.cardId]:{trigger:'start',tags:['openingSkill'],describe:()=>PORING_ABILITY_TEXT},
  4123:{trigger:'move',tags:['conditional'],describe:p=>`持續移動 ${p.move} 秒可強化下一擊至 ${p.mult} 倍，周圍 ${p.r} 公尺的其他敵人另受該擊 ${pct(p.splash)} 傷害。間隔 ${p.cd} 秒。`},
@@ -27,7 +32,7 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4143:{trigger:'health',describe:p=>`自身 HP 低於 ${pct(p.hp)} 時，持續 ${p.secs} 秒減傷 ${pct(p.red)} 並每秒回復最大 HP 的 ${pct(p.heal)}。冷卻 ${p.cd} 秒。`},
  4144:{trigger:'revive',describe:p=>`每局首次復活獲得 ${p.inv} 秒無敵，周圍 ${p.r} 公尺敵人受到平均單次傷害的 ${p.mult} 倍。重複插卡也只觸發一次。`},
  4145:{trigger:'cast',describe:p=>`每隔 ${p.every} 秒可讓下一次施放的技能縮短 ${pct(p.cut)} 冷卻。`},
- 4147:{trigger:'critical',describe:p=>`暴擊會波及 ${p.r} 公尺內的其他敵人，追加本次命中 ${pct(p.pct)} 傷害。`},
+ 4147:{trigger:'critical',describe:p=>`暴擊會波及 ${p.r} 公尺內的其他敵人，追加本次命中 ${pct(p.pct)} ×（1＋暴擊率 × ${pct(p.xK)}）傷害。${soloText(p)}${CRIT_LIMIT}`},
  4168:{trigger:'interval',describe:p=>`每 ${p.every} 秒向附近敵人密集處降下隕石，半徑 ${p.r} 公尺，傷害為平均單次傷害的 ${p.mult} 倍。`},
  4197:{trigger:'hurt',describe:p=>`致命受擊時留下 1 HP，接著無敵 ${p.inv} 秒。冷卻 ${p.cd} 秒。`},
  4238:{trigger:'hit',describe:p=>`對同一敵人累計命中 ${p.n} 次時放出連鎖閃電，最多牽連 ${p.bounce} 個目標，各受本次命中 ${pct(p.pct)} 傷害。`},
@@ -41,11 +46,11 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4399:{trigger:'kill',tags:['conditional'],describe:p=>`命中的敵人留下亡魂印記 ${p.secs} 秒；帶印記的敵人死亡時，亡魂彈向附近 ${p.bounce} 隻敵人，各造成平均單次傷害 ${p.mult} 倍，並留下印記（被亡魂擊倒的會再擴散，最多連鎖 ${p.gen} 代）。`},
  4407:{trigger:'kill',tags:['conditional'],describe:p=>`累計擊倒 ${p.kills} 個敵人時觸發落槍，對 ${p.r} 公尺內造成平均單次傷害的 ${p.mult} 倍，並提高自身傷害 ${pct(p.dmg)}，持續 ${p.secs} 秒。`},
  4419:{trigger:'interval',tags:['shield'],describe:p=>`每 ${p.every} 秒取得最大 HP ${pct(p.shield)} 的護盾。護盾破裂時，對 ${p.r} 公尺內敵人造成平均單次傷害的 ${p.mult} 倍。`},
- 4430:{trigger:'critical',tags:['burn'],describe:p=>`暴擊給目標附加 3 秒燃燒，總額按本次命中 ${pct(p.pct)} 計算。`},
+ 4430:{trigger:'critical',tags:['burn'],describe:p=>`暴擊給目標附加 3 秒燃燒，總額按本次命中 ${pct(p.pct)} ×（1＋暴擊率 × ${pct(p.xK)}）計算。${CRIT_LIMIT}`},
  4441:{trigger:'health',tags:['conditional'],describe:p=>`自身 HP 低於 40% 時提高傷害 ${pct(p.low)}。`},
  4456:{trigger:'health',tags:['conditional'],describe:p=>`自身 HP 高於 ${pct(p.hp)} 時減傷 ${pct(p.red)}，並提高輸出 ${pct(p.dmg)}。`},
- 4485:{trigger:'interval',tags:['conditional'],describe:p=>`每 ${p.every} 秒標記附近的頭目或菁英 ${p.secs} 秒，對標記目標提高傷害 ${pct(p.dmg)}。暴擊標記目標時追加至多 ${p.bounce} 個其他目標，各受該擊 ${pct(p.pct)} 傷害。`},
- 4487:{trigger:'critical',tags:['burn'],describe:p=>`範圍技能暴擊可對 ${p.r} 公尺內敵人追加火柱傷害 ${pct(p.pct)}，並附加 ${pct(p.burn)} 燃燒，均以本次命中為基準。間隔 ${p.cd} 秒。`},
+ 4485:{trigger:'interval',tags:['conditional'],describe:p=>`每 ${p.every} 秒標記附近的頭目或菁英 ${p.secs} 秒，對標記目標提高傷害 ${pct(p.dmg)}。暴擊標記目標時擴散到至多 ${p.bounce} 個其他目標，各受該擊 ${pct(p.pct)} ×（1＋暴擊率 × ${pct(p.xK)}）傷害，間隔 ${p.cd} 秒。${overflowText(p)}${soloText(p,p.bounce)}${CRIT_LIMIT}`},
+ 4487:{trigger:'critical',tags:['burn'],describe:p=>`範圍技能暴擊可對 ${p.r} 公尺內敵人追加火柱傷害 ${pct(p.pct)}，並附加 ${pct(p.burn)} 燃燒，均以本次命中為基準，再 ×（1＋暴擊率 × ${pct(p.xK)}）。間隔 ${p.cd} 秒。${overflowText(p)}${CRIT_LIMIT}`},
  4488:{trigger:'interval',describe:p=>`每 ${p.every} 秒召喚 1 個冥界亡魂環繞在身邊（最多 ${p.max} 個）；每個亡魂每 ${p.rate} 秒攻擊 ${p.range} 公尺內最近的敵人（優先打不同隻），造成平均單次傷害 ${pct(p.pct)}。`},
  4490:{trigger:'dodge',tags:['conditional'],describe:p=>`閃避成功後提高傷害 ${pct(p.dmg)}，持續 ${p.secs} 秒。接下來 ${p.shots} 次命中會釋放狐火，最多彈跳到 ${p.bounce} 個目標，各受該擊 ${pct(p.pct)} 傷害。冷卻 ${p.cd} 秒。`},
  4525:{trigger:'hurt',describe:p=>`受到命中時有 ${pct(p.chance)} 機率暈眩周圍 ${p.r} 公尺內的非頭目 ${p.secs} 秒。冷卻 ${p.cd} 秒。`},
@@ -63,7 +68,7 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4985:{trigger:'health',tags:['conditional'],describe:p=>`目標 HP 低於 ${pct(p.hp)} 時，對頭目傷害為 ${p.boss} 倍，對其他目標為 ${p.mult} 倍。`},
  4988:{trigger:'start',describe:p=>`每場開始後的前 ${p.secs} 秒無敵（多張不疊加；PVP、公會戰、主戰場、世界王不生效）；尋寶率 +3%，卡片間不疊加，只算最高的一張。`},
  4992:{trigger:'hit',tags:['conditional'],describe:p=>`長夜狼嚎：每次命中在敵人身上疊 1 層霜咬（持續 ${p.secs} 秒，最多 ${p.stacks} 層），每層對該目標傷害 +${pct(p.per)}。疊滿時觸發狼嚎，對 ${p.r} 公尺內其他敵人造成該擊 ${pct(p.pct)} 傷害並各附加 1 層霜咬，原目標歸零（同一目標間隔 ${p.cd} 秒）。`},
- 4993:{trigger:'interval',tags:['conditional'],describe:p=>`冬至・晝長：每經過 ${p.every} 秒傷害 +${pct(p.per)}（上限 ${pct(p.max)}；PVP、公會戰、主戰場、世界王上限減半）。疊滿後暴擊打出冰暴，對 ${p.r} 公尺內敵人造成該擊 ${pct(p.pct)} 傷害，間隔 ${p.cd} 秒。`},
+ 4993:{trigger:'interval',tags:['conditional'],describe:p=>`冬至・晝長：每經過 ${p.every} 秒傷害 +${pct(p.per)}（上限 ${pct(p.max)}；PVP、公會戰、主戰場、世界王上限減半）。暴擊打出冰暴，對 ${p.r} 公尺內其他敵人造成該擊 ${pct(p.pct)} ×（1＋暴擊率 × ${pct(p.xK)}）傷害，間隔 ${p.cd} 秒；開場強度 ${pct(p.f0)}，晝長 ${p.rampN} 層以上為 100%。${overflowText(p)}${soloText(p)}PVP、公會戰、主戰場的冰暴加成減半（不低於原本）；世界王沒有加成，晝長滿了才有冰暴。`},
  4994:{trigger:'kill',tags:['conditional'],describe:p=>`爆竹驅年：擊倒敵人有 ${pct(p.chance)} 機率點燃爆竹，對 ${p.r} 公尺內造成平均單次傷害 ${num(p.mult)} 倍；擊倒菁英或頭目必放大爆竹，對 ${p.bigR} 公尺內造成平均單次傷害 ${num(p.big)} 倍並於之後 ${p.secs} 秒傷害 +${pct(p.dmg)}（爆竹炸死不再點燃；PVP、公會戰、主戰場、世界王大爆竹倍數減半）。`},
  4995:{trigger:'interval',tags:['conditional'],describe:p=>`賀歲紅包：每 ${p.every} 秒隨機獲得一種效果：${p.secs} 秒內傷害 +${pct(p.dmg)}、回復最大 HP ${pct(p.heal)}，或下一次主攻擊傷害 ×${num(p.crit)}（PVP、公會戰、主戰場、世界王此下一次主攻擊的加成部分減半，改為 1＋(倍數−1)÷2）。`},
  4121:{trigger:'hit',describe:p=>`鑽地突刺：每命中 ${p.n} 次，朝目標放出一條長 ${p.len} 公尺的直線突刺，穿透整排敵人，每隻受到該次傷害 ${num(p.mult)} 倍的傷害（每 ${p.cd} 秒最多一次）。`},
@@ -76,7 +81,7 @@ export const cardAbilityDetails:Readonly<Partial<Record<number,Details>>> = {
  4376:{trigger:'kill',tags:['conditional'],describe:p=>`豐收供品：擊倒菁英或頭目時掉下供品（${p.life} 秒內撿起），撿到後 ${p.secs} 秒傷害 +${pct(p.dmg)}（最多 ${p.stacks} 層；PVP、公會戰、主戰場、世界王減半）。`},
  4462:{trigger:'hit',describe:p=>`冰原踐踏：每 ${p.n} 次主攻擊命中踩地，${p.r} 公尺內敵人受到平均單次傷害 ${num(p.mult)} 倍（再乘 1＋最大 HP 加成 × ${num(p.hpMul)}），非頭目移速減半 ${p.secs} 秒（PVP、公會戰、主戰場、世界王傷害減半）。`},
  4996:{trigger:'hurt',tags:['conditional'],describe:p=>`不死之心：HP 高於 1 時受到致命傷害會保留 1 HP，放出冰霜新星，${p.r} 公尺內受到平均單次傷害 ${num(p.mult)} 倍，非頭目凍結 ${p.secs} 秒（冷卻 ${p.cd} 秒；PVP、公會戰、主戰場、世界王傷害減半）。`},
- 4997:{trigger:'critical',describe:p=>`火山爆竹：暴擊時點燃爆竹（每 ${p.cd} 秒最多一次），彈跳到 ${p.range} 公尺內 ${p.bounce} 隻敵人，每隻受到該次傷害 ${num(p.mult)} 倍（PVP、公會戰、主戰場、世界王減半）。`},
+ 4997:{trigger:'critical',describe:p=>`火山爆竹：暴擊時點燃爆竹，彈跳到 ${p.range} 公尺內 ${p.bounce} 隻敵人，每隻受到該次傷害 ${num(p.mult)} 倍 ×（1＋暴擊率 × ${pct(p.xK)}）。${overflowText(p)}${soloText(p,p.bounce)}彈跳與單獨打回目標各自間隔 ${p.cd} 秒。PVP、公會戰、主戰場、世界王爆竹傷害減半；世界王沒有暴擊加成、併發與打回目標。`},
 };
 export const chapterSets=expansion.sets;
 export const HERO_BASE_CARD:Readonly<Record<number,number>>=expansion.hero;
@@ -112,7 +117,7 @@ for(const [hero,base] of Object.entries(HERO_BASE_CARD))detailsById[Number(hero)
 export const cardSets = [
  {sealed:4490,partner:4263,name:'九尾',effect:(p:Params)=>`狐火彈跳 ${p.setBounce} 個目標，閃避後傷害加成提高至 ${pct(p.setDmg)}。`},
  {sealed:4485,partner:4407,name:'夢魘',effect:(p:Params)=>`夢魘標記延長到 ${p.setSecs} 秒，對標記目標傷害加成提高至 ${pct(p.setDmg)}。`},
- {sealed:4487,partner:4430,name:'焰王',effect:(p:Params)=>`火柱傷害提高至 ${pct(p.setPct)}，伊夫利特卡的燃燒改為該次暴擊傷害的 ${pct(p.setSoul)}。`},
+ {sealed:4487,partner:4430,name:'焰王',effect:(p:Params)=>`火柱傷害提高至 ${pct(p.setPct)}，伊夫利特卡的燃燒基準改為該次暴擊傷害的 ${pct(p.setSoul)}（同樣再乘暴擊加成）。`},
  {sealed:4367,partner:4365,name:'魔弓',effect:(p:Params)=>`距離增傷上限 ${pct(p.setMax)}；每命中 ${p.setN} 次放出獵鷹，獵鷹命中累積 1 層魔力過載。`},
  {sealed:4488,partner:4399,name:'冥府之主',effect:(p:Params)=>`亡魂最多 ${p.setMax} 個，亡魂的攻擊會留下亡魂印記，帶印記的敵人死亡時再召喚 1 個亡魂。`},
  {sealed:4993,partner:4992,name:'冬至長夜',effect:(p:Params)=>`每 ${p.every} 秒傷害 +${pct(p.setPer)}、上限 ${pct(p.setMax)}（PVP、公會戰、主戰場、世界王上限減半）；冬至・卡崙的狼嚎範圍擴大至 ${p.setR} 公尺。`},

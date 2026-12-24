@@ -74,6 +74,20 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
    </ul>
    <p className="combat-note"><PendingBadge reason="announcement"/> 各獎品機率、保底點數怎麼累積、各來源給幾枚代幣，公告沒寫，以轉蛋機內顯示為準。</p>
   </section>
+  <section aria-labelledby="v0332">
+   <h3 id="v0332">V0.29.0～V0.33.2 新功能（12/22～12/23）</h3>
+   <ul>
+    <li><strong>屬性鍛造 +{bd1.eleForge.upgrade.maxLevel}</strong>：第一～五章也有效。<a href="?page=stages&ch=60#element-forge">看加成、手別倍率與生效範圍</a></li>
+    <li><strong>暴擊系核心卡</strong>：<a href="?page=cards&detail=card:4430">烈焰之魂</a>、<a href="?page=cards&detail=card:4147">惡魔之鐮</a>、<a href="?page=cards&detail=card:4487">地獄火柱</a>、<a href="?page=cards&detail=card:4997">火山爆竹</a>、<a href="?page=cards&detail=card:4993">冬至・晝長</a>、<a href="?page=cards&detail=card:4485">永夜</a>依暴擊率加成，打單隻王也有傷害。插在傭兵身上時沒有新加成。</li>
+    <li><strong>小王卡改版</strong>：<a href="?page=cards&detail=card:4392">監視者</a>改成常駐砲台，<a href="?page=cards&detail=card:4675">變異連射</a>、<a href="?page=cards&detail=card:4677">狼群</a>、<a href="?page=cards&detail=card:4682">孵化</a>、<a href="?page=cards&detail=card:4352">變異之軀</a>、<a href="?page=cards&detail=card:4679">巨像踐踏</a>增強。</li>
+    <li><strong>卡片回收員</strong>：卡池加入 74 張無際篇章卡。<a href="?page=combat#recycler">看回收規則</a></li>
+    <li><strong>轉移卡片</strong>：換裝時只會把卡移到能插的部位，盾牌卡只會移到盾牌。沒移過去的卡留在原裝備，不會消失。</li>
+    <li><strong>背包「材料」分頁</strong>：可看屬性石與屬性材料的數量、用途與交易方式。</li>
+    <li><strong>停用神格切換</strong>：到功績記錄者 →「強化」勾選，開寶箱就不再出現其他神格。</li>
+    <li><strong>3 倍速</strong>：第一～五章與英雄關卡的入場滑桿全部拉滿，會自動開啟。</li>
+    <li><strong>世界王</strong>：改為每週固定輪替。<a href="?page=combat#worldboss">看輪替表</a></li>
+   </ul>
+  </section>
   <section aria-labelledby="v02831">
    <h3 id="v02831">V0.28.28～V0.28.31 新規則與圖鑑（12/19～12/20）</h3>
    <ul>
@@ -162,7 +176,7 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   </section>
   <h3>世界王</h3>
   <p>11/22 公告為暫停維修，當前狀態以遊戲內為準。11/21 規則為每場 10 個戰場、每個戰場 400 人，全服共 4,000 席，設參加獎與傷害排名獎。</p>
-  <p id="world-boss-lost-dragon"><strong>新世界王「{lostDragon.name}」（V{bd1.version}）</strong>：外觀獎勵頭飾「<a href={'?page=items&detail=item:'+lostDragon.headgear.id}>{lostDragon.headgear.name}</a>」（#{lostDragon.headgear.id}），另有 <a href={'?page=cards&detail=card:'+lostDragon.cardId}>{lostDragon.name}卡片</a>。開放時段與獎勵機率以遊戲內為準。</p>
+  <p id="world-boss-lost-dragon"><strong>新世界王「{lostDragon.name}」（V0.29.0）</strong>：外觀獎勵頭飾「<a href={'?page=items&detail=item:'+lostDragon.headgear.id}>{lostDragon.headgear.name}</a>」（#{lostDragon.headgear.id}），另有 <a href={'?page=cards&detail=card:'+lostDragon.cardId}>{lostDragon.name}卡片</a>。開放時段與獎勵機率以遊戲內為準。</p>
   <h3>無限之塔</h3>
   <p>樓層隨第二章延伸。開放樓層依各角色進度；節慶關卡不列入塔的進度。</p>
   <p>樓層頭飾獎勵（V0.19.1 客戶端資料）：20 層 羽毛帽、50 層 大嘴鳥髮圈、100 層 飛行魔書帽、150 層 女武神羽毛髮圈、200 層 飛里樂之羽翼、300 層 月桂樹頭冠、400 層 黑暗頭盔、500 層 勝利之翼、700 層 皇帝的月桂冠、1000 層 王者之冠。領取條件與道具效果尚未核實。</p>
