@@ -5,11 +5,17 @@ import type {Card} from './types';
 export type AscensionTargets = {
  defaultGoal:number;
  byCard:Readonly<Partial<Record<number,number>>>;
+ bySlot?:Readonly<Partial<Record<string,{cardId:number;goal:number}>>>;
  currentGs?:string;
  chapterFilter?:string;
 };
 
 export const defaultAscensionTargets:AscensionTargets = {defaultGoal:2,byCard:{}};
+
+type AscensionRow = {
+ card:Card;name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;
+ copies:{slotId:string;current:CardOption;goal:number}[];limited:number;
+};
 
 export function previewLoadoutAscension(
  slots:FitSlot[],
@@ -18,9 +24,14 @@ export function previewLoadoutAscension(
  recipes:CostRecipe[],
  goal:number,
  goalsByCard?:AscensionTargets['byCard'],
+ goalsBySlot?:AscensionTargets['bySlot'],
 ) {
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
- const targets = slots.map(({current})=>current ? goalsByCard?.[current.card.id] ?? goal : 0);
+ const targets = slots.map(({id,current})=>{
+  if (!current) return 0;
+  const override = goalsBySlot?.[id];
+  return override?.cardId===current.card.id ? override.goal : goalsByCard?.[current.card.id] ?? goal;
+ });
  const proposed = slots.map(({current},index)=>{
   if (!current) return null;
   for (let level=targets[index];level>current.plus;level--) {
@@ -30,15 +41,16 @@ export function previewLoadoutAscension(
   }
   return current;
  });
- const rows = new Map<number,{card:Card;name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;limited:number}>();
+ const rows = new Map<number,AscensionRow>();
  let unknownDelta = false;
  slots.forEach(({current},index)=>{
   const next = proposed[index];
   if (!current || !next) return;
   const id = current.card.id;
-  const row = rows.get(id) ?? {card:current.card,name:current.card.name,current:new Map(),proposed:new Map(),limited:0};
+  const row:AscensionRow = rows.get(id) ?? {card:current.card,name:current.card.name,current:new Map(),proposed:new Map(),copies:[],limited:0};
   row.current.set(current,(row.current.get(current) ?? 0)+1);
   row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
+  row.copies.push({slotId:slots[index].id,current,goal:targets[index]});
   if (next.plus<targets[index]) row.limited++;
   rows.set(id,row);
   if (current!==next && (current.gs===null||next.gs===null)) unknownDelta=true;

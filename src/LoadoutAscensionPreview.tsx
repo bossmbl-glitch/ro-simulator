@@ -1,13 +1,14 @@
 import {jerryAscension} from './jerry-card-ascension';
 import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
+import {LoadoutCardEffects} from './LoadoutCardEffects';
 import {stageChapterLabels,stageChapterOrder} from './stage-chapter';
 import type {CardOption,FitSlot} from './card-loadout';
 import type {CostRecipe} from './loadout-cost';
 import type {Stage} from './types';
 
 type Props = {
- slots:FitSlot[];
+ slots:(FitSlot&{name?:string})[];
  versions:ReadonlyMap<string,CardOption>;
  stages:ReadonlyMap<string,Stage>;
  stock:Record<string,number>;
@@ -31,9 +32,9 @@ const levels = jerryAscension.map((_,index)=>index+1);
 const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
 export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,initialGs}:Props) {
- const {defaultGoal,byCard,chapterFilter='all'} = targets;
+ const {defaultGoal,byCard,bySlot,chapterFilter='all'} = targets;
  const base = targets.currentGs ?? initialGs?.toString() ?? '';
- const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard);
+ const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard,bySlot);
  if (!result.rows.length) return <p>目前沒有已插卡片。插卡後即可查看升階試算。</p>;
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
  const expeditionStages = [...stages.values()];
@@ -49,6 +50,13 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
   else next[id] = Number(value);
   onTargetsChange({...targets,byCard:next});
  }
+ function setSlotGoal(slotId:string,cardId:number,value:string) {
+  const next = {...bySlot};
+  if (value==='default') delete next[slotId];
+  else next[slotId] = {cardId,goal:Number(value)};
+  onTargetsChange({...targets,bySlot:Object.keys(next).length?next:undefined});
+ }
+ const slotById = new Map(slots.map(slot=>[slot.id,slot]));
  const sourceRows = result.rows.map(row=>{
   const stageIds = new Set(row.card.sources.flatMap(source=>source.stageRefs.flatMap(ref=>ref.verified ? [ref.stageId] : [])));
   const dropStages = expeditionStages.filter(stage=>stageIds.has(stage.id));
@@ -107,7 +115,13 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
      const selectedGoal = byCard[row.id];
      const goal = selectedGoal ?? defaultGoal;
-     const achieved = goal>0 && [...row.current.keys()].every(card=>card.plus>=goal);
+     const achieved = row.copies.some(copy=>copy.goal>0) && row.copies.every(copy=>copy.current.plus>=copy.goal);
+     const overrideCount = row.copies.filter(copy=>bySlot?.[copy.slotId]?.cardId===row.id).length;
+     const currentVersions = [...row.current.keys()];
+     const effectVersions = [
+      ...currentVersions.map(card=>({card,label:'目前 '+version(card)})),
+      ...[...row.proposed.keys()].filter(card=>!row.current.has(card)).map(card=>({card,label:'升階後 '+version(card)})),
+     ];
      const cardLevels = levels.flatMap(level=>{
       const option = versions.get(row.id+':'+level);
       return option && recipeOutputs.has(option.key) ? [{level,label:version(option)}] : [];
@@ -115,7 +129,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
      return <section className="loadout-ascension-row" key={row.id} aria-label={row.name}>
       <header>
        <div className="loadout-ascension-card">
-        <strong>{row.name}</strong>
+        <strong><LoadoutCardEffects card={currentVersions[0]} fallback={row.name} label={row.name} versions={effectVersions}/></strong>
         {row.dropStages.length>0&&<ul className="loadout-ascension-stages" aria-label="掉落關卡">
          {row.dropStages.map(stage=>{
           const prefix = stageNumbers.get(stage.id) ?? (stage.season ? '節慶' : stage.story ? '劇情' : stageChapterLabels[stage.chapter]);
@@ -141,6 +155,29 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
        {row.limited>0 ? <small className="loadout-ascension-limited">目前配方無法讓所有已插卡達到目標</small>
         : changed&&<small className="loadout-ascension-plan-status">{row.missing.length>0?'補齊材料後可達目標':'依試算可達目標'}</small>}
       </header>
+      {(row.copies.length>1||overrideCount>0)&&<details className="loadout-ascension-copies">
+       <summary>逐張設定（{row.copies.length} 張）{overrideCount>0&&' · 已個別設定 '+overrideCount+' 張'}</summary>
+       <ul>
+        {row.copies.map(({slotId,current})=>{
+         const slot = slotById.get(slotId);
+         const name = slot?.name && slot.socketIndex!==undefined ? slot.name+' 第 '+(slot.socketIndex+1)+' 孔' : slotId;
+         const override = bySlot?.[slotId];
+         const selected = override?.cardId===row.id ? override.goal : undefined;
+         return <li key={slotId}>
+          <label><span>{name} · {version(current)}</span>
+           <select aria-label={row.name+' '+name+'預計等級'} value={selected ?? 'default'}
+            onChange={event=>setSlotGoal(slotId,row.id,event.target.value)}>
+            <option value="default">依整組設定（{defaultGoalLabel(goal)}）</option>
+            <option value={0}>維持現況</option>
+            {!!selected&&!cardLevels.some(({level})=>level===selected)&&
+             <option value={selected}>＋{selected}（配方待確認）</option>}
+            {cardLevels.map(({level,label})=><option key={level} value={level} disabled={level<current.plus}>{label}</option>)}
+           </select>
+          </label>
+         </li>;
+        })}
+       </ul>
+      </details>}
       {row.materials.length ? <dl>
        {row.materials.map(({key,missing,used})=>{
         const option=versions.get(key);

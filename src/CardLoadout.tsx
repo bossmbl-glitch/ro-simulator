@@ -23,6 +23,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
+import {cardSlot} from './cards/controls';
+import {inventoryCardCategories,inventoryCategories,inventoryCategoryNames,orderedInventoryCategories,type InventoryCategory} from './loadout-inventory-categories';
 import {ATTRIBUTE_GROUPS, entryMatches} from './search';
 import {cardKey, cardOptions, cardVersionKey, cardWithinChapter, characterCardMetrics, formatValue, loadoutCardGs, loadoutDamageStats, metricLabel, metricUnit, type optimizeCards, parts, totalMetrics} from './card-loadout';
 import type {FitMessage} from './card-loadout-worker';
@@ -171,6 +173,8 @@ const validAscensionGoal = (value:unknown) => countValue(value) && value<=5;
 const validAscensionTargets = (value:unknown):value is AscensionTargets =>
  isRecord(value) && validAscensionGoal(value.defaultGoal) && recordOf(value.byCard,validAscensionGoal) &&
  Object.keys(value.byCard).every(key=>/^\d+$/.test(key) && countValue(Number(key))) &&
+ (value.bySlot===undefined || recordOf(value.bySlot,entry=>
+  isRecord(entry) && countValue(entry.cardId) && validAscensionGoal(entry.goal))) &&
  (value.currentGs===undefined || typeof value.currentGs==='string' && countValue(Number(value.currentGs))) &&
  (value.chapterFilter===undefined || typeof value.chapterFilter==='string');
 const validScores = (value:unknown):value is EquipmentGs =>
@@ -389,6 +393,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  },[]);
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
+ const [inventoryFilters,setInventoryFilters] = useState<Partial<Record<InventoryCategory,string>>>({});
  const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
  const [inventoryNotice,setInventoryNotice] = useState('');
  const [owned,setOwned] = useState<Record<string,number>>(stored.owned ?? {});
@@ -1039,11 +1044,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     const versionGroup = option ? Number(!!option.card.raidVariant) : 2;
     const versionLevel = option?.card.raidVariant ? option.plus || (option.card.raidDifficulty ?? 0)
      : option?.plus ? rules.max+option.plus : lap ?? 0;
-    return {key,count,equippedCount,usable,name:option?.card.name ?? key,version,rank,rankLabel,rankOrder,versionGroup,versionLevel};
+    const categories = inventoryCardCategories(option,stages,option ? cardSlot(option.card) : '部位未確認');
+    return {key,count,equippedCount,usable,stock,name:option?.card.name ?? key,version,rank,rankLabel,rankOrder,versionGroup,versionLevel,categories};
    });
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
-  const matches = inventory.filter(({name,version,key,rankLabel}) =>
-   [name,version,key,rankLabel].some(value => value.normalize('NFKC').toLowerCase().includes(search)))
+  const matches = inventory.filter(({name,version,key,rankLabel,categories}) =>
+   inventoryCategories.every(category=>!inventoryFilters[category] || categories[category].includes(inventoryFilters[category])) &&
+   [name,version,key,rankLabel,...categories.kind].some(value => value.normalize('NFKC').toLowerCase().includes(search)))
    .sort((a,b) => {
     const versions = a.versionGroup-b.versionGroup || b.versionLevel-a.versionLevel;
     const byName = () => a.name.localeCompare(b.name,'zh-TW') || versions || a.key.localeCompare(b.key);
@@ -1091,6 +1098,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       stopFit();
       setFit(null);setUndo(null);
       setInventoryQuery('');
+      setInventoryFilters({});
       setInventoryNotice(replaceInventory ? '已替換卡冊，匯入 '+importedCounts.size+' 個卡片版本。' :
        '已更新 '+importedCounts.size+' 個卡片版本的卡冊張數。');
       clearInventoryLink();
@@ -1113,6 +1121,27 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <button type="button" className="loadout-primary"
      onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button>
    </div>
+   {!!inventory.length&&<section className="loadout-inventory-categories" aria-label="庫存分類">
+    {inventoryCategories.map(category=>{
+     const counts = new Map<string,number>();
+     for (const row of inventory) for (const label of row.categories[category]) {
+      counts.set(label,(counts.get(label) ?? 0)+row.stock);
+     }
+     const labels = [...new Set([...orderedInventoryCategories[category],...counts.keys()])]
+      .filter(label=>counts.has(label)||inventoryFilters[category]===label);
+     return <div key={category} className="loadout-inventory-category" role="group" aria-label={inventoryCategoryNames[category]}>
+      <span>{inventoryCategoryNames[category]}</span>
+      <div>
+       <button type="button" aria-label={inventoryCategoryNames[category]+'全部'} aria-pressed={!inventoryFilters[category]}
+        onClick={()=>setInventoryFilters(previous=>({...previous,[category]:undefined}))}>全部</button>
+       {labels.map(label=><button key={label} type="button" aria-pressed={inventoryFilters[category]===label}
+        onClick={()=>setInventoryFilters(previous=>({...previous,[category]:previous[category]===label?undefined:label}))}>
+        {label} <small>{(counts.get(label) ?? 0).toLocaleString('zh-TW')}</small>
+       </button>)}
+      </div>
+     </div>;
+    })}
+   </section>}
    {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
     inventoryNotice && <p role="status">{inventoryNotice}</p>}
    {inventoryEdit!==null&&<InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
@@ -1126,12 +1155,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
      <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
-      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}{name}</td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
+      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
        onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button></td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
      </tr>)}</tbody>
     </table> : <p>找不到符合的卡片。</p>}
    </> : <p>目前沒有庫存。可用「新增卡片」登記卡冊張數。</p>}
-   <small>已插依目前配裝。可用包含可拔下的未鎖定卡片。</small>
+   <small>分類張數包含卡冊與目前已插的卡。可用張數包含可拔下的未鎖定卡片。</small>
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">

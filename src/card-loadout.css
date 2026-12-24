@@ -102,6 +102,16 @@
 .loadout-inventory-toolbar {gap:6px;margin:0}
 .loadout-inventory-toolbar label:first-child {flex:1 1 9rem;max-width:22rem}
 .loadout-inventory-toolbar label:last-of-type {flex:0 1 10rem}
+.loadout-inventory-categories {
+  display:grid;gap:4px;padding:6px 8px;
+  background:var(--wiki-raised);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);
+}
+.loadout-inventory-category {display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:6px;align-items:start}
+.loadout-inventory-category>span {padding-block:6px;color:var(--wiki-muted);font-size:.82rem}
+.loadout-inventory-category>div {display:flex;flex-wrap:wrap;gap:4px}
+.loadout .loadout-inventory-category button {min-height:30px;padding:3px 8px;border-radius:1rem;font-size:.82rem;white-space:nowrap}
+.loadout .loadout-inventory-category button[aria-pressed="true"] {border-color:var(--wiki-accent);color:var(--wiki-accent)}
+.loadout-inventory-category button small {margin-inline-start:2px;font-variant-numeric:tabular-nums}
 .loadout-inventory {width:100%;border-collapse:collapse;text-align:start}
 .loadout-inventory :is(th,td) {padding:3px 7px;border-bottom:1px solid var(--wiki-border);text-align:start}
 .loadout-inventory td:first-child {overflow-wrap:anywhere}
@@ -121,6 +131,7 @@
 
 @media (pointer:coarse) {
   .loadout .loadout-stock-edit {min-height:44px}
+  .loadout .loadout-inventory-category button {min-height:36px}
 }
 
 .inventory-rank {font-weight:700}
@@ -138,17 +149,19 @@
 .loadout-plan-actions > li + li {margin-top:10px}
 .loadout-plan-fee {display:block}
 
-.loadout-panel .loadout-card-effects-trigger {
+.loadout-panel .loadout-card-effects-trigger,.loadout .loadout-card-effects-trigger {
   min-height:0;padding:0;border:0;background:none;text-align:start;
   text-decoration:underline dotted;text-underline-offset:.18em;overflow-wrap:anywhere;
 }
+.loadout-ascension-card .loadout-card-effects-trigger {font-weight:inherit}
 .loadout-card-effects {
   position:fixed;inset:auto;margin:0;width:min(21rem,calc(100vw - 20px));max-height:min(60dvh,22rem);
   overflow:auto;overscroll-behavior:contain;padding:10px 12px;border:1px solid var(--wiki-border);
   border-radius:var(--wiki-radius-control);background:var(--wiki-raised);color:var(--wiki-text);
   box-shadow:0 6px 20px #0006;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere;
 }
-.loadout-card-effects > span {display:block;margin-top:4px}
+.loadout-card-effects-version,.loadout-card-effects-version > span {display:block;margin-top:4px}
+.loadout-card-effects-version + .loadout-card-effects-version {border-top:1px solid var(--wiki-border);margin-top:8px;padding-top:6px}
 
 .loadout-market-price {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-block:4px;color:var(--wiki-muted);font-size:.88rem}
 .loadout-market-price input {width:8rem;max-width:100%;min-height:38px;padding:5px 8px;background:var(--wiki-field);color:var(--wiki-text);border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font:inherit}
@@ -397,6 +410,11 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .loadout-ascension-stages {display:flex;flex-wrap:wrap;gap:2px 7px;min-width:0;list-style:none;padding:0;margin:0;color:var(--wiki-muted);font-size:.76rem}
 .loadout-ascension-target {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-inline-start:auto;color:var(--wiki-muted);font-size:.8rem}
 .loadout-ascension-target select {min-height:34px;max-width:100%;padding:4px 6px}
+.loadout-ascension-copies {margin-block:5px;padding:5px 7px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font-size:.85rem}
+.loadout-ascension-copies summary {cursor:pointer}
+.loadout-ascension-copies ul {display:grid;gap:4px;margin:5px 0 0;padding:0;list-style:none}
+.loadout-ascension-copies label {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
+.loadout-ascension-copies select {min-height:34px;max-width:100%;padding:4px 6px}
 .loadout-ascension-row :is(.loadout-ascension-limited,.loadout-ascension-plan-status) {flex-basis:100%}
 .loadout-ascension-row dl {margin:3px 0 0}
 .loadout-ascension-material {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:4px 0}

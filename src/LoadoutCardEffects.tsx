@@ -1,7 +1,9 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import type {CardOption} from './card-loadout';
 
-export function LoadoutCardEffects({card,fallback}:{card:CardOption|undefined;fallback:string}) {
+export function LoadoutCardEffects({card,fallback,versions,label}:{
+ card:CardOption|undefined;fallback:string;versions?:readonly {card:CardOption;label:string}[];label?:string;
+}) {
  const id = useId();
  const trigger = useRef<HTMLButtonElement>(null);
  const panel = useRef<HTMLSpanElement>(null);
@@ -36,10 +38,11 @@ export function LoadoutCardEffects({card,fallback}:{card:CardOption|undefined;fa
  useEffect(() => () => window.clearTimeout(closeTimer.current),[]);
 
  if (!card) return fallback;
- const effects = [...new Set([...card.lines,...card.special])];
+ const name = label ?? card.name;
+ const groups = versions ?? [{card,label:''}];
  return <>
   <button ref={trigger} type="button" className="loadout-card-effects-trigger" popoverTarget={id}
-   aria-label={card.name+'，查看效果'}
+   aria-label={name+'，查看效果'}
    onPointerEnter={event => {
     if (event.pointerType !== 'mouse') return;
     window.clearTimeout(closeTimer.current);
@@ -48,9 +51,9 @@ export function LoadoutCardEffects({card,fallback}:{card:CardOption|undefined;fa
    onPointerLeave={event => {
     if (event.pointerType !== 'mouse') return;
     closeTimer.current = window.setTimeout(() => panel.current?.hidePopover?.(),160);
-   }}>{card.name}</button>
+   }}>{name}</button>
   <span ref={panel} id={id} popover="auto" className="loadout-card-effects"
-   role="region" aria-label={card.name+'的效果'} tabIndex={0}
+   role="region" aria-label={name+'的效果'} tabIndex={0}
    onToggle={event => {
     const visible = event.newState === 'open';
     if (visible) position();
@@ -58,8 +61,14 @@ export function LoadoutCardEffects({card,fallback}:{card:CardOption|undefined;fa
    }}
    onPointerEnter={() => window.clearTimeout(closeTimer.current)}
    onPointerLeave={event => {if (event.pointerType === 'mouse') panel.current?.hidePopover();}}>
-   <strong>{card.name}</strong>
-   {effects.length ? effects.map(effect => <span key={effect}>{effect}</span>) : <span>此版本的效果尚無資料。</span>}
+   <strong>{name}</strong>
+   {groups.map(({card:version,label})=>{
+    const effects = [...new Set([...version.lines,...version.special])];
+    return <span key={version.key} className="loadout-card-effects-version">
+     {label&&<b>{label}</b>}
+     {effects.length ? effects.map(effect => <span key={effect}>{effect}</span>) : <span>此版本的效果尚無資料。</span>}
+    </span>;
+   })}
   </span>
  </>;
 }

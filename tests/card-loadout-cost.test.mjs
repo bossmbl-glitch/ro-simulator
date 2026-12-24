@@ -373,4 +373,13 @@ test('ascension overrides apply to all copies of one card before costing the who
  const selectedOnly = previewLoadoutAscension(slots,versions,stock,recipes,0,overrides);
  assert.deepEqual(selectedOnly.materials.missing,[{key:baphomet.key,count:7}]);
  assert.equal(selectedOnly.materials.points,3_000_000);
+ const singleCopy = previewLoadoutAscension(slots,versions,stock,recipes,0,overrides,{
+  'main:1':{cardId:4147,goal:0},
+  'main:2':{cardId:4147,goal:5},
+ });
+ assert.deepEqual([...singleCopy.rows[0].proposed].map(([card,count])=>[card.key,count]),[[baphometOne.key,1],[baphomet.key,1]]);
+ assert.deepEqual(singleCopy.rows[0].copies.map(copy=>[copy.slotId,copy.goal]),[['main:0',1],['main:1',0]]);
+ assert.deepEqual(singleCopy.materials.missing,[{key:baphomet.key,count:3}]);
+ assert.equal(singleCopy.materials.points,1_500_000);
+ assert.equal(singleCopy.delta,baphometOne.gs-baphomet.gs);
 });
