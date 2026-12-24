@@ -174,7 +174,7 @@ const validAscensionTargets = (value:unknown):value is AscensionTargets =>
  isRecord(value) && validAscensionGoal(value.defaultGoal) && recordOf(value.byCard,validAscensionGoal) &&
  Object.keys(value.byCard).every(key=>/^\d+$/.test(key) && countValue(Number(key))) &&
  (value.bySlot===undefined || recordOf(value.bySlot,entry=>
-  isRecord(entry) && countValue(entry.cardId) && validAscensionGoal(entry.goal))) &&
+  isRecord(entry) && countValue(entry.cardId) && (entry.goal==='replace'||validAscensionGoal(entry.goal)))) &&
  (value.currentGs===undefined || typeof value.currentGs==='string' && countValue(Number(value.currentGs))) &&
  (value.chapterFilter===undefined || typeof value.chapterFilter==='string');
 const validScores = (value:unknown):value is EquipmentGs =>

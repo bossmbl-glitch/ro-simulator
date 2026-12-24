@@ -56,7 +56,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
  function setSlotGoal(slotId:string,cardId:number,value:string) {
   const next = {...bySlot};
   if (value==='default') delete next[slotId];
-  else next[slotId] = {cardId,goal:Number(value)};
+  else next[slotId] = {cardId,goal:value==='replace'?'replace':Number(value)};
   onTargetsChange({...targets,bySlot:Object.keys(next).length?next:undefined});
  }
  const slotById = new Map(slots.map(slot=>[slot.id,slot]));
@@ -67,7 +67,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
   const fromEvent = row.card.sources.some(source=>source.sourceType==='event');
   const fallback = row.card.raidVariant ? 'raid' : fromEvent ? 'event' : 'other';
   const group = chapters.length>1 ? 'cross' : chapters[0] ?? fallback;
-  const achieved = row.copies.some(copy=>copy.goal>0) && row.copies.every(copy=>copy.current.plus>=copy.goal);
+  const achieved = row.copies.some(copy=>copy.goal!=='replace'&&copy.goal>0) &&
+   row.copies.every(copy=>copy.goal!=='replace'&&copy.current.plus>=copy.goal);
   return {...row,chapters,group,dropStages,achieved};
  });
  const filters = sourceGroups.filter(group=>sourceRows.some(row=>
@@ -113,6 +114,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
   <p className="loadout-effects">升階後卡片 GS {result.projectedCardGs===null ? '待確認' : number(result.projectedCardGs)}。
    {inputGs===null ? ' 填目前遊戲總 GS 後可試算升階後總 GS。' : ' 總 GS 以目前輸入值加上卡片 GS 差額估算。'}
    {' '}缺卡已扣除卡冊及可用的已插卡，材料按各階已知配方計算。
+   {result.replacementCount>0&&` ${number(result.replacementCount)} 孔設定為換掉，預估 GS 按空孔計算。`}
    {visibleFilter!=='all'&&' 上方 GS 與缺卡數為整套配裝合計。'}</p>
   {hasLimited&&<p className="loadout-effects">部分卡片只能試算到較低階。表內已列出這些卡片的預估等級。</p>}
   {!groups.length&&<p className="loadout-effects">這個章節的卡片都已達目標。</p>}
@@ -124,6 +126,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
      const selectedGoal = byCard[row.id];
      const goal = selectedGoal ?? defaultGoal;
      const {achieved} = row;
+     const replacements = row.copies.filter(copy=>copy.goal==='replace').length;
+     const planned = [versionCounts(row.proposed),replacements ? '換掉 ×'+number(replacements) : ''].filter(Boolean).join('、');
      const overrideCount = row.copies.filter(copy=>bySlot?.[copy.slotId]?.cardId===row.id).length;
      const currentVersions = [...row.current.keys()];
      const effectVersions = [
@@ -148,7 +152,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
        <div className="loadout-ascension-change">
         <span className="loadout-ascension-current">{versionCounts(row.current)}</span>
         {achieved ? <span className="loadout-ascension-ready">已達目標</span>
-         : changed&&<span className="loadout-ascension-next" data-upgraded>→ {versionCounts(row.proposed)}</span>}
+         : changed&&<span className="loadout-ascension-next" data-upgraded>→ {planned}</span>}
        </div>
        <label className="loadout-ascension-target">預計等級
         <select aria-label={row.name+'預計等級'} value={selectedGoal ?? 'default'}
@@ -161,7 +165,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
         </select>
        </label>
        {row.limited>0 ? <small className="loadout-ascension-limited">目前配方無法讓所有已插卡達到目標</small>
-        : changed&&<small className="loadout-ascension-plan-status">{row.missing.length>0?'補齊材料後可達目標':'依試算可達目標'}</small>}
+        : changed&&row.proposed.size>0&&<small className="loadout-ascension-plan-status">{row.missing.length>0?'補齊材料後可達目標':'依試算可達目標'}</small>}
       </header>
       {(row.copies.length>1||overrideCount>0)&&<details className="loadout-ascension-copies">
        <summary>逐張設定（{row.copies.length} 張）{overrideCount>0&&' · 已個別設定 '+overrideCount+' 張'}</summary>
@@ -177,7 +181,8 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
             onChange={event=>setSlotGoal(slotId,row.id,event.target.value)}>
             <option value="default">依整組設定（{defaultGoalLabel(goal)}）</option>
             <option value={0}>維持現況</option>
-            {!!selected&&!cardLevels.some(({level})=>level===selected)&&
+            <option value="replace">換掉</option>
+            {typeof selected==='number'&&selected>0&&!cardLevels.some(({level})=>level===selected)&&
              <option value={selected}>＋{selected}（配方待確認）</option>}
             {cardLevels.map(({level,label})=><option key={level} value={level} disabled={level<current.plus}>{label}</option>)}
            </select>

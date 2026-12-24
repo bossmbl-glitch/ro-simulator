@@ -2,10 +2,11 @@ import {loadoutCostEstimator,type CostRecipe} from './loadout-cost.ts';
 import {loadoutCardGs,type CardOption,type FitSlot} from './card-loadout.ts';
 import type {Card} from './types';
 
+type SlotAscensionGoal = number|'replace';
 export type AscensionTargets = {
  defaultGoal:number;
  byCard:Readonly<Partial<Record<number,number>>>;
- bySlot?:Readonly<Partial<Record<string,{cardId:number;goal:number}>>>;
+ bySlot?:Readonly<Partial<Record<string,{cardId:number;goal:SlotAscensionGoal}>>>;
  currentGs?:string;
  chapterFilter?:string;
 };
@@ -14,7 +15,7 @@ export const defaultAscensionTargets:AscensionTargets = {defaultGoal:2,byCard:{}
 
 type AscensionRow = {
  card:Card;name:string;current:Map<CardOption,number>;proposed:Map<CardOption,number>;
- copies:{slotId:string;current:CardOption;goal:number}[];limited:number;
+ copies:{slotId:string;current:CardOption;goal:SlotAscensionGoal}[];limited:number;
 };
 
 export function previewLoadoutAscension(
@@ -33,8 +34,9 @@ export function previewLoadoutAscension(
   return override?.cardId===current.card.id ? override.goal : goalsByCard?.[current.card.id] ?? goal;
  });
  const proposed = slots.map(({current},index)=>{
-  if (!current) return null;
-  for (let level=targets[index];level>current.plus;level--) {
+  const target = targets[index];
+  if (!current||target==='replace') return null;
+  for (let level=target;level>current.plus;level--) {
    const key = current.card.id+':'+level;
    const option = versions.get(key);
    if (option && recipeOutputs.has(key)) return option;
@@ -44,18 +46,23 @@ export function previewLoadoutAscension(
  const rows = new Map<number,AscensionRow>();
  let unknownDelta = false;
  slots.forEach(({current},index)=>{
+  if (!current) return;
   const next = proposed[index];
-  if (!current || !next) return;
+  const target = targets[index];
   const id = current.card.id;
   const row:AscensionRow = rows.get(id) ?? {card:current.card,name:current.card.name,current:new Map(),proposed:new Map(),copies:[],limited:0};
   row.current.set(current,(row.current.get(current) ?? 0)+1);
-  row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
-  row.copies.push({slotId:slots[index].id,current,goal:targets[index]});
-  if (next.plus<targets[index]) row.limited++;
+  if (next) row.proposed.set(next,(row.proposed.get(next) ?? 0)+1);
+  row.copies.push({slotId:slots[index].id,current,goal:target});
+  if (next&&target!=='replace'&&next.plus<target) row.limited++;
   rows.set(id,row);
-  if (current!==next && (current.gs===null||next.gs===null)) unknownDelta=true;
+  if (current!==next && (current.gs===null||next?.gs===null)) unknownDelta=true;
  });
- const materials = loadoutCostEstimator({stock,recipes,ownedOnly:true},slots)(proposed,true);
+ const usableStock = {...stock};
+ slots.forEach(({current,locked},index)=>{
+  if (current&&locked&&targets[index]==='replace') usableStock[current.key] = Math.max(0,(usableStock[current.key] ?? 0)-1);
+ });
+ const materials = loadoutCostEstimator({stock:usableStock,recipes,ownedOnly:true},slots)(proposed,true);
  const materialKeys = new Set([
   ...materials.steps.map(step=>step.source),
   ...materials.missing.map(entry=>entry.key),
@@ -76,6 +83,7 @@ export function previewLoadoutAscension(
   rows:[...rows].map(([id,row])=>({id,...row,materials:byCard.get(id) ?? [],
    missing:materials.missing.filter(({key})=>versions.get(key)?.card.id===id)})),
   delta:unknownDelta ? null : loadoutCardGs(slots,proposed)-loadoutCardGs(slots,slots.map(slot=>slot.current)),
+  replacementCount:targets.filter(target=>target==='replace').length,
   projectedCardGs:proposed.some(card=>card?.gs===null) ? null : loadoutCardGs(slots,proposed),materials,
  };
 }

@@ -382,4 +382,14 @@ test('ascension overrides apply to all copies of one card before costing the who
  assert.deepEqual(singleCopy.materials.missing,[{key:baphomet.key,count:3}]);
  assert.equal(singleCopy.materials.points,1_500_000);
  assert.equal(singleCopy.delta,baphometOne.gs-baphomet.gs);
+ const replacements = {'main:1':{cardId:4147,goal:'replace'}};
+ const removed = previewLoadoutAscension(slots,versions,stock,recipes,0,overrides,replacements);
+ assert.equal(removed.replacementCount,1);
+ assert.equal(removed.rows[0].current.get(baphomet),2);
+ assert.deepEqual([...removed.rows[0].proposed],[[baphometOne,1]]);
+ assert.deepEqual(removed.materials.missing,[{key:baphomet.key,count:2}]);
+ assert.equal(removed.delta,baphometOne.gs-2*baphomet.gs);
+ const lockedSlots = slots.map(entry=>entry.id==='main:1'?{...entry,locked:true}:entry);
+ const lockedRemoval = previewLoadoutAscension(lockedSlots,versions,stock,recipes,0,overrides,replacements);
+ assert.deepEqual(lockedRemoval.materials.missing,singleCopy.materials.missing);
 });
