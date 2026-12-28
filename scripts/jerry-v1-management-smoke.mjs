@@ -108,6 +108,19 @@ await withPreview({},async(browser,base)=>{
    await roleImpact.getByText(/合成難度角色：有已追蹤的難度相依變更/).click();
    assert.match(await roleImpact.innerText(),/數值相依變更 1 筆/);
    assert.match(await roleImpact.innerText(),/羽毛貝雷帽 #5170.*raid:10:5.*需重新核對/s);
+   await page.getByText('難度係數 A/B 數學差異',{exact:true}).click();
+   const deltas=page.getByRole('region',{name:'難度係數數學差異',exact:true});
+   const difficulty5=deltas.getByRole('row').filter({hasText:'difficulty:5'});
+   assert.match(await difficulty5.innerText(),/數值或格式待核，不計算差異/);
+   await page.getByRole('button',{name:'取消候選',exact:true}).click();
+   const known={...candidate,id:'fixture:coefficient',entries:{'difficulty:5':{status:'known',value:{id:5,name:'合成難度',suffix:'・合成難度',multiplier:1.5,affixMultiplier:2.5},evidence:candidate.evidence}}};
+   await input.fill(JSON.stringify(known));await preview.click();
+   assert.match(await difficulty5.innerText(),/×1\.13 → ×1\.5/);
+   assert.match(await difficulty5.innerText(),/×2\.3 → ×2\.5/);
+   await page.getByRole('button',{name:'取消候選',exact:true}).click();
+   await input.fill(JSON.stringify({...known,id:'fixture:bad-coefficient',entries:{'difficulty:5':{...known.entries['difficulty:5'],value:{...known.entries['difficulty:5'].value,id:4}}}}));await preview.click();
+   assert.match(await difficulty5.innerText(),/數值或格式待核，不計算差異/);
+
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log('PASS management '+width+'px: local candidate, cancellation, immutable history, unchanged loadout');
