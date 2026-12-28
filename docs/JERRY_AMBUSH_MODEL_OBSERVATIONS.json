@@ -1,0 +1,538 @@
+{
+  "classification": "model-observation-not-game-verification",
+  "wipCommit": "0012ff0e34341e560e1e18b5536b858b1387c0d6",
+  "parameterFile": "src/data/hans-card-abilities.json",
+  "parameterSha256": "af61b56281bf14056fed02d1b9766f54022ea6abc29967bb10cc2285fee23a9d",
+  "cardId": 4678,
+  "dataLevelIndexOneBased": 7,
+  "params": {
+    "still": 2.5,
+    "mult": 2.92,
+    "r": 1.5,
+    "splash": 0.8
+  },
+  "caseCount": 13,
+  "levelRuns": 88,
+  "unresolved": [
+    "movement reset",
+    "separate cooldown",
+    "opening stationary duration",
+    "zero-damage hit reset",
+    "multi-card strongest rule",
+    "same-version Jerry applicability",
+    "惡魔之連 name and ID"
+  ],
+  "observations": [
+    {
+      "name": "opening",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 12264000
+    },
+    {
+      "name": "outside",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5001,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 1920000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 1
+      },
+      "total": 2920000
+    },
+    {
+      "name": "single",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 1,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 1920000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 1
+      },
+      "total": 2920000
+    },
+    {
+      "name": "repeat",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 8,
+        "gap": 1,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 8000000,
+      "ambush": {
+        "damage": 33792000,
+        "primary": 5760000,
+        "activations": 3,
+        "hits": 15
+      },
+      "total": 41792000
+    },
+    {
+      "name": "halfSecond",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 8,
+        "gap": 0.5,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 16000000,
+      "ambush": {
+        "damage": 45056000,
+        "primary": 7680000,
+        "activations": 4,
+        "hits": 20
+      },
+      "total": 61056000
+    },
+    {
+      "name": "hurt",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 8,
+        "gap": 1,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 2,
+        "incomingDamage": 1,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 8000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 19264000
+    },
+    {
+      "name": "zeroHurt",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 8,
+        "gap": 1,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 2,
+        "incomingDamage": 0,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 8000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 19264000
+    },
+    {
+      "name": "critical",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 100,
+        "ordinaryHit": 1000000,
+        "criticalHit": 2000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 2000000,
+      "ambush": {
+        "damage": 22528000,
+        "primary": 3840000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 24528000
+    },
+    {
+      "name": "duplicates",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          },
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 12264000
+    },
+    {
+      "name": "equalRankFirstLower",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          },
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 4,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 12264000
+    },
+    {
+      "name": "equalRankFirstHigher",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 4,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          },
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 15800000,
+        "primary": 3000000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 16800000
+    },
+    {
+      "name": "oldComparison",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 1,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": false
+      },
+      "direct": 1000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 12264000
+    },
+    {
+      "name": "multiDirect",
+      "fixtureOnly": true,
+      "scenario": {
+        "duration": 1,
+        "gap": 2,
+        "targetCount": 5,
+        "targetsHit": 5,
+        "radius": 1.5,
+        "hurtGap": 0,
+        "incomingDamage": null,
+        "crit": 0,
+        "ordinaryHit": 1000000,
+        "criticalHit": 1000000,
+        "abilities": [
+          {
+            "effect": "ambush",
+            "params": {
+              "still": 2.5,
+              "mult": 2.92,
+              "r": 1.5,
+              "splash": 0.8
+            },
+            "level": 7
+          }
+        ],
+        "newer": true
+      },
+      "direct": 5000000,
+      "ambush": {
+        "damage": 11264000,
+        "primary": 1920000,
+        "activations": 1,
+        "hits": 5
+      },
+      "total": 16264000
+    }
+  ]
+}

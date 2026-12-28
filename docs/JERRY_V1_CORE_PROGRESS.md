@@ -24,3 +24,23 @@
 - `src/legacy-formula-adapters.ts` 直接呼叫現有 attackPower、basicAttackPower、scoreEquipment，未複製其計算實作。它們是舊模型相容入口，不代表 0.19.1、0.26.0 與其他來源已統一驗證。GS、倍率及實際 damage 單位不混用。
 - `src/damage-event-ledger.ts`：唯一事件、版本／時間／目標／來源／公式追蹤、因果父事件與非計費 rollup 分離；依技能／特效／目標聚合及主目標範圍，聚合不重算公式。未知傷害或未支援效果使總量保持 incomplete，不當 0；保留全部列及微小值。
 - 此步僅共用契約與三個舊函式適配器；其餘屬性／技能／卡片／裝備／天賦／被動入口及 #6 木樁事件接入，待逐模組證據與驗收。不改動 #6 的 39 特效 WIP，也不宣稱整體 V1 引擎已接入完成。
+
+## #11 伏擊與爭議公式研究
+
+- `docs/JERRY_CARD_FORMULA_RESEARCH.md` 與 `JERRY_AMBUSH_MODEL_OBSERVATIONS.json` 記錄同版證據缺口、手算、13 組 #6 WIP 模型觀察及 88 次逐階有限值檢查。另新增 3 項模型／事件帳本回歸測試。
+- 已重現開場立即觸發、缺少移動輸入、零傷害受擊也重設時計、同順位多卡選擇順序等假設；未修改 #6 或宣稱遊戲公式正確。「惡魔之連」ID 未核，不建立猜測對應。
+- 共用庫存／卸卡與正式 Jerry/HANS 同版快照也尚缺完整證據；核心可在合成資料驗收，但實際交易與正式版本切換不可推定已可啟用。
+- 接續採 #9 → #8 → #10 → #11 的堆疊 PR；各 Issue 保持開啟。下一步是同版資料核實及逐模組接入，不重做核心、不套入 #6 WIP、不合併／部署。
+
+## 本輪實際驗證與接續點
+
+| 階段 | 保存位置 | 實際相關測試 |
+| --- | --- | --- |
+| #9 | dev/jw-9-version-core @ e42938e；PR #17，base main | 版本核心 4/4、typecheck、diff --check 通過 |
+| #8 | dev/jw-8-inventory-ledger @ 47e37b7；PR #18，base #9 分支 | 庫存 8/8，含版本核心 12/12；typecheck、diff --check 通過 |
+| #10 | dev/jw-10-formula-events @ 8ade44f；PR #19，base #8 分支 | 公式 3/3、事件 4/4；typecheck、diff --check 通過 |
+| #11 | dev/jw-11-card-formula-research；commit／PR 以 Issue #11 最新追加紀錄為準 | 研究回歸 3/3、WIP 13 案例／88 逐階模型檢查通過 |
+
+整合分支：`npm test` **378/378**，`npm run typecheck`、公開建置（Jerry 木樁／招牌旗標啟用）、`node scripts/verify-public-dist.mjs` 與 `git diff --check` 通過。建置仍有既有 JSON import attributes 及 bundle size 提示。本機未重跑完整瀏覽器 smoke：本輪沒有接入 UI，優先跑相關核心測試；既有 Dev push CI 規則保持不變，不把觸發或進行中視為通過。
+
+下一位先讀各 Issue 最新追加紀錄及對應 PR，而不是重新盤點整庫。整合接續以 #11 分支為起點（含 #9/#8/#10），#6 工作樹仍固定在 `0012ff0`，不可把它視為已驗收依賴。先補真實版本與規則證據／現有模組適配，再做 UI 與存檔接入；實際跨角色及卸卡未知、惡魔之連 ID 未核，維持禁止猜值。來源資料、Google 認證、現有自動配卡及正式站未修改。
