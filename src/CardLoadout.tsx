@@ -1,3 +1,6 @@
+import {SimulationProfiles} from './SimulationProfiles';
+import {createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
+import type {SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
@@ -119,8 +122,8 @@ type Draft = WeaponPlan & {
  weaponPlans?:WeaponPlans;
 };
 type Save = {name:string; draft:Draft};
-type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
-type Backup = Required<Omit<Storage,'cardPrices'>> & Pick<Storage,'cardPrices'>;
+type Storage = {characters?:SimulationWorkspace<Draft>;draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
+type Backup = Required<Omit<Storage,'cardPrices'|'characters'>> & Pick<Storage,'cardPrices'|'characters'>;
 const backupFormat = 'ro-card-loadout-v1';
 const isRecord = (value:unknown):value is Record<string,unknown> =>
  !!value && typeof value === 'object' && !Array.isArray(value);
@@ -214,8 +217,7 @@ const validWeaponPlans = (value:unknown):value is WeaponPlans =>
  Array.isArray(value.stored) && value.stored.length===weaponPlanNames.length &&
  value.stored.every(plan=>plan===null||validWeaponPlan(plan));
 
-function isBackup(value:unknown,rules:LapRules):value is Backup {
- const validDraft = (draft:unknown) => {
+function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
   if (!isRecord(draft) || !isRecord(draft.settings)) return false;
   const {settings} = draft;
   return typeof draft.lap === 'number' && Number.isInteger(draft.lap) && draft.lap >= 1 && draft.lap <= rules.max &&
@@ -247,8 +249,10 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
    validWeaponPlan(draft);
- };
- return isRecord(value) && validDraft(value.draft) && Array.isArray(value.saves) &&
+}
+function isBackup(value:unknown,rules:LapRules):value is Backup {
+ const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
+ return isRecord(value) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
   (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
@@ -257,7 +261,7 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (entry.fee === null || countValue(entry.fee)));
 }
 const storageKey = 'ro-simulator:card-loadout:v1';
-function readStorage(cards:Card[]):Storage {
+function readStorage(cards:Card[],rules:LapRules):Storage {
  try {
   const data:Storage = JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {};
   const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
@@ -284,6 +288,7 @@ function readStorage(cards:Card[]):Storage {
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
+   characters:isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules))?data.characters:undefined,
    draft:data.draft && migrateDraft(data.draft),
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
    raidRecipes:data.raidRecipes,
@@ -355,8 +360,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
- const [stored] = useState(() => readStorage(cards));
+ const [stored] = useState(() => readStorage(cards,rules));
  const initial = stored.draft;
+ const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
  const [equipmentGs,setEquipmentGs] = useState<Record<string,EquipmentGs>>(initial?.equipmentGs ?? {});
@@ -470,10 +476,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
   try {
-   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
+   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices,characters}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -972,13 +978,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   setNotice('已載入 '+save.name);
  }
  function packBackup() {
-  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices}});
+  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters}});
  }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
   if(!isBackup(backup,rules))return 'invalid';
   if(confirmReplace&&!window.confirm('要用這份存檔取代目前的配裝、庫存、合成配方和卡片價格嗎？'))return 'cancelled';
   stopFit();
+  setCharacters(backup.characters??createSimulationWorkspace<Draft>());
   loadDraft(backup.draft);
   setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
   setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
@@ -1206,6 +1213,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   </details>
   {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
+  <SimulationProfiles workspace={characters} draft={draft} onChange={setCharacters} onLoad={loadDraft}/>
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <div className="loadout-summary-actions">
@@ -1641,7 +1649,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <button disabled={!backupCode.trim()} onClick={importBackup}>帶入代碼</button>
    </div>
    <label className="loadout-backup">存檔碼
-    <textarea ref={backupField} rows={4} value={backupCode} onChange={event => {
+    <textarea aria-label="存檔碼" ref={backupField} rows={4} value={backupCode} onChange={event => {
      setBackupCode(event.target.value);setBackupStatus('');
     }} placeholder="貼上從另一台裝置複製的存檔碼"/>
    </label>
