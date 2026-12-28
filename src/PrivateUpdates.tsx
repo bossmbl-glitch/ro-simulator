@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {isBackup} from './CardLoadout';
+import {isFavoritesOnly} from './gear-favorites';
 import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
 import {resolveRule,canonicalJson} from './version-core';
 import type {RuleSnapshot} from './version-core';
@@ -36,7 +37,8 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
  function inspect(){
   try{
    const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(!raw)return {valid:true,empty:true,profileIds:[] as string[],history:0,legacy:false};
-   const data=JSON.parse(raw),valid=isBackup(data,rules);
+   const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profileIds:[] as string[],history:0,legacy:false};
+   const valid=isBackup(data,rules);
    return {valid,empty:false,profileIds:valid?Object.keys(data.characters?.profiles??{}):[],history:valid?data.inventoryJournal?.state.history.length??0:0,legacy:valid&&!data.inventoryJournal};
   }catch{return {valid:false,empty:false,profileIds:[] as string[],history:0,legacy:false};}
  }
