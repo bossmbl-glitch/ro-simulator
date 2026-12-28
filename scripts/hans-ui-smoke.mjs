@@ -57,7 +57,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  checks.push({art:'equipment',localIcon:true});
  assert.match(await page.locator('.topbar').innerText(),/私人維基/);
  const mobileCategoryNav=page.getByRole('navigation',{name:'主要分類'});
- assert.equal(await mobileCategoryNav.getByRole('button').count(),5);
+ assert.equal(await mobileCategoryNav.getByRole('button').count(),6);
  assert.ok(await mobileCategoryNav.isVisible(),'Mobile category navigation stays visible');
  assert.equal(await mobileCategoryNav.evaluate(node=>getComputedStyle(node).position),'fixed','Mobile navigation stays at bottom');
  const initial=Number((await page.locator('.heading-count').innerText()).trim());
@@ -478,7 +478,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
   await desktop.goto(base+'?page=talents&tj=warlock',{waitUntil:'networkidle'});
   const categoryNav=desktop.getByRole('navigation',{name:'主要分類'});
   assert.ok(await categoryNav.isVisible(),'Desktop category navigation is visible');
-  assert.equal(await categoryNav.locator('button').count(),5);
+  assert.equal(await categoryNav.locator('button').count(),6);
   assert.equal(await categoryNav.evaluate(node=>getComputedStyle(node).position),'static','Desktop navigation belongs in header');
   assert.equal(await categoryNav.getByRole('button',{name:'職業',exact:true}).getAttribute('aria-current'),'page');
   for(const width of [761,900,1280]){
@@ -509,9 +509,9 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
    const css=(selector)=>getComputedStyle(document.querySelector(selector)).backgroundColor;
    return {wiki:css('.content-section'),talent:css('.tg-game'),tree:css('.tg-tree-panel'),summary:css('.tg-summary'),insideSection:!!document.querySelector('.content-section .tg-game')};
   });
-  // A transparent talent area shows the section's dark surface underneath.
-  assert.ok(themeColors.talent===themeColors.wiki||(themeColors.talent==='rgba(0, 0, 0, 0)'&&themeColors.insideSection),'Talent area matches site dark surface '+JSON.stringify(themeColors));
-  assert.ok(Object.values(themeColors).every(color=>color!=='rgb(255, 255, 255)'),'Talent surfaces cannot revert to bright white');
+  // A transparent talent area shows the section's shared surface underneath.
+  assert.ok(themeColors.talent===themeColors.wiki||(themeColors.talent==='rgba(0, 0, 0, 0)'&&themeColors.insideSection),'Talent area matches site shared surface '+JSON.stringify(themeColors));
+  assert.ok(themeColors.wiki==='rgb(255, 255, 255)','V1 A+D uses a white panel');
   checks.push({page:'talent-theme',...themeColors});
   const desktopFlame=desktop.locator('[data-talent="mage.0.firebolt_dmg"]');
   await desktopFlame.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));
@@ -592,7 +592,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
   assert.match(await desktop.locator('.tg-summary').innerText(),/剩餘點數[\s\S]*0/);
   checks.push({page:'talents-share-regression',job:'crusader',spent:50,remaining:0});
   assert.deepEqual(desktopErrors,[],'No desktop browser errors');
-  checks.push({page:'desktop-navigation',buttons:5,clicks:7,status:'PASS'});
+  checks.push({page:'desktop-navigation',buttons:6,clicks:7,status:'PASS'});
  }finally{await desktopContext.close();}
  assert.deepEqual(errors,[],'No unhandled client errors');
  assert.ok(requested.every(url=>!/(?:fan-thumbs|approved-thumbs|game-assets)/.test(url)),

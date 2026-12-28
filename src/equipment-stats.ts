@@ -131,9 +131,9 @@ export interface DifficultyAffix {
  key:string;stat:string;name:string;rawValue:number|null;displayValue:string|null;label:string;group:'主屬性'|'攻擊'|'防禦'
 }
 
-function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number],twoHand=1){
- const base=isPrimary(key)?1:ordinaryBase[key];
- if(base===undefined)return {rawValue:null,displayValue:null};
+export function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number],twoHand=1,baseOverride?:number){
+ const base=baseOverride??(isPrimary(key)?1:ordinaryBase[key]);
+ if(base===undefined||!Number.isFinite(base)||base<0)return {rawValue:null,displayValue:null};
  const value=(tier+1)*difficulty.affixMultiplier*base;
  const rawValue=isPrimary(key)?Math.max(1,Math.round(value)):key==='hp'?Math.round(value):Number(value.toFixed(4));
  return {rawValue,displayValue:formatEffectValue(key,scaledValue(key,rawValue*twoHand,difficulty.multiplier))};

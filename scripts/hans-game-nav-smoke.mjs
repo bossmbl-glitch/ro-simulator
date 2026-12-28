@@ -39,8 +39,8 @@ await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:useWebKit},async (brow
    await page.goto(base+'?page=items',{waitUntil:'domcontentloaded'});
    const nav=page.getByRole('navigation',{name:'主要分類'});
    await page.waitForLoadState('networkidle');await page.waitForTimeout(500);
-   assert.equal(await nav.getByRole('button').count(),5);
-   assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','職業','遊戲機制']);
+   assert.equal(await nav.getByRole('button').count(),6);
+   assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','職業','角色模擬','遊戲機制']);
    const size=await nav.evaluate(el=>({position:getComputedStyle(el).position,scroll:el.scrollWidth,client:el.clientWidth,buttons:[...el.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect(),s=b.querySelector('span').getBoundingClientRect();return {w:r.width,h:r.height,l:r.left,r:r.right,labelL:s.left,labelR:s.right}})}));
    assert.equal(size.position,width<=760?'fixed':'static');
    if(width<=760){const span=await nav.evaluate(el=>{const n=el.getBoundingClientRect(),bs=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return {left:bs[0].left-n.left,right:n.right-bs[bs.length-1].right,min:Math.min(...bs.map(b=>b.width)),max:Math.max(...bs.map(b=>b.width))}});assert.ok(span.left<=12&&span.right<=12&&span.max-span.min<=2,'bottom nav must fill the width evenly '+JSON.stringify({width,span}))}
