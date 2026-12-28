@@ -73,6 +73,25 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(await actual(),{});
    await page.getByLabel('目前模擬方案升階試算缺口',{exact:true}).uncheck();
    assert.deepEqual(await actual(),{});
+   // A separate named simulation plus an alternative weapon selection are records,
+   // never an additional actual character or cardbook count.
+   const lookupKey=Object.values(simulated).find(Boolean);
+   await page.evaluate(key=>{
+    const k='ro-simulator:card-loadout:v1',data=JSON.parse(localStorage.getItem(k));
+    const draft=structuredClone(data.draft);
+    draft.weaponPlans={active:0,stored:[null,{off:'shield',extra:{},selected:{'main:0':key},locked:{}},null,null]};
+    data.characters={schemaVersion:1,activeId:null,profiles:{synthetic:{id:'synthetic',name:'反查合成角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]}}};
+    localStorage.setItem(k,JSON.stringify(data));
+   },lookupKey);
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:'我的庫存',exact:true}).click();
+   await page.getByRole('button',{name:'反查模擬使用 '+lookupKey,exact:true}).click();
+   const lookup=page.getByRole('dialog',{name:'模擬卡片使用反查'});
+   await lookup.getByRole('heading',{name:'已保存模擬角色：反查合成角色',exact:true}).waitFor();
+   assert.match(await lookup.innerText(),/武器方案 2/);
+   assert.match(await lookup.innerText(),/共享裝備記錄/);
+   await lookup.getByRole('button',{name:'關閉',exact:true}).click();
+   assert.deepEqual(await actual(),{});
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    console.log('PASS inventory '+width+'px: preview/cancel/commit/retry/undo/reload and migration backup');
   }finally{await context.close();}
