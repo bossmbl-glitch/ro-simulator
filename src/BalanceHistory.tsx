@@ -1,6 +1,9 @@
-import {useEffect,useState} from 'react';
+import {lazy,Suspense,useEffect,useState} from 'react';
 import {RANK_LABELS} from './skills';
 import './balance.css';
+
+const SignatureReference=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_SIGNATURE_REFERENCE==='1'
+ ? lazy(()=>import('./SignatureReference')) : null;
 
 interface SkillChange {
  id:string;
@@ -248,6 +251,10 @@ export function BalanceHistory() {
  const families=release.families??[];
  const family=families.find(entry=>entry.id===familyId)??families[0];
  return <div className="balance-history">
+  {SignatureReference&&<details className="balance-notes balance-signatures" open={new URLSearchParams(location.search).get('signatures')==='1'}>
+   <summary>進階三轉招牌技能係數（HANS V0.37.0）</summary>
+   <Suspense fallback={<p role="status">載入招牌係數…</p>}><SignatureReference/></Suspense>
+  </details>}
   <label className="balance-version">
    <span>更新版本</span>
    <select value={release.version} onChange={event=>{

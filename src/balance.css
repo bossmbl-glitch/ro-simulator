@@ -24,6 +24,8 @@
 .balance-modifiers li{padding:9px 6px;border-bottom:1px solid var(--wiki-border)}
 .balance-notes{border:1px solid var(--wiki-border);border-radius:10px;background:var(--wiki-raised);padding:0 12px}
 .balance-notes summary{cursor:pointer;padding:12px 0;min-height:44px}
+.balance-signatures{border-color:var(--wiki-accent)}
+.balance-signatures>summary{color:var(--wiki-accent);font-weight:650}
 .balance-notes ul{margin:4px 0 10px;padding-inline-start:20px}
 .balance-notes li{line-height:1.5;margin:6px 0}
 .balance-source{margin:8px 0;line-height:1.55}

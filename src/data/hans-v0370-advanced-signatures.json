@@ -1,0 +1,3189 @@
+{
+  "source": {
+    "page": "https://ro-hans-calculator.pages.dev/#damage",
+    "publishedDataVersion": "V0.37.0",
+    "data": {
+      "url": "https://ro-hans-calculator.pages.dev/weapon-data.js?v=b6a591e1e98f",
+      "sha256": "b6a591e1e98f539d3b7e2a978a76eda08046a73de24a787c08cec909ba1e0fcc"
+    },
+    "coefficientLogic": {
+      "url": "https://ro-hans-calculator.pages.dev/signature-bonus.js",
+      "sha256": "3b4ae1e8496acd41760416fb02ea490e629a68a1ddb8dd73a4f5530fa80b2a5a"
+    },
+    "damageUiLogic": {
+      "url": "https://ro-hans-calculator.pages.dev/jobs-page.js?v=e313f948681d",
+      "sha256": "e313f948681d5bcbeceff5d8cc9f648c7e074e09cfa16c1ae77325c83cd53a87"
+    },
+    "description": "參考站公開的預設係數。Jerry 是否實裝需另行核對。"
+  },
+  "counts": {
+    "jobs": 16,
+    "selectableOptions": 200,
+    "jobSkillPairs": 204
+  },
+  "selectionRules": {
+    "appearanceRebirthThreshold": 3,
+    "slotRebirthThresholds": [
+      3,
+      10,
+      15
+    ],
+    "maxSelectionsInReferenceUi": 3,
+    "groupedSkillIds": {
+      "bolts": [
+        "firebolt",
+        "coldbolt",
+        "lightning"
+      ]
+    },
+    "publicJobCaps": {},
+    "equationNotes": [
+      "技能列中的係數已按該職業分類、技能級別，以及有設定時的職業上限計算。",
+      "參考站將團本讀取 raid，其他玩法讀取另一欄的預設值。是否適用某玩法需以遊戲規則核對。",
+      "試算器手填招牌加成時優先使用手填值。計算招牌與職業增幅時，參考站對兩者重疊部分取較大值。",
+      "火箭術、冰箭術、雷擊術在列為屬性箭群組時共用一個選項。"
+    ]
+  },
+  "jobs": [
+    {
+      "id": "arch_bishop",
+      "name": "大主教",
+      "group": "weak",
+      "options": [
+        {
+          "id": "adoramus",
+          "name": "讚頌",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "adoramus",
+              "name": "讚頌",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "epiclesis",
+          "name": "聖樹降臨",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "epiclesis",
+              "name": "聖樹降臨",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "holy_light",
+          "name": "神聖之光",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "holy_light",
+              "name": "神聖之光",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "judex",
+          "name": "審判之光",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "judex",
+              "name": "審判之光",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "magnus_exorcismus",
+          "name": "十字驅魔攻擊",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "magnus_exorcismus",
+              "name": "十字驅魔攻擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "ruwach",
+          "name": "光獵",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "ruwach",
+              "name": "光獵",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "sanctuary",
+          "name": "光耀之堂",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sanctuary",
+              "name": "光耀之堂",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "signum_crucis",
+          "name": "天使之光",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "signum_crucis",
+              "name": "天使之光",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "genetic",
+      "name": "基因學者",
+      "group": "strong",
+      "options": [
+        {
+          "id": "acid_demonstration",
+          "name": "強酸火煙瓶",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "acid_demonstration",
+              "name": "強酸火煙瓶",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "acid_terror",
+          "name": "強酸攻擊",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "acid_terror",
+              "name": "強酸攻擊",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "cart_cannon",
+          "name": "推車砲",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cart_cannon",
+              "name": "推車砲",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "cart_revolution",
+          "name": "手推車攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cart_revolution",
+              "name": "手推車攻擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "cart_tornado",
+          "name": "推車龍捲風",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cart_tornado",
+              "name": "推車龍捲風",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "demonstration",
+          "name": "火煙瓶投擲",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "demonstration",
+              "name": "火煙瓶投擲",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "hells_plant",
+          "name": "地獄之花",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "hells_plant",
+              "name": "地獄之花",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "mammonite",
+          "name": "金錢攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "mammonite",
+              "name": "金錢攻擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "spore_explosion",
+          "name": "孢子爆炸",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "spore_explosion",
+              "name": "孢子爆炸",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "summon_flora",
+          "name": "生物調撥",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "summon_flora",
+              "name": "生物調撥",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "zeny_rain",
+          "name": "撒錢術",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "zeny_rain",
+              "name": "撒錢術",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guillotine_cross",
+      "name": "十字斬首者",
+      "group": "normal",
+      "options": [
+        {
+          "id": "caltrops",
+          "name": "鐵蒺藜",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "caltrops",
+              "name": "鐵蒺藜",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "cross_impact",
+          "name": "十字衝擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cross_impact",
+              "name": "十字衝擊",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "cross_ripper_slasher",
+          "name": "十字撕裂斬",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cross_ripper_slasher",
+              "name": "十字撕裂斬",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "envenom",
+          "name": "施毒",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "envenom",
+              "name": "施毒",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "fan_of_knives",
+          "name": "刀扇",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fan_of_knives",
+              "name": "刀扇",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "grimtooth",
+          "name": "無影之牙",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "grimtooth",
+              "name": "無影之牙",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "poison_bomb",
+          "name": "毒彈",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "poison_bomb",
+              "name": "毒彈",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "poison_smoke",
+          "name": "毒霧",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "poison_smoke",
+              "name": "毒霧",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "rolling_cutter",
+          "name": "迴旋斬",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "rolling_cutter",
+              "name": "迴旋斬",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "sand_attack",
+          "name": "噴砂",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sand_attack",
+              "name": "噴砂",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "sonic_blow",
+          "name": "音速投擲",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sonic_blow",
+              "name": "音速投擲",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "throw_stone",
+          "name": "投擲石頭",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "throw_stone",
+              "name": "投擲石頭",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "venom_dust",
+          "name": "病毒散撥",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "venom_dust",
+              "name": "病毒散撥",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "venom_knife",
+          "name": "毒刃",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "venom_knife",
+              "name": "毒刃",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kagerou",
+      "name": "影狼",
+      "group": "boost",
+      "options": [
+        {
+          "id": "cross_slash",
+          "name": "十字斬",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cross_slash",
+              "name": "十字斬",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "flaming_petals",
+          "name": "火炎花",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "flaming_petals",
+              "name": "火炎花",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "huuma",
+          "name": "投擲風魔飛鏢",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "huuma",
+              "name": "投擲風魔飛鏢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "kunai",
+          "name": "投擲飛刀",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "kunai",
+              "name": "投擲飛刀",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "kunai_explosion",
+          "name": "爆裂苦無",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "kunai_explosion",
+              "name": "爆裂苦無",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "kunai_splash",
+          "name": "八方苦無",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "kunai_splash",
+              "name": "八方苦無",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "lightning_strike",
+          "name": "雷擊斬",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "lightning_strike",
+              "name": "雷擊斬",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "shadow_warrior",
+          "name": "影武者",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shadow_warrior",
+              "name": "影武者",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "shuriken",
+          "name": "投擲飛鏢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shuriken",
+              "name": "投擲飛鏢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "swirling_petal",
+          "name": "風魔花亂",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "swirling_petal",
+              "name": "風魔花亂",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mechanic",
+      "name": "機械工匠",
+      "group": "strong",
+      "options": [
+        {
+          "id": "arms_cannon",
+          "name": "臂砲",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arms_cannon",
+              "name": "臂砲",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "axe_boomerang",
+          "name": "迴旋斧",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "axe_boomerang",
+              "name": "迴旋斧",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "axe_tornado",
+          "name": "戰斧颶風",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "axe_tornado",
+              "name": "戰斧颶風",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "cart_revolution",
+          "name": "手推車攻擊",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "cart_revolution",
+              "name": "手推車攻擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "flame_launcher",
+          "name": "火焰噴射器",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "flame_launcher",
+              "name": "火焰噴射器",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "greed",
+          "name": "蕭貪",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "greed",
+              "name": "蕭貪",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "mammonite",
+          "name": "金錢攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "mammonite",
+              "name": "金錢攻擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "rush_quake",
+          "name": "衝擊撼動",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "rush_quake",
+              "name": "衝擊撼動",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "silver_sniper",
+          "name": "自走砲台：銀色狙擊手",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "silver_sniper",
+              "name": "自走砲台：銀色狙擊手",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "vulcan_arm",
+          "name": "機關砲臂",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "vulcan_arm",
+              "name": "機關砲臂",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "zeny_rain",
+          "name": "撒錢術",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "zeny_rain",
+              "name": "撒錢術",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "minstrel",
+      "name": "宮廷樂師／浪姬舞者",
+      "group": "boost",
+      "options": [
+        {
+          "id": "arcane_shot",
+          "name": "祕法射擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arcane_shot",
+              "name": "祕法射擊",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "arrow_rain",
+          "name": "驟雨箭",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_rain",
+              "name": "驟雨箭",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "arrow_repel",
+          "name": "衝鋒箭",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_repel",
+              "name": "衝鋒箭",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "arrow_shower",
+          "name": "箭雨",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_shower",
+              "name": "箭雨",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "arrow_vulcan",
+          "name": "奧義箭亂舞",
+          "tier": "a",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "arrow_vulcan",
+              "name": "奧義箭亂舞",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "dissonance",
+          "name": "不諧和音",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "dissonance",
+              "name": "不諧和音",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "double_strafe",
+          "name": "二連矢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "double_strafe",
+              "name": "二連矢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "fire_arrow",
+          "name": "火矢",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_arrow",
+              "name": "火矢",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "great_echo",
+          "name": "大回聲",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "great_echo",
+              "name": "大回聲",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "metallic_sound",
+          "name": "金屬之音",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "metallic_sound",
+              "name": "金屬之音",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "reverberation",
+          "name": "回響",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "reverberation",
+              "name": "回響",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "severe_rainstorm",
+          "name": "嚴酷暴雨",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "severe_rainstorm",
+              "name": "嚴酷暴雨",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ranger",
+      "name": "遊俠",
+      "group": "boost",
+      "options": [
+        {
+          "id": "aimed_bolt",
+          "name": "瞄準射擊",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "aimed_bolt",
+              "name": "瞄準射擊",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "arcane_shot",
+          "name": "祕法射擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arcane_shot",
+              "name": "祕法射擊",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "arrow_rain",
+          "name": "驟雨箭",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_rain",
+              "name": "驟雨箭",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "arrow_repel",
+          "name": "衝鋒箭",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_repel",
+              "name": "衝鋒箭",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "arrow_shower",
+          "name": "箭雨",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_shower",
+              "name": "箭雨",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "arrow_storm",
+          "name": "萬箭齊發",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "arrow_storm",
+              "name": "萬箭齊發",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "beast_strafing",
+          "name": "動物猛擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "beast_strafing",
+              "name": "動物猛擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "blitz_beat",
+          "name": "閃電衝擊",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "blitz_beat",
+              "name": "閃電衝擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "claymore_trap",
+          "name": "爆散陷阱",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "claymore_trap",
+              "name": "爆散陷阱",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "cluster_bomb",
+          "name": "集束炸彈",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cluster_bomb",
+              "name": "集束炸彈",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "double_strafe",
+          "name": "二連矢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "double_strafe",
+              "name": "二連矢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "fire_arrow",
+          "name": "火矢",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_arrow",
+              "name": "火矢",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "phantasmic_arrow",
+          "name": "幻影箭",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "phantasmic_arrow",
+              "name": "幻影箭",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "warg_strike",
+          "name": "座狼突襲",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "warg_strike",
+              "name": "座狼突襲",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rebellion",
+      "name": "叛亂者",
+      "group": "boost",
+      "options": [
+        {
+          "id": "crimson_marker",
+          "name": "緋紅標記",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "crimson_marker",
+              "name": "緋紅標記",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "desperado",
+          "name": "亡命之徒",
+          "tier": "a",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "desperado",
+              "name": "亡命之徒",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "dragon_tail",
+          "name": "龍尾",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "dragon_tail",
+              "name": "龍尾",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "fire_dance",
+          "name": "烈火之舞",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_dance",
+              "name": "烈火之舞",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "ground_drift",
+          "name": "四面埋伏",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "ground_drift",
+              "name": "四面埋伏",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "hammer_of_god",
+          "name": "神之雷鎚",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "hammer_of_god",
+              "name": "神之雷鎚",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "howling_mine",
+          "name": "嚎叫地雷",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "howling_mine",
+              "name": "嚎叫地雷",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "rapid_shower",
+          "name": "五連擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "rapid_shower",
+              "name": "五連擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "round_trip",
+          "name": "往返射擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "round_trip",
+              "name": "往返射擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "spread_attack",
+          "name": "火力全開",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "spread_attack",
+              "name": "火力全開",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "tracking",
+          "name": "百步穿楊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "tracking",
+              "name": "百步穿楊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "triple_action",
+          "name": "三連攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "triple_action",
+              "name": "三連攻擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "royal_guard",
+      "name": "皇家禁衛隊",
+      "group": "weak",
+      "options": [
+        {
+          "id": "bash",
+          "name": "狂擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "bash",
+              "name": "狂擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "cannon_spear",
+          "name": "加農矛",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "cannon_spear",
+              "name": "加農矛",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "earth_drive",
+          "name": "大地衝擊",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "earth_drive",
+              "name": "大地衝擊",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "genesis_ray",
+          "name": "創世之光",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "genesis_ray",
+              "name": "創世之光",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "grand_cross",
+          "name": "聖十字審判",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "grand_cross",
+              "name": "聖十字審判",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "holy_cross",
+          "name": "聖十字攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "holy_cross",
+              "name": "聖十字攻擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "magnum",
+          "name": "怒爆",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "magnum",
+              "name": "怒爆",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "shield_bash",
+          "name": "盾擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shield_bash",
+              "name": "盾擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "shield_boomerang",
+          "name": "迴旋盾擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shield_boomerang",
+              "name": "迴旋盾擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "shield_charge",
+          "name": "盾擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shield_charge",
+              "name": "盾擊",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "shield_press",
+          "name": "盾壓",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shield_press",
+              "name": "盾壓",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "sword_dance",
+          "name": "劍刃之舞",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sword_dance",
+              "name": "劍刃之舞",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rune_knight",
+      "name": "盧恩騎士",
+      "group": "weak",
+      "options": [
+        {
+          "id": "auto_counter",
+          "name": "反擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "auto_counter",
+              "name": "反擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "bash",
+          "name": "狂擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "bash",
+              "name": "狂擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "bowling_bash",
+          "name": "怪物互擊",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "bowling_bash",
+              "name": "怪物互擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "brandish_spear",
+          "name": "騎乘攻擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "brandish_spear",
+              "name": "騎乘攻擊",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "charge_attack",
+          "name": "衝鋒攻擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "charge_attack",
+              "name": "衝鋒攻擊",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "dragon_breath",
+          "name": "龍息",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "dragon_breath",
+              "name": "龍息",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "hundred_spear",
+          "name": "百槍刺",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "hundred_spear",
+              "name": "百槍刺",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "ignition_break",
+          "name": "點火爆破",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "ignition_break",
+              "name": "點火爆破",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "magnum",
+          "name": "怒爆",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "magnum",
+              "name": "怒爆",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "pierce",
+          "name": "連刺攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "pierce",
+              "name": "連刺攻擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "shield_bash",
+          "name": "盾擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "shield_bash",
+              "name": "盾擊",
+              "tier": "c",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "spear_boomerang",
+          "name": "投擲長矛攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "spear_boomerang",
+              "name": "投擲長矛攻擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "sword_dance",
+          "name": "劍刃之舞",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sword_dance",
+              "name": "劍刃之舞",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "wind_cutter",
+          "name": "風之刃",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "wind_cutter",
+              "name": "風之刃",
+              "tier": "a",
+              "expedition": 1.6,
+              "raid": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow_chaser",
+      "name": "魅影追蹤者",
+      "group": "strong",
+      "options": [
+        {
+          "id": "back_stab",
+          "name": "背刺",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "back_stab",
+              "name": "背刺",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "caltrops",
+          "name": "鐵蒺藜",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "caltrops",
+              "name": "鐵蒺藜",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "envenom",
+          "name": "施毒",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "envenom",
+              "name": "施毒",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "fan_of_knives",
+          "name": "刀扇",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fan_of_knives",
+              "name": "刀扇",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "fatal_menace",
+          "name": "致命威脅",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fatal_menace",
+              "name": "致命威脅",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "feint_bomb",
+          "name": "假爆彈",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "feint_bomb",
+              "name": "假爆彈",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "graffiti",
+          "name": "塗鴉",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "graffiti",
+              "name": "塗鴉",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "intimidate",
+          "name": "恐嚇",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "intimidate",
+              "name": "恐嚇",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "poison_bomb",
+          "name": "毒彈",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "poison_bomb",
+              "name": "毒彈",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "raid",
+          "name": "潛擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "raid",
+              "name": "潛擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "reproduce",
+          "name": "複製",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "reproduce",
+              "name": "複製",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "sand_attack",
+          "name": "噴砂",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sand_attack",
+              "name": "噴砂",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "steal_coin",
+          "name": "偷錢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "steal_coin",
+              "name": "偷錢",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "throw_stone",
+          "name": "投擲石頭",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "throw_stone",
+              "name": "投擲石頭",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "triangle_shot",
+          "name": "三角射擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "triangle_shot",
+              "name": "三角射擊",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sorcerer",
+      "name": "元素使",
+      "group": "boost",
+      "options": [
+        {
+          "id": "bolts",
+          "name": "火箭術／冰箭術／雷擊術",
+          "tier": "a",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "firebolt",
+              "name": "火箭術",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            },
+            {
+              "id": "coldbolt",
+              "name": "冰箭術",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            },
+            {
+              "id": "lightning",
+              "name": "雷擊術",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "deluge",
+          "name": "水元素領域",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "deluge",
+              "name": "水元素領域",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "diamond_dust",
+          "name": "鑽石星塵",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "diamond_dust",
+              "name": "鑽石星塵",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "earth_spike",
+          "name": "地震術",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "earth_spike",
+              "name": "地震術",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "elemental_spirit",
+          "name": "元素精靈",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "elemental_spirit",
+              "name": "元素精靈",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "fire_walk",
+          "name": "火焰步道",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_walk",
+              "name": "火焰步道",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "fire_wall",
+          "name": "火焰之壁",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_wall",
+              "name": "火焰之壁",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "heavens_drive",
+          "name": "崩裂術",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "heavens_drive",
+              "name": "崩裂術",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "napalm",
+          "name": "心靈爆破",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "napalm",
+              "name": "心靈爆破",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "psychic_wave",
+          "name": "念力波",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "psychic_wave",
+              "name": "念力波",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "soul_strike",
+          "name": "聖靈召喚",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "soul_strike",
+              "name": "聖靈召喚",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "thunderstorm",
+          "name": "雷爆術",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "thunderstorm",
+              "name": "雷爆術",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "varetyr_spear",
+          "name": "瓦雷特之矛",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "varetyr_spear",
+              "name": "瓦雷特之矛",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "volcano",
+          "name": "火元素領域",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "volcano",
+              "name": "火元素領域",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soul_reaper",
+      "name": "獵靈士",
+      "group": "boost",
+      "options": [
+        {
+          "id": "counter_kick",
+          "name": "還擊踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "counter_kick",
+              "name": "還擊踢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "curse_explosion",
+          "name": "詛咒爆炸",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "curse_explosion",
+              "name": "詛咒爆炸",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "esma",
+          "name": "艾斯麻",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "esma",
+              "name": "艾斯麻",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "espa",
+          "name": "艾斯帕",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "espa",
+              "name": "艾斯帕",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "estin",
+          "name": "艾斯提",
+          "tier": "a",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "estin",
+              "name": "艾斯提",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "estun",
+          "name": "艾斯敦",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "estun",
+              "name": "艾斯敦",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "eswhoo",
+          "name": "艾斯乎",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "eswhoo",
+              "name": "艾斯乎",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "heel_drop",
+          "name": "砸踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "heel_drop",
+              "name": "砸踢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "roundhouse",
+          "name": "轉身踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "roundhouse",
+              "name": "轉身踢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "soul_explosion",
+          "name": "靈魂爆炸",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "soul_explosion",
+              "name": "靈魂爆炸",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "tornado_kick",
+          "name": "迴旋踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "tornado_kick",
+              "name": "迴旋踢",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star_emperor",
+      "name": "拳皇",
+      "group": "strong",
+      "options": [
+        {
+          "id": "counter_kick",
+          "name": "還擊踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "counter_kick",
+              "name": "還擊踢",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "falling_star",
+          "name": "流星殞落",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "falling_star",
+              "name": "流星殞落",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "flash_kick",
+          "name": "閃光踢",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "flash_kick",
+              "name": "閃光踢",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "full_moon_kick",
+          "name": "滿月腳",
+          "tier": "a",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "full_moon_kick",
+              "name": "滿月腳",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "heel_drop",
+          "name": "砸踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "heel_drop",
+              "name": "砸踢",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "new_moon_kick",
+          "name": "朔月腳",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "new_moon_kick",
+              "name": "朔月腳",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "nova_explosion",
+          "name": "新星爆炸",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "nova_explosion",
+              "name": "新星爆炸",
+              "tier": "c",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "prominence_kick",
+          "name": "日珥踢",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "prominence_kick",
+              "name": "日珥踢",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "roundhouse",
+          "name": "轉身踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "roundhouse",
+              "name": "轉身踢",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "solar_burst",
+          "name": "太陽爆炸",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "solar_burst",
+              "name": "太陽爆炸",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "star_emperor_advent",
+          "name": "星帝降臨",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "star_emperor_advent",
+              "name": "星帝降臨",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "tornado_kick",
+          "name": "迴旋踢",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "tornado_kick",
+              "name": "迴旋踢",
+              "tier": "b",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "warmth_sun",
+          "name": "太陽的溫暖",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "warmth_sun",
+              "name": "太陽的溫暖",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sura",
+      "name": "修羅",
+      "group": "boost",
+      "options": [
+        {
+          "id": "asura_strike",
+          "name": "阿修羅霸凰拳",
+          "tier": "b",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "asura_strike",
+              "name": "阿修羅霸凰拳",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "chain_combo",
+          "name": "連環全身掌",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "chain_combo",
+              "name": "連環全身掌",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "combo_finish",
+          "name": "猛龍誇強",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "combo_finish",
+              "name": "猛龍誇強",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "finger_offensive",
+          "name": "彈指神通",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "finger_offensive",
+              "name": "彈指神通",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "holy_light",
+          "name": "神聖之光",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "holy_light",
+              "name": "神聖之光",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "holy_smite",
+          "name": "聖擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "holy_smite",
+              "name": "聖擊",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        },
+        {
+          "id": "knuckle_arrow",
+          "name": "拳之箭",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "knuckle_arrow",
+              "name": "拳之箭",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "rampage_blaster",
+          "name": "狂暴爆破",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "rampage_blaster",
+              "name": "狂暴爆破",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "ruwach",
+          "name": "光獵",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "ruwach",
+              "name": "光獵",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "signum_crucis",
+          "name": "天使之光",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "signum_crucis",
+              "name": "天使之光",
+              "tier": "c",
+              "expedition": 1.7,
+              "raid": 1.4
+            }
+          ]
+        },
+        {
+          "id": "skynet_blow",
+          "name": "天羅地網",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "skynet_blow",
+              "name": "天羅地網",
+              "tier": "a",
+              "expedition": 1.5,
+              "raid": 1.3
+            }
+          ]
+        },
+        {
+          "id": "tiger_cannon",
+          "name": "虎砲",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "tiger_cannon",
+              "name": "虎砲",
+              "tier": "b",
+              "expedition": 1.6,
+              "raid": 1.35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warlock",
+      "name": "咒術士",
+      "group": "normal",
+      "options": [
+        {
+          "id": "bolts",
+          "name": "火箭術／冰箭術／雷擊術",
+          "tier": "a",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "firebolt",
+              "name": "火箭術",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            },
+            {
+              "id": "coldbolt",
+              "name": "冰箭術",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            },
+            {
+              "id": "lightning",
+              "name": "雷擊術",
+              "tier": "a",
+              "expedition": 1.15,
+              "raid": 1.1
+            }
+          ]
+        },
+        {
+          "id": "comet",
+          "name": "彗星術",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "comet",
+              "name": "彗星術",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "crimson_rock",
+          "name": "赤紅岩石",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "crimson_rock",
+              "name": "赤紅岩石",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "fire_pillar",
+          "name": "火柱攻擊",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_pillar",
+              "name": "火柱攻擊",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "fire_wall",
+          "name": "火焰之壁",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "fire_wall",
+              "name": "火焰之壁",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "frost_nova",
+          "name": "霜凍之術",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "frost_nova",
+              "name": "霜凍之術",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "jack_frost",
+          "name": "傑克冰霜",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "jack_frost",
+              "name": "傑克冰霜",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "jupitel_thunder",
+          "name": "雷鳴術",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "jupitel_thunder",
+              "name": "雷鳴術",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "lord_of_vermilion",
+          "name": "怒雷強擊",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "lord_of_vermilion",
+              "name": "怒雷強擊",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "meteor_storm",
+          "name": "隕石術",
+          "tier": "b",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "meteor_storm",
+              "name": "隕石術",
+              "tier": "b",
+              "expedition": 1.25,
+              "raid": 1.18
+            }
+          ]
+        },
+        {
+          "id": "napalm",
+          "name": "心靈爆破",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "napalm",
+              "name": "心靈爆破",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "sight",
+          "name": "火狩",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "sight",
+              "name": "火狩",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "soul_strike",
+          "name": "聖靈召喚",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "soul_strike",
+              "name": "聖靈召喚",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "storm_gust",
+          "name": "暴風雪",
+          "tier": "c",
+          "isDefaultEntry": true,
+          "skills": [
+            {
+              "id": "storm_gust",
+              "name": "暴風雪",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "summon_spheres",
+          "name": "元素法球",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "summon_spheres",
+              "name": "元素法球",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "tetra_vortex",
+          "name": "四重漩渦",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "tetra_vortex",
+              "name": "四重漩渦",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        },
+        {
+          "id": "thunderstorm",
+          "name": "雷爆術",
+          "tier": "c",
+          "isDefaultEntry": false,
+          "skills": [
+            {
+              "id": "thunderstorm",
+              "name": "雷爆術",
+              "tier": "c",
+              "expedition": 1.35,
+              "raid": 1.25
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
