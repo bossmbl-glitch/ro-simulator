@@ -32,7 +32,7 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
  const keys=[...new Set(Object.values(candidateRegistry.snapshots).flatMap(s=>Object.keys(s.entries)))];
  const comparison=versionImpact(candidateRegistry,from,to,keys);
  const profiles=health.profileIds.map(id=>({id,keys:null}));
- const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys},...profiles],comparison.values);
+ const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries)},...profiles],comparison.values);
  function inspect(){
   try{
    const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(!raw)return {valid:true,empty:true,profileIds:[] as string[],history:0,legacy:false};
