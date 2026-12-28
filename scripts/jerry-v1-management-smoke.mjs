@@ -55,6 +55,42 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(row.valueKeys.sort(),['check','synthetic-only']);assert.deepEqual(row.evidenceKeys.sort(),row.valueKeys);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
    console.log('PASS management consistency '+width+'px: A/B invalidation, two tabs, quota, retry and exact impact');
+   const downloadPromise=page.waitForEvent('download');
+   await page.getByRole('button',{name:'下載管理備份',exact:true}).click();
+   const download=await downloadPromise;
+   const parts=[];for await(const part of await download.createReadStream())parts.push(part);
+   const buffer=Buffer.concat(parts),backup=JSON.parse(buffer.toString());
+   assert.deepEqual(Object.keys(backup.data).sort(),['history','snapshots']);
+   assert.deepEqual(backup.data,saved);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
+   const fresh=await browser.newContext({viewport:{width,height:900}});
+   try{
+    const target=await fresh.newPage();target.setDefaultTimeout(15000);target.on('pageerror',e=>errors.push(e.message));
+    await target.goto(page.url(),{waitUntil:'networkidle'});
+    const box=target.getByRole('region',{name:'候選管理備份'});
+    const upload=box.getByLabel('管理備份檔案');
+    const check=box.getByRole('button',{name:'預覽管理還原',exact:true});
+    const apply=box.getByRole('button',{name:'確認還原管理備份',exact:true});
+    const file={name:'test.json',mimeType:'application/json',buffer};
+    const raw=()=>target.evaluate(k=>localStorage.getItem(k),key);
+    const loadout=()=>target.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+    assert.equal(await loadout(),null);
+    await upload.setInputFiles({...file,buffer:Buffer.from('{"format":"other"}')});await check.click();
+    await box.getByText(/無法還原，未寫入/).waitFor();assert.equal(await raw(),null);
+    await upload.setInputFiles(file);await check.click();await apply.waitFor();assert.equal(await raw(),null);
+    await box.getByRole('button',{name:'取消管理還原'}).click();assert.equal(await raw(),null);
+    await check.click();await apply.waitFor();
+    await target.evaluate(([k,v])=>localStorage.setItem(k,v),[key,initial]);
+    await apply.click();await box.getByText(/管理紀錄已變更/).waitFor();assert.equal(await raw(),initial);
+    await check.click();await box.getByText(/將新增 2 個候選/).waitFor();await apply.click();
+    await box.getByText(/已還原 2 個候選/).waitFor();assert.deepEqual(JSON.parse(await raw()),saved);
+    await check.click();await box.getByText(/相同管理紀錄已存在/).waitFor();
+    await target.reload({waitUntil:'networkidle'});
+    assert.equal(await target.getByLabel('管理B版本').locator('option').filter({hasText:'fixture:other'}).count(),1);
+    assert.equal(await loadout(),null);assert.deepEqual(JSON.parse(await raw()),saved);
+    assert.ok(await target.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    console.log('PASS management backup '+width+'px: download, reject, cancel, conflict, append, duplicate and reload');
+   }finally{await fresh.close();}
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log('PASS management '+width+'px: local candidate, cancellation, immutable history, unchanged loadout');
   }finally{await context.close();}
  }
