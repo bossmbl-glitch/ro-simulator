@@ -465,3 +465,4 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 
 .inventory-exact-key {display:block; font-size:.72rem; overflow-wrap:anywhere; color:var(--wiki-muted)}
 .inventory-group-row th button {width:100%; text-align:start; white-space:normal; overflow-wrap:anywhere}
+.inventory-reference-button {display:block;margin-block:3px;max-width:100%;white-space:normal}

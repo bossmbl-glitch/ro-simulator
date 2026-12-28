@@ -19,7 +19,7 @@ import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} fr
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {defaultAscensionTargets,previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
-import {groupInventoryRows,inventoryShortages} from './inventory-view';
+import {groupInventoryRows,inventoryShortages,inventoryReferenceGroups} from './inventory-view';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
@@ -429,6 +429,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [inventorySort,setInventorySort] = useState('count-desc');
  const [inventoryGrouped,setInventoryGrouped] = useState(false);
  const [inventoryMissingOnly,setInventoryMissingOnly] = useState(false);
+ const [inventoryReferenceKey,setInventoryReferenceKey] = useState<string|null>(null);
  const [collapsedInventoryGroups,setCollapsedInventoryGroups] = useState<Set<string>>(()=>new Set());
  const [inventoryFilters,setInventoryFilters] = useState<Partial<Record<InventoryCategory,string>>>({});
  const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
@@ -1176,10 +1177,21 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     }
    });
   const groupRows=groupInventoryRows(matches);
+  // Keep the open editor separate from its last-saved profile and never aggregate
+  // alternatives or old save slots as multiple physical characters.
+  const referenceDrafts=inventoryReferenceKey===null?[]:[
+   {id:'current',label:'目前工作區：'+(characters.activeId?characters.profiles[characters.activeId]?.name??'待確認':'未另存角色'),data:draft,version:characters.activeId?characters.profiles[characters.activeId]?.rulesVersionId:CURRENT_MODEL},
+   ...Object.values(characters.profiles).filter(p=>p.id!==characters.activeId).map(p=>({id:'profile:'+p.id,label:'已保存模擬角色：'+p.name,data:p.draft,version:p.rulesVersionId})),
+   ...(characters.activeId&&characters.unassignedDraft?[{id:'unassigned',label:'未另存工作區（暫存）',data:characters.unassignedDraft,version:undefined}]:[]),
+   ...saves.flatMap((save,index)=>save?[{id:'legacy:'+index,label:'舊配裝存檔 '+(index+1)+'：'+save.name,data:save.draft,version:undefined}]:[]),
+  ];
+  const referenceMatches=inventoryReferenceKey===null?[]:referenceDrafts.map(entry=>({...entry,groups:inventoryReferenceGroups(entry.data,inventoryReferenceKey)})).filter(entry=>entry.groups.length);
+  const referenceCard=inventoryReferenceKey===null?undefined:byKey.get(inventoryReferenceKey);
   const renderInventoryRow=({key,name,version,count,equippedCount,usable,rank,rankLabel}:typeof matches[number])=><tr key={key} data-inventory-key={key}>
    <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td>
    <td>{version}{inventoryGrouped&&<small className="inventory-exact-key">{key}</small>}
-    {inventoryMissingOnly&&<small className="inventory-exact-key">試算缺 {shortage.get(key)} 張</small>}</td>
+    {inventoryMissingOnly&&<small className="inventory-exact-key">試算缺 {shortage.get(key)} 張</small>}
+    <button type="button" className="inventory-reference-button" aria-label={'反查模擬使用 '+key} disabled={!!readError} onClick={()=>setInventoryReferenceKey(key)}>反查</button></td>
    <td>{byKey.has(key)?<button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
     onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button>:<span>{count.toLocaleString('zh-TW')}（版本待確認）</span>}</td>
    <td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
@@ -1268,6 +1280,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
     inventoryNotice && <p role="status">{inventoryNotice}</p>}
    {renderInventoryEditor()}
+   {inventoryReferenceKey!==null&&<Panel title="模擬卡片使用反查" onClose={()=>setInventoryReferenceKey(null)}>
+    <p><strong>{referenceCard?.card.name??'版本待確認'} · {inventoryVersion(referenceCard)}</strong> <code>{inventoryReferenceKey}</code></p>
+    <p className="loadout-effects">只查精確卡片版本的已存選擇。共享裝備每角色只列一次；武器方案各自獨立，舊配裝存檔不等於角色。存檔孔位尚未重新驗證有效性，不代表實際裝備占用、材料缺口或物理持有，不加總也不扣庫存。</p>
+    {readError?<p role="alert">原始存檔待修復，無法完整反查。</p>:referenceMatches.length?referenceMatches.map(entry=><section className="loadout-section" key={entry.id}>
+     <h3>{entry.label}</h3><small>規則版本：{entry.version??'未記錄'}</small>
+     <ul>{entry.groups.map(group=><li key={group.plan??'shared'}><strong>{group.plan===null?'共享裝備記錄':'武器方案 '+(group.plan+1)}</strong>：<span>{group.slots.join('、')}</span></li>)}</ul>
+    </section>):<p>沒有找到此精確版本的已存模擬選擇；不代表遊戲內沒有占用。</p>}
+   </Panel>}
    {inventory.length ? <>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">模擬已插</th><th scope="col">試算可用</th></tr></thead>

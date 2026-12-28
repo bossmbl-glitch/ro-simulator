@@ -26,3 +26,14 @@ test('exact shortage counts come from the current simulation estimator, not inst
  assert.equal(stock[base.key],6);
  assert.deepEqual([...inventoryShortages([{key:'A:1',count:3},{key:'A:1',count:2},{key:'A:2',count:1},{key:'B:1',count:0}])],[['A:1',5],['A:2',1]]);
 });
+
+import {inventoryReferenceGroups} from '../src/inventory-view.ts';
+test('reverse lookup keeps shared equipment once and alternatives separate by exact card key',()=>{
+ const draft={selected:{'head:0':'x:1','main:0':'x:1','main:1':'x:2','off:shield:0':'x:1'},weaponPlans:{active:1,stored:[{selected:{'main:0':'x:1','head:0':'x:1'}},null,{selected:{'main:0':'x:2'}},null]}};
+ const before=JSON.stringify(draft);
+ assert.deepEqual(inventoryReferenceGroups(draft,'x:1'),[{plan:null,slots:['head:0']},{plan:0,slots:['main:0']},{plan:1,slots:['main:0','off:shield:0']}]);
+ assert.deepEqual(inventoryReferenceGroups(draft,'x:2'),[{plan:1,slots:['main:1']},{plan:2,slots:['main:0']}]);
+ assert.deepEqual(inventoryReferenceGroups(draft,'x:3'),[]);
+ assert.equal(JSON.stringify(draft),before);
+ assert.deepEqual(inventoryReferenceGroups({selected:{'head:0':'x:1','main:0':'x:1'}},'x:1'),[{plan:null,slots:['head:0']},{plan:0,slots:['main:0']}]);
+});
