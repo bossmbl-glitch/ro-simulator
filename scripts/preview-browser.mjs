@@ -5,6 +5,7 @@ export async function withPreview({live,webKit=false,args},run){
   // 直接提供 dist，不載入建置階段的外掛。
   const server=live?null:await preview({
     configFile:false,
+    build:{outDir:process.env.SMOKE_DIST_DIR||'dist'},
     preview:{host:'127.0.0.1',port:0,strictPort:false},
   });
   try{

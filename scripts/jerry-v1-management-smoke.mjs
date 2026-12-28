@@ -12,6 +12,7 @@ await withPreview({},async(browser,base)=>{
    const candidate={id:'synthetic:local-smoke',channel:'history',baseVersionId:'jerry:legacy-baseline-d744708',evidence:{reference:'synthetic smoke only',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'},entries:{'synthetic-only':{status:'unknown',reason:'no game evidence',evidence:{reference:'synthetic smoke only',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'}}}};
    await page.getByLabel('候選規則JSON').fill(JSON.stringify(candidate));await page.getByRole('button',{name:'預覽候選',exact:true}).click();
    assert.match(await page.locator('.private-updates').innerText(),/no game evidence/);
+   assert.match(await page.locator('.private-updates').innerText(),/裝備比較／難度顯示：已追蹤的相依未變/,'unrelated rule must not invalidate gear');
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:private-updates:v1')),null);
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    await page.getByRole('button',{name:'預覽候選',exact:true}).click();await page.getByRole('button',{name:'確認保存候選快照',exact:true}).click();
