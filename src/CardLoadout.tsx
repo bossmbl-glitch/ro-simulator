@@ -14,7 +14,7 @@ import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {activeLoadoutGearSets,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
 import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
@@ -49,7 +49,7 @@ import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFT
 import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
-import v0282 from './data/hans-v0282.json' with {type:'json'};
+import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPlanNames,socketCaps,socketLayout,switchPlan,resolveEquipment,dummyInputs,weaponCandidates} from './weapon-plans';
 
 const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
  ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
@@ -103,25 +103,10 @@ const defaultSettings:Settings = {
  mode:'damage',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:defaultMaxPlus,baseline:'',baselineCardGs:null,target:''
 };
 
-type Equipped = Record<string,string|undefined>;
-type EquipmentGs = {base?:number;final?:number};
 const equipmentGsFields = [['base','基礎 GS'],['final','最終 GS']] as const;
-type WeaponPlan = {
- off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
- equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>;
-};
-type WeaponPlans = {active:number; stored:(WeaponPlan|null)[]};
-const weaponPlanNames = ['方案 1','方案 2','方案 3','方案 4'] as const;
 const defaultWeaponPlans:WeaponPlans = {active:0,stored:weaponPlanNames.map(()=>null)};
-const emptyWeaponPlan:WeaponPlan = {off:'shield',extra:{},selected:{},locked:{}};
-const isWeaponKey = (key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
-const socketCaps = v0282.holePunch.maxSlots;
 const savedExtraLimit = (key:string)=>key==='main' ? socketCaps.twoHand-4 : key==='off:shield' ? socketCaps.shield-2 : 2;
 const maximumOpenings = parts.length*2+socketCaps.shield-4;
-const weaponEntries = <T,>(entries:Record<string,T> = {})=>Object.fromEntries(Object.entries(entries).filter(([key])=>isWeaponKey(key)));
-const withWeaponEntries = <T,>(entries:Record<string,T>,weapon?:Record<string,T>)=>({
- ...Object.fromEntries(Object.entries(entries).filter(([key])=>!isWeaponKey(key))),...weaponEntries(weapon),
-});
 type Draft = WeaponPlan & {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
  statPlan?:StatPlan; talentBuilds?:Record<string,string>; recordedSkillLevels?:RecordedSkillLevels;
@@ -339,21 +324,6 @@ function readDamagePanel(hash:string,rules:LapRules) {
  return {job:match[1],values:{damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead}};
 }
 
-function socketLayout(draft:Pick<Draft,'off'|'extra'>,twoHandedMain:boolean) {
- return parts.map(([id,label,baseType]) => {
-  const type = id === 'off' ? draft.off : baseType;
-  const partKey = id === 'off' ? id + ':' + draft.off : id;
-  const base = type === 'weapon' ? 4 : 2;
-  const name = id === 'off' ? '副手・' + (type === 'weapon' ? '武器' : '盾牌') : label;
-  const blocked = id==='off'&&twoHandedMain;
-  const max = blocked ? 0 : type==='weapon' ? twoHandedMain ? socketCaps.twoHand : socketCaps.oneHand :
-   type==='shield' ? socketCaps.shield : socketCaps.other;
-  const extra = blocked ? 0 : Math.min(draft.extra[partKey] ?? 0,max-base);
-  const holes=Array.from({length:blocked ? 0 : base+extra},(_,index) =>
-   ({id:partKey+':'+index,part:id,type,partKey,base,name,index}));
-  return {id,label:name,type,partKey,base,max,extra,blocked,holes};
- });
-}
 
 function readVitLink(hash:string) {
  if (hash.startsWith('#game-panel=')) hash = '#'+(hash.split('&')[1] ?? '');
@@ -529,41 +499,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
- const mainGear = gearItems.get(gearLoadout.main?.itemId ?? -1);
- const twoHandedMain = !!mainGear && isTwoHandedGear(mainGear);
- const socketParts = socketLayout(draft,twoHandedMain);
- const selectedSlots = socketParts.flatMap(part=>part.holes).map(hole => {
-  const current = byKey.get(selected[hole.id] ?? '') ?? null;
-  const required = byKey.get(requiredCards[hole.id] ?? '');
-  // A locked, explicitly specified card is fixed by the solver's required assignment.
-  const isLocked = !!locked[hole.id];
-  return {...hole,current,required,copyLimitExempt:isLocked,locked:isLocked && (!required || required.key === current?.key)};
- });
- const layout = socketParts.map(part=>({...part,holes:selectedSlots.filter(hole=>hole.part===part.id)}));
- const equipmentCount=layout.filter(part=>!part.blocked).length;
  const gearJob = rules.jobs.find(item=>item.id===context.job)?.scaling;
  const gearClass = gearJob==='magic' || gearJob==='ranged' ? gearJob : 'melee';
- const grip:OneHandGrip = !twoHandedMain&&gearLoadout['off:'+off] ? off==='shield' ? 'shield' : 'dual' : 'bare';
+ const resolved=resolveEquipment(draft,gearItems,byKey,stages,gearClass);
+ const {mainGear,twoHandedMain,layout,equipmentCount,grip,gsRules,equippedGear,slots,itemEffects,activeSets,setEffects,gearTotals,gearSkillDamage}=resolved;
  function rememberMainGrip(gear:Record<string,LoadoutGear>):Record<string,LoadoutGear> {
   const main=gear.main;
   if(mainGear&&isOneHandedGear(mainGear)&&main?.actualGs&&!main.actualGs.grip)
    return {...gear,main:{...main,actualGs:{...main.actualGs,grip}}};
   return gear;
  }
- const equippedGear = layout.map(part=>{
-  const gear = part.blocked ? undefined : gearLoadout[part.partKey];
-  const item = gearItems.get(gear?.itemId ?? -1);
-  const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip) : null;
-  const cardGs = part.holes.reduce((sum,hole)=>sum+(hole.current?.gs ?? 0),0);
-  const gearScores = loadoutGearScores(result,gear?.actualGs,cardGs);
-  const scores = item ? gearScores : part.blocked ? undefined : equipmentGs[part.partKey];
-  return {...part,gear,item,result,cardGs,scores,gearScores};
- });
- const gsRules = new Map(equippedGear.map(part=>[part.partKey,part.result?.scoreRule]));
- const slots = selectedSlots.map(hole=>{
-  const rule=gsRules.get(hole.partKey);
-  return {...hole,socketIndex:hole.index,unopened:false,gsRule:rule?.kind==='normal' ? undefined : rule};
- });
  const equipmentTotals = equipmentGsFields.map(([field,label])=>{
   const scores = equippedGear.map(part=>part.scores?.[field]).filter(score=>score !== undefined);
   return {field,label,total:scores.reduce((sum,score)=>sum+score,0),count:scores.length};
@@ -598,11 +543,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const equipped = slots.map(slot => slot.current);
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
- const itemEffects = equippedGear.flatMap(({result})=>result ? [result.effects] : []);
- const activeSets = activeLoadoutGearSets(equippedGear.flatMap(({item,result})=>
-  item&&result?.version ? [{itemId:item.id,version:result.version}] : []));
- const setEffects = activeSets.map(set=>set.effects);
- const gearTotals = totalGearMetrics([...itemEffects,...setEffects]);
  const gearVitSources = equippedGear.flatMap(({item,result,partKey})=>{
   const vit = result&&totalGearMetrics([result.effects]).get('vit');
   return item&&vit ? [{name:item.name,partKey,vit}] : [];
@@ -629,10 +569,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   clearVitLink();
   setNotice('已更新 '+vitMatches.length+' 件裝備的實測 VIT 和坐騎設定。');
  }
- const gearSkillDamage = equippedGear.flatMap(({gear,item})=>{
-  const affix=gear?.skillDamage;
-  return item&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
- });
  const currentEffects = [...new Map(equipped.filter(card => card?.special.length).map(card => [card!.key,card!])).values()];
  const floors = [...minimums.filter(item => item.key),...preserve.map(key => ({key:'effect:'+key,value:1}))];
  const rawCardGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
@@ -732,7 +668,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const livePlan = liveStatPlan(statPlan,context.job);
  const observation=observationReferenceState(statPlan,context.job);
  const observationMismatch=!!(statPlan.observedJob&&statPlan.observedJob!==context.job);
- const panel = projectedPanel(livePlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
+ const {panel,skillBonus}=dummyInputs(resolved,livePlan,talentTotals,jobInfo?.id);
+ function compareWeapons(){
+  return weaponCandidates(draft,weaponPlans).map(candidate=>{
+   if(!candidate)return null;
+   const result=candidate===draft?resolved:resolveEquipment(candidate,gearItems,byKey,stages,gearClass);
+   if(result.slots.some(slot=>candidate.selected[slot.id]&&!slot.current)||
+      result.equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
+   return {...dummyInputs(result,livePlan,talentTotals,jobInfo?.id),active:candidate===draft};
+  });
+ }
  const withoutCards = projectedPanel(livePlan,new Map(),gearTotals,talentTotals,jobInfo?.id);
  const damage:LoadoutDamage = {
   ...baseDamage,
@@ -993,21 +938,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function switchWeaponPlan(index:number) {
   if (index===weaponPlans.active) return;
-  const target=weaponPlans.stored[index] ?? emptyWeaponPlan;
-  const stowed:WeaponPlan={
-   off,extra:weaponEntries(extra),selected:weaponEntries(selected),locked:weaponEntries(locked),
-   required:weaponEntries(requiredCards),equipmentGs:weaponEntries(equipmentGs),gearLoadout:weaponEntries(gearLoadout),
-  };
+  const {next,plans}=switchPlan(draft,weaponPlans,index);
   stopFit();setUndo(null);setActive(null);setGearEditor(null);setNotice('');
-  setWeaponPlans({active:index,stored:weaponPlans.stored.map((plan,slot)=>
-   slot===weaponPlans.active ? stowed : slot===index ? null : plan)});
-  setOff(target.off);
-  setExtra(previous=>withWeaponEntries(previous,target.extra));
-  setSelected(previous=>withWeaponEntries(previous,target.selected));
-  setLocked(previous=>withWeaponEntries(previous,target.locked));
-  setRequiredCards(previous=>withWeaponEntries(previous,target.required));
-  setEquipmentGs(previous=>withWeaponEntries(previous,target.equipmentGs));
-  setGearLoadout(previous=>withWeaponEntries(previous,target.gearLoadout));
+  setWeaponPlans(plans);
+  setOff(next.off);
+  setExtra(next.extra);
+  setSelected(next.selected);
+  setLocked(next.locked);
+  setRequiredCards(next.required);
+  setEquipmentGs(next.equipmentGs);
+  setGearLoadout(next.gearLoadout);
   setSettings(previous=>({...previous,baselineCardGs:null,baselineCards:undefined}));
   setFit(null);
  }
@@ -1485,7 +1425,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
      <TrainingDummy previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
-      skillBonus={gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talentTotals.get('skillDamage:rolling_cutter')??0)}
+      skillBonus={skillBonus} compareWeapons={compareWeapons} weaponKey={JSON.stringify([draft,panel,skillBonus,!!talentCatalog])}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>
    </div>}
