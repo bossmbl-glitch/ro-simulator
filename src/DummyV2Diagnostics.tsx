@@ -1,7 +1,8 @@
+import {damageTimeline} from './dummy-v2-timeline.ts';
 import {compareDiagnosticScope} from './dummy-v2-comparison.ts';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {DiagnosticRequest,DiagnosticResponse,Diagnostics} from './dummy-v2-diagnostics.ts';
-import {sourceNames} from './dummy-v2-labels.ts';
+import {formatTimelineDamage,sourceNames} from './dummy-v2-labels.ts';
 
 const pageSize=10;
 const sourceName=(source:keyof typeof sourceNames)=>source==='direct'?'迴旋斬 · 直擊':'迴旋斬 · '+sourceNames[source];
@@ -36,7 +37,7 @@ export function DummyV2Diagnostics(request:DiagnosticRequest){
   <p>按需追蹤已確認的模型場景，每個模型最多 20,000 筆。超量時不顯示部分結果。</p>
   {!data&&<button type="button" onClick={busy?stop:start}>{busy?'取消診斷':'追蹤本次事件'}</button>}
   {error&&<p role="alert">{error}</p>}
-  {data&&<EventView data={data}/>}
+  {data&&<EventView data={data} duration={request.pair.jerry.scene.duration}/>}
  </section>;
 }
 
@@ -61,7 +62,29 @@ function Comparison({data,scope}:{data:Diagnostics;scope:'all'|'main'}){
  </details>;
 }
 
-function EventView({data}:{data:Diagnostics}){
+function Timeline({run,scope,duration,model}:{run:Diagnostics['jerry'];scope:'all'|'main';duration:number;model:string}){
+ const [open,setOpen]=useState(false);
+ const result=useMemo(()=>open?damageTimeline(run,scope,duration):null,[open,run,scope,duration]);
+ return <details className="dummy-detail" onToggle={event=>setOpen(event.currentTarget.open)}>
+  <summary>傷害時間軸</summary>
+  {open&&<>
+   <p>{model} · {scope==='all'?'全場':'主目標'} · 全部來源的模型正傷害，每 5 秒一段，含起點，僅末段含終點。非遊戲實測。</p>
+   {!result?<p>事件資料不足或合計不符，無法顯示時間軸。</p>:<>
+    {result.incomplete&&<p>部分特效未建模，各段僅列已知傷害，完整傷害未知。</p>}
+    {!result.hits?<p>此範圍無正傷害事件，原因未知。</p>:
+     <table className="dummy-report" aria-label="分段模型傷害">
+      <thead><tr><th scope="col" style={{width:'32%'}}>區間（秒）</th><th scope="col">傷害</th><th scope="col">命中次數</th></tr></thead>
+      <tbody>{result.bins.map(bin=><tr key={bin.start}>
+       <th scope="row">{bin.start}–{bin.end}</th><td data-damage={bin.damage}>{bin.hits?formatTimelineDamage(bin.damage):'無正傷害事件'}</td><td>{bin.hits}</td>
+      </tr>)}</tbody>
+      <tfoot><tr><th scope="row">{result.incomplete?'已知小計':'合計'}</th><td data-damage={result.damage}>{formatTimelineDamage(result.damage)}</td><td>{result.hits}</td></tr></tfoot>
+     </table>}
+   </>}
+  </>}
+ </details>;
+}
+
+function EventView({data,duration}:{data:Diagnostics;duration:number}){
  const [model,setModel]=useState<'jerry'|'reference'>('jerry'),[scope,setScope]=useState<'all'|'main'>('all');
  const [filter,setFilter]=useState(''),[page,setPage]=useState(0);
  const summary=data[model][scope];
@@ -79,6 +102,7 @@ function EventView({data}:{data:Diagnostics}){
   </div>
   <p>{summary.incomplete?'部分特效未建模，完整總傷未知。已知小計':'模型總傷'} {summary.damage} · 正傷害命中 {summary.hits} 次</p>
   <ul aria-label="技能與特效分組">{summary.groups.map(g=><li key={g.source}>{sourceName(g.source)}：{g.damage} 傷害 · {g.hits} 次</li>)}</ul>
+  <Timeline run={data[model]} scope={scope} duration={duration} model={model==='jerry'?'Jerry':'參考'}/>
   <Comparison data={data} scope={scope}/>
   <p>以下按引擎入帳順序列出模型事件，非遊戲實測。單次公式代入與因果關係未知。篩選只影響明細。</p>
   <label>明細來源<select style={{maxWidth:'100%'}} value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>
