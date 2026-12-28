@@ -1,8 +1,11 @@
 import {useEffect,useMemo,useState} from 'react';
 import {jobSkillReference} from './job-skill-reference';
+import {formatValue} from './card-loadout';
+import {skillBonusRows,type GearSkillBonus} from './job-skill-bonuses';
+import type {loadoutTalentEffects} from './loadout-talents';
 import {localizedSkillName,RANK_LABELS,SKILL_TAGS,type SkillCatalog} from './skills';
 
-export function LoadoutJobSkillReference({job}:{job:string}){
+export function LoadoutJobSkillReference({job,gearSkillDamage,talents}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>}){
  const [open,setOpen]=useState(false);
  const [catalog,setCatalog]=useState<SkillCatalog|null>(null);
  const [error,setError]=useState(false);
@@ -18,6 +21,7 @@ export function LoadoutJobSkillReference({job}:{job:string}){
    }).catch(err=>{if(err.name!=='AbortError')setError(true)});
   return ()=>controller.abort();
  },[open,catalog]);
+ const bonuses=skillBonusRows(gearSkillDamage,talents.applied);
  const groups=useMemo(()=>{try{return catalog?jobSkillReference(catalog,job):null}catch{return null}},[catalog,job]);
  return <details className="loadout-stat-baseline" onToggle={e=>setOpen(e.currentTarget.open)}>
   <summary>目前職業技能與被動參照</summary>
@@ -26,6 +30,8 @@ export function LoadoutJobSkillReference({job}:{job:string}){
    {open&&(error?<p role="alert">技能圖鑑載入失敗，收合後重試。</p>:!catalog?<p role="status">讀取 HANS 技能資料…</p>:!groups?<p role="status">目前職業或職業路線資料待確認，不套用其他職業技能。</p>:<>
     <p className="loadout-effects">HANS 圖鑑來源版 {catalog.source.version??'未記錄'}；整理日期 {catalog.reviewedAt}。非目前遊戲實測。</p>
     {job==='super_novice'&&<p className="loadout-effects">只列圖鑑直接登錄的專屬技能；可學習的其他技能及實際啟用尚未在此核對。</p>}
+    <p className="loadout-effects">目前已計入的裝備詞綴與天賦專屬增傷以同一計算來源顯示。未列出不等於零；條件效果、通用傷害和實際技能等級仍未換算為單招 DPS。</p>
+    {talents.error&&<p role="status">天賦資料未能核對，現有貢獻不包含該天賦配點。</p>}
     {groups.map(({job:entry,entries})=><div key={entry.id} data-skill-job={entry.id}>
      <h3>{RANK_LABELS[entry.rank]??'階段待核'} · {entry.name}</h3>
      <ul>{entries.map(({id,skill})=><li key={id} data-skill-id={id}>
@@ -33,6 +39,10 @@ export function LoadoutJobSkillReference({job}:{job:string}){
       {skill.tags.includes('passive')&&<small> · 圖鑑標記被動</small>}
       <small> · {Array.from(new Set(skill.tags.filter(t=>t!=='passive').map(t=>SKILL_TAGS[t]).filter(Boolean))).join('、')||'類型待核'}</small>
       </>:<span>{id} · 資料缺失待確認</span>}
+      {bonuses.get(id)&&<details>
+       <summary>已計專屬增傷 {formatValue(bonuses.get(id)!.value)}%</summary>
+       <dl className="loadout-status-breakdown">{bonuses.get(id)!.sources.map(({label,value},index)=><div key={label+':'+index}><dt>{label}</dt><dd>{value>0?'+':''}{formatValue(value)}%</dd></div>)}</dl>
+      </details>}
      </li>)}</ul>
     </div>)}
    </>)}

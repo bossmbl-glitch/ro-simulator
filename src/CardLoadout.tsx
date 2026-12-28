@@ -1614,7 +1614,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     </details>}
     <LoadoutCharacterStatus plan={livePlan} panel={panel} cards={panelCards} gear={totalGearMetrics(itemEffects)} sets={totalGearMetrics(setEffects)} talents={talentEffects}
      tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage} gearVitSources={gearVitSources}/>
-    <LoadoutJobSkillReference job={context.job}/>
+    <LoadoutJobSkillReference job={context.job} gearSkillDamage={gearSkillDamage} talents={talentEffects}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色狀態依目前的配點、裝備、卡片、天賦和坐騎估算。未收錄的套裝與詞綴會造成試算差異。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定配點與額外加成</button>
