@@ -21,6 +21,16 @@ function explicit(text:string):number{
  return Number(text);
 }
 
+export function assertHurtBudget(scene:Pick<V2Scene,'duration'|'hurtGap'|'incomingDamage'>){
+ // WIP advances one timer tick per incoming event. Bound new captures by the maximum
+ // direct target evaluations per model (120 s / 0.1 s × 12 targets), not a gameplay rule.
+ // Include the engine's epsilon in the horizon. No timer is registered at hurtGap=0.
+ if(scene.hurtGap>0){
+  if(scene.incomingDamage===0)throw Error('Unresolved zero-damage hurt event');
+  if(Math.floor((scene.duration+1e-8)/scene.hurtGap)>14400)throw Error('Too many v2 hurt events');
+ }
+}
+
 // Opt-in capture only. Feed the original controls before WIP numberIn applies fallback values.
 export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
  const scene=immutableJson(input);
@@ -29,13 +39,7 @@ export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
  for(const key of ['hurtGap','incomingDamage','playerHp','primaryHp'] as const){
   if(explicit(controls[key])!==scene[key])throw Error('Unresolved v2 condition');
  }
- // WIP advances one timer tick per incoming event. Bound new captures by the maximum
- // direct target evaluations per model (120 s / 0.1 s × 12 targets), not a gameplay rule.
- // Include the engine's epsilon in the horizon. No timer is registered at hurtGap=0.
- if(scene.hurtGap>0){
-  if(scene.incomingDamage===0)throw Error('Unresolved zero-damage hurt event');
-  if(Math.floor((scene.duration+1e-8)/scene.hurtGap)>14400)throw Error('Too many v2 hurt events');
- }
+ assertHurtBudget(scene);
  if(scene.direct.basis==='measured-input-estimate'?explicit(controls.measured)!==scene.direct.measuredCrit:
   typeof controls.measured!=='string'||controls.measured.trim()!=='')throw Error('Ambiguous v2 direct input');
  const jerry=explicit(controls.jerrySignature);
