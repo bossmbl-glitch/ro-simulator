@@ -10,3 +10,8 @@ export const sourceNames:Record<typeof dummyV2Sources[number],string> = {
  retribution:'受擊反擊',reflect:'免傷反射',guardReflect:'反射與護盾',tentacle:'觸手反擊',avatar:'化身・暗影彈',
  sandWolves:'沙狼群',beastPack:'召喚獸群',hatch:'蟲巢・孵化',frozenDebt:'封印債',
 };
+
+const timelineNumber=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
+export function formatTimelineDamage(value:number){
+ return value!==0&&Math.abs(value)<.005?value.toExponential(2):timelineNumber.format(value);
+}

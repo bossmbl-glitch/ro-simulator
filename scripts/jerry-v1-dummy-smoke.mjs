@@ -72,11 +72,35 @@ await withPreview({},async(browser,base)=>{
    await comparison.waitFor();
    assert.match(await totals.nth(0).innerText(),/／120$/);
    assert.equal(await totals.nth(2).innerText(),'0／0');
+   const timeline=diagnostics.getByRole('table',{name:'分段模型傷害',exact:true});
+   assert.equal(await timeline.count(),0);
+   await diagnostics.getByText('傷害時間軸',{exact:true}).click();
+   await timeline.waitFor();
+   const checkTimeline=async(index,hits)=>{
+    const bins=await timeline.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[Number(r.cells[1].dataset.damage),Number(r.cells[2].textContent)]));
+    assert.equal(bins.length,6);
+    assert.equal(bins.reduce((n,b)=>n+b[1],0),hits);
+    const cells=await timeline.locator('td[data-damage]').evaluateAll(nodes=>nodes.map(n=>[n.dataset.damage,n.textContent]));
+    assert.equal(cells.length,7);
+    for(const [raw,label] of cells){
+     assert.ok(Number(raw)>0);
+     assert.equal(label,Number(raw).toLocaleString('zh-TW',{maximumFractionDigits:2}));
+    }
+    const damage=await timeline.locator('tfoot td').first().getAttribute('data-damage');
+    const count=await timeline.locator('tfoot td').last().innerText();
+    assert.equal(damage+'／'+count,await totals.nth(index).innerText());
+    assert.ok(Math.abs(bins.reduce((n,b)=>n+b[0],0)-Number(damage))<=Number(damage)*1e-12);
+   };
+   await checkTimeline(0,120);
    await diagnostics.getByRole('button',{name:'下一頁事件'}).click();
    await diagnostics.getByText('共 120 筆 · 第 2／12 頁',{exact:true}).waitFor();
    await source.selectOption('direct');
    await diagnostics.getByText('共 120 筆 · 第 1／12 頁',{exact:true}).waitFor();
-   await scope.selectOption('main');await model.selectOption('reference');
+   await checkTimeline(0,120);
+   await scope.selectOption('main');await checkTimeline(0,30);
+   await model.selectOption('reference');
+   await checkTimeline(1,30);
+   console.log('PASS v2 timeline '+width+'px: opt-in intervals, model totals, scopes, independent of detail filters');
    await diagnostics.getByText(/正傷害命中 30 次/).waitFor();
    assert.equal(await source.inputValue(),'');
    assert.match(await totals.nth(1).innerText(),/／30$/);
