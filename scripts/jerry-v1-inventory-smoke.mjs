@@ -7,10 +7,24 @@ await withPreview({},async(browser,base)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(new URL('?page=card-loadout',base).href,{waitUntil:'networkidle'});await page.locator('.simulation-profiles').waitFor();
-   await page.evaluate(()=>{const key='ro-simulator:card-loadout:v1',data=JSON.parse(localStorage.getItem(key));data.owned={'4678:0:6':23};delete data.inventoryJournal;localStorage.setItem(key,JSON.stringify(data));});
+   await page.evaluate(()=>{const key='ro-simulator:card-loadout:v1',data=JSON.parse(localStorage.getItem(key));data.owned={'4678:0:6':23,'4678:0:5':2};delete data.inventoryJournal;localStorage.setItem(key,JSON.stringify(data));});
    await page.reload({waitUntil:'networkidle'});
    const count=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned['4678:0:6']);
    await page.getByRole('button',{name:'我的庫存',exact:true}).click();
+   const inventoryTable=page.locator('table.loadout-inventory');
+   const sameName=page.getByLabel('同名分組',{exact:true});
+   await sameName.check();
+   const group=inventoryTable.getByRole('button',{name:'傘蜥王卡片 · 2 個版本',exact:true});
+   await group.waitFor();
+   assert.equal(await inventoryTable.locator('tr[data-inventory-key="4678:0:6"]').count(),1);
+   assert.equal(await inventoryTable.locator('tr[data-inventory-key="4678:0:5"]').count(),1);
+   await group.click();assert.equal(await inventoryTable.locator('tr[data-inventory-key]').count(),0);
+   await group.click();assert.equal(await inventoryTable.locator('tr[data-inventory-key]').count(),2);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   await page.getByRole('searchbox',{name:'搜尋庫存'}).fill('4678:0:5');
+   assert.equal(await inventoryTable.locator('tr[data-inventory-key]').count(),1);
+   await page.getByRole('searchbox',{name:'搜尋庫存'}).fill('');
+   await sameName.uncheck();assert.equal(await count(),23);
    const income=page.locator('.inventory-income');await income.locator('summary').first().click();
    await income.getByLabel('收入批次編號').fill('synthetic-batch');await income.getByLabel('單次收入文字').fill('4678:0:6,19');
    await income.getByRole('button',{name:'預覽收入',exact:true}).click();assert.equal(await count(),23);
@@ -33,9 +47,28 @@ await withPreview({},async(browser,base)=>{
    await picker.getByRole('button',{name:/傘蜥王卡片/}).first().click();
    await picker.getByRole('button',{name:'確認插卡',exact:true}).click();
    assert.equal(await count(),23,'simulation equip never consumes the actual cardbook');
+   await page.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.selected).some(Boolean));
+   const simulated=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.selected);
    await page.getByRole('group',{name:'插卡孔位'}).getByRole('button').first().click();
    await page.getByRole('dialog').getByRole('button',{name:'拔除卡片',exact:true}).click();
    assert.equal(await count(),23,'simulation unequip never creates an actual copy');
+   // Synthetic zero-stock simulated slot, not a physical card. Exact requirement rows
+   // must be visible even with no owned cards and must not write any inventory.
+   await page.evaluate(selected=>{const key='ro-simulator:card-loadout:v1',data=JSON.parse(localStorage.getItem(key));data.draft.selected=selected;data.owned={};delete data.inventoryJournal;localStorage.setItem(key,JSON.stringify(data));},simulated);
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:'我的庫存',exact:true}).click();
+   const actual=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned);
+   assert.deepEqual(await actual(),{});
+   const totals=page.getByLabel('庫存統計');
+   assert.match(await totals.innerText(),/模擬已插\s*1 張/);
+   assert.match(await totals.innerText(),/卡冊\s*0 張/);
+   await page.getByLabel('目前模擬方案升階試算缺口',{exact:true}).check();
+   const missing=page.locator('table.loadout-inventory tr[data-inventory-key]').filter({hasText:'試算缺'});
+   assert.ok(await missing.count()>0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   assert.deepEqual(await actual(),{});
+   await page.getByLabel('目前模擬方案升階試算缺口',{exact:true}).uncheck();
+   assert.deepEqual(await actual(),{});
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    console.log('PASS inventory '+width+'px: preview/cancel/commit/retry/undo/reload and migration backup');
   }finally{await context.close();}

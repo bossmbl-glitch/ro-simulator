@@ -18,7 +18,8 @@ import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
 import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
-import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
+import {defaultAscensionTargets,previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
+import {groupInventoryRows,inventoryShortages} from './inventory-view';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
@@ -426,6 +427,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  },[]);
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
+ const [inventoryGrouped,setInventoryGrouped] = useState(false);
+ const [inventoryMissingOnly,setInventoryMissingOnly] = useState(false);
+ const [collapsedInventoryGroups,setCollapsedInventoryGroups] = useState<Set<string>>(()=>new Set());
  const [inventoryFilters,setInventoryFilters] = useState<Partial<Record<InventoryCategory,string>>>({});
  const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
  const [inventoryNotice,setInventoryNotice] = useState('');
@@ -1135,7 +1139,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   const replaceInventory = inventoryImport?.replace ?? false;
   const canImport = importedCounts && [...importedCounts.keys()].every(key=>byKey.has(key));
 
-  const inventory = [...new Set([...Object.keys(available),...installed.keys()])].map(key=>[key,available[key]??0] as const).filter(([key,count])=>count>0||(installed.get(key)??0)>0)
+  // Use the same estimator as the ascension page, only when explicitly requested.
+  const ascension = inventoryMissingOnly ? previewLoadoutAscension(slots,byKey,available,recipes,ascensionTargets.defaultGoal,ascensionTargets.byCard,ascensionTargets.bySlot) : null;
+  const shortage=inventoryShortages(ascension?.materials.missing??[]);
+  const inventory = [...new Set([...Object.keys(available),...installed.keys(),...shortage.keys()])].map(key=>[key,available[key]??0] as const).filter(([key,count])=>count>0||(installed.get(key)??0)>0||shortage.has(key))
    .map(([key,stock]) => {
     const count = owned[key] ?? 0;
     const equippedCount = installed.get(key) ?? 0;
@@ -1155,7 +1162,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    });
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
   const matches = inventory.filter(({name,version,key,rankLabel,categories}) =>
-   inventoryCategories.every(category=>!inventoryFilters[category] || categories[category].includes(inventoryFilters[category])) &&
+   (!inventoryMissingOnly||shortage.has(key)) && inventoryCategories.every(category=>!inventoryFilters[category] || categories[category].includes(inventoryFilters[category])) &&
    [name,version,key,rankLabel,...categories.kind].some(value => value.normalize('NFKC').toLowerCase().includes(search)))
    .sort((a,b) => {
     const versions = a.versionGroup-b.versionGroup || b.versionLevel-a.versionLevel;
@@ -1168,6 +1175,15 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
      default: return b.count-a.count || byName();
     }
    });
+  const groupRows=groupInventoryRows(matches);
+  const renderInventoryRow=({key,name,version,count,equippedCount,usable,rank,rankLabel}:typeof matches[number])=><tr key={key} data-inventory-key={key}>
+   <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td>
+   <td>{version}{inventoryGrouped&&<small className="inventory-exact-key">{key}</small>}
+    {inventoryMissingOnly&&<small className="inventory-exact-key">試算缺 {shortage.get(key)} 張</small>}</td>
+   <td>{byKey.has(key)?<button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
+    onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button>:<span>{count.toLocaleString('zh-TW')}（版本待確認）</span>}</td>
+   <td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
+  </tr>;
   const total = inventory.reduce((sum,item) => sum+item.count,0);
   const equippedTotal = inventory.reduce((sum,item) => sum+item.equippedCount,0);
   const usableTotal = inventory.reduce((sum,item) => sum+item.usable,0);
@@ -1176,8 +1192,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     <h2>我的庫存</h2>
     <dl className="loadout-inventory-totals" aria-label="庫存統計">
      <div><dt>卡冊</dt><dd>{total.toLocaleString('zh-TW')} 張</dd></div>
-     <div><dt>已插</dt><dd>{equippedTotal.toLocaleString('zh-TW')} 張</dd></div>
-     <div><dt>可用</dt><dd>{usableTotal.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>模擬已插</dt><dd>{equippedTotal.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>試算可用</dt><dd>{usableTotal.toLocaleString('zh-TW')} 張</dd></div>
     </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
@@ -1220,9 +1236,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       <option value="rank">MVP → 小王 → 一般</option>
      </select></label>
     </>}
+    <label className="loadout-check"><input type="checkbox" checked={inventoryGrouped} onChange={e=>setInventoryGrouped(e.target.checked)}/>同名分組</label>
+    <label className="loadout-check"><input type="checkbox" checked={inventoryMissingOnly} onChange={e=>setInventoryMissingOnly(e.target.checked)}/>目前模擬方案升階試算缺口</label>
     <button type="button" className="loadout-primary"
      onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button>
    </div>
+   {ascension&&<p className="loadout-effects">目前方案已知試算缺口：{ascension.materials.missingCount.toLocaleString('zh-TW')} 張（整套配裝，非實際合成或物理占用；篩選不改總計）。
+    {ascension.rows.some(row=>row.limited>0)&&' 部分目標配方待確認，缺口可能不完整。'}
+    {ascension.materials.unknownFees>0&&' 部分費用待確認。'}</p>}
    {!!inventory.length&&<section className="loadout-inventory-categories" aria-label="庫存分類">
     {inventoryCategories.map(category=>{
      const counts = new Map<string,number>();
@@ -1250,12 +1271,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {inventory.length ? <>
     {matches.length ? <table className="loadout-inventory">
      <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">模擬已插</th><th scope="col">試算可用</th></tr></thead>
-     <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
-      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
-       onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button></td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
-     </tr>)}</tbody>
+     {inventoryGrouped?groupRows.map(({name,rows})=><tbody key={name}>
+      {rows.length>1&&<tr className="inventory-group-row"><th colSpan={5} scope="rowgroup"><button type="button" aria-expanded={!collapsedInventoryGroups.has(name)}
+       onClick={()=>setCollapsedInventoryGroups(previous=>{const next=new Set(previous);if(next.has(name))next.delete(name);else next.add(name);return next;})}>{name} · {rows.length} 個版本</button></th></tr>}
+      {(rows.length===1||!collapsedInventoryGroups.has(name))&&rows.map(renderInventoryRow)}
+     </tbody>):<tbody>{matches.map(renderInventoryRow)}</tbody>}
     </table> : <p>找不到符合的卡片。</p>}
-   </> : <p>目前沒有庫存。可用「新增卡片」登記卡冊張數。</p>}
+   </> : <p>{inventoryMissingOnly?'目前沒有可列出的已知試算缺口。':'目前沒有庫存。可用「新增卡片」登記卡冊張數。'}</p>}
    <small>卡冊是實際登記數量；模擬已插及試算可用不代表實際占用或持有。版本／角色切換不扣卡冊。</small>
   </section>;
  }
