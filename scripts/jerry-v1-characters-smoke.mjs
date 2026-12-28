@@ -49,6 +49,24 @@ await withPreview({},async(browser,base)=>{
    page.once('dialog',dialog=>dialog.accept());
    await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
    await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.profiles).length===0);
+   // Synthetic gear affix fixture in this isolated browser; never use real owned data.
+   await page.evaluate(()=>{
+    const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
+    value.draft.job='warlock';
+    value.draft.gearLoadout={...value.draft.gearLoadout,'head-top':{itemId:5170,version:'normal:1',quality:4,refine:0,stars:0,affixes:[],skillDamage:{id:'comet',bonus:12}}};
+    localStorage.setItem(key,JSON.stringify(value));
+   });
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:'角色狀態',exact:true}).click();
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+   const comet=refs.locator('[data-skill-id="comet"]');
+   await comet.getByText('已計專屬增傷 12%',{exact:true}).click();
+   assert.match(await comet.innerText(),/羽毛貝雷帽/);
+   const stats=page.getByRole('region',{name:'技能傷害（天賦、裝備詞綴）',exact:true});
+   assert.match(await stats.innerText(),/彗星術.*12%/s);
+   await job.selectOption('mage');
+   await refs.locator('[data-skill-job="mage"]').waitFor();
+   assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);console.log('PASS characters '+width+'px: profiles, snapshots, reload, v1 backup, unchanged bag');
   }finally{await context.close();}

@@ -5,6 +5,7 @@ import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {vitDamageMultiplier} from './loadout-damage';
 import {computeOverflowDamage,OVERFLOW_RULES} from './overflow-damage';
 import {skillDamageAffixNames} from './skill-affix';
+import {skillBonusRows} from './job-skill-bonuses';
 
 import type {loadoutTalentEffects} from './loadout-talents';
 type Segment = {label:string;text:string};
@@ -64,17 +65,9 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,sets,talents,tier,
   {label:'天賦',value:panel.damageSources.talents},{label:'寵物',value:panel.damageSources.pet},
   {label:'面板基準差額',value:panel.otherDamage},
  ].filter(({value})=>Math.abs(value)>=.005).map(({label,value})=>({label,text:(value>0?'+':'')+formatValue(value)+'%'}));
- const skillRows = new Map<string,{label:string;value:number;unit:string;sources:Segment[]}>();
- const addSkillDamage = (id:string,source:string,bonus:number)=>{
-  if (!bonus) return;
-  const row = skillRows.get(id) ?? {label:skillDamageAffixNames[id] ?? id,value:0,unit:'%',sources:[]};
-  row.value += bonus;
-  row.sources.push({label:source,text:'+'+formatValue(bonus)+'%'});
-  skillRows.set(id,row);
- };
- for (const {id,source,bonus} of gearSkillDamage) addSkillDamage(id,source,bonus);
- for (const effect of talents.applied)
-  if (effect.key.startsWith('skillDamage:')) addSkillDamage(effect.key.slice('skillDamage:'.length),'天賦 · '+effect.name,effect.value);
+ const skillRows = Array.from(skillBonusRows(gearSkillDamage,talents.applied),([id,row])=>({
+  label:skillDamageAffixNames[id]??id,value:row.value,unit:'%',sources:row.sources.map(({label,value})=>({label,text:(value>0?'+':'')+formatValue(value)+'%'})),
+ }));
  const attackRow = (label:string,value:number,keys:string[],allocation:number):StatusValue=>{
   const power = attackPower(value,tier)*100;
   return {label,value,sources:breakdown(keys,'+'+formatValue(allocation)),
@@ -186,7 +179,7 @@ export function LoadoutCharacterStatus({plan,panel,cards,gear,sets,talents,tier,
     hint:key==='vit'?'傷害 ×'+vitMultiplier.toFixed(3):undefined,
    };
   })}/>
-  {!!skillRows.size&&<StatGroup title="技能傷害（天賦、裝備詞綴）" rows={[...skillRows.values()].sort((a,b)=>b.value-a.value)}/>}
+  {!!skillRows.length&&<StatGroup title="技能傷害（天賦、裝備詞綴）" rows={skillRows.sort((a,b)=>b.value-a.value)}/>}
   {!!talents.conditional.length&&<section className="loadout-status-group loadout-conditional-effects">
    <h3>天賦技能與條件效果</h3>
    <details className="loadout-stat-sources">
