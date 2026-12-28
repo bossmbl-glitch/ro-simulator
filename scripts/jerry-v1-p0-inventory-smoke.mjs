@@ -19,6 +19,26 @@ await withPreview({},async(browser,base)=>{
   const count=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned['4678:0:6']);assert.equal(await count(),42);
   await income.getByLabel('單次收入文字').fill('4678:0:6,19');await income.getByRole('button',{name:'預覽收入',exact:true}).click();assert.equal(await count(),42);assert.match(await income.getByRole('status').innerText(),/已使用/);
   await income.getByRole('button',{name:'開始新收入批次',exact:true}).click();await income.getByRole('button',{name:'預覽收入',exact:true}).click();await income.getByRole('button',{name:'確認收入入帳',exact:true}).click();assert.equal(await count(),61);
-  await page.reload({waitUntil:'networkidle'});assert.equal(await count(),61);console.log('PASS P0 inventory: simulated copy does not inflate materials; normalized income, retry and distinct batch 23→42→61');
+  // A blocked primary write must not be represented as a successful editor save.
+  const blockPrimaryWrite=()=>page.evaluate(()=>{const original=Storage.prototype.setItem;window.restoreInventoryStorage=()=>Storage.prototype.setItem=original;Storage.prototype.setItem=function(k,v){if(k==='ro-simulator:card-loadout:v1')throw new DOMException('quota','QuotaExceededError');return original.call(this,k,v);};});
+  const restoreWrite=()=>page.evaluate(()=>window.restoreInventoryStorage());
+  await blockPrimaryWrite();
+  await row.getByRole('button',{name:/修改.*卡冊張數/}).click();
+  const edit=page.getByRole('dialog',{name:'修改卡片庫存'}),amount=edit.getByRole('spinbutton',{name:'卡冊張數'});
+  await amount.fill('42');await edit.getByRole('button',{name:'儲存張數'}).click();
+  assert.equal(await count(),61);assert.equal(await amount.inputValue(),'42');
+  assert.match(await edit.getByRole('alert').innerText(),/卡冊未變更/);
+  await restoreWrite();await edit.getByRole('button',{name:'儲存張數'}).click();await edit.waitFor({state:'hidden'});assert.equal(await count(),42);
+  // Income should retain the existing preview, input and ID on quota failure.
+  await income.getByRole('button',{name:'開始新收入批次',exact:true}).click();
+  const batchInput=income.getByLabel('收入批次編號'),textInput=income.getByLabel('單次收入文字');
+  const retryId=await batchInput.inputValue();await textInput.fill('4678:0:6,19');
+  await income.getByRole('button',{name:'預覽收入',exact:true}).click();await blockPrimaryWrite();
+  await income.getByRole('button',{name:'確認收入入帳',exact:true}).click();
+  assert.equal(await count(),42);assert.equal(await textInput.inputValue(),'4678:0:6,19');assert.equal(await batchInput.inputValue(),retryId);
+  assert.match(await income.getByRole('status').innerText(),/卡冊未變更/);
+  await restoreWrite();await income.getByRole('button',{name:'確認收入入帳',exact:true}).click();assert.equal(await count(),61);
+  await textInput.fill('4678:0:6,19');await income.getByRole('button',{name:'預覽收入',exact:true}).click();assert.equal(await count(),61);assert.match(await income.getByRole('status').innerText(),/已使用/);
+  await page.reload({waitUntil:'networkidle'});assert.equal(await count(),61);console.log('PASS P0 inventory: physical materials, normalized unique income, rejected storage and exact-ID retry');
  }finally{await context.close();}
 });

@@ -20,7 +20,7 @@ export function InventoryIncome({journal,options,onCommit}:{journal:ManualInvent
    {parsed.rows.length>0&&<ul>{parsed.rows.map(row=><li key={row.line}>第{row.line}行：{row.token}，{row.count??'數量格式錯誤'} — {({matched:'已匹配',ambiguous:'多版本，請修正',unknown:'找不到，請修正',invalid:'數量不合法'})[row.status]}{row.status==='ambiguous'&&<small> {row.candidates.map(c=>c.key).join('／')}</small>}</li>)}</ul>}
    <button type="button" disabled={!parsed.valid||!batchId.trim()} onClick={prepare}>預覽收入</button>
    {preview&&<div aria-label="收入異動預覽"><ul>{preview.changes.flatMap(change=>change.resource==='bag'?[<li key={change.key}>{change.key}：{change.before} → {change.after}</li>]:[])}</ul><button type="button" onClick={()=>{
-    try{onCommit(commitManualInventory(journal,preview));setPreview(null);setText('');setMessage('已確認收入；本機已更新，雲端仍待同步。');}catch(error){setMessage(String(error));}
+    try{onCommit(commitManualInventory(journal,preview));setPreview(null);setText('');setMessage('已確認收入；本機已保存，雲端仍待同步。');}catch(error){setMessage(String(error));}
    }}>確認收入入帳</button><button type="button" onClick={()=>{setPreview(null);setMessage('已取消，庫存未變。');}}>取消收入預覽</button></div>}
    <p>實際合成／插卸及跨角色占用規則仍待核實，尚未啟用；模擬配裝不扣卡冊。</p>
    <details><summary>庫存異動歷史（{journal.state.history.length}）</summary><ul>{journal.state.history.map(row=><li key={row.id}>{new Date(row.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}　{row.id}<ul>{row.changes.flatMap(change=>change.resource==='bag'?[<li key={change.key}>{options.find(o=>o.key===change.key)?.name??change.key}（{change.key}）：{change.before} → {change.after}（{change.after-change.before>=0?'+':''}{change.after-change.before}）</li>]:[])}</ul>　{row.reversedBy?'已撤銷':<button type="button" onClick={()=>{
