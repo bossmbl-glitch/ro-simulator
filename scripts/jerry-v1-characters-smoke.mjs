@@ -36,19 +36,48 @@ await withPreview({},async(browser,base)=>{
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    assert.equal(await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).locator('option').count(),3);
    await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).selectOption({label:'合成角色 A'});
+   // Each role/job holds its own user observation, and a frozen historical snapshot is immutable.
+   const roleSelect=profiles.getByRole('combobox',{name:'模擬角色',exact:true});
+   await job.selectOption('warlock');
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+   const level=refs.locator('[data-skill-id="comet"]').getByRole('spinbutton',{name:'手填等級 彗星術',exact:true});
+   await level.fill('12');
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===12);
+   await profiles.getByRole('button',{name:'保存角色快照',exact:true}).click();
+   await roleSelect.selectOption({label:'合成角色 B'});await job.selectOption('warlock');
+   await level.fill('0');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===0);
+   await roleSelect.selectOption({label:'合成角色 A'});
+   assert.equal(await level.inputValue(),'12');
+   await job.selectOption('mage');assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
+   await job.selectOption('warlock');assert.equal(await level.inputValue(),'12');
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+
    await page.getByRole('button',{name:'產生代碼',exact:true}).click();
    const backup=JSON.parse(await page.getByLabel('存檔碼',{exact:true}).inputValue());
    assert.equal(backup.format,'ro-card-loadout-v1');assert.equal(backup.data.saves.length,4);
    assert.equal(Object.keys(backup.data.characters.profiles).length,2);
    assert.deepEqual(backup.data.owned,before.owned);
-   assert.equal(Object.values(backup.data.characters.profiles).reduce((sum,p)=>sum+p.snapshots.length,0),1);
+   assert.equal(Object.values(backup.data.characters.profiles).reduce((sum,p)=>sum+p.snapshots.length,0),2);
+   const roleA=Object.values(backup.data.characters.profiles).find(p=>p.name==='合成角色 A');
+   const roleB=Object.values(backup.data.characters.profiles).find(p=>p.name==='合成角色 B');
+   assert.equal(roleA.snapshots.at(-1).draft.recordedSkillLevels.warlock.comet,12);
+   assert.equal(roleB.draft.recordedSkillLevels.warlock.comet,0);
+   assert.equal(backup.data.draft.recordedSkillLevels.warlock.comet,12);
    await page.reload({waitUntil:'networkidle'});
    assert.equal(await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).locator('option').count(),3);
-   const legacy={...backup,data:{...backup.data}};delete legacy.data.characters;delete legacy.data.inventoryJournal;
+   await page.getByRole('button',{name:'角色狀態',exact:true}).click();
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();assert.equal(await level.inputValue(),'12');
+   const beforeInvalid=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   const invalid={...backup,data:{...backup.data,draft:{...backup.data.draft,recordedSkillLevels:{warlock:{comet:-1}}}}};
+   await page.getByLabel('存檔碼',{exact:true}).fill(JSON.stringify(invalid));
+   await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
+   await page.getByText(/存檔格式無效/).waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),beforeInvalid);
+   const legacy={...backup,data:{...backup.data,draft:{...backup.data.draft}}};delete legacy.data.characters;delete legacy.data.inventoryJournal;delete legacy.data.draft.recordedSkillLevels;
    await page.getByLabel('存檔碼',{exact:true}).fill(JSON.stringify(legacy));
    page.once('dialog',dialog=>dialog.accept());
    await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
    await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.profiles).length===0);
+   assert.equal(await level.inputValue(),'');
    // Synthetic gear affix fixture in this isolated browser; never use real owned data.
    await page.evaluate(()=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));

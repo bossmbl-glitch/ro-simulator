@@ -5,7 +5,7 @@ import {skillBonusRows,type GearSkillBonus} from './job-skill-bonuses';
 import type {loadoutTalentEffects} from './loadout-talents';
 import {localizedSkillName,RANK_LABELS,SKILL_TAGS,type SkillCatalog} from './skills';
 
-export function LoadoutJobSkillReference({job,gearSkillDamage,talents}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>}){
+export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onLevel}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void}){
  const [open,setOpen]=useState(false);
  const [catalog,setCatalog]=useState<SkillCatalog|null>(null);
  const [error,setError]=useState(false);
@@ -31,6 +31,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents}:{job:stri
     <p className="loadout-effects">HANS 圖鑑來源版 {catalog.source.version??'未記錄'}；整理日期 {catalog.reviewedAt}。非目前遊戲實測。</p>
     {job==='super_novice'&&<p className="loadout-effects">只列圖鑑直接登錄的專屬技能；可學習的其他技能及實際啟用尚未在此核對。</p>}
     <p className="loadout-effects">目前已計入的裝備詞綴與天賦專屬增傷以同一計算來源顯示。未列出不等於零；條件效果、通用傷害和實際技能等級仍未換算為單招 DPS。</p>
+    <p className="loadout-effects">可記錄你手填的目前角色／職業技能等級；空白代表未記錄，0 為明確手填值。未驗證遊戲學習門檻，不會自動計入面板或木樁。切換角色保存其各自紀錄。</p>
     {talents.error&&<p role="status">天賦資料未能核對，現有貢獻不包含該天賦配點。</p>}
     {groups.map(({job:entry,entries})=><div key={entry.id} data-skill-job={entry.id}>
      <h3>{RANK_LABELS[entry.rank]??'階段待核'} · {entry.name}</h3>
@@ -38,6 +39,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents}:{job:stri
       {skill?<><a href={'?page=skills&sj='+encodeURIComponent(entry.id)+'&sk='+encodeURIComponent(id)}>{localizedSkillName(skill)}</a>
       {skill.tags.includes('passive')&&<small> · 圖鑑標記被動</small>}
       <small> · {Array.from(new Set(skill.tags.filter(t=>t!=='passive').map(t=>SKILL_TAGS[t]).filter(Boolean))).join('、')||'類型待核'}</small>
+      <label style={{display:'inline-flex',alignItems:'center',gap:4,flexWrap:'wrap',marginInlineStart:8}}>手填等級 <input aria-label={'手填等級 '+localizedSkillName(skill)} style={{width:74,maxWidth:'100%'}} type="number" inputMode="numeric" min={0} step={1} placeholder="未記錄" value={Object.hasOwn(levels,id)?levels[id]:''} onChange={event=>{if(!event.currentTarget.validity.badInput)onLevel(id,event.currentTarget.value)}}/></label>
       </>:<span>{id} · 資料缺失待確認</span>}
       {bonuses.get(id)&&<details>
        <summary>已計專屬增傷 {formatValue(bonuses.get(id)!.value)}%</summary>
@@ -45,6 +47,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents}:{job:stri
       </details>}
      </li>)}</ul>
     </div>)}
+    {Object.entries(levels).filter(([id])=>!groups.some(group=>group.entries.some(entry=>entry.id===id&&entry.skill))).map(([id,value])=><p key={id} className="loadout-effects">舊紀錄 {id}：{value}（圖鑑無法核對，此值保留但未套用） <button type="button" onClick={()=>onLevel(id,'')}>清除這筆紀錄</button></p>)}
    </>)}
   </section>
  </details>
