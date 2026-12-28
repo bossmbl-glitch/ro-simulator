@@ -101,7 +101,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,ba
   const older=p.locator('#wiki-main details').filter({has:p.locator('summary').filter({hasText:/^V0\.18\.0 /})}).first();
   await older.locator('summary').click();
   await older.getByRole('link',{name:'看這版的職業平衡'}).click();
-  const version=p.locator('.balance-version select');
+  const version=p.getByRole('combobox',{name:/^更新版本/});
   await version.waitFor();
   assert.equal(await version.inputValue(),'0.18.0');
 
