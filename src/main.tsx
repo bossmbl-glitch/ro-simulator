@@ -219,7 +219,7 @@ const STAGE_ANCHORS=['#boundless-summary','#element-forge'];
 const pageHash=(page:Page,stageChapter?:StageChapter)=>{
  const hash=location.hash;
  // 舊連結 ?page=cards#card-sets 由 readLocation 轉成 mode=sets，不保留 hash，以免切回卡片列表後又跳回套裝。
- return (page==='card-loadout'&&(hash.startsWith('#damage-panel=')||hash.startsWith('#inventory=')))||(page==='events'&&EVENT_ANCHORS.includes(hash))||(page==='stages'&&stageChapter==='60'&&STAGE_ANCHORS.includes(hash))?hash:'';
+ return (page==='card-loadout'&&(hash.startsWith('#damage-panel=')||hash.startsWith('#inventory=')||hash.startsWith('#game-panel=')||hash.startsWith('#gear-vit=')))||(page==='events'&&EVENT_ANCHORS.includes(hash))||(page==='stages'&&stageChapter==='60'&&STAGE_ANCHORS.includes(hash))?hash:'';
 };
 
 function App(){

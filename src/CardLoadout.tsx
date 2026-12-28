@@ -20,7 +20,7 @@ import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
-import {allocatedAttackDelta,defaultStatPlan,isStatPlan,liveStatPlan,panelFields,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
+import {allocatedAttackDelta,clearObservedRecord,clearPanelReferences,defaultStatPlan,hasObservedPanel,importObservedPanel,isStatPlan,liveStatPlan,observationReferenceState,panelFields,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {baseCriticalMultiplier,characterJobDamageFactor,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
@@ -470,8 +470,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const changeJob = (job:string)=>{
-  if (statPlan.observedJob && job!==statPlan.observedJob)
-   setStatPlan({...statPlan,observedJob:undefined,panel:{},reference:{},gearReference:undefined,talentReference:undefined});
+  // Preserve the original observation. A different profession cannot use its live model inputs.
   setContext(previous=>({...previous,job}));
  };
  const packedTalent=talentBuilds[context.job] ?? '';
@@ -683,14 +682,15 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function applyObservedPanel() {
   if (!observedPanel || observedPanel.job!==context.job) return;
-  const {base,panel,mountEnabled,job} = observedPanel;
   stopFit();setFit(null);
   applyGearVit();
-  setStatPlan(previous=>({...previous,mode:'current',base,planned:base,panel,mountEnabled,observedJob:job}));
+  setStatPlan(previous=>importObservedPanel(previous,observedPanel));
   clearObservedPanel();
   setNotice('已匯入遊戲面板紀錄。');
  }
- const livePlan = liveStatPlan(statPlan);
+ const livePlan = liveStatPlan(statPlan,context.job);
+ const observation=observationReferenceState(statPlan,context.job);
+ const observationMismatch=!!(statPlan.observedJob&&statPlan.observedJob!==context.job);
  const panel = projectedPanel(livePlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
  const withoutCards = projectedPanel(livePlan,new Map(),gearTotals,talentTotals,jobInfo?.id);
  const damage:LoadoutDamage = {
@@ -1437,8 +1437,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </section>}
    {workspaceView==='points'&&<section className="loadout-points-layout" aria-label="素質配點與即時狀態">
     <div className="loadout-section"><h2>素質配點</h2>
-     <LoadoutAttributePlanner plan={statPlan} totalStats={panel.stats}
-      onChange={plan=>{setStatPlan(plan);setFit(null);}}/>
+     <LoadoutAttributePlanner plan={statPlan} totalStats={panel.stats} observationMismatch={observationMismatch}
+      onClearObservation={()=>{if(window.confirm('清除目前角色記錄的遊戲面板及其基礎 HP／寵物輸入？配點、裝備、卡冊不變。')){setStatPlan(clearObservedRecord(statPlan));setFit(null);}}}
+      onChange={plan=>{
+       const rawChanged=panelFields.some(([key])=>key!=='baseHp'&&key!=='petDamage'&&plan.panel[key]!==statPlan.panel[key]);
+       const next=rawChanged?{...clearPanelReferences(plan),observedJob:hasObservedPanel(plan)?context.job:undefined}:plan;
+       setStatPlan(next);setFit(null);
+      }}/>
     </div>
     <aside className="loadout-section loadout-live-summary" aria-label="配點即時變化">
      <h2>配點即時變化</h2>
@@ -1492,10 +1497,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       <button type="button" onClick={clearObservedPanel}>略過校正</button>
      </div>
     </section>}
-    {panelFields.some(([key])=>livePlan.panel[key]===undefined&&statPlan.panel[key]!==undefined)&&
+    {(hasObservedPanel(statPlan)||observationMismatch)&&
      <details className="loadout-stat-baseline">
-      <summary>已記錄的遊戲面板</summary>
-      <dl className="loadout-stats">{panelFields.filter(([key])=>livePlan.panel[key]===undefined&&statPlan.panel[key]!==undefined).map(([key,label])=>
+      <summary>已記錄的遊戲面板（比較用）</summary>
+      <p className="loadout-effects">原始紀錄職業：{rules.jobs.find(job=>job.id===statPlan.observedJob)?.name??'未記錄'}。下方角色狀態依目前配置即時計算。</p>
+      {observationMismatch?<p role="status">原始紀錄職業與目前角色不同；只保留原值，不使用其基礎 HP／寵物輸入，也不計算差額。</p>:observation.status==='incomplete'?<p role="status">基準待確認：{observation.missing.join('、')}。只顯示原值，不計算未知差額。</p>:<p className="loadout-effects">已記錄基準不等同遊戲同版驗證；此處只顯示原值。</p>}
+      <dl className="loadout-stats">{panelFields.filter(([key])=>statPlan.panel[key]!==undefined&&(observationMismatch||key!=='baseHp'&&key!=='petDamage')).map(([key,label])=>
        <div key={key}><dt>{label}</dt><dd>{formatValue(statPlan.panel[key]!)}</dd></div>)}</dl>
      </details>}
     {vitLink&&!observedPanel&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
