@@ -2,7 +2,7 @@ import {InventoryIncome} from './InventoryIncome';
 import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory,changedManualCounts} from './manual-inventory.ts';
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
-import {preserveBeforeReplace} from './local-recovery';
+import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
 import type {SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
@@ -138,9 +138,9 @@ const countValue = (value:unknown):value is number => typeof value === 'number' 
 const inventoryVersion = (option?:CardOption) =>
  option?.lap == null ? option?.version ?? '待辨識' : option.lap === 1 ? '原卡' : '改'+(option.lap-1);
 
-function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
+function InventoryEditor({initialKey,options,owned,onSave,onClose,error}:{
  initialKey:string;options:CardOption[];owned:Record<string,number>;
- onSave:(key:string,count:number)=>void;onClose:()=>void;
+ onSave:(key:string,count:number)=>void;onClose:()=>void;error:string;
 }) {
  const [query,setQuery] = useState('');
  const [key,setKey] = useState(initialKey);
@@ -168,6 +168,7 @@ function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
      onChange={event=>setAmount(event.target.value)}/></label>
    </div>
    <p className="loadout-effects">輸入目前卡冊的總張數，可填 0 清除庫存。</p>
+   {error&&<p role="alert">{error}</p>}
    <footer><button type="button" onClick={onClose}>取消</button>
     <button type="submit" className="loadout-primary" disabled={!valid}>儲存張數</button></footer>
   </form>
@@ -488,9 +489,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  useEffect(() => {
   if(readError)return;
   try {
-   const original=localStorage.getItem(storageKey);
-   if(original&&!localStorage.getItem(storageKey+':before-v1-core'))localStorage.setItem(storageKey+':before-v1-core',original);
-   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal}));
+   writeLoadoutSnapshot(localStorage,storageKey,{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
    setStorageError(false);
   } catch { setStorageError(true); }
  },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
@@ -886,28 +885,42 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   }
   returnToPart();
  }
+ function commitInventoryState(updated:ManualInventoryJournal):void {
+  if(readError)throw Error('原始存檔尚待修復，未寫入卡冊。');
+  const nextOwned={...updated.state.bag};
+  try {
+   // Keep the journal and counts in a single existing localStorage snapshot;
+   // only publish the new in-memory state after persistence succeeds.
+   writeLoadoutSnapshot(localStorage,storageKey,{draft,saves,owned:nextOwned,raidRecipes,cardPrices,characters,inventoryJournal:updated});
+  }catch(error){setStorageError(true);throw Error('瀏覽器無法保存庫存，卡冊未變更。請保留輸入後再試。',{cause:error});}
+  setStorageError(false);setInventoryJournal(updated);setOwned(nextOwned);
+ }
  function commitOwnedCounts(next:Record<string,number>):boolean {
   if(!inventoryJournal){setInventoryNotice('庫存歷史尚待修復，未寫入。');return false;}
+  if(readError){setInventoryNotice('原始存檔尚待修復，未寫入卡冊。');return false;}
   try {
    const counts=changedManualCounts(owned,next);
    if(!Object.keys(counts).length)return true;
    const preview=previewManualInventory(inventoryJournal,{id:crypto.randomUUID(),at:new Date().toISOString(),operations:[{kind:'set-bag',counts}]});
    const updated=commitManualInventory(inventoryJournal,preview);
-   setInventoryJournal(updated);setOwned({...updated.state.bag});
+   commitInventoryState(updated);
    return true;
   }catch(error){setInventoryNotice(String(error));return false;}
  }
- function changeOwnedCount(key:string,count:number) {
-  if(!countValue(count)||count===(owned[key]??0))return;
-  if(!commitOwnedCounts({...owned,[key]:count}))return;
-  stopFit();setFit(null);setUndo(null);
+ function changeOwnedCount(key:string,count:number):boolean {
+  if(!countValue(count)){setInventoryNotice('卡冊張數必須為非負整數。');return false;}
+  const changed=count!==(owned[key]??0);
+  if(!commitOwnedCounts({...owned,[key]:count}))return false;
+  if(changed){stopFit();setFit(null);setUndo(null);}
+  return true;
  }
  function renderInventoryEditor() {
-  return inventoryEdit===null ? null : <InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
+  return inventoryEdit===null ? null : <InventoryEditor initialKey={inventoryEdit} options={options} owned={owned} error={inventoryNotice}
    onClose={()=>setInventoryEdit(null)} onSave={(key,count)=>{
-    changeOwnedCount(key,count);
+    const changed=count!==(owned[key]??0);
+    if(!changeOwnedCount(key,count))return;
     if (showInventory) {
-     setInventoryNotice('已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。');
+     setInventoryNotice(changed?'已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。':'卡冊張數未變更。');
      if (!inventoryEdit) setInventoryQuery('');
     }
     setInventoryEdit(null);
@@ -1123,7 +1136,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
-   <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{setInventoryJournal(updated);setOwned({...updated.state.bag});stopFit();setFit(null);setUndo(null);}}/>
+   <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
    {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
     <h3>庫存更新預覽</h3>
     {canImport ? <>
