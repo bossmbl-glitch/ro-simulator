@@ -45,7 +45,8 @@ export type DummyScenario = {
 const EPSILON=1e-8;
 type ReportLine = {damage:number;primary:number;activations:number;hits:number};
 
-export function simulateTrainingDummy(s:DummyScenario) {
+export type DamageObserver=(source:DummySource,target:number,amount:number,time:number)=>void;
+export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
  if(!(s.duration>=1&&s.duration<=120&&s.gap>=.1&&s.gap<=120&&Number.isInteger(s.targetCount)&&s.targetCount>=1&&s.targetCount<=12&&
   s.hurtGap>=0&&s.hurtGap<=120&&s.incomingDamage>=0&&s.incomingDamage<=1e30&&s.playerHp>=0&&s.playerHp<=100&&s.primaryHp>=0&&s.primaryHp<=100&&
   typeof s.primaryBoss==='boolean'&&Number.isFinite(s.rawGearCardFlee)&&Number.isFinite(s.playerMaxHp)&&Array.isArray(s.catalogIds)))
@@ -79,13 +80,16 @@ export function simulateTrainingDummy(s:DummyScenario) {
   }
   return result;
  }
- function deal(source:DummySource,target:number,damage:number) {
+ // Timers may drain between waves. Burns have their own per-target scheduled time.
+ let eventTime=0;
+ function deal(source:DummySource,target:number,damage:number,time=eventTime) {
   if(!Number.isFinite(damage))throw new Error(`Invalid damage: ${source}`);
   if(damage<=0)return;
   const line=report[source];
   line.damage+=damage;
   if(target===0)line.primary+=damage;
   line.hits++;
+  observe?.(source,target,damage,time);
  }
  const burns=points.map(()=>({damage:new Map<DummyBurnSource,number>(),ticks:0,next:Infinity}));
  const burnMultiplier=strongest.has('burningKnight')?Math.max(s.burnMultiplier,1+Math.min(1,Math.max(0,s.crit/100))*(s.critMultiplier-1)):s.burnMultiplier;
@@ -94,7 +98,7 @@ export function simulateTrainingDummy(s:DummyScenario) {
    while(burn.ticks>0&&burn.next<=time+EPSILON) {
     for(const [source,pending] of burn.damage) {
      const amount=pending/burn.ticks;
-     deal(source,target,amount*burnMultiplier);
+     deal(source,target,amount*burnMultiplier,burn.next);
      burn.damage.set(source,pending-amount);
     }
     burn.ticks--;
@@ -127,6 +131,7 @@ export function simulateTrainingDummy(s:DummyScenario) {
  let hits=0,average=0,previousAmbush=-Infinity;
  const extras=createDummyCardTriggers(s,strongest,{
   points,nearby,chain,deal,ignite,rawCrit,average:()=>average,
+  onTimer:observe?time=>{eventTime=time;}:undefined,
   activate:source=>{report[source].activations++;},
   burning:(target)=>burns[target].ticks>0,
  });
@@ -134,6 +139,7 @@ export function simulateTrainingDummy(s:DummyScenario) {
   const time=wave*s.gap;
   tickBurns(time);
   const lastHurt=extras.advance(time);
+  eventTime=time;
   extras.cast(time);
   for(let target=0;target<Math.min(s.targetsHit,s.targetCount);target++) {
    critCarry[target]+=actualCrit;

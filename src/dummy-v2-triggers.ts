@@ -4,6 +4,7 @@ import type {DummyAbility,DummyBurnSource,DummyEffect,DummyScenario,DummySource}
 
 type Params=Record<string,number>;
 type Context={
+ onTimer?:(time:number)=>void;
  points:readonly (readonly number[])[];
  nearby:(target:number,radius:number)=>number[];
  chain:(target:number,range:number,count:number)=>number[];
@@ -181,6 +182,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
    const due=timers.reduce<Timer|undefined>((first,timer)=>
     timer.next<=time+EPSILON&&(!first||timer.next<first.next)?timer:first,undefined);
    if(!due)break;
+   ctx.onTimer?.(due.next);
    due.run(due.next);
   }
   return lastHurt;
