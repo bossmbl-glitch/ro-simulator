@@ -182,6 +182,7 @@ export function previewInventory(state:InventoryLedger,request:InventoryRequest,
  return immutableJson({revision:state.revision,versionId,request,duplicate:false,changes,resources:[...resources].sort(),fees,after});
 }
 export function commitInventory(state:InventoryLedger,preview:InventoryPreview,registry:VersionRegistry<InventoryRule>):InventoryLedger {
+ if(preview.versionId!==registry.currentJerryVersionId)throw Error('Actual inventory commits require the current Jerry version');
  const verified=previewInventory(state,preview.request,registry,preview.versionId);
  if(verified.duplicate)return state;
  if(preview.revision!==state.revision)throw Error('Stale inventory preview');
