@@ -4,7 +4,7 @@ import {captureDummyV2} from '../src/dummy-v2-adapter.ts';
 import {dummyV2Sources} from '../src/dummy-v2-report.ts';
 import {isDummyV2Pair} from '../src/dummy-v2-scene.ts';
 
-const controls={trialId:'',incomingDamage:'0',playerHp:'100',primaryHp:'100',measured:'',jerrySignature:'2'};
+const controls={trialId:'',hurtGap:'0',incomingDamage:'0',playerHp:'100',primaryHp:'100',measured:'',jerrySignature:'2'};
 const scene={modelId:'fixture',job:'guillotine_cross',skill:'rolling_cutter',level:1,mode:'raid',skillBonus:0,
  trial:false,signatureEnabled:true,burnCrit:false,unmodeledCards:[],duration:1,gap:2,targetCount:1,targetsHit:1,
  radius:1,hurtGap:0,crit:0,critMultiplier:2,dotBonus:0,hpBonus:0,burnMultiplier:1,
@@ -41,4 +41,20 @@ test('reject defaulted conditions, trial, stale catalog parameters and old engin
  assert.throws(()=>captureDummyV2(spy,stale,controls),/ability/);
  assert.throws(()=>captureDummyV2({...spy,dummySources:dummyV2Sources.slice(0,6)},scene,controls),/engine/);
  assert.equal(calls,0);
+});
+
+test('new captures require explicit timing and bound the WIP hurt timer before either model runs',()=>{
+ let calls=0;
+ const spy={...engine,simulateTrainingDummy(s){calls++;return engine.simulateTrainingDummy(s)}};
+ const capture=(hurtGap,incomingDamage,raw=String(hurtGap))=>captureDummyV2(spy,
+  {...scene,duration:120,hurtGap,incomingDamage},{...controls,hurtGap:raw,incomingDamage:String(incomingDamage)});
+ for(const raw of [undefined,'',' ','1','NaN']){
+  assert.throws(()=>captureDummyV2(spy,scene,{...controls,hurtGap:raw}));
+ }
+ assert.throws(()=>capture(1,0),/zero-damage/);
+ for(const gap of [120/14401,1e-8,Number.MIN_VALUE])assert.throws(()=>capture(gap,1),/Too many/);
+ assert.equal(calls,0);
+ assert.ok(isDummyV2Pair(capture(120/14400,1)));
+ assert.ok(isDummyV2Pair(capture(0,0)));
+ assert.equal(calls,4);
 });

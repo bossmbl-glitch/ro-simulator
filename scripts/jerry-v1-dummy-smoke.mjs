@@ -56,7 +56,7 @@ await withPreview({},async(browser,base)=>{
     const report=Object.fromEntries(dummyV2Sources.map(k=>[k,{damage:0,primary:0,hits:0,activations:0}]));
     const damage=s.direct(0,false);
     report.direct={damage,primary:damage,hits:1,activations:1};return report;
-   }},scene,{trialId:'',incomingDamage:'0',playerHp:'80',primaryHp:'90',measured:'246',jerrySignature:'1'});
+   }},scene,{trialId:'',hurtGap:'0',incomingDamage:'0',playerHp:'80',primaryHp:'90',measured:'246',jerrySignature:'1'});
    const draft={...first.draft,selected:{}};
    const dps=wrapDummyV2(pair,scene.modelId,draft,10000);
    const key='ro-simulator:card-loadout:v1';

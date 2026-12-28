@@ -12,7 +12,7 @@ type Engine={
  simulateTrainingDummy:(scenario:Scenario)=>V2Report;
 };
 type Controls={
- trialId:string;incomingDamage:string;playerHp:string;primaryHp:string;measured:string;jerrySignature:string;
+ trialId:string;hurtGap:string;incomingDamage:string;playerHp:string;primaryHp:string;measured:string;jerrySignature:string;
 };
 const signature=signatures.jobs.find(j=>j.id==='guillotine_cross')?.options.flatMap(o=>o.skills).find(s=>s.id==='rolling_cutter');
 
@@ -26,8 +26,15 @@ export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
  const scene=immutableJson(input);
  if(!validV2Scene(scene)||controls.trialId!==''||canonicalJson(engine.dummySources)!==canonicalJson(dummyV2Sources))
   throw Error('Incompatible v2 scene or engine');
- for(const key of ['incomingDamage','playerHp','primaryHp'] as const){
+ for(const key of ['hurtGap','incomingDamage','playerHp','primaryHp'] as const){
   if(explicit(controls[key])!==scene[key])throw Error('Unresolved v2 condition');
+ }
+ // WIP advances one timer tick per incoming event. Bound new captures by the maximum
+ // direct target evaluations per model (120 s / 0.1 s × 12 targets), not a gameplay rule.
+ // Include the engine's epsilon in the horizon. No timer is registered at hurtGap=0.
+ if(scene.hurtGap>0){
+  if(scene.incomingDamage===0)throw Error('Unresolved zero-damage hurt event');
+  if(Math.floor((scene.duration+1e-8)/scene.hurtGap)>14400)throw Error('Too many v2 hurt events');
  }
  if(scene.direct.basis==='measured-input-estimate'?explicit(controls.measured)!==scene.direct.measuredCrit:
   typeof controls.measured!=='string'||controls.measured.trim()!=='')throw Error('Ambiguous v2 direct input');
