@@ -8,6 +8,27 @@ await withPreview({},async(browser,base)=>{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    const profiles=page.locator('.simulation-profiles');await profiles.waitFor();
    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')));
+   const job=page.getByRole('combobox',{name:'配裝職業',exact:true});
+   const initialJob=await job.inputValue();
+   await job.selectOption('mage');
+   await page.getByRole('button',{name:'角色狀態',exact:true}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.job==='mage');
+   const beforeReference=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+   const refs=page.getByRole('region',{name:'目前職業技能參照',exact:true});
+   await refs.locator('[data-skill-job="mage"]').waitFor();
+   assert.equal(await refs.locator('[data-skill-job]').count(),1);
+   assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
+   assert.match(await refs.innerText(),/不是已學技能清單/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),beforeReference);
+   await job.selectOption('warlock');
+   await refs.locator('[data-skill-job="warlock"]').waitFor();
+   assert.equal(await refs.locator('[data-skill-job]').count(),3);
+   assert.equal(await refs.locator('[data-skill-job="sage"]').count(),0);
+   assert.equal(await refs.locator('[data-skill-id="comet"]').count(),1);
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+   await job.selectOption(initialJob);
+
    await profiles.getByLabel('角色名稱',{exact:true}).fill('合成角色 A');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    await profiles.getByRole('button',{name:'保存角色快照',exact:true}).click();
