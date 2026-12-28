@@ -59,3 +59,11 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
 .private-updates pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
 .private-updates td{vertical-align:top;white-space:normal;max-width:25rem;overflow-wrap:anywhere}
 .private-updates p,.private-updates li{overflow-wrap:anywhere}
+
+/* Same-name equipment is a visual group, never a merged catalog record. */
+.equipment-name-group{grid-column:1/-1;min-width:0;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);background:var(--wiki-surface)}
+.equipment-name-group>summary{padding:.75rem;min-height:44px;cursor:pointer;overflow-wrap:anywhere;color:var(--wiki-text);background:var(--wiki-raised);border-radius:inherit}
+.equipment-name-group>summary:focus-visible{outline:2px solid var(--wiki-focus);outline-offset:2px}
+.equipment-name-group>summary span{margin-inline-start:.5rem;font-size:.8rem;color:var(--wiki-muted)}
+.equipment-name-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
+@media(min-width:850px){.equipment-name-entries{grid-template-columns:repeat(2,minmax(0,1fr))}}

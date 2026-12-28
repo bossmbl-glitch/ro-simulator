@@ -12,6 +12,27 @@ await withPreview({},async(browser,base)=>{
    const nav=page.getByRole('navigation',{name:'主要分類'});
    assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','職業','角色模擬','遊戲機制']);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(243, 241, 235)');
+   // Existing same-name records stay separate with their own source and deep link.
+   await go('?page=items&q='+encodeURIComponent('圓月刀'));
+   const namedGroup=page.locator('.equipment-name-group').filter({has:page.locator('summary').filter({hasText:'圓月刀'})});
+   await namedGroup.waitFor();assert.equal(await namedGroup.locator('.result-card').count(),2);
+   assert.equal(await namedGroup.locator('summary button').count(),0,'no nested interactive button');
+   const summary=namedGroup.locator('summary');await summary.click();assert.equal(await namedGroup.getAttribute('open'),null);
+   await summary.click();assert.notEqual(await namedGroup.getAttribute('open'),null);
+   const firstVersion=namedGroup.locator('.result-card').filter({hasText:'失事輪'});
+   await firstVersion.focus();await firstVersion.click();assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1104');
+   const firstDetail=page.getByRole('dialog',{name:'詳細資訊'});await firstDetail.waitFor();assert.match(await firstDetail.innerText(),/章魚洞穴/);
+   await firstDetail.getByRole('button',{name:'關閉',exact:true}).click();await firstDetail.waitFor({state:'hidden'});
+   assert.ok(await firstVersion.evaluate(el=>document.activeElement===el),'group detail returns keyboard focus');
+   const secondVersion=namedGroup.locator('.result-card').filter({hasText:'普隆德拉地下水道'});
+   await secondVersion.click();assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1105');
+   const secondDetail=page.getByRole('dialog',{name:'詳細資訊'});await secondDetail.waitFor();assert.doesNotMatch(await secondDetail.innerText(),/章魚洞穴/);
+   await secondDetail.getByRole('button',{name:'返回',exact:true}).click();await secondDetail.waitFor({state:'hidden'});
+   await go('?page=items&source=raid&rd=0&q='+encodeURIComponent('圓月刀'));
+   const raidRows=page.locator('.cards-list .result-card').filter({hasText:'圓月刀'});await raidRows.first().waitFor();assert.equal(await raidRows.count(),1);
+   assert.doesNotMatch(await raidRows.first().innerText(),/普隆德拉地下水道/);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'equipment grouping page overflow '+width);
+   await go('?page=items');
    await nav.getByRole('button',{name:'角色模擬',exact:true}).click();
    await page.locator('.loadout').waitFor();
    assert.equal(new URL(page.url()).searchParams.get('page'),'card-loadout');
