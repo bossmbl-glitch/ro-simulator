@@ -6,6 +6,7 @@ const ids=[4678,4430,4997,4462,4675,4147,4148,4238,4352,4679,4121,4330,4487,4359
  4168,4243,4236,4488,4365,4276,4263,4456,4441,4989,4985,4601,4992,4993,4485,
  4386,4128,4673,4534,4990,4677,4689,4682,4691];
 const heroes:Record<number,number>={4651:4352,4968:4359,4970:4236,4971:4990,4972:4374,4975:4365,4976:4121,4978:4148,4979:4989};
+export function isV2EffectCard(id:number){return ids.includes(heroes[id]??id);}
 type Source=typeof dummyV2Sources[number];
 export type V2Ability={effect:Exclude<Source,'direct'|'pillarBurn'>;hero:boolean;level:number;params:Record<string,number>};
 export type V2Scene={
@@ -46,7 +47,7 @@ export function validV2Scene(s:V2Scene):boolean{
  }else if(d.basis!=='model-input-estimate'||s.job!=='guillotine_cross'||!exact(d,'basis baseBeforeSignature bossFactor overflow')||
   !range(d.baseBeforeSignature,0)||!range(d.bossFactor,0)||(!s.primaryBoss&&d.bossFactor!==1))return false;
  if(!Array.isArray(s.catalogIds)||!s.catalogIds.every(id=>integer(id))||!Array.isArray(s.abilities))return false;
- const active=s.catalogIds.filter(id=>ids.includes(heroes[id]??id));
+ const active=s.catalogIds.filter(isV2EffectCard);
  return active.length===s.abilities.length&&active.every((id,i)=>{
   const a=s.abilities[i];
   return exact(a,'effect hero level params')&&a.hero===Object.hasOwn(heroes,id)&&
