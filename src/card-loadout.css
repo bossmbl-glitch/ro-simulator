@@ -459,4 +459,6 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 .dummy-report th:nth-child(2),.dummy-report th[scope=row]{text-align:left}
 .dummy-report small{display:block;color:var(--wiki-muted);font-weight:400}
 .dummy-metrics{margin:8px 0;font-variant-numeric:tabular-nums}
+.dummy-effects{margin:0 0 10px;padding-left:18px}
+.dummy-effects small{color:var(--wiki-muted)}
 @media(max-width:760px){.dummy-layout{grid-template-columns:minmax(0,1fr)}.dummy-report th,.dummy-report td{padding:6px 3px;font-size:.8rem}}

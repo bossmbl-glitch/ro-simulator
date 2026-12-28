@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {attackPower} from './damage-formula';
 import {cooldownSeconds} from './combat-calculators';
 import {computeOverflowDamage} from './overflow-damage';
@@ -6,6 +6,7 @@ import {characterJobDamageFactor} from './loadout-damage';
 import type {projectedPanel} from './loadout-attributes';
 import type {CardOption,FitSlot} from './card-loadout';
 import {dummyCardAbility,dummySources,simulateTrainingDummy,type DummySource} from './loadout-training-dummy';
+import {LoadoutCardEffects} from './LoadoutCardEffects';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
 import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
@@ -55,12 +56,26 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const [signature,setSignature]=useState(false);
  const [jerrySignature,setJerrySignature]=useState('');
  const [burnCrit,setBurnCrit]=useState(false);
+ const [trialId,setTrialId]=useState('');
  const [trialKey,setTrialKey]=useState('');
+ const [trialQuery,setTrialQuery]=useState('');
  const [replacement,setReplacement]=useState('');
  const [ranking,setRanking]=useState<'all'|'primary'>('all');
 
- const available=options.filter(option=>dummyCardAbility(option,cardStep)!==undefined);
- const trial=available.find(option=>option.key===trialKey);
+ const cardsWithEffects=useMemo(()=>{
+  const byCard=new Map<string,CardOption[]>();
+  for(const option of options) {
+   if(!option.special.length)continue;
+   const id=String(option.card.id);
+   const versions=byCard.get(id)??[];
+   versions.push(option);
+   byCard.set(id,versions);
+  }
+  return [...byCard].sort(([,a],[,b])=>a[0].card.name.localeCompare(b[0].card.name,'zh-TW'));
+ },[options]);
+ const search=trialQuery.trim();
+ const trialVersions=cardsWithEffects.find(([id])=>id===trialId)?.[1]??[];
+ const trial=trialVersions.find(option=>option.key===trialKey)??trialVersions.find(option=>option.lap===6)??trialVersions[0];
  const replacementSlots=trial?slots.filter(slot=>!slot.unopened&&slot.current&&slot.type===trial.card.equipSlot):[];
  const replacementSlot=replacementSlots.find(slot=>slot.id===replacement);
  const equipped=slots.flatMap(slot=>slot.current?[slot.current]:[]);
@@ -68,7 +83,8 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const currentPanel=trial?panelFor(trialCards):panel;
  const abilityFor=(card:CardOption|null)=>card?dummyCardAbility(card,cardStep):undefined;
  const abilities=trialCards.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[];});
- const equippedEffects=equipped.filter(card=>abilityFor(card));
+ const equippedEffects=[...new Map(equipped.filter(card=>card.special.length).map(card=>[card.key,card])).values()];
+ const unmodeled=[...new Map(trialCards.flatMap(card=>card?.special.length&&!abilityFor(card)?[[card.key,card] as const]:[])).values()];
  const trialEffect=trial?abilityFor(trial)?.effect:undefined;
  const size=Math.trunc(numberIn(targetCount,4,1,12));
  const hitsPerWave=Math.trunc(numberIn(targetsHit,size,1,size));
@@ -137,12 +153,23 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
      <label className="dummy-check"><input type="checkbox" checked={signature} onChange={event=>setSignature(event.target.checked)}/>套用 HANS 迴旋斬招牌（×{referenceSignature.toFixed(2)}）</label>
      <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={event=>setBurnCrit(event.target.checked)}/>角色已有燃燒暴擊能力</label>
     </details>
-    <h3>已裝備的木樁特效</h3>
-    <p className="loadout-effects">{equippedEffects.length?equippedEffects.map(card=>card.name).join('、'):'目前配裝沒有此試作支援的卡片特效。'}</p>
-    <label>試用未裝備卡片<select value={trialKey} onChange={event=>{setTrialKey(event.target.value);setReplacement('');}}>
+    <h3>已裝備的卡片特效</h3>
+    {equippedEffects.length?<ul className="dummy-effects">{equippedEffects.map(card=><li key={card.key}>
+     <LoadoutCardEffects card={card} fallback={card.name}/> <small>{abilityFor(card)?'可試算':'可查看效果'}</small>
+    </li>)}</ul>:<p className="loadout-effects">目前配裝沒有已收錄特殊效果的卡片。</p>}
+    <label>搜尋特效卡<input type="search" value={trialQuery} onChange={event=>setTrialQuery(event.target.value)} placeholder="輸入卡名或特效名稱"/></label>
+    <label>試用未裝備卡片<select value={trialId} onChange={event=>{setTrialId(event.target.value);setTrialKey('');setReplacement('');}}>
      <option value="">不試用</option>
-     {available.map(option=><option key={option.key} value={option.key}>{option.name}</option>)}
+     {cardsWithEffects.filter(([id,versions])=>id===trialId||!search||versions.some(option=>
+      option.name.includes(search)||option.special.some(text=>text.includes(search))))
+      .map(([id,versions])=><option key={id} value={id}>{versions[0].card.name}</option>)}
     </select></label>
+    {trial&&<>
+     <label>試用卡片階級<select value={trial.key} onChange={event=>setTrialKey(event.target.value)}>
+      {trialVersions.map(option=><option key={option.key} value={option.key}>{option.name}</option>)}
+     </select></label>
+     <p className="loadout-effects"><LoadoutCardEffects card={trial} fallback={trial.name} label="查看試用卡效果"/></p>
+    </>}
     {trial&&<label>試用方式<select value={replacementSlot?.id??''} onChange={event=>setReplacement(event.target.value)}>
      <option value="">額外試用</option>
      {replacementSlots.map(slot=><option key={slot.id} value={slot.id}>替換 {slot.current?.name}（{slot.id}）</option>)}
@@ -164,11 +191,14 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
        {[previous[source],next[source]].map((result,version)=><td key={version} data-damage={result[field]}>
         {compact(result[field])}<small>{result.activations} 次觸發 · {result.hits} 次傷害</small>
        </td>)}
+      </tr>)}{unmodeled.map(card=><tr key={card.key}>
+       <td>—</td><th scope="row">{card.name}{card.key===trial?.key&&<small>試用</small>}</th>
+       <td colSpan={2}>特效未納入傷害試算</td>
       </tr>)}</tbody>
      </table>
      <p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
      <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p>
-     {baseline&&<p className="dummy-metrics">HANS 試用差值　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
+     {baseline&&<p className="dummy-metrics">HANS 試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
     </>}
     <details className="dummy-detail"><summary>查看試算依據</summary>
      <p className="loadout-effects">目前配裝暴擊率 {compact(currentPanel.crit)}%，爆傷 ×{compact(currentPanel.critMult)}，持續傷害 +{compact(currentPanel.dot)}%，迴旋斬專屬增傷 +{compact(skillBonus)}%。</p>
