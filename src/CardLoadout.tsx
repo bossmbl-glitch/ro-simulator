@@ -253,7 +253,7 @@ function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
    validWeaponPlan(draft);
 }
-function isBackup(value:unknown,rules:LapRules):value is Backup {
+export function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
  return isRecord(value) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
