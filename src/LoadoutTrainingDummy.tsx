@@ -5,13 +5,16 @@ import {computeOverflowDamage} from './overflow-damage';
 import {characterJobDamageFactor} from './loadout-damage';
 import type {projectedPanel} from './loadout-attributes';
 import type {CardOption,FitSlot} from './card-loadout';
-import {dummyCardAbility,dummySources,simulateTrainingDummy,type DummySource} from './loadout-training-dummy';
+import {dummyCardAbility,dummySources,type DummySource} from './loadout-training-dummy';
+import {createDummyCache} from './dummy-cache';
+import {CURRENT_MODEL} from './equipment-comparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
 import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
+const cachedDummy=createDummyCache();
 type Props = {
  job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  panelFor:(cards:(CardOption|null)[])=>Panel;
@@ -105,7 +108,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
    canPierce:false,castHastePts:0,dex:stats.stats.dex,castKind:'none',pvp:false}).totalMult;
   const hitBase=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
    *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+skillBonus/100)*(newer?newSignature:oldSignature);
-  return simulateTrainingDummy({
+  return cachedDummy({
    duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
    hurtGap:numberIn(hurtGap,0,0,120),crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,
    hpBonus:Math.max(0,stats.hpBonus-stats.vitHpBonus),burnMultiplier:burnCrit?stats.critMult:1,abilities:active,newer,
@@ -114,7 +117,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
     const targetFactor=isMainBoss(target)?bossFactor*(1+stats.bossElite/100)*(1+stats.bossUndead/100):1;
     return hitBase*((critical?stats.critMult:1)+overflow)*targetFactor;
    },
-  });
+  },CURRENT_MODEL);
  };
  const previous=directAvailable?run(false,currentPanel,abilities):undefined;
  const next=directAvailable?run(true,currentPanel,abilities):undefined;
@@ -150,7 +153,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
       <DummyField label="Jerry 招牌倍率" value={jerrySignature} onChange={setJerrySignature} min={1} max={100} placeholder="1"/>
       <DummyField label="角色受擊間隔（秒）" value={hurtGap} onChange={setHurtGap} min={0} max={120} placeholder="0，不受擊"/>
      </div>
-     <label className="dummy-check"><input type="checkbox" checked={signature} onChange={event=>setSignature(event.target.checked)}/>套用 HANS 迴旋斬招牌（×{referenceSignature.toFixed(2)}）</label>
+     <label className="dummy-check"><input type="checkbox" checked={signature} onChange={event=>setSignature(event.target.checked)}/>套用參考版迴旋斬招牌（×{referenceSignature.toFixed(2)}）</label>
      <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={event=>setBurnCrit(event.target.checked)}/>角色已有燃燒暴擊能力</label>
     </details>
     <h3>已裝備的卡片特效</h3>
@@ -184,7 +187,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
       </select></label>
      </div>
      <table className="dummy-report" aria-label="新舊版本傷害排名">
-      <thead><tr><th scope="col">排名</th><th scope="col">傷害來源</th><th scope="col">Jerry 舊版</th><th scope="col">HANS 新版</th></tr></thead>
+      <thead><tr><th scope="col">排名</th><th scope="col">傷害來源</th><th scope="col">Jerry 舊版</th><th scope="col">參考新版</th></tr></thead>
       <tbody>{sorted.map((source,index)=><tr key={source}>
        <td>{next[source][field]>0?index+1:'—'}</td>
        <th scope="row">{labels[source]}{source===trialEffect&&<small>試用</small>}</th>
@@ -198,7 +201,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
      </table>
      <p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
      <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p>
-     {baseline&&<p className="dummy-metrics">HANS 試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
+     {baseline&&<p className="dummy-metrics">參考版試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
     </>}
     <details className="dummy-detail"><summary>查看試算依據</summary>
      <p className="loadout-effects">目前配裝暴擊率 {compact(currentPanel.crit)}%，爆傷 ×{compact(currentPanel.critMult)}，持續傷害 +{compact(currentPanel.dot)}%，迴旋斬專屬增傷 +{compact(skillBonus)}%。</p>

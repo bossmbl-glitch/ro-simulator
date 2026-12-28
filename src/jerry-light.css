@@ -52,3 +52,10 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
  .equipment-comparison>section {padding:.75rem}
  .difficulty-chart {min-width:520px}
 }
+.private-updates {display:grid;gap:1rem;min-width:0}
+.private-updates .loadout-section{min-width:0;padding:1rem;background:var(--jw-panel,#fff)}
+.private-updates label{display:inline-flex;flex-direction:column;gap:.35rem;margin:.4rem;max-width:100%}
+.private-updates textarea{display:block;width:100%;box-sizing:border-box;max-width:100%}
+.private-updates pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
+.private-updates td{vertical-align:top;white-space:normal;max-width:25rem;overflow-wrap:anywhere}
+.private-updates p,.private-updates li{overflow-wrap:anywhere}
