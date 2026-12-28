@@ -3,7 +3,7 @@ import {createVersionRegistry,resolveRule} from './version-core.ts';
 import {equipmentBaseValues,difficultyAffixValue,gearAffixMultiplier} from './equipment-stats.ts';
 import {equipmentBaseGs} from './equipment-gs.ts';
 import {equipmentVersionOptions,equipmentEnhancedPreviews} from './tier.ts';
-import {gearVersionKey,raidGearDifficulty} from './equipment-difficulty.ts';
+import {gearVersionKey,gearDifficultyMultiplier,raidGearDifficulty} from './equipment-difficulty.ts';
 import type {Equipment,Stage} from './types';
 import type {GearTierOption} from './tier.ts';
 
@@ -24,6 +24,19 @@ export function catalogTierRange(items:readonly Equipment[],stages:ReadonlyMap<s
 export function itemComparisonOptions(item:Equipment,stages:ReadonlyMap<string,Stage>):GearTierOption[]{
  return [...new Map([...equipmentVersionOptions(item,new Map(stages)),...equipmentEnhancedPreviews(item)].map(o=>[gearVersionKey(o),o])).values()];
 }
+/** Only verified raid equipment options in the selected tier are eligible for the growth view. */
+export function catalogDifficultyIdsByTier(items:readonly Equipment[],stages:ReadonlyMap<string,Stage>):Map<number,Set<number>> {
+ const stageMap=new Map(stages),byTier=new Map<number,Set<number>>();
+ for(const item of items)for(const option of equipmentVersionOptions(item,stageMap)){
+  if(!option.raid||option.difficulty===undefined)continue;
+  const ids=byTier.get(option.tier)??new Set<number>();ids.add(option.difficulty);byTier.set(option.tier,ids);
+ }
+ return byTier;
+}
+/** B relative to A, not a percent-point difference; an absent/zero baseline is not comparable. */
+export function comparisonRelative(a:number|null,b:number|null):number|null {
+ return a===null||b===null||!Number.isFinite(a)||!Number.isFinite(b)||a===0?null:(b/a-1)*100;
+}
 export function modelDifficulty(versionId:string,id:number){return resolveRule(equipmentVersions,versionId,'difficulty:'+id);}
 /** No preview fallback into the current model and no default multiplier for unknown versions. */
 export function compareEquipmentModel(item:Equipment,option:GearTierOption|undefined,versionId:string,quality:number,affixKey:string,baseOverride?:number){
@@ -32,7 +45,9 @@ export function compareEquipmentModel(item:Equipment,option:GearTierOption|undef
  const difficulty=option.raid&&option.difficulty?modelDifficulty(versionId,option.difficulty):null;
  if(difficulty&&difficulty.status!=='known')return {status:'unknown' as const,reason:'難度係數待核'};
  const record=raidGearDifficulty(option.difficulty);
- const affix=record?difficultyAffixValue(affixKey,option.tier,record,gearAffixMultiplier(item),baseOverride):null;
+ const invalidBase=baseOverride!==undefined&&(!Number.isFinite(baseOverride)||baseOverride<=0);
+ const affix=record&&!invalidBase?difficultyAffixValue(affixKey,option.tier,record,gearAffixMultiplier(item),baseOverride):null;
  return {status:'known' as const,values:equipmentBaseValues(item,option,quality),gs:equipmentBaseGs(item,option,quality),affix,
+  wholeMultiplier:gearDifficultyMultiplier(option),extraAffixMultiplier:record?.affixMultiplier??null,
   provenance:'現有程式模型；來源分屬不同歷史版本，非完整同版實測'};
 }

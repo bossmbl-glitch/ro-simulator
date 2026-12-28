@@ -67,3 +67,11 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
 .equipment-name-group>summary span{margin-inline-start:.5rem;font-size:.8rem;color:var(--wiki-muted)}
 .equipment-name-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
 @media(min-width:850px){.equipment-name-entries{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.difficulty-bars{display:grid;gap:.65rem;margin:.75rem 0;min-width:0}
+.difficulty-bar-row{display:grid;grid-template-columns:minmax(4.5rem,8rem) minmax(0,1fr);gap:.75rem;align-items:start;font-size:.85rem}
+.difficulty-bar-row>div{display:grid;gap:.25rem;min-width:0}
+.difficulty-bar-track{height:.8rem;border-radius:3px;background:var(--wiki-raised);overflow:hidden}
+.difficulty-bar-track i{display:block;height:100%;background:var(--wiki-accent);border-radius:3px}
+.difficulty-bar-track.affix i{background:var(--jerry-rare,#9678B6)}
+.difficulty-bar-row small{color:var(--wiki-muted)}
