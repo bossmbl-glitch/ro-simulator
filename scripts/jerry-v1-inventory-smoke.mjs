@@ -45,10 +45,14 @@ await withPreview({},async(browser,base)=>{
    const picker=page.getByRole('dialog');
    await picker.getByRole('group',{name:'換卡來源'}).getByRole('button',{name:'我的庫存',exact:true}).click();
    await picker.getByRole('button',{name:/傘蜥王卡片/}).first().click();
+   // Multiple owned tiers expand the group; explicitly select the six-lap version.
+   const sixth=picker.locator('button.loadout-version').filter({hasText:'六周目'});
+   assert.equal(await sixth.count(),1);await sixth.click();
    await picker.getByRole('button',{name:'確認插卡',exact:true}).click();
    assert.equal(await count(),23,'simulation equip never consumes the actual cardbook');
    await page.waitForFunction(()=>Object.values(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.selected).some(Boolean));
    const simulated=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.selected);
+   assert.ok(Object.values(simulated).includes('4678:0:6'));
    await page.getByRole('group',{name:'插卡孔位'}).getByRole('button').first().click();
    await page.getByRole('dialog').getByRole('button',{name:'拔除卡片',exact:true}).click();
    assert.equal(await count(),23,'simulation unequip never creates an actual copy');
