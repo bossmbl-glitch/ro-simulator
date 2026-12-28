@@ -86,7 +86,12 @@ test('undo permits unrelated later changes, blocks dependent ones, and is itself
 });
 test('zero-net later operations still block unsafe undo of resources they consumed',()=>{
  let s=apply(createInventoryLedger({A:23}),req('income',[{kind:'income',counts:{A:19}}]));
- s=apply(s,req('same-count',[{kind:'set-bag',counts:{A:42}}]));
+ const same=req('same-count',[{kind:'set-bag',counts:{A:42}}]);
+ assert.throws(()=>apply(s,same),/No inventory change/);
+ // A pre-fix v1 absolute assertion remains a dependency and its ID is still reserved.
+ const receipt={id:same.id,at:same.at,versionId:'A',signature:canonicalJson({versionId:'A',request:same}),changes:[],resources:['bag:A']};
+ s={...s,revision:2,history:[...s.history,receipt]};
+ assert.equal(apply(s,same),s);
  assert.equal(s.history.at(-1).changes.length,0);
  assert.throws(()=>apply(s,{id:'unsafe',at:'2026-12-28T00:00:00Z',undo:'income'}),/Dependent later/);
 });
@@ -110,4 +115,65 @@ test('absolute bag import remains absolute and unverified sharing rules cannot a
  const privateDb=createVersionRegistry([{id:'A',channel:'jerry-current',evidence,entries:{'inventory:transfer':known({kind:'transfer',equip:'bag-to-socket',unequip:'return-to-bag',sharing:'unknown'})}}],'A');
  const first=commitInventory(s,previewInventory(s,req('first',[{kind:'equip',socketId:'s1',ownerId:'c1',cardKey:'A'}]),privateDb,'A'),privateDb);
  assert.throws(()=>previewInventory(first,req('second',[{kind:'equip',socketId:'s2',ownerId:'c2',cardKey:'A'}]),privateDb,'A'),/sharing unverified/);
+});
+
+test('empty income, same value, zero-net and undo of undo cannot create revisions',()=>{
+ const start=createInventoryLedger({A:23,B:5});
+ const inc={kind:'income',counts:{A:19}};
+ const preview=previewInventory(start,req('income',[inc]),db,'A');
+ assert.equal(start.revision,0);assert.deepEqual(start.bag,{A:23,B:5});
+ const paid=commitInventory(start,preview,db);
+ const undo={id:'u',at:preview.request.at,undo:'income'};
+ const reverted=apply(paid,undo);
+ assert.equal(apply(reverted,undo),reverted);
+ assert.equal(commitInventory(reverted,preview,db),reverted);
+ assert.throws(()=>apply(reverted,{...undo,id:'redo',undo:'u'}),/cannot be undone/);
+ assert.throws(()=>apply(reverted,{...undo,id:'u',undo:'u'}),/reused/);
+ assert.throws(()=>apply(reverted,req('bad',[inc,{kind:'income',counts:{}}])),/Empty income/);
+ assert.throws(()=>apply(reverted,req('bad',[{kind:'income',counts:{}}])),/Empty income/);
+ assert.throws(()=>apply(reverted,req('bad',[inc,{kind:'set-bag',counts:{A:23}}])),/No inventory change/);
+ assert.throws(()=>apply(reverted,req('bad',[{kind:'set-bag',counts:{Z:0}}])),/No inventory change/);
+ assert.equal(reverted.revision,2);assert.equal(reverted.history[0].reversedBy,'u');
+ assert.deepEqual(reverted.bag,{A:23,B:5});
+ const mixed=apply(paid,req('mixed',[{kind:'set-bag',counts:{A:42,B:6}}]));
+ assert.throws(()=>apply(mixed,undo),/Dependent later/);
+});
+test('verified fixture unequip, craft, re-equip is atomic, reversible and protects dependencies',()=>{
+ const socket={socketId:'slot',ownerId:'one'};
+ const start=createInventoryLedger({A:2,B:5},{slot:{ownerId:'one',cardKey:'A'}});
+ const ops=[{kind:'unequip',...socket},{kind:'craft',recipeKey:'recipe:test',quantity:1},{kind:'equip',...socket,cardKey:'C'}];
+ const tx=req('upgrade',ops,{acceptUnknownFees:true});
+ const preview=previewInventory(start,tx,db,'A');
+ assert.equal(start.history.length,0);assert.equal(start.occupied.slot.cardKey,'A');
+ assert.deepEqual(preview.fees,[{recipeKey:'recipe:test',amount:null,currency:'test-points'}]);
+ const after=commitInventory(start,preview,db);
+ assert.equal(after.bag.A,0);assert.equal(after.bag.C,0);assert.equal(after.occupied.slot.cardKey,'C');
+ assert.equal(apply(after,tx),after);
+ const undo={id:'reverse',at:tx.at,undo:tx.id};
+ const unrelated=apply(after,req('b',[{kind:'income',counts:{B:1}}]));
+ const back=apply(unrelated,undo);
+ assert.deepEqual(back.occupied,start.occupied);assert.equal(back.bag.A,2);assert.equal(back.bag.B,6);
+ assert.throws(()=>apply(back,{...undo,id:'redo',undo:undo.id}),/cannot be undone/);
+ const dependent=apply(after,req('c',[{kind:'income',counts:{C:1}}]));
+ assert.throws(()=>apply(dependent,undo),/Dependent later/);
+ for(const bad of [[ops[0],{...ops[1],quantity:2},ops[2]],[ops[0],ops[1],{...ops[2],cardKey:'missing'}]]){
+  assert.throws(()=>apply(start,{...tx,operations:bad}),/safe integer/);
+  assert.deepEqual(start.bag,{A:2,B:5});assert.equal(start.occupied.slot.cardKey,'A');assert.equal(start.revision,0);
+ }
+});
+test('net-zero paid crafts retain fee confirmation and resource dependencies',()=>{
+ for(const fee of [7,null]){
+  const rules=createVersionRegistry([{id:'A',channel:'jerry-current',evidence,entries:{
+   ...entries,cycle:known({kind:'recipe',inputs:{A:1},outputs:{A:1},fee,currency:'fixture'}),
+  }}],'A');
+  const state=apply(createInventoryLedger({A:23}),req('a',[{kind:'income',counts:{A:19}}]));
+  const r=req('fee',[{kind:'craft',recipeKey:'cycle',quantity:2}]);
+  if(fee===null)assert.throws(()=>commitInventory(state,previewInventory(state,r,rules,'A'),rules),/unknown fees/);
+  const p=previewInventory(state,{...r,acceptUnknownFees:true},rules,'A');
+  assert.equal(p.fees[0].amount,fee===null?null:14);
+  const next=commitInventory(state,p,rules);
+  assert.equal(next.revision,2);assert.equal(next.bag.A,42);
+  assert.equal(commitInventory(next,p,rules),next);
+  assert.throws(()=>previewInventory(next,{id:'u',at:r.at,undo:'a'},rules,'A'),/Dependent later/);
+ }
 });

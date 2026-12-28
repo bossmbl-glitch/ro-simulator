@@ -1,5 +1,5 @@
 import {createVersionRegistry,canonicalJson,immutableJson} from './version-core.ts';
-import {createInventoryLedger,previewInventory,commitInventory} from './inventory-ledger.ts';
+import {createInventoryLedger,previewInventory,commitInventory,matchesInventoryHistory} from './inventory-ledger.ts';
 import type {Counts,InventoryLedger,InventoryRequest,InventoryRule,InventoryPreview} from './inventory-ledger.ts';
 /** Manual count semantics are frozen independently from gameplay snapshots. */
 export const MANUAL_CONTRACT='manual:counts-v1';
@@ -30,17 +30,9 @@ export function isManualInventory(value:unknown,bag:Counts):value is ManualInven
  try{
   canonicalJson(value);const journal=value as ManualInventoryJournal;
   if(journal.format!=='ro-manual-inventory-v1'||!Array.isArray(journal.state.history))return false;
-  let state=createInventoryLedger(journal.origin.bag,{},true);
+  const state=createInventoryLedger(journal.origin.bag,{},true);
   if(canonicalJson(state)!==canonicalJson(journal.origin))return false;
-  for(const receipt of journal.state.history){
-   const parsed=JSON.parse(receipt.signature) as {versionId:string;request:InventoryRequest};
-   if(!Object.hasOwn(registry.snapshots,parsed.versionId))return false;
-   manualRequest(parsed.request);
-   const preview=previewInventory(state,parsed.request,registry,parsed.versionId);
-   if(preview.duplicate)return false;
-   state=preview.after;
-  }
-  return canonicalJson(state)===canonicalJson(journal.state)&&sameBag(state.bag,bag);
+  return matchesInventoryHistory(state,journal.state,registry,manualRequest)&&sameBag(journal.state.bag,bag);
  }catch{return false;}
 }
 export type IncomeOption=Readonly<{key:string;name:string;baseName:string;version:string}>;

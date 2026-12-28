@@ -74,6 +74,11 @@ function knownRule(registry:VersionRegistry<InventoryRule>,versionId:string,key:
 }
 /** Preview is pure. Commit below re-derives it and never trusts caller-supplied after/changes. */
 export function previewInventory(state:InventoryLedger,request:InventoryRequest,registry:VersionRegistry<InventoryRule>,versionId:string):InventoryPreview {
+ return derivePreview(state,request,registry,versionId,false);
+}
+
+// Only validation of existing v1 history may reproduce retired transaction semantics.
+function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:VersionRegistry<InventoryRule>,versionId:string,replaying:boolean):InventoryPreview {
  assertKey(request.id);
  if(typeof request.at!=='string'||!Number.isFinite(Date.parse(request.at)))throw Error('Explicit transaction date required');
  // Validate the selected version even for an income; it must not silently switch to a default.
@@ -102,7 +107,7 @@ export function previewInventory(state:InventoryLedger,request:InventoryRequest,
  if('undo' in request){
   const index=state.history.findIndex(row=>row.id===request.undo);
   const original=state.history[index];
-  if(!original||original.reversedBy)throw Error('Transaction cannot be undone');
+  if(!original||original.reversedBy||(!replaying&&(!original.changes.length||isUndoReceipt(original)||state.history.some(row=>row.reversedBy===original.id))))throw Error('Transaction cannot be undone');
   const touched=new Set(original.resources);
   if(state.history.slice(index+1).some(row=>row.resources.some(key=>touched.has(key))))throw Error('Dependent later transaction prevents undo');
   original.resources.forEach(key=>resources.add(key));
@@ -116,6 +121,7 @@ export function previewInventory(state:InventoryLedger,request:InventoryRequest,
   if(!request.operations.length)throw Error('Empty transaction');
   for(const op of request.operations){
    if(op.kind==='income'||op.kind==='set-bag'){
+    if(!replaying&&op.kind==='income'&&!Object.keys(op.counts).length)throw Error('Empty income');
     checkCounts(op.counts,op.kind==='income');
     for(const [key,n] of Object.entries(op.counts)){
      if(op.kind==='income')adjust(key,n);else {resources.add('bag:'+key);bag[key]=n;}
@@ -173,6 +179,8 @@ export function previewInventory(state:InventoryLedger,request:InventoryRequest,
  }
  const mutable={...state,bag,occupied,reconciliationRequired};
  const changes=changesBetween(state,mutable);
+ // A priced or unpriced craft still has a fee to acknowledge even if item counts balance.
+ if(!replaying&&!changes.length&&!fees.some(f=>f.amount!==0))throw Error('No inventory change');
  const history=state.history.map(row=>'undo' in request&&row.id===request.undo?{...row,reversedBy:request.id}:row);
  const revision=state.revision+1;count(revision);
  const after:InventoryLedger={...mutable,revision,sync:'pending',history:[...history,{
@@ -180,6 +188,26 @@ export function previewInventory(state:InventoryLedger,request:InventoryRequest,
  }]};
  actualCardTotals(after);
  return immutableJson({revision:state.revision,versionId,request,duplicate:false,changes,resources:[...resources].sort(),fees,after});
+}
+export function isUndoReceipt(row:Receipt):boolean{
+ const {request}=JSON.parse(row.signature);
+ return Object.hasOwn(request,'undo');
+}
+
+/** Read-only compatibility check. Never return a replay preview or accept it for commit. */
+export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest)=>void):boolean{
+ try{
+  let state=origin;
+  for(const receipt of stored.history){
+   const {versionId,request}=JSON.parse(receipt.signature) as {versionId:string;request:InventoryRequest};
+   if(!Object.hasOwn(registry.snapshots,versionId))return false;
+   validate(request);
+   const preview=derivePreview(state,request,registry,versionId,true);
+   if(preview.duplicate)return false;
+   state=preview.after;
+  }
+  return canonicalJson(state)===canonicalJson(stored);
+ }catch{return false;}
 }
 export function commitInventory(state:InventoryLedger,preview:InventoryPreview,registry:VersionRegistry<InventoryRule>):InventoryLedger {
  if(preview.versionId!==registry.currentJerryVersionId)throw Error('Actual inventory commits require the current Jerry version');
