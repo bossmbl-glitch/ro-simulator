@@ -2,6 +2,7 @@ import {useMemo,useState} from 'react';
 import {parseIncome,previewManualInventory,commitManualInventory} from './manual-inventory.ts';
 import type {ManualInventoryJournal,IncomeOption} from './manual-inventory.ts';
 import {isUndoReceipt,type InventoryPreview} from './inventory-ledger.ts';
+import {InventoryIncomeStatistics} from './InventoryIncomeStatistics';
 export function InventoryIncome({journal,options,onCommit}:{journal:ManualInventoryJournal|null;options:readonly IncomeOption[];onCommit:(j:ManualInventoryJournal)=>void}){
  const [text,setText]=useState(''),[batchId,setBatchId]=useState<string>(()=>crypto.randomUUID()),[preview,setPreview]=useState<InventoryPreview|null>(null),[message,setMessage]=useState('');
  const parsed=useMemo(()=>parseIncome(text,options),[text,options]);
@@ -23,6 +24,7 @@ export function InventoryIncome({journal,options,onCommit}:{journal:ManualInvent
     try{onCommit(commitManualInventory(journal,preview));setPreview(null);setText('');setMessage('已確認收入；本機已保存，雲端仍待同步。');}catch(error){setMessage(String(error));}
    }}>確認收入入帳</button><button type="button" onClick={()=>{setPreview(null);setMessage('已取消，庫存未變。');}}>取消收入預覽</button></div>}
    <p>實際合成／插卸及跨角色占用規則仍待核實，尚未啟用；模擬配裝不扣卡冊。</p>
+   <InventoryIncomeStatistics journal={journal} options={options}/>
    <details><summary>庫存異動歷史（{journal.state.history.length}）</summary><ul>{journal.state.history.map(row=><li key={row.id}>{new Date(row.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}　{row.id}<ul>{row.changes.flatMap(change=>change.resource==='bag'?[<li key={change.key}>{options.find(o=>o.key===change.key)?.name??change.key}（{change.key}）：{change.before} → {change.after}（{change.after-change.before>=0?'+':''}{change.after-change.before}）</li>]:[])}</ul>　{row.reversedBy?'已撤銷':isUndoReceipt(row)?'撤銷紀錄':!row.changes.length?'無數量變更':<button type="button" onClick={()=>{
     try{const next=previewManualInventory(journal,{id:crypto.randomUUID(),at:new Date().toISOString(),undo:row.id});onCommit(commitManualInventory(journal,next));setPreview(null);setMessage('已整筆撤銷；相依後續異動會阻止撤銷。');}catch(error){setMessage(String(error));}
    }}>撤銷此筆</button>}</li>)}</ul></details>

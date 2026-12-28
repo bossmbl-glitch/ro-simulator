@@ -1,4 +1,5 @@
 import {InventoryIncome} from './InventoryIncome';
+import {CardbookValuation} from './CardbookValuation';
 import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory,changedManualCounts} from './manual-inventory.ts';
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
@@ -1181,6 +1182,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
    <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
+   <CardbookValuation journal={inventoryJournal} options={options} manualPrices={cardPrices}/>
    {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
     <h3>庫存更新預覽</h3>
     {canImport ? <>
