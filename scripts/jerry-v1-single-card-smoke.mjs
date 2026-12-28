@@ -19,7 +19,7 @@ await withPreview({},async(browser,base)=>{
    const before=await raw();
    await dummy.getByText('單卡移除效益（同場景模型）',{exact:true}).click();
    const area=dummy.getByRole('region',{name:'單卡移除效益',exact:true});
-   const select=area.getByLabel('選擇移除的孔位',{exact:true}),calculate=area.getByRole('button',{name:'計算單卡移除差值',exact:true});
+   const select=area.getByRole('combobox',{name:'選擇移除的孔位',exact:true}),calculate=area.getByRole('button',{name:'計算單卡移除差值',exact:true});
    const table=area.getByRole('table',{name:'單卡移除 DPS 比較',exact:true});
    await select.selectOption('garment:0');
    assert.equal(await table.count(),0);
