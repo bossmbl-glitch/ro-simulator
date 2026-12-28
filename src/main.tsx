@@ -126,6 +126,7 @@ function readLocation(allowAutoJob=false):View{
 function pathFor(v:View){
  const q=new URLSearchParams();
  if(v.page!=='items')q.set('page',v.page);
+ if(v.page==='card-loadout'&&new URLSearchParams(location.search).get('dummy')==='1')q.set('dummy','1');
  if(v.page==='sets'&&v.setId)q.set('set',v.setId);
  if(v.slot!=='all')q.set('slot',v.slot);
  if(v.job!=='all')q.set('job',v.job);

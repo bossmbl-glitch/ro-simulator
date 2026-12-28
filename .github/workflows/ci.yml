@@ -27,6 +27,7 @@ jobs:
         env:
           VITE_PUBLIC_MODE: '1'
           VITE_JERRY_SIGNATURE_REFERENCE: ${{ github.repository == 'bossmbl-glitch/ro-simulator' && '1' || '0' }}
+          VITE_JERRY_TRAINING_DUMMY: ${{ github.repository == 'bossmbl-glitch/ro-simulator' && '1' || '0' }}
           VITE_GOOGLE_DRIVE_CLIENT_ID: ${{ vars.VITE_GOOGLE_DRIVE_CLIENT_ID || (github.repository == 'bossmbl-glitch/ro-simulator' && '399416358036-t7tj2alcqprkbla5d4tqagepheadt8hr.apps.googleusercontent.com') || '' }}
         run: npm run build
       - name: Run browser smoke tests

@@ -19,7 +19,7 @@ import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
@@ -36,6 +36,9 @@ import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
 import v0282 from './data/hans-v0282.json' with {type:'json'};
+
+const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
+ ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
 
 function Panel({title,children,onClose,headerAction,headerNote,wide=false}:{
  title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;
@@ -364,7 +367,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
  const [observedPanel,setObservedPanel] = useState(()=>readObservedPanel(location.hash.split('&')[0]));
- const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'>(()=>vitLink||observedPanel?'stats':'gear');
+ const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'|'dummy'>(()=>
+  TrainingDummy&&new URLSearchParams(location.search).get('dummy')==='1'?'dummy':vitLink||observedPanel?'stats':'gear');
+ const [dummyOpened,setDummyOpened]=useState(workspaceView==='dummy');
+ useEffect(()=>{
+  if(!TrainingDummy)return;
+  const url=new URL(location.href);
+  if((url.searchParams.get('dummy')==='1')===(workspaceView==='dummy'))return;
+  if(workspaceView==='dummy')url.searchParams.set('dummy','1');
+  else url.searchParams.delete('dummy');
+  history.replaceState(history.state,'',url);
+ },[workspaceView]);
  useEffect(()=>{
   const handleHash = ()=>{
    const next=readVitLink(location.hash);
@@ -1214,6 +1227,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <button type="button" aria-pressed={workspaceView==='points'} onClick={()=>setWorkspaceView('points')}>素質配點</button>
    <button type="button" aria-pressed={workspaceView==='talents'} onClick={()=>setWorkspaceView('talents')}>天賦樹</button>
    <button type="button" aria-pressed={workspaceView==='stats'} onClick={()=>setWorkspaceView('stats')}>角色狀態</button>
+   {TrainingDummy&&<button type="button" aria-pressed={workspaceView==='dummy'} onClick={()=>{setDummyOpened(true);setWorkspaceView('dummy');}}>傷害木樁</button>}
   </div>
   <div className="loadout-fields">
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
@@ -1305,6 +1319,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      }}/>
   </Panel>}
   <div className="loadout-workspace" data-view={workspaceView}>
+   {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
+    <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
+     <TrainingDummy job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel}
+      skillBonus={gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talentTotals.get('skillDamage:rolling_cutter')??0)}
+      panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
+    </Suspense>
+   </div>}
    {workspaceView==='cards'&&<section className="loadout-card-column" aria-label="裝備插卡">
     <h2>裝備插卡</h2>
   <p className="loadout-effects loadout-equipment-hint">可填寫遊戲中的基礎 GS 與最終 GS。未填欄位使用手動配裝的試算值。</p>

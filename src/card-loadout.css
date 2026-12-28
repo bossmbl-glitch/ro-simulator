@@ -442,3 +442,21 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
  .loadout-live-summary dl div {font-size:.8rem;flex:1 1 8rem;padding:2px 0}
  .loadout-live-summary dl:has([data-changed=true]) div[data-changed=false] {display:none}
 }
+
+.dummy-layout{display:grid;grid-template-columns:minmax(235px,1fr) minmax(0,1.6fr);gap:12px}
+.dummy-box{min-width:0;border:1px solid var(--wiki-border);border-radius:10px;padding:12px}
+.dummy-box h3{margin:0 0 8px}
+.dummy-box>label{display:grid;gap:4px;margin-top:8px}
+.dummy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dummy-fields label,.dummy-fields input,.dummy-fields select,.dummy-box>label select{min-width:0;width:100%}
+.dummy-detail{margin:10px 0}
+.dummy-detail summary{cursor:pointer}
+.dummy-check{display:flex;align-items:center;gap:6px;margin:6px 0}
+.dummy-check input{width:auto}
+.dummy-report{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.dummy-report th,.dummy-report td{padding:7px 5px;border-bottom:1px solid var(--wiki-border);text-align:right;overflow-wrap:anywhere}
+.dummy-report th:first-child{width:3rem}
+.dummy-report th:nth-child(2),.dummy-report th[scope=row]{text-align:left}
+.dummy-report small{display:block;color:var(--wiki-muted);font-weight:400}
+.dummy-metrics{margin:8px 0;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.dummy-layout{grid-template-columns:minmax(0,1fr)}.dummy-report th,.dummy-report td{padding:6px 3px;font-size:.8rem}}
