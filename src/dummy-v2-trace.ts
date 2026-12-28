@@ -1,0 +1,46 @@
+import {createDamageLedger,type DamageEvent} from './damage-event-ledger.ts';
+import {captureDummyV2} from './dummy-v2-adapter.ts';
+import {previewEngine,type previewDummyV2} from './dummy-v2-engine.ts';
+import {dummyV2Sources} from './dummy-v2-report.ts';
+import type {V2Run} from './dummy-v2-scene.ts';
+
+// Optional in-memory diagnostics only. Preserve the engine's accumulation order, even
+// when pending per-target ticks and independent timers are drained out of time order.
+function ledger(run:V2Run,versionId:string,events:DamageEvent[]){
+ const sums=new Map(dummyV2Sources.map(source=>[source,{damage:0,primary:0,hits:0}]));
+ for(const event of events){
+  const line=sums.get((event.effectId??'direct') as typeof dummyV2Sources[number])!;
+  line.damage+=event.amount!;
+  if(event.targetId==='target:0')line.primary+=event.amount!;
+  line.hits++;
+ }
+ for(const [source,line] of sums){
+  const original=run.report[source];
+  if(line.damage!==original.damage||line.primary!==original.primary||line.hits!==original.hits)
+   throw Error('Incomplete v2 damage trace');
+ }
+ const unsupported=[...new Set(run.scene.unmodeledCards)].map(name=>({
+  effectId:'unmodeled:'+name,status:'unsupported' as const,reason:'Unmodeled card in the captured scene',
+ }));
+ return createDamageLedger(versionId,run.scene.duration,'target:0',events,unsupported);
+}
+
+export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV2>){
+ const events:{jerry:DamageEvent[];reference:DamageEvent[]}={jerry:[],reference:[]};
+ const prefix=previewEngine.engine+':'+scene.modelId+':';
+ const pair=captureDummyV2({...previewEngine,simulateTrainingDummy(s){
+  const model=s.newer?'reference':'jerry',versionId=prefix+model;
+  const rows=events[model];
+  const evidence={reference:'dummy-v2-engine.ts:deal',sourceVersion:versionId,confidence:'estimated' as const,
+   scope:'Model contribution only. Ifrit refresh is unverified.'};
+  return previewEngine.simulateTrainingDummy(s,(source,target,amount,time)=>{
+   // Keep optional diagnostics bounded. Never return a truncated ledger as complete.
+   if(rows.length>=20000)throw Error('V2 trace event limit exceeded');
+   rows.push({id:model+':'+rows.length,versionId,time,targetId:'target:'+target,skillId:'rolling_cutter',
+    effectId:source==='direct'?null:source,role:'damage',amount,formula:null,evidence,
+    reason:'Recorded positive damage contribution: '+source});
+  });
+ }},scene,controls);
+ return Object.freeze({pair,jerry:ledger(pair.jerry,prefix+'jerry',events.jerry),
+  reference:ledger(pair.reference,prefix+'reference',events.reference)});
+}
