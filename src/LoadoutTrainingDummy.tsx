@@ -1,4 +1,4 @@
-import {lazy,Suspense,useMemo,useState} from 'react';
+import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
 import {attackPower} from './damage-formula';
 import {cooldownSeconds} from './combat-calculators';
 import {computeOverflowDamage} from './overflow-damage';
@@ -8,6 +8,7 @@ import type {CardOption,FitSlot} from './card-loadout';
 import {dummyCardAbility,dummySources,type DummySource,type DummyScenario} from './loadout-training-dummy';
 import {createRecordedDummyDps,freezeDummyRun,type RecordedDummyDps} from './historical-dps';
 import {createDummyCache} from './dummy-cache';
+import {singleCardDpsDelta,withoutOneSocket} from './dummy-single-card';
 import {CURRENT_MODEL} from './equipment-comparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
@@ -36,6 +37,7 @@ const compact=(number:number)=>{
  }
  return formatter.format(number);
 };
+const signedDps=(number:number)=>number!==0&&Math.abs(number)<.005?(number>0?'+':'')+number.toExponential(2):(number>0?'+':'')+compact(number);
 const numberIn=(value:string,fallback:number,min:number,max:number)=>{
  const result=value.trim()===''?fallback:Number(value);
  return Number.isFinite(result)?Math.min(max,Math.max(min,result)):fallback;
@@ -69,6 +71,9 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const [ranking,setRanking]=useState<'all'|'primary'>('all');
  const [showPreview,setShowPreview]=useState(false);
  const [captureNotice,setCaptureNotice]=useState('');
+ const [removedSocket,setRemovedSocket]=useState('');
+ const [counterfactual,setCounterfactual]=useState<{key:string;jerry:ReturnType<typeof singleCardDpsDelta>;reference:ReturnType<typeof singleCardDpsDelta>}|null>(null);
+ const [counterError,setCounterError]=useState('');
 
  const cardsWithEffects=useMemo(()=>{
   const byCard=new Map<string,CardOption[]>();
@@ -134,6 +139,28 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const sorted=next?[...sources].sort((a,b)=>next[b][field]-next[a][field]):sources;
  const total=(report:NonNullable<typeof next>,key:'damage'|'primary')=>dummySources.reduce((sum,source)=>sum+report[source][key],0);
  const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})).report:undefined;
+ // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
+ // Measured direct hits contain the original card's effect and cannot isolate its removal.
+ const countersAllowed=previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
+ const counterSlots=slots.filter(slot=>!slot.unopened&&slot.current);
+ const remaining=countersAllowed?withoutOneSocket(slots,removedSocket):null;
+ const removedPanel=remaining?panelFor(remaining):null;
+ const counterKey=removedPanel&&remaining?JSON.stringify([previewProfile,job,cardStep,removedSocket,
+  slots.map(slot=>[slot.id,slot.current?.key]),panel,removedPanel,skillBonus,seconds,waveGap,size,hitsPerWave,spread,hurtGap,
+  skillLevel,mode,boss,oldSignature,newSignature,burnCrit]):'';
+ const currentCounterfactual=counterKey&&counterfactual?.key===counterKey?counterfactual:null;
+ useEffect(()=>{setCounterfactual(previous=>previous?.key===counterKey?previous:null);setCounterError('');},[counterKey]);
+ function calculateCounterfactual(){
+  if(!counterKey||!remaining||!removedPanel||!previous||!next)return;
+  setCounterError('');
+  try{
+   const active=remaining.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]});
+   const removedJerry=run(false,removedPanel,active).report,removedReference=run(true,removedPanel,active).report;
+   const sums=(report:NonNullable<typeof next>)=>({all:total(report,'damage'),primary:total(report,'primary')});
+   setCounterfactual({key:counterKey,jerry:singleCardDpsDelta(sums(previous),sums(removedJerry),seconds),reference:singleCardDpsDelta(sums(next),sums(removedReference),seconds)});
+  }catch{setCounterfactual(null);setCounterError('模型輸入或結果無法核對，未產生單卡差值。');}
+ }
+
 
  const previewBase=showPreview&&previousRun&&!trialId&&previewProfile!==null?{
   modelId:CURRENT_MODEL,job,skill:'rolling_cutter' as const,level:skillLevel,mode,skillBonus,trial:false as const,
@@ -245,6 +272,27 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
     </details>
    </div>
   </div>
+  <details className="dummy-box dummy-detail">
+   <summary>單卡移除效益（同場景模型）</summary>
+   <section aria-label="單卡移除效益">
+    <p className="loadout-effects">固定本次場景與已解析命中間隔 {waveGap.toFixed(2)} 秒，只移除所選一個孔位的卡，重新計算現有面板及兩個 v1 模型。不是傷害來源列扣除，也不能把不同卡的差值相加。未納入的特殊效果、實際冷卻與遊戲聯動仍待驗，非實測。</p>
+    {!countersAllowed?<p>僅支援目前有效十字斬首者配裝的迴旋斬模型。請停用試卡、清空實測單次暴擊；不把原配裝實測暴擊當成移除後傷害。</p>:<>
+     <div className="loadout-fields dummy-fields"><label>選擇移除的孔位<select value={counterSlots.some(slot=>slot.id===removedSocket)?removedSocket:''} onChange={event=>{setRemovedSocket(event.target.value);setCounterfactual(null);setCounterError('');}}>
+      <option value="">選擇一張已插卡片</option>
+      {counterSlots.map(slot=><option key={slot.id} value={slot.id}>{slot.current!.name}（{slot.id}）</option>)}
+     </select></label></div>
+     <button type="button" disabled={!counterKey} onClick={calculateCounterfactual}>計算單卡移除差值</button>
+     {!counterSlots.length&&<p>目前沒有已插卡片。</p>}
+     {counterError&&<p role="alert">{counterError}</p>}
+     {currentCounterfactual?<div aria-label="單卡移除模型結果">
+      <p>正差值代表此模型保留卡片時輸出較高；負差值不等於遊戲內卡片必然有負效益。</p>
+      <table className="dummy-report" aria-label="單卡移除 DPS 比較"><thead><tr><th scope="col" style={{width:'36%'}}>模型與範圍</th><th scope="col">目前／移除後 DPS</th><th scope="col">保留效益</th></tr></thead><tbody>
+       {(['jerry','reference'] as const).flatMap(model=>(['all','primary'] as const).map(scope=>{const row=currentCounterfactual[model][scope];return <tr key={model+scope}><th scope="row">{model==='jerry'?'Jerry 舊版':'參考新版'} · {scope==='all'?'全場':'主目標'}</th><td>{compact(row.withCard)}／{compact(row.withoutCard)}</td><td data-card-dps-delta={row.delta}>{signedDps(row.delta)}</td></tr>}))}
+      </tbody></table>
+     </div>:removedSocket&&<p>選擇或條件變更後，需重新按下計算。</p>}
+    </>}
+   </section>
+  </details>
   <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
    <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
    {showPreview&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
