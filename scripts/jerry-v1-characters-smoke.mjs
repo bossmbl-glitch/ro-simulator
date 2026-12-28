@@ -48,6 +48,17 @@ await withPreview({},async(browser,base)=>{
    await level.fill('0');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===0);
    await roleSelect.selectOption({label:'合成角色 A'});
    assert.equal(await level.inputValue(),'12');
+   await profiles.getByText('歷史快照（2）',{exact:true}).click();
+   assert.equal(await profiles.getByText('當時手填技能等級：未記錄（不是 0）。',{exact:true}).count(),1);
+   await profiles.getByText('當時手填技能等級（1 筆）',{exact:true}).click();
+   const historicalLevel=profiles.locator('[data-history-job="warlock"][data-history-skill="comet"]');
+   assert.match(await historicalLevel.innerText(),/Lv\.12/);
+   await level.fill('17');
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===17);
+   assert.match(await historicalLevel.innerText(),/Lv\.12/);
+   await level.fill('12');
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===12);
+   await profiles.getByText('歷史快照（2）',{exact:true}).click();
    await job.selectOption('mage');assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
    await job.selectOption('warlock');assert.equal(await level.inputValue(),'12');
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();

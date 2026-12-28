@@ -16,3 +16,10 @@ export function recordSkillLevel(levels:RecordedSkillLevels,job:string,id:string
  if(Object.keys(skills).length)next[job]=skills;else delete next[job];
  return next;
 }
+
+/** Read only an explicitly frozen snapshot; old/empty data is not zero. Keep exact
+ * IDs even if the current catalog has changed or no longer recognizes them. */
+export function frozenSkillLevelRows(value:unknown):ReadonlyArray<Readonly<{jobId:string;skillId:string;level:number}>>{
+ if(!isRecordedSkillLevels(value))return [];
+ return Object.keys(value).sort().flatMap(jobId=>Object.keys(value[jobId]).sort().map(skillId=>({jobId,skillId,level:value[jobId][skillId]})));
+}
