@@ -13,7 +13,7 @@ export type EffectOutcome=Readonly<{
 export type DamageLedger=Readonly<{
  versionId:string;duration:number;mainTargetId:string;events:readonly DamageEvent[];effects:readonly EffectOutcome[];
 }>;
-const near=(a:number,b:number)=>Math.abs(a-b)<=1e-9*Math.max(1,Math.abs(a),Math.abs(b));
+const near=(a:number,b:number)=>a===b||Math.abs(a-b)<=16*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b));
 function finiteNonNegative(n:number):void{if(!Number.isFinite(n)||n<0)throw Error('Invalid damage or time');}
 export function createDamageLedger(versionId:string,duration:number,mainTargetId:string,events:readonly DamageEvent[],effects:readonly EffectOutcome[]=[]):DamageLedger {
  assertKey(versionId);assertKey(mainTargetId);finiteNonNegative(duration);
@@ -76,15 +76,18 @@ export function createDamageLedger(versionId:string,duration:number,mainTargetId
  return immutableJson({versionId,duration,mainTargetId,events,effects});
 }
 /** Only leaf contributions count. Parent links are causal, rollups are explanatory. */
-export function aggregateDamage(ledger:DamageLedger,groupBy:'skill'|'effect'|'target'='skill',scope:'all'|'main'='all'){
- if(!['skill','effect','target'].includes(groupBy)||!['all','main'].includes(scope))throw Error('Invalid damage grouping');
+export function aggregateDamage(ledger:DamageLedger,groupBy:'skill-effect'|'skill'|'effect'|'target'='skill-effect',scope:'all'|'main'='all'){
+ if(!['skill-effect','skill','effect','target'].includes(groupBy)||!['all','main'].includes(scope))throw Error('Invalid damage grouping');
  const selected=ledger.events.filter(e=>e.role==='damage'&&(scope==='all'||e.targetId===ledger.mainTargetId));
- const buckets=new Map<string,{key:string;knownDamage:number;unknownEventIds:string[];eventIds:string[]}>();
+ const buckets=new Map<string,{key:string;skillId:string|null;effectId:string|null;targetId:string|null;knownDamage:number;unknownEventIds:string[];eventIds:string[]}>();
  let knownDamage=0;
  const unknownEventIds:string[]=[];
  for(const event of selected){
-  const key=groupBy==='skill'?event.skillId:groupBy==='target'?event.targetId:event.effectId??'direct';
-  const row=buckets.get(key)??{key,knownDamage:0,unknownEventIds:[],eventIds:[]};
+  const dimensions={skillId:groupBy==='skill'||groupBy==='skill-effect'?event.skillId:null,
+   effectId:groupBy==='effect'||groupBy==='skill-effect'?event.effectId:null,
+   targetId:groupBy==='target'?event.targetId:null};
+  const key=JSON.stringify([groupBy,dimensions.skillId,dimensions.effectId,dimensions.targetId]);
+  const row=buckets.get(key)??{key,...dimensions,knownDamage:0,unknownEventIds:[],eventIds:[]};
   row.eventIds.push(event.id);
   if(event.amount===null){row.unknownEventIds.push(event.id);unknownEventIds.push(event.id);}
   else {row.knownDamage+=event.amount;knownDamage+=event.amount;finiteNonNegative(row.knownDamage);finiteNonNegative(knownDamage);}
