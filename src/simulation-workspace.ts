@@ -1,5 +1,5 @@
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
-import {isHistoricalDps,type HistoricalDps} from './historical-dps.ts';
+import {isHistoricalDps,matchesHistory,type HistoricalDps} from './historical-dps.ts';
 /** Snapshot values are what the simulator displayed at capture time, not a live game measurement. */
 export type SimulationSnapshotResult=Readonly<{
  gs:Readonly<{basis:'model-estimate';value:number|null;scoredEquipment:number;availableEquipment:number;knownCards:number;unknownCardGs:boolean;partialGear:boolean}>;
@@ -49,7 +49,7 @@ export function snapshotSimulationProfile<T>(workspace:SimulationWorkspace<T>,id
  const profile=workspace.profiles[id];assertKey(snapshotId);
  if(!profile||!Number.isFinite(Date.parse(at)))throw Error('Invalid snapshot');
  if(profile.snapshots.some(s=>s.id===snapshotId))throw Error('Duplicate snapshot ID');
- if(result!==undefined&&(!isSimulationSnapshotResult(result)||(result.dps.status==='recorded-model'&&result.dps.modelId!==profile.rulesVersionId)))throw Error('Invalid snapshot result');
+ if(result!==undefined&&(!isSimulationSnapshotResult(result)||!matchesHistory(result.dps,profile.rulesVersionId,draft)))throw Error('Invalid snapshot result');
  return immutableJson({...workspace,profiles:{...workspace.profiles,[id]:{...profile,draft,
   snapshots:[...profile.snapshots,{id:snapshotId,at,draft,rulesVersionId:profile.rulesVersionId,...(result?{result}:{})}]}}});
 }
@@ -62,7 +62,7 @@ export function isSimulationWorkspace<T>(value:unknown,validDraft:(draft:unknown
     assertKey(id);assertKey(p.rulesVersionId);
     return p.id===id&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=80&&validDraft(p.draft)&&Array.isArray(p.snapshots)&&
      new Set(p.snapshots.map(s=>s.id)).size===p.snapshots.length&&p.snapshots.every(s=>{
-      assertKey(s.id);assertKey(s.rulesVersionId);return typeof s.at==='string'&&Number.isFinite(Date.parse(s.at))&&validDraft(s.draft)&&(s.result===undefined||(isSimulationSnapshotResult(s.result)&&(s.result.dps.status!=='recorded-model'||s.result.dps.modelId===s.rulesVersionId)));
+      assertKey(s.id);assertKey(s.rulesVersionId);return typeof s.at==='string'&&Number.isFinite(Date.parse(s.at))&&validDraft(s.draft)&&(s.result===undefined||(isSimulationSnapshotResult(s.result)&&matchesHistory(s.result.dps,s.rulesVersionId,s.draft)&&(s.result.dps.status!=='recorded-model'||s.result.dps.engine==='rolling-cutter-dummy-v1'||s.rulesVersionId===p.rulesVersionId)));
      });
    });
  }catch{return false;}
