@@ -16,7 +16,6 @@ import bd1 from './data/hans-bd1.json';
 
 const lostDragon=bd1.worldBossLostDragon;
 
-export const gameSite='https://ro.hans-webgametw.com/';
 
 const festivalStages:Record<string,{cardNote?:string;duo?:string;intruder:string;mvp:string;length:number;points?:number;exclusiveCards?:string;poolName?:string}>={
  louyang:{duo:'5:30 豬婆龍、紙妖',intruder:'8:00 墨蛇君',mvp:'13:30 白素貞',length:16,points:13},
@@ -184,6 +183,6 @@ export function GameNotes({standalone=false}:{standalone?:boolean}){
   <p>依客戶端關卡腳本，闖入 Boss 排定在局內約 8:00 出現（聖誕關為 7:10）；是否出現由伺服器決定。客戶端第一次檢查時若已超過排定時間約 5 秒（例如中途重新連線），該局不再觸發。劇情關與無限之塔沒有闖入 Boss。以上為客戶端靜態解析，未經伺服器實測。</p>
   <h3>節慶司儀與卡片回收</h3>
   <p>公告列出元宵燈會裝備池 32 件，聖誕裝備池含燈會裝備共 119 件。卡片回收員已加入第二章卡片，各池的個別品項請以遊戲內為準。{FESTIVAL_V0220_TEXT}</p>
-  <a href={gameSite}>漢斯服最新消息</a>
+  <a href="?page=notes">遊戲更新紀錄</a>
  </Wrap>;
 }

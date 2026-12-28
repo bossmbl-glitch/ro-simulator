@@ -140,10 +140,8 @@ await withPreview({live},async (browser,base)=>{
       await visit('?page=combat#cosmetics');
       await page.locator('#cosmetics-title').waitFor();
       assert.match(await page.locator('#cosmetics').innerText(),/35 件[\s\S]*11 件[\s\S]*燦爛太陽/);
-      const firstIcon=page.locator('#cosmetics img.cosmetic-icon').first();
-      await firstIcon.waitFor();
-      await firstIcon.scrollIntoViewIfNeeded();
-      await page.waitForFunction(el=>el instanceof HTMLImageElement&&el.complete&&el.naturalWidth>0,await firstIcon.elementHandle(),{timeout:15000});
+      await page.locator('#cosmetics .cosmetic-fallback').first().waitFor();
+      assert.equal(await page.locator('#cosmetics img').count(),0,'Cosmetics use local placeholders');
       await fits('combat-cosmetics');
       if(shotsDir&&width===1280)await page.screenshot({path:path.join(shotsDir,'v0240-cosmetics-1280.png'),fullPage:false});
       // Verify light color-scheme compatibility without overflow

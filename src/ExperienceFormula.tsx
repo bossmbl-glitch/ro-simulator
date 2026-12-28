@@ -52,7 +52,7 @@ export function ExperienceFormula({baseLevel}:{baseLevel?:number}){
         <div className="xp-equation"><span>比較排名</span><code>單場累計 EXP（由高至低）</code></div>
       </section>
       <p className="xp-formula-disclaimer">試算限制：不模擬怪物堆積、移動、死亡、打王耗時變化或不同週目怪物血量對清怪速度的影響。GS 只用來過濾入場門檻，不會當作擊殺能力。相同經驗時，排行榜優先顯示較低週目；如要比較實際效率，請以遊戲結算紀錄校準。無實測時採理論出怪試算，並非保證擊殺數；實戰推估只沿用相同關卡與週目的樣本。</p>
-      <a className="xp-formula-link" href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/main/docs/HANS_EXPERIENCE_20261127.md" target="_blank" rel="noopener noreferrer">查看來源、假設與實測方法</a>
+      <a className="xp-formula-link" href="https://github.com/bossmbl-glitch/ro-simulator/blob/main/docs/HANS_EXPERIENCE_20261127.md" target="_blank" rel="noopener noreferrer">查看來源、假設與實測方法</a>
     </div>
   </details>;
 }

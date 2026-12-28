@@ -127,7 +127,7 @@ export function NewSystemsGuide() {
     <thead><tr><th scope="col">等級</th>{RAID_KINDS.map(kind=><th key={kind} scope="col">{RAID_FUSION_PREVIEW[kind].label}（相對原卡／相對未強化副本卡）</th>)}</tr></thead>
     <tbody>{[1,2,3,4,5].map(level=><tr key={level}><th scope="row">副本 +{level}</th>{RAID_KINDS.map(kind=>{const v=getRaidFusionPreview(kind,level);return <td key={kind}>{v?'×'+ratio.format(v.baseMultiplier)+'／×'+ratio.format(v.unenhancedRatio):'—'}</td>;})}</tr>)}</tbody>
    </table>
-   <p className="combat-note">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準；若個別卡片有特殊規則，遊戲數值可能不同。來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端；<a href="https://ro.hans-webgametw.com/" target="_blank" rel="noreferrer">HANS 官網</a>。</p>
+   <p className="combat-note">客戶端預設倍率，不是戰力分數。實際倍率、可合成等級、材料與費用以遊戲內為準；若個別卡片有特殊規則，遊戲數值可能不同。來源：<time dateTime={RAID_FUSION_SOURCE.verifiedAt}>{RAID_FUSION_SOURCE.verifiedAt}</time> 公開客戶端。</p>
   </details>
   <details className="combat-details" id="puncher" {...linked('punch')}><summary>打孔（多一個卡孔）</summary>
    <p><strong>V0.28.2 起打孔改用「{punch.name}」</strong>：在背包點裝備的詳細資料按「打孔」，每打 1 孔消耗 {punch.perHole} 個{punch.name}，第 1～{punch.maxSlots.twoHand} 孔價格相同，一定成功。已打好的孔不受影響，品質自帶的孔不用打。</p>

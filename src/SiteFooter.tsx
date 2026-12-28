@@ -11,7 +11,7 @@ const updatedLabel=new Intl.DateTimeFormat('sv-SE',{
 function UpdateEntries({entries}:{entries:typeof updates}){
  return <div className="wiki-update-entries">{entries.map(entry=><article className="wiki-update-entry" key={entry.date}>
   <time dateTime={entry.date}>{entry.date.replace(/-/g,'/')}</time>
-  <h3>{entry.title}</h3>
+  <h3>{entry.title.replace(/HANS 粉絲維基/g,'上游版本')}</h3>
   <ul>{(entry.items as (string|{text:string;href:string})[]).map(item=>typeof item==='string'?<li key={item}>{item}</li>:<li key={item.text}><a href={item.href}>{item.text}</a></li>)}</ul>
  </article>)}</div>;
 }
@@ -44,15 +44,13 @@ function WikiUpdates(){
  </details>;
 }
 
-const REPORT_URL='https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/issues/new?template=content-removal.yml';
+const REPORT_URL='https://github.com/bossmbl-glitch/ro-simulator/issues/new?template=content-removal.yml';
 const USAGE_ON=!!(import.meta.env.VITE_USAGE_ENDPOINT as string|undefined);
-const HANS_URL='https://ro.hans-webgametw.com/';
 export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
  return <nav className="site-top-links" aria-label="網站工具">
   <div className="site-top-links-inner">
    <WikiUpdates/>
    {feedbackHref&&<a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>}
-   <a href={HANS_URL} target="_blank" rel="noopener noreferrer">HANS 漢斯服 <ExternalLink size={13} aria-hidden="true"/></a>
   </div>
  </nav>;
 }
@@ -60,7 +58,7 @@ export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
 export function SiteFooter({publicMode}:{publicMode:boolean}){
  return <footer className="site-footer" aria-label="網站聲明">
   <div className="site-footer-inner">
-   <p className="site-footer-lead">Jerry 粉絲維基 · 免費 · 非官方</p>
+   <p className="site-footer-lead">私人維基 · 免費 · 非官方</p>
    <p className="site-footer-intro">本站專門整理 HANS 漢斯服的《RO 倖存者》裝備、卡片、怪物、關卡與職業天賦資訊；本網站由玩家獨立製作，與 HANS 伺服器營運團隊、遊戲開發者及權利人均無隸屬或合作關係。與其他版本的遊戲資料不混用。</p>
    <details className="site-footer-disclosure">
     <summary>資料來源與著作權聲明 <ChevronDown size={16} aria-hidden="true"/></summary>
@@ -73,9 +71,9 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
-    <a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
+    <a href="https://github.com/bossmbl-glitch/ro-simulator" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>
-   {publicMode&&<p className="site-footer-note">遊戲圖片由訪客瀏覽器直接從 HANS 原站載入；本站與 GitHub 不另行保存或發布圖片檔。素材仍屬各權利人，這不代表本站擁有圖像授權。來源圖片失效時會自動使用替代圖示。</p>}
+   {publicMode&&<p className="site-footer-note">本站使用內建圖示，不連線載入遊戲原站圖片，也不保存或發布遊戲原始圖片。</p>}
   </div>
  </footer>;
 }

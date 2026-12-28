@@ -172,7 +172,7 @@ for (const page of [html]) {
  const drive=directives.includes('frame-src https://accounts.google.com/gsi/');
  const googleScript=drive?' https://accounts.google.com/gsi/client':'';
  const googleStyle=drive?' https://accounts.google.com/gsi/style':'';
- for (const directive of ["default-src 'none'","script-src 'self'"+googleScript,"worker-src 'self' blob:","style-src 'self'"+googleStyle,"img-src 'self' data: https://ro.hans-webgametw.com","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
+ for (const directive of ["default-src 'none'","script-src 'self'"+googleScript,"worker-src 'self' blob:","style-src 'self'"+googleStyle,"img-src 'self' data:","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
   assert.ok(directives.includes(directive),'Missing CSP: '+directive);
  // Allow only the approved usage endpoint and the configured Drive integration.
  const connect=directives.find(d=>d.startsWith('connect-src '));
@@ -190,7 +190,9 @@ assert.doesNotMatch(html+readFileSync(path.join(root,publicEntry),'utf8'),/52052
 for (const sitemap of shipped.filter(file=>/^sitemap.*\.xml$/i.test(file)))
  assert.doesNotMatch(readFileSync(path.join(root,sitemap),'utf8'),/520520520/,'Ranking must stay outside sitemap');
 assert.ok(shipped.every(file=>!/(?:^|\/)(?:snapshot\.json|rank-preview[^/]*)$/.test(file)),'Private rank snapshot or UI shipped');
-assert.match(html,/HANS 漢斯服/);
+assert.match(html,/<title>私人維基<\/title>/);
+assert.match(html,/<link rel="canonical" href="https:\/\/bossmbl-glitch\.github\.io\/ro-simulator\/"/);
+assert.equal(webManifest.short_name,'私人維基');
 assert.doesNotMatch(html,/ro-survivors\.com|fan-thumbs|approved-thumbs/);
 console.log(JSON.stringify({status:'PASS',server:'hans',equipment:deployed.items.length,
  cards:deployed.cards.length,stages:deployed.stages.length,monsters:deployed.monsters.length,

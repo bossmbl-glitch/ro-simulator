@@ -1,7 +1,7 @@
 import {currentJobId} from './retired-jobs.ts';
 import {useEffect,useMemo,useState} from 'react';
 import {
- ArrowRight,BookOpen,Check,ChevronDown,ChevronUp,Copy,Crosshair,Droplets,ExternalLink,
+ ArrowRight,BookOpen,Check,ChevronDown,ChevronUp,Copy,Crosshair,Droplets,
  Flame,Footprints,Gem,Heart,Leaf,Link2,Minus,Mountain,Plus,RotateCcw,
  Shield,Snowflake,Sparkles,Star,Sun,Swords,Target,Wind,X,Zap,Skull,
  WandSparkles,Sword,Hand,ShieldCheck,CloudLightning
@@ -36,14 +36,8 @@ function iconKind(node:{icon?:string|null;name?:string}) {
 function TalentIcon({node,active=false}:{node:{icon?:string|null;name?:string};active?:boolean}) {
  const kind=iconKind(node);
  const Icon=GLYPHS[kind]||Sparkles;
- const [failed,setFailed]=useState(false);
- useEffect(()=>setFailed(false),[node.icon]);
- // Display HANS icons through source-site image references; do not copy any
- // artwork to Git or the Pages deployment. Fall back to local vector icons.
- const asset=node.icon&&/^[a-z0-9_-]+$/i.test(node.icon)
-  ?'https://ro.hans-webgametw.com/assets/icons/'+node.icon+'.png':null;
- return <span className={'tg-icon tg-icon-'+kind+(active?' tg-icon-active':'')+(asset&&!failed?' tg-official-preview':'')} aria-hidden="true">
-  <span className="tg-icon-glow"/>{asset&&!failed?<img src={asset} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<Icon size={26} strokeWidth={1.8}/>}
+ return <span className={'tg-icon tg-icon-'+kind+(active?' tg-icon-active':'')} aria-hidden="true">
+  <span className="tg-icon-glow"/><Icon size={26} strokeWidth={1.8}/>
  </span>;
 }
 function JobSelector({data,job,onChoose,expanded,setExpanded}:{
@@ -316,7 +310,6 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
    )}</div></details>}
    {isCompact&&inspector}
    <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>
-    {job.rank!==3&&job.job!=='super_novice'&&<a href={'https://ro.hans-webgametw.com/talents.html#'+job.job} target="_blank" rel="noopener noreferrer">查看 HANS 官方天賦 <ExternalLink size={15}/></a>}
    </div>
   </div>
  </div>;

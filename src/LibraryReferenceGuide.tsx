@@ -21,23 +21,7 @@ const NEW_BOSS_IDS = new Set([
 ]);
 
 function ItemThumb({itemId, name}: {itemId: number; name: string}) {
-  const [failed, setFailed] = useState(false);
-  if (failed) {
-    return <span className="cosmetic-fallback" aria-hidden="true">#{itemId}</span>;
-  }
-  return (
-    <img
-      src={`https://ro.hans-webgametw.com/assets/items/${itemId}.png`}
-      alt={name}
-      width={28}
-      height={28}
-      loading="lazy"
-      decoding="async"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className="cosmetic-icon"
-    />
-  );
+  return <span className="cosmetic-fallback" role="img" aria-label={name}>#{itemId}</span>;
 }
 
 export function CosmeticsGuide() {

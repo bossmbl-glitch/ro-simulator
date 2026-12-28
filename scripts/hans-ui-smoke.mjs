@@ -52,10 +52,10 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  page.on('request',r=>requested.push(r.url()));
  await page.goto(base,{waitUntil:'networkidle'});
  await page.locator('.heading-count').waitFor();
- await page.locator('.result-card img.art-image, .result-card img.art-icon-image').first().waitFor({timeout:14000});
- assert.ok(await page.locator('.result-card img').first().evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'Equip artwork loaded from HANS source');
- checks.push({art:'equipment',loaded:true});
- assert.match(await page.locator('.topbar').innerText(),/Jerry 粉絲維基/);
+ await page.locator('.result-card .art svg').first().waitFor();
+ assert.equal(await page.locator('.result-card img').count(),0,'Equipment uses bundled icons');
+ checks.push({art:'equipment',localIcon:true});
+ assert.match(await page.locator('.topbar').innerText(),/私人維基/);
  const mobileCategoryNav=page.getByRole('navigation',{name:'主要分類'});
  assert.equal(await mobileCategoryNav.getByRole('button').count(),5);
  assert.ok(await mobileCategoryNav.isVisible(),'Mobile category navigation stays visible');
@@ -89,9 +89,9 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.ok((await page.getByRole('dialog').innerText()).includes('閃避 +4.5%'),'Deep link preserves lap');
  await page.getByRole('dialog').getByRole('group',{name:'GS 計算類型'}).getByRole('button',{name:'魔法系'}).click();
  assert.equal(new URL(page.url()).searchParams.get('gsjob'),'mage');
- await page.getByRole('dialog').locator('img.card-image').first().waitFor({timeout:14000});
- assert.ok(await page.getByRole('dialog').locator('img.card-image').first().evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'Card art loaded from HANS source');
- checks.push({art:'card',loaded:true});
+ await page.getByRole('dialog').locator('.art svg').first().waitFor();
+ assert.equal(await page.getByRole('dialog').locator('img').count(),0,'Card uses bundled icon');
+ checks.push({art:'card',localIcon:true});
   assert.match(await page.getByRole('dialog').innerText(),/怪物掉落/);
   await page.getByRole('dialog').getByRole('button',{name:'返回',exact:true}).click();
   await page.waitForURL(url=>!url.searchParams.has('detail')&&url.searchParams.get('page')==='cards');
@@ -221,22 +221,15 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  await page.locator('.stage-secondary > summary').click();
  assert.match(await page.locator('#stage-heading-prontera').innerText(),/T4 · GS 933/,'Stage lap persists through reload');
  await page.getByRole('group',{name:'選擇週目'}).getByRole('button',{name:'一周目'}).click();
- assert.equal(await page.locator('.stage-heading img.stage-map-image').count(),stageCount,'Every stage uses the official HANS minimap');
- const stagePhoto=page.locator('.stage-heading img.stage-map-image').first();
- await stagePhoto.scrollIntoViewIfNeeded();
- await stagePhoto.evaluate(img=>img.decode());
- assert.ok(await stagePhoto.evaluate(img=>img.complete&&img.naturalWidth>0),'Stage minimap image actually loads');
- checks.push({art:'stage-minimap',loaded:true});
+ assert.equal(await page.locator('.stage-heading .art.stage svg').count(),stageCount,'Every stage uses a bundled map icon');
+ checks.push({art:'stage',localIcon:true});
  const stageTypes=page.getByRole('group',{name:'關卡類別',exact:true});
  await stageTypes.getByRole('button',{name:'活動關卡',exact:true}).click();
  assert.equal(await page.locator('.stage-heading').count(),countStages('event'),'All activity stages must be visible');
  assert.ok(await page.locator('#stage-heading-xmas').isVisible());
  assert.ok(await page.locator('#stage-heading-louyang').isVisible());
  for(const id of ['xmas','louyang']){
-  const image=page.locator('#stage-heading-'+id+' img.stage-map-image');
-  await image.scrollIntoViewIfNeeded();
-  await image.evaluate(img=>img.decode());
-  assert.ok(await image.evaluate(img=>img.complete&&img.naturalWidth>0),'Event minimap image loads: '+id);
+  await page.locator('#stage-heading-'+id+' .art.stage svg').waitFor();
  }
  await stageTypes.getByRole('button',{name:'劇情關卡',exact:true}).click();
  assert.equal(await page.locator('.stage-heading').count(),countStages('story'),'Story stage is discoverable');
@@ -336,11 +329,9 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.equal(await page.locator('.sk-group').count(),3,'Selecting first career auto opens its first career path');
  assert.ok(await page.evaluate(()=>document.activeElement?.classList.contains('sk-route-choice')),
   'After starter choice keyboard focus follows the first path button');
- const skillIcon=page.locator('.sk-result .sk-art img').first();
- await skillIcon.scrollIntoViewIfNeeded();
- await skillIcon.evaluate(img=>img.decode());
- assert.ok(await skillIcon.evaluate(img=>img.complete&&img.naturalWidth>0),'HANS skill icon loads from official source');
- checks.push({page:'skills',jobs:skills.jobs.length,uniqueSkills:skills.skills.length,careerRoots:firstJobs.length,careerPaths:skillRoutes.length,sourceIcon:true});
+ await page.locator('.sk-result .sk-art svg').first().waitFor();
+ assert.equal(await page.locator('.sk-art img').count(),0);
+ checks.push({page:'skills',jobs:skills.jobs.length,uniqueSkills:skills.skills.length,careerRoots:firstJobs.length,careerPaths:skillRoutes.length,localIcon:true});
  for(const width of [320,375,390,430]){
   await page.setViewportSize({width,height:844});
   const size=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
@@ -357,9 +348,8 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  await page.getByRole('button',{name:/職業選擇/}).click();
  assert.equal(await page.locator('.tg-trees .tg-tree-panel').count(),3,'Three talent branches retained');
  assert.ok(await page.locator('.tg-tree-panel').first().locator('.tg-node').count()>8,'Each branch contains talent icons');
- await page.locator('[data-talent="mage.0.firebolt_dmg"] img').waitFor({timeout:14000});
- assert.ok(await page.locator('[data-talent="mage.0.firebolt_dmg"] img').evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'First-job talent icon loaded');
- checks.push({art:'talent-1',loaded:true});
+ await page.locator('[data-talent="mage.0.firebolt_dmg"] svg').waitFor();
+ checks.push({art:'talent-1',localIcon:true});
  const flame=page.locator('[data-talent="mage.0.firebolt_dmg"]');
  const wall=page.locator('[data-talent="mage.0.firewall_dmg"]');
  assert.match(await flame.locator('.tg-rank').innerText(),/0\/5/);
@@ -431,9 +421,8 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.match(await page.locator('.tg-job-title').innerText(),/三轉/);
  assert.equal(await page.locator('.tg-trees .tg-tree-panel').count(),3);
  assert.equal(await page.locator('.tg-node').count(),93);
- await page.locator('[data-talent="warlock.0.s1"] img').waitFor({timeout:14000});
- assert.ok(await page.locator('[data-talent="warlock.0.s1"] img').evaluate(img=>img instanceof HTMLImageElement&&img.complete&&img.naturalWidth>0),'Third-job talent icon loaded');
- checks.push({art:'talent-3',loaded:true});
+ await page.locator('[data-talent="warlock.0.s1"] svg').waitFor();
+ checks.push({art:'talent-3',localIcon:true});
  assert.match(await page.locator('.tg-summary').innerText(),/70/,'Third tier has 70 talent points');
  await page.locator('[data-talent="warlock.0.s1"]').click();
  await page.getByRole('button',{name:'加一點'}).click();
@@ -608,12 +597,9 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  assert.deepEqual(errors,[],'No unhandled client errors');
  assert.ok(requested.every(url=>!/(?:fan-thumbs|approved-thumbs|game-assets)/.test(url)),
   'No Coffee art path may be requested');
- const artRequests=requested.filter(url=>url.startsWith('https://ro.hans-webgametw.com/assets/'));
- assert.ok(artRequests.length>0,'Public site must actually request HANS image sources');
- assert.ok(artRequests.every(url=>/^https:\/\/ro\.hans-webgametw\.com\/assets\/(?:icons|items|cards)\/[A-Za-z0-9_-]+(?:_art)?\.png$/.test(url)||
-  /^https:\/\/ro\.hans-webgametw\.com\/assets\/maps\/[a-z0-9_]+\/minimap\.png$/.test(url)),
-  'Game images only from allowlisted HANS icon/item/card paths');
- checks.push({artRequests:artRequests.length});
+ assert.deepEqual(requested.filter(url=>new URL(url).hostname==='ro.hans-webgametw.com'),[],
+  'Private wiki must not request the game origin');
+ checks.push({artRequests:0});
  checks.push({status:'PASS',errors:errors.length});
  writeFileSync(path.join(folder,'hans-mobile-smoke.json'),JSON.stringify(checks,null,2)+'\n');
  console.log(JSON.stringify(checks,null,2));

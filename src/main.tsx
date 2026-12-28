@@ -4,7 +4,7 @@ import {legacyDestination} from './combat-topics';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowLeft,BookOpen,ChevronDown,ChevronRight,Gem,Map as MapIcon,MessageSquarePlus,Search,Shield,SlidersHorizontal,Swords,Target,WandSparkles,X} from 'lucide-react';
-import type {Card,Catalog,Equipment,ImageEvidence,Kind,Monster,Page,Source,Stage} from './types';
+import type {Card,Catalog,Equipment,Kind,Monster,Page,Source,Stage} from './types';
 import './styles.css';
 import './search.css';
 import './wiki-theme.css';
@@ -70,7 +70,6 @@ import {CardDetail} from './cards/CardDetail';
 import CardLoadout from './CardLoadout';
 import {CardMarket} from './CardMarket';
 import {CardVersionPrice} from './CardTradePrice';
-import {CardImageZoom} from './cards/CardImageZoom';
 import {CardToolbar} from './cards/CardToolbar';
 import {CardList,CardWorkbench,cardRowKey} from './cards/CardWorkbench';
 import type {CardRow} from './cards/CardWorkbench';
@@ -91,10 +90,8 @@ const matchesBd1New=(filter:string,kind:string,id:number)=>filter!==BD1_NEW_SOUR
 const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills','card-loadout':'cards','card-market':'cards'};
 const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['card-loadout','模擬插卡'],['card-market','卡片物價']]};
 const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',combat:'遊戲機制','card-loadout':'模擬插卡','card-market':'卡片物價'};
-// HANS-only. All artwork is loaded by reference from the HANS image host;
-// the public repository and Pages artifact never contain game image files.
+// Game data remains HANS-only; artwork uses bundled vector icons.
 const PUBLIC_MODE=import.meta.env.VITE_PUBLIC_MODE==='1';
-const ASSET_ROOT='https://ro.hans-webgametw.com/assets/';
 const EMPTY:View={...defaultCardQuick(),sort:'auto',minGs:'',allLaps:false,includePlus:false,page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
 function readLocation(allowAutoJob=false):View{
  let q=new URLSearchParams(location.search);
@@ -182,42 +179,13 @@ function LapPicker({rules,lap,setLap}:{rules:LapRules;lap:number;setLap:(lap:num
   <div className="chips">{rules.labels.map((label,index)=><Chip key={index} active={lap===index+1} onClick={()=>setLap(index+1)}>{label}</Chip>)}</div>
  </div>;
 }
-function safeImageUrl(x:ImageEvidence|null|undefined):string|null{
- if(!x || !/^(items|cards)\/[a-zA-Z0-9_-]+(?:_art)?\.png$/.test(x.officialPath))return null;
- return ASSET_ROOT+x.officialPath;
-}
-function StageArtwork({name,path:src}:{name:string;path?:string}){
- const url=src&&/^maps\/[a-z0-9_]+\/minimap\.png$/.test(src)?ASSET_ROOT+src:null;
- const [failed,setFailed]=useState(false);
- useEffect(()=>setFailed(false),[url]);
- return <span className="art stage">{url&&!failed?
-  <img className="stage-map-image" src={url} alt={name+'地圖縮圖'} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:
-  <MapIcon size={26} strokeWidth={1.7}/>}</span>;
+function StageArtwork({name}:{name:string;path?:string}){
+ return <span className="art stage" role="img" aria-label={name}><MapIcon size={26} strokeWidth={1.7}/></span>;
 }
 function Artwork({kind,entity,large=false}:{kind:Kind;entity?:Equipment|Card|Monster|null;large?:boolean}){
  const item=kind==='item'?entity as Equipment:undefined;
- const card=kind==='card'?entity as Card:undefined;
- const monster=kind==='monster'?entity as Monster:undefined;
- const initial=safeImageUrl(item?.image||card?.image);
- const backup=safeImageUrl(item?.icon);
- const [imageUrl,setImageUrl]=useState(initial);
- useEffect(()=>setImageUrl(initial),[initial]);
  const Icon=kind==='card'?BookOpen:kind==='monster'?Target:kind==='stage'?MapIcon:item?.slot==='acc'?Gem:item?.slot==='weapon'?Swords:Shield;
- const frame=null as Monster['spriteFrame']|null;
- const edge=large?112:58;
- const scale=frame?Math.min((edge-8)/frame.width,(edge-8)/frame.height,large?1.5:1):1;
- const onImageError=()=>setImageUrl(imageUrl===initial&&backup!==initial?backup:null);
- return <span className={'art '+kind+(large?' large':'')}>
-  {imageUrl&&kind==='card'&&large?<CardImageZoom src={imageUrl} alt={entity?.name||'卡片圖片'} onError={onImageError}/>
-  :imageUrl?<img loading={large?'eager':'lazy'} decoding="async" referrerPolicy="no-referrer" src={imageUrl} alt={entity?.name||'裝備圖片'}
-   className={kind==='card'?'card-image':kind==='monster'?'art-image':item?.image?.officialPath?.endsWith('_art.png')?'art-image':'art-icon-image'}
-   onError={onImageError}/>
-  :frame&&/^sprites\/[\w-]+\.png$/.test(frame.url)?<span className="sprite-frame" role="img" aria-label={monster?.name||'怪物'}
-   style={{width:frame.width*scale,height:frame.height*scale,
-    backgroundImage:`url("${ASSET_ROOT+frame.url}")`,backgroundSize:`${frame.sheetWidth*scale}px ${frame.sheetHeight*scale}px`,
-    backgroundPosition:`-${frame.x*scale}px -${frame.y*scale}px`}}/>
-  :<Icon size={large?35:25} strokeWidth={1.5}/>}
- </span>;
+ return <span className={'art '+kind+(large?' large':'')} role="img" aria-label={entity?.name||'圖示'}><Icon size={large?35:25} strokeWidth={1.5}/></span>;
 }
 function sourceMonsterName(src:Source,monsterMap:Map<string,Monster>){
  return src.monsterId?monsterMap.get(src.monsterId)?.name||src.monsterId:null;
@@ -582,7 +550,7 @@ function App(){
   <header className="topbar">
    <div className="top-inner">
     <span className="brand-mark" aria-hidden="true">J</span>
-    <span className="brand-names"><strong>RO 倖存者｜Jerry 粉絲維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
+    <span className="brand-names"><strong>RO 倖存者｜私人維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <SiteLookup index={lookupIndex} error={error} blocked={!!modalDetail} onSelect={selectLookupResult}/>
     {categoryNav('bottom-nav-desktop')}
    </div>

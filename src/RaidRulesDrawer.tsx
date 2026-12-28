@@ -3,7 +3,6 @@ import rulesData from './data/hans-raids.json';
 import {RAID_DIFFICULTIES,raidHpText,raidMultiplierText} from './raid-difficulties';
 import {raidFeeNote,raids} from './raids';
 import {V0221} from './v0220';
-import {gameSite} from './game-notes';
 import {PendingBadge} from './PendingBadge';
 import v0282 from './data/hans-v0282.json' with {type:'json'};
 import './raid-rules.css';
@@ -93,7 +92,7 @@ export function RaidRulesDrawer({detailsRef}: {detailsRef?: RefObject<HTMLDetail
      <li>解除刻印：花 12 顆遠征刻印可拿掉裝備上的刻印詞綴（公告）。</li>
      <li>遊戲介面說明首通勳章為 3 倍，加發部分不計入每週上限。實際兌換價格、每週限額與伺服器調整以遊戲內為準。</li>
     </ul>
-    <a href={gameSite}>漢斯服最新消息</a>
+    <a href="?page=notes">遊戲更新紀錄</a>
    </details>
   </div>
  </details>;
