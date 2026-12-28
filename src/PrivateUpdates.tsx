@@ -1,3 +1,4 @@
+import {exportManagement,previewManagementBackup} from './management-backup';
 import {useState} from 'react';
 import {isBackup} from './CardLoadout';
 import {isFavoritesOnly} from './gear-favorites';
@@ -60,6 +61,44 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
   }catch(e){setMessage('本機儲存失敗，未套用變更。已保留候選輸入，請重試。'+String(e));}
   finally{setBusy(false);}
  }
+ const [file,setFile]=useState<File>();
+ const [restore,setRestore]=useState<Awaited<ReturnType<typeof previewManagementBackup>>>();
+ const [backupMessage,setBackupMessage]=useState('');
+ async function downloadManagement(){
+  setBusy(true);setBackupMessage('');
+  try{
+   const json=await exportManagement(localStorage.getItem(privateUpdateStorageKey),equipmentVersions);
+   const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+   const link=document.createElement('a');link.href=url;link.download='jerry-management-v1.json';
+   link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   setBackupMessage('已建立管理備份，請確認下載檔案。');
+  }catch(e){setBackupMessage('無法建立管理備份，請保留原始資料。'+String(e));}
+  finally{setBusy(false);}
+ }
+ async function checkFile(){
+  if(!file||candidate)return;
+  setBusy(true);setRestore(undefined);setBackupMessage('');
+  try{
+   const contents=await file.text();
+   const plan=await previewManagementBackup(contents,localStorage.getItem(privateUpdateStorageKey),equipmentVersions);
+   setRestore(plan);
+  }catch(e){setBackupMessage('無法還原，未寫入。'+String(e));}
+  finally{setBusy(false);}
+ }
+ async function applyBackup(){
+  if(!restore||candidate||stored.error||busy)return;
+  setBusy(true);
+  try{
+   const saved=await saveManagement(localStorage,navigator.locks,equipmentVersions,restore.expected,restore.next);
+   setRestore(undefined);setFrom(CURRENT_MODEL);setTo(CURRENT_MODEL);setMessage('');
+   if(!saved){
+    setStored(load());setBackupMessage('管理紀錄已變更，未覆寫。請重新預覽還原。');return;
+   }
+   setStored({...saved,error:''});
+   setBackupMessage('已還原 '+restore.added.length+' 個候選及對應歷史。現行規則未變。');
+  }catch(e){setBackupMessage('管理備份寫入失敗，保留預覽供重試。'+String(e));}
+  finally{setBusy(false);}
+ }
  function exportRaw(){
   const raw={loadout:localStorage.getItem('ro-simulator:card-loadout:v1'),beforeMigration:localStorage.getItem('ro-simulator:card-loadout:v1:before-v1-core'),updates:localStorage.getItem(privateUpdateStorageKey)};
   const url=URL.createObjectURL(new Blob([JSON.stringify(raw)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='jerry-local-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -84,7 +123,7 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
    <p>輸入版本核心 RuleSnapshot JSON（id、channel、evidence、entries、選填 baseVersionId）。僅接受 preview／history；未知需附 reason，來源需有 reference、sourceVersion、confidence、scope。不含角色／庫存資料。</p>
    <p>僅檢查通用 JSON 結構。候選中的 known 值只供暫存，未通過領域驗證，不可作為遊戲資料或套用到計算。</p>
    <textarea disabled={busy} aria-label="候選規則JSON" rows={8} value={text} onChange={e=>{setText(e.target.value);setMessage('');setCandidate(null);setTo(CURRENT_MODEL);}}/>
-   <button disabled={busy||!!stored.error} onClick={preview}>預覽候選</button>
+   <button disabled={busy||!!stored.error||!!restore} onClick={preview}>預覽候選</button>
    {candidate&&<>
     <p style={{overflowWrap:'anywhere'}}>將記錄：{candidate.from} → {candidate.snapshot.id}（數值 {comparison.values.length} 項，來源／顯示 {comparison.evidence.length} 項）</p>
     <button disabled={busy||!!stored.error} onClick={confirmCandidate}>確認保存候選快照</button>
@@ -93,5 +132,22 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
   </section>
   <section className="loadout-section"><h2>本機遊戲規則歷史</h2>{local.history.length?<ul>{local.history.filter(r=>r.kind==='game-rules').map(r=><li key={r.id}>{r.at} · {r.title} · {r.from} → {r.to}</li>)}</ul>:<p>尚無本機規則紀錄。</p>}<p>已保存快照不可覆寫；可選既有歷史版本比較，不切換實際庫存，也不回滾收入。網站功能更新另見頁尾「更新紀錄」。</p></section>
   {message&&<p role="status">{message}</p>}
+  <section aria-label="候選管理備份" className="loadout-section">
+   <h2>候選管理備份與還原</h2>
+   <p>只含已保存的管理候選快照及對應歷史，不包含未保存輸入、角色、配裝或卡冊。檔案未加密，完整性檢查無法證明來源，請只使用可信的管理備份。</p>
+   <p>只可還原到空白環境，或接續完全相同的歷史。不同基準、分歧或舊備份不會覆寫本機。還原後仍是暫存資料。</p>
+   <button disabled={busy||!!stored.error} onClick={downloadManagement}>下載管理備份</button>
+   <label>管理備份檔案<input type="file" accept=".json,application/json" style={{maxWidth:'100%'}} disabled={busy}
+    onChange={e=>{setFile(e.target.files?.[0]);setRestore(undefined);setBackupMessage('');}}/></label>
+   {candidate&&<p>請先保存或取消候選預覽。</p>}
+   <button disabled={busy||!file||!!stored.error||!!candidate} onClick={checkFile}>預覽管理還原</button>
+   {restore&&<>
+    <p>將新增 {restore.added.length} 個候選及對應歷史，合計 {restore.next.snapshots.length} 個。確認前不寫入。</p>
+    <ul>{restore.added.map(id=><li key={id}>{id}</li>)}</ul>
+    <button disabled={busy} onClick={applyBackup}>確認還原管理備份</button>
+    <button disabled={busy} onClick={()=>{setRestore(undefined);setBackupMessage('已取消還原，本機資料未變。');}}>取消管理還原</button>
+   </>}
+   {backupMessage&&<p role="status">{backupMessage}</p>}
+  </section>
  </div>;
 }
