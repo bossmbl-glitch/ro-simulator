@@ -15,6 +15,7 @@ import type {StageType} from './stage-type';
 import {CardSetsView} from './cards/CardSetsView';
 import {abilityTriggers} from './card-abilities';
 import {equipmentChapterSuffix} from './equipment-name';
+import {equipmentNameGroups,equipmentGroupPage} from './equipment-groups';
 import {parseStageChapter,sourceChapterMatches,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
@@ -406,6 +407,8 @@ function App(){
   entryMatches(i,state.query,state.attr)
   )||[],[catalog,selectedEquipmentSlot,state.job,state.tier,state.source,state.stageChapter,state.query,state.attr,state.raidDifficulty,stages]);
  const equip=useMemo(()=>matchingEquip.filter(i=>state.showUnknown||hasConfirmedAcquisition(i)),[matchingEquip,state.showUnknown]);
+ const equipGroups=useMemo(()=>equipmentNameGroups(equip),[equip]);
+ const equipGroupPage=useMemo(()=>equipmentGroupPage(equipGroups,visibleCount),[equipGroups,visibleCount]);
  const hiddenEquipCount=matchingEquip.length-equip.length;
  const cardList=useMemo(()=>cardVariants.filter(c=>(state.slot==='all'||c.equipSlot===state.slot)&&
   (state.cardSources.length===CARD_SOURCES.length||state.cardSources.some(source=>c.sources.some(s=>matchesSource(s,source,stages))))&&
@@ -631,7 +634,8 @@ function App(){
       </FilterSheet>
      </section>
      {state.page==='items'&&(state.mode!=='stages'?<div className="cards-list">
-       {equip.slice(0,visibleCount).map(entry=>{
+       {equipGroupPage.visible.map(group=>{
+        const rows=group.entries.map(entry=>{
         const versions='slot'in entry?listGearOptions(entry):[],chosen=versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='5'&&versions.length===1?'・五章T'+chosen.tier:state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
         return <LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
@@ -640,8 +644,13 @@ function App(){
          nameSuffix={suffix}
          affixOptions={'slot'in entry?(state.raidDifficulty!=='all'?versions:versions.filter(v=>!v.raid)):undefined}
          effect={'slot'in entry?(state.raidDifficulty!=='all'&&chosen&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen).slice(0,entry.bonuses.length)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined):undefined}/>;
+        });
+        return group.entries.length>1?<details className="equipment-name-group" key={group.key} open>
+         <summary aria-label={'同名裝備 '+group.name+'，'+group.entries.length+' 筆'}><strong>{group.name}</strong><span>同名裝備 · {group.entries.length} 筆</span></summary>
+         <div className="equipment-name-entries">{rows}</div>
+        </details>:rows[0];
        })}
-       {equip.length>visibleCount&&<button type="button" className="load-more" onClick={()=>setVisibleCount(v=>v+40)}>顯示更多（還有 {equip.length-visibleCount} 件）</button>}
+       {equipGroupPage.remainingGroups>0&&<button type="button" className="load-more" onClick={()=>setVisibleCount(v=>v+40)}>顯示更多（還有 {equipGroupPage.remainingEntries} 件／{equipGroupPage.remainingGroups} 組）</button>}
        {!equip.length&&<div className="search-empty-recovery"><EmptyState>{hiddenEquipCount>0?'找到的裝備目前沒有核實取得方式，可選擇顯示未確認裝備。':'沒有符合條件的裝備或卡片'}</EmptyState>
         {hiddenEquipCount>0&&<button type="button" className="search-more" onClick={()=>navigate({showUnknown:true})}>顯示未確認裝備</button>}
         <button type="button" className="search-more" onClick={clearSearchFilters}>清除搜尋與篩選</button>
