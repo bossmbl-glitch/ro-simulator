@@ -1,3 +1,4 @@
+import {diagnoseV2} from '../src/dummy-v2-diagnostics.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {aggregateDamage} from '../src/damage-event-ledger.ts';
@@ -51,4 +52,28 @@ test('large trace fails explicitly without truncating or restricting normal prev
  assert.ok(regular.jerry.report.earthquake.hits+regular.jerry.report.direct.hits>20000);
  assert.throws(()=>traceDummyV2(scene,controls),/trace event limit/);
  assert.deepEqual(previewDummyV2(scene,controls),regular);
+});
+
+test('diagnostics preserve exact source totals, true main hits, model separation and input identity',()=>{
+ const scene=fixture(['ifrit','reflect']);
+ const pair=previewDummyV2(scene,controls);
+ const data=diagnoseV2({pair,controls});
+ for(const model of ['jerry','reference']){
+  const {events,all,main}=data[model];
+  assert.equal(events.length,all.hits);
+  assert.equal(events.filter(e=>e.target===0).length,main.hits);
+  for(const g of all.groups){
+   assert.equal(g.damage,pair[model].report[g.source].damage);
+   assert.equal(g.hits,pair[model].report[g.source].hits);
+  }
+  for(const g of main.groups)assert.equal(g.damage,pair[model].report[g.source].primary);
+  assert.equal(all.damage/scene.duration,pair[model].allDps);
+  assert.equal(main.damage/scene.duration,pair[model].primaryDps);
+  assert.equal(events.find(e=>e.source==='reflect').time,.7);
+ }
+ assert.notEqual(data.jerry.all.damage,data.reference.all.damage);
+ const bad=structuredClone(pair);bad.reference.report.direct.hits++;
+ assert.throws(()=>diagnoseV2({pair:bad,controls}),/Different preview/);
+ const partial=previewDummyV2({...fixture([]),unmodeledCards:['unknown']},controls);
+ assert.equal(diagnoseV2({pair:partial,controls}).jerry.all.incomplete,true);
 });

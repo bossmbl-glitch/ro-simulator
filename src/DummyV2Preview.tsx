@@ -1,3 +1,4 @@
+import {DummyV2Diagnostics} from './DummyV2Diagnostics';
 import {useState} from 'react';
 import type {CardOption} from './card-loadout';
 import type {V2Scene} from './dummy-v2-scene';
@@ -19,6 +20,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
  const [values,setValues]=useState<Record<Field,string>>({playerHp:'',primaryHp:'',playerMaxHp:'',rawGearCardFlee:'',hurtGap:'',incomingDamage:'',jerrySignature:''});
  const [confirmed,setConfirmed]=useState(false);
  const [error,setError]=useState('');
+ const [generation,setGeneration]=useState(0);
  const [pair,setPair]=useState<ReturnType<typeof previewDummyV2>>();
  const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
@@ -38,7 +40,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
    const result=previewDummyV2({...base,abilities,unmodeledCards,catalogIds:cards.map(c=>c.card.id%cardStep),
     playerHp:+playerHp,primaryHp:+primaryHp,playerMaxHp:+playerMaxHp,rawGearCardFlee:+rawGearCardFlee,
     hurtGap:+hurtGap,incomingDamage:+incomingDamage},{...values,trialId:'',measured});
-   setPair(result);setError('');
+   setGeneration(n=>n+1);setPair(result);setError('');
   }catch(e){
    setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、卡片或模型資料無法核對，未產生預覽。');
   }
@@ -68,5 +70,6 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
      <li key={k}>{sourceNames[k]}：{format(pair.jerry.report[k].damage)}／{format(pair.reference.report[k].damage)}</li>)}</ul>
    </details>
   </div>}
+  {pair&&<DummyV2Diagnostics key={generation} pair={pair} controls={{...values,trialId:'',measured}}/>}
  </section>;
 }
