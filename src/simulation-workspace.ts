@@ -1,7 +1,27 @@
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
+/** Snapshot values are what the simulator displayed at capture time, not a live game measurement. */
+export type SimulationSnapshotResult=Readonly<{
+ gs:Readonly<{basis:'model-estimate';value:number|null;scoredEquipment:number;availableEquipment:number;knownCards:number;unknownCardGs:boolean;partialGear:boolean}>;
+ dps:Readonly<{status:'not-recorded';reason:'no-frozen-scenario'}>;
+}>;
+const count=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+export function isSimulationSnapshotResult(value:unknown):value is SimulationSnapshotResult{
+ if(!value||typeof value!=='object')return false;
+ const v=value as SimulationSnapshotResult,g=v.gs;
+ return !!g&&g.basis==='model-estimate'&&count(g.scoredEquipment)&&count(g.availableEquipment)&&g.scoredEquipment<=g.availableEquipment&&
+  count(g.knownCards)&&typeof g.unknownCardGs==='boolean'&&typeof g.partialGear==='boolean'&&
+  (g.scoredEquipment===0&&g.knownCards===0?g.value===null:typeof g.value==='number'&&Number.isFinite(g.value)&&g.value>=0)&&
+  v.dps?.status==='not-recorded'&&v.dps.reason==='no-frozen-scenario';
+}
+export function createSimulationSnapshotResult(gs:number,scoredEquipment:number,availableEquipment:number,knownCards:number,unknownCardGs:boolean,partialGear:boolean):SimulationSnapshotResult{
+ const result:SimulationSnapshotResult={gs:{basis:'model-estimate',value:scoredEquipment||knownCards?gs:null,scoredEquipment,availableEquipment,knownCards,unknownCardGs,partialGear},
+  dps:{status:'not-recorded',reason:'no-frozen-scenario'}};
+ if(!isSimulationSnapshotResult(result))throw Error('Invalid snapshot result');
+ return immutableJson(result);
+}
 export type SimulationProfile<T>=Readonly<{
  id:string;name:string;rulesVersionId:string;draft:T;
- snapshots:readonly {id:string;at:string;draft:T;rulesVersionId:string}[];
+ snapshots:readonly {id:string;at:string;draft:T;rulesVersionId:string;result?:SimulationSnapshotResult}[];
 }>;
 export type SimulationWorkspace<T>=Readonly<{schemaVersion:1;activeId:string|null;profiles:Readonly<Record<string,SimulationProfile<T>>>;unassignedDraft?:T}>;
 export function createSimulationWorkspace<T>():SimulationWorkspace<T>{return immutableJson({schemaVersion:1,activeId:null,profiles:{}});}
@@ -24,12 +44,13 @@ export function switchSimulationDraft<T>(workspace:SimulationWorkspace<T>,id:str
  const next=selectSimulationProfile(captured,id);
  return {workspace:next,draft:id?next.profiles[id].draft:next.unassignedDraft??draft};
 }
-export function snapshotSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:string,snapshotId:string,at:string,draft:T):SimulationWorkspace<T>{
+export function snapshotSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:string,snapshotId:string,at:string,draft:T,result?:SimulationSnapshotResult):SimulationWorkspace<T>{
  const profile=workspace.profiles[id];assertKey(snapshotId);
  if(!profile||!Number.isFinite(Date.parse(at)))throw Error('Invalid snapshot');
  if(profile.snapshots.some(s=>s.id===snapshotId))throw Error('Duplicate snapshot ID');
+ if(result!==undefined&&!isSimulationSnapshotResult(result))throw Error('Invalid snapshot result');
  return immutableJson({...workspace,profiles:{...workspace.profiles,[id]:{...profile,draft,
-  snapshots:[...profile.snapshots,{id:snapshotId,at,draft,rulesVersionId:profile.rulesVersionId}]}}});
+  snapshots:[...profile.snapshots,{id:snapshotId,at,draft,rulesVersionId:profile.rulesVersionId,...(result?{result}:{})}]}}});
 }
 export function isSimulationWorkspace<T>(value:unknown,validDraft:(draft:unknown)=>draft is T):value is SimulationWorkspace<T>{
  try{
@@ -40,7 +61,7 @@ export function isSimulationWorkspace<T>(value:unknown,validDraft:(draft:unknown
     assertKey(id);assertKey(p.rulesVersionId);
     return p.id===id&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=80&&validDraft(p.draft)&&Array.isArray(p.snapshots)&&
      new Set(p.snapshots.map(s=>s.id)).size===p.snapshots.length&&p.snapshots.every(s=>{
-      assertKey(s.id);assertKey(s.rulesVersionId);return typeof s.at==='string'&&Number.isFinite(Date.parse(s.at))&&validDraft(s.draft);
+      assertKey(s.id);assertKey(s.rulesVersionId);return typeof s.at==='string'&&Number.isFinite(Date.parse(s.at))&&validDraft(s.draft)&&(s.result===undefined||isSimulationSnapshotResult(s.result));
      });
    });
  }catch{return false;}
