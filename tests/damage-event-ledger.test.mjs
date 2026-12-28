@@ -50,3 +50,27 @@ test('tiny effects and all rows remain present, without ranking cutoffs or displ
  assert.equal(report.rows.length,120);assert.equal(report.rows.at(-1).damage,1e-12);
  assert.equal(report.rows.at(-1).dps,1e-13);
 });
+test('default skill/effect composite rows and structured keys cannot collide with direct IDs',()=>{
+ const ledger=createDamageLedger('A',10,'main',[
+  event('a',10,{skillId:'skill:a',effectId:'x'}),event('b',20,{skillId:'skill:a',effectId:'y'}),
+  event('c',30,{skillId:'skill:b',effectId:'x'}),event('d',40),event('e',50,{effectId:'direct'}),
+ ]);
+ const report=aggregateDamage(ledger);
+ assert.equal(report.groupBy,'skill-effect');assert.equal(report.rows.length,5);
+ assert.equal(report.rows.reduce((n,row)=>n+row.damage,0),150);
+ const effects=aggregateDamage(ledger,'effect');
+ assert.equal(effects.rows.find(r=>r.effectId===null).damage,40);
+ assert.equal(effects.rows.find(r=>r.effectId==='direct').damage,50);
+ assert.equal(new Set(report.rows.map(r=>r.key)).size,5);
+});
+test('tiny amounts cannot match zero; normal floating-point rounding remains tolerated',()=>{
+ assert.throws(()=>createDamageLedger('A',1,'main',[
+  event('a',0,{formula:{versionId:'A',unit:'damage',status:'known',value:1e-12}}),
+ ]),/does not match/);
+ assert.throws(()=>createDamageLedger('A',1,'main',[
+  event('a',1e-12),event('sum',0,{role:'rollup',components:['a']}),
+ ]),/disagrees/);
+ assert.equal(aggregateDamage(createDamageLedger('A',1,'main',[
+  event('a',.1),event('b',.2),event('sum',.3,{role:'rollup',components:['a','b']}),
+ ])).damage,.1+.2);
+});
