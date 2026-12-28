@@ -1,27 +1,50 @@
+import {historyView} from './historical-dps.ts';
+import {dummyV2Engine,dummyV2Sources} from './dummy-v2-report.ts';
 import {useState} from 'react';
 import {saveSimulationProfile,captureSimulationDraft,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 
+const sourceNames:Record<typeof dummyV2Sources[number],string> = {
+ direct:'迴旋斬',ambush:'迴旋斬・伏擊',ifrit:'燃燒・伊芙莉特',
+ firework:'迴旋斬・爆竹',stomp:'冰原踐踏',volley:'變異連射',
+ scythe:'巴風特・惡魔之鐮',pharaoh:'法老詛咒',thunder:'連鎖閃電',earthquake:'變異震地',colossus:'巨像踐踏',burrow:'鑽地突刺',
+ areaBurn:'燃燒・範圍命中',pillar:'地獄火柱',pillarBurn:'燃燒・地獄火柱',phantom:'幻影分身',energyLink:'能量線',
+ meteor:'隕石',bomb:'炸彈',sun:'太陽審判',servant:'冥王的僕從',overload:'魔力過載',
+ burningKnight:'死靈騎士・對燃燒增傷',samurai:'元靈武士・低血增傷',highHp:'高血量增傷',lowHp:'低血量增傷',demonBlood:'魔王之血',execute:'目標低血增傷',
+ curse:'王之詛咒・增傷',frostBite:'長夜狼嚎',solstice:'冬至・晝長',nightmare:'永夜・標記與濺射',
+ retribution:'受擊反擊',reflect:'免傷反射',guardReflect:'反射與護盾',tentacle:'觸手反擊',avatar:'化身・暗影彈',
+ sandWolves:'沙狼群',beastPack:'召喚獸群',hatch:'蟲巢・孵化',frozenDebt:'封印債',
+};
+
 function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
  const gs=result?.gs;
  if(!gs)return <p className="tier-note">當時 GS：未記錄；DPS：未記錄（舊快照）。</p>;
+ const dps=result?.dps.status==='recorded-model'?historyView(result.dps):undefined;
  const partial=gs.scoredEquipment<gs.availableEquipment||gs.unknownCardGs||gs.partialGear;
  return <div className="tier-note">
   <p>當時 GS：{gs.value===null?'未確認':gs.value.toLocaleString('zh-TW')+'（'+(partial?'已知小計／模型估算，非完整實測':'模型估算，非實測')+'）'}；裝備已計入 {gs.scoredEquipment}／{gs.availableEquipment} 個可用部位；已知卡片 {gs.knownCards} 張。</p>
   {(gs.unknownCardGs||gs.partialGear)&&<p>{gs.unknownCardGs?'部分卡片 GS 待確認。':''}{gs.partialGear?'部分裝備／詞綴待確認。':''}</p>}
-  {result?.dps.status==='recorded-model'?<>
-   <p>DPS：{result.dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
-   <p>全場 DPS：Jerry 舊版 {result.dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {result.dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
-   <p>主目標 DPS：Jerry 舊版 {result.dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {result.dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
-   <p>迴旋斬 Lv.{result.dps.level} · {result.dps.mode==='raid'?'團本':'一般遠征'} · {result.dps.jerry.inputs.duration} 秒 · {result.dps.jerry.inputs.targetCount} 目標／每波 {result.dps.jerry.inputs.targetsHit} 命中。</p>
-   {!!result.dps.unmodeledCards.length&&<p>{result.dps.unmodeledCards.length} 種特效未納入模型。</p>}
+  {dps?<>
+   <p style={{overflowWrap:'anywhere'}}>原模型：{dps.modelId} · {dps.engine}</p>
+   <p>DPS：{dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
+   <p>全場 DPS：Jerry 舊版 {dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   <p>主目標 DPS：Jerry 舊版 {dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   <p>迴旋斬 Lv.{dps.level} · {dps.mode==='raid'?'團本':'一般遠征'} · {dps.jerry.inputs.duration} 秒 · {dps.jerry.inputs.targetCount} 目標／每波 {dps.jerry.inputs.targetsHit} 命中。</p>
+   {!!dps.unmodeledCards.length&&<p>{dps.unmodeledCards.length} 種特效未納入模型。</p>}
    <details><summary>查看凍結的木樁場景與每目標輸入</summary>
-    <p>間隔 {result.dps.jerry.inputs.gap.toFixed(2)} 秒，受擊間隔 {result.dps.jerry.inputs.hurtGap} 秒，小怪距離 {result.dps.jerry.inputs.radius} 公尺，主目標 {result.dps.boss?'首領':'一般怪'}。</p>
-    <p>Jerry 招牌 ×{result.dps.jerrySignature}，參考招牌 ×{result.dps.referenceSignature}，燃燒暴擊 {result.dps.burnCrit?'啟用':'停用'}。</p>
-    {result.dps.measuredCrit!==null&&<p>手填實測單次暴擊：{result.dps.measuredCrit.toLocaleString('zh-TW')}（只作輸入）。</p>}
-    <p>暴擊率 {result.dps.jerry.inputs.crit.toFixed(2)}%，暴擊倍率 ×{result.dps.jerry.inputs.critMultiplier.toFixed(3)}；持續傷害 +{result.dps.jerry.inputs.dotBonus.toFixed(2)}%。</p>
-    <ul>{result.dps.jerry.hits.map((hits,i)=><li key={i}>目標 {i+1}：Jerry 一般／暴擊 {hits.map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}；參考 {result.dps.status==='recorded-model'&&result.dps.reference.hits[i].map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}</li>)}</ul>
+    <p>間隔 {dps.jerry.inputs.gap.toFixed(2)} 秒，受擊間隔 {dps.jerry.inputs.hurtGap} 秒，小怪距離 {dps.jerry.inputs.radius} 公尺，主目標 {dps.boss?'首領':'一般怪'}。</p>
+    <p>Jerry 招牌 ×{dps.jerrySignature}，參考招牌 ×{dps.referenceSignature}，燃燒暴擊 {dps.burnCrit?'啟用':'停用'}。</p>
+    {dps.measuredCrit!==null&&<p>手填實測單次暴擊：{dps.measuredCrit.toLocaleString('zh-TW')}（只作輸入）。</p>}
+    <p>暴擊率 {dps.jerry.inputs.crit.toFixed(2)}%，暴擊倍率 ×{dps.jerry.inputs.critMultiplier.toFixed(3)}；持續傷害 +{dps.jerry.inputs.dotBonus.toFixed(2)}%。</p>
+    <ul>{dps.jerry.hits.map((hits,i)=><li key={i}>目標 {i+1}：Jerry 一般／暴擊 {hits.map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}；參考 {dps.reference.hits[i].map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}</li>)}</ul>
+    {dps.engine===dummyV2Engine&&<>
+     <p>角色血量 {dps.jerry.scene.playerHp}% · 主目標血量 {dps.jerry.scene.primaryHp}% · 每次受傷 {dps.jerry.scene.incomingDamage}</p>
+     <details><summary>查看 41 個來源的凍結傷害（Jerry／參考）</summary>
+      <p>數值為當時模型分配的傷害。零傷害無法單獨判定特效是否觸發。</p>
+      <ul style={{overflowWrap:'anywhere'}}>{dummyV2Sources.map(key=><li key={key}>{sourceNames[key]}：{dps.jerry.report[key].damage}／{dps.reference.report[key].damage}</li>)}</ul>
+     </details>
+    </>}
     <p>已保存兩種模型完整解析參數、命中值及戰報於配裝存檔碼；不以現行公式回算。</p>
    </details>
   </>:<p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>}

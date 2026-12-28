@@ -1,3 +1,5 @@
+import {dummyV2Engine} from './dummy-v2-report.ts';
+import {isDummyV2Pair,type freezeDummyV2Pair} from './dummy-v2-scene.ts';
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
 import type {DummyScenario,simulateTrainingDummy} from './loadout-training-dummy.ts';
 
@@ -16,7 +18,12 @@ export type RecordedDummyDps=Readonly<{
  unmodeledCards:readonly string[];
  jerry:FrozenDummyRun;reference:FrozenDummyRun;
 }>;
-export type HistoricalDps=Readonly<{status:'not-recorded';reason:'no-frozen-scenario'}>|RecordedDummyDps;
+type Pair=ReturnType<typeof freezeDummyV2Pair>;
+export type RecordedV2=Readonly<{
+ status:'recorded-model';engine:typeof dummyV2Engine;modelId:string;pair:Pair;
+ cardStep:number;selected:Record<string,string>;
+}>;
+export type HistoricalDps=RecordedV2|Readonly<{status:'not-recorded';reason:'no-frozen-scenario'}>|RecordedDummyDps;
 const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
 const between=(x:unknown,min:number,max:number)=>finite(x)&&x>=min&&x<=max;
@@ -41,7 +48,8 @@ function validRun(value:unknown,newer:boolean):value is FrozenDummyRun{
 }
 export function isHistoricalDps(value:unknown):value is HistoricalDps{
  if(!obj(value))return false;
- if(value.status==='not-recorded')return value.reason==='no-frozen-scenario';
+ if(value.engine===dummyV2Engine)return validV2(value);
+ if(value.status==='not-recorded')return !('engine' in value)&&value.reason==='no-frozen-scenario';
  if(value.status!=='recorded-model')return false;
  const v=value as unknown as RecordedDummyDps;
  try{assertKey(v.modelId);assertKey(v.job);canonicalJson(v);}catch{return false;}
@@ -71,4 +79,43 @@ export function createRecordedDummyDps(meta:Omit<RecordedDummyDps,'status'|'engi
   basis:meta.measuredCrit===null?'model-input-estimate':'measured-input-estimate',jerry,reference};
  if(!isHistoricalDps(next))throw Error('Invalid historical DPS');
  return immutableJson(next);
+}
+
+function validV2(v:Record<string,unknown>):boolean{
+ if(v.status!=='recorded-model'||Object.keys(v).length!==6||!isDummyV2Pair(v.pair)||
+  !obj(v.selected)||!integer(v.cardStep,1,Number.MAX_SAFE_INTEGER))return false;
+ const scene=v.pair.jerry.scene,step=v.cardStep as number;
+ if(v.modelId!==scene.modelId)return false;
+ const ids:number[]=[];
+ for(const key of Object.values(v.selected)){
+  if(typeof key!=='string'||!/^\d+:\d+(?::\d+)?$/.test(key))return false;
+  const id=Number(key.split(':')[0]);
+  if(!Number.isSafeInteger(id))return false;
+  ids.push(id%step);
+ }
+ const ascending=(a:number,b:number)=>a-b;
+ return canonicalJson(ids.sort(ascending))===canonicalJson([...scene.catalogIds].sort(ascending));
+}
+
+export function matchesHistory(dps:HistoricalDps,rules:string,draft:unknown):boolean{
+ if(dps.status!=='recorded-model')return true;
+ if(dps.modelId!==rules)return false;
+ return dps.engine!==dummyV2Engine||(obj(draft)&&draft.job===dps.pair.jerry.scene.job&&
+  obj(draft.selected)&&canonicalJson(draft.selected)===canonicalJson(dps.selected));
+}
+
+export function wrapDummyV2(pair:Pair,modelId:string,draft:{job:string;selected:Record<string,string>},cardStep:number):RecordedV2{
+ const dps:RecordedV2=immutableJson({status:'recorded-model',engine:dummyV2Engine,modelId,pair,selected:draft.selected,cardStep});
+ if(!isHistoricalDps(dps)||!matchesHistory(dps,modelId,draft))throw Error('Invalid v2 history');
+ return dps;
+}
+
+// Project frozen fields only. Never consult current skills, cards or model coefficients.
+export function historyView(dps:RecordedDummyDps|RecordedV2){
+ if(dps.engine!==dummyV2Engine)return dps;
+ const {jerry,reference}=dps.pair,s=jerry.scene;
+ return {engine:dps.engine,modelId:dps.modelId,basis:s.direct.basis,level:s.level,mode:s.mode,boss:s.primaryBoss,
+  burnCrit:s.burnCrit,unmodeledCards:s.unmodeledCards,jerrySignature:jerry.signature,referenceSignature:reference.signature,
+  measuredCrit:s.direct.basis==='measured-input-estimate'?s.direct.measuredCrit:null,
+  jerry:{...jerry,inputs:s},reference:{...reference,inputs:reference.scene}};
 }
