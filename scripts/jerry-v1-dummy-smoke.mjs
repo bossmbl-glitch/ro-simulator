@@ -22,8 +22,9 @@ await withPreview({},async(browser,base)=>{
    assert.equal(frozen.status,'recorded-model');assert.equal(frozen.basis,'measured-input-estimate');
    assert.equal(frozen.measuredCrit,100);assert.equal(frozen.jerry.inputs.duration,30);assert.equal(frozen.jerry.hits.length,4);
    assert.ok(frozen.jerry.allDps>0&&frozen.jerry.primaryDps<=frozen.jerry.allDps);
-   const trial=dummy.getByLabel('試用未裝備卡片',{exact:true});await trial.selectOption({index:1});
+   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});await trial.selectOption({index:1});
    assert.equal(await saveDps.isEnabled(),false);await trial.selectOption('');
+   assert.equal(await saveDps.isEnabled(),true);
    assert.equal((await snapshots()).length,1);
 
    const amounts=()=>dummy.locator('[data-damage]').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('data-damage'))));
