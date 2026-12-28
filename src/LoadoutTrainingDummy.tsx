@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {lazy,Suspense,useMemo,useState} from 'react';
 import {attackPower} from './damage-formula';
 import {cooldownSeconds} from './combat-calculators';
 import {computeOverflowDamage} from './overflow-damage';
@@ -15,9 +15,10 @@ import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
+const Preview=lazy(()=>import('./DummyV2Preview'));
 const cachedDummy=createDummyCache();
 type Props = {
- job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
+ previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  panelFor:(cards:(CardOption|null)[])=>Panel;
  saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
 };
@@ -47,7 +48,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,skillBonus,panelFor,saveSnapshot}:Props) {
+export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,panelFor,saveSnapshot}:Props) {
  const [targetCount,setTargetCount]=useState('4');
  const [targetsHit,setTargetsHit]=useState('');
  const [spread,setSpread]=useState('1');
@@ -66,6 +67,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const [trialQuery,setTrialQuery]=useState('');
  const [replacement,setReplacement]=useState('');
  const [ranking,setRanking]=useState<'all'|'primary'>('all');
+ const [showPreview,setShowPreview]=useState(false);
  const [captureNotice,setCaptureNotice]=useState('');
 
  const cardsWithEffects=useMemo(()=>{
@@ -109,8 +111,9 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const run=(newer:boolean,stats:Panel,active:typeof abilities)=>{
   const overflow=computeOverflowDamage({doubleChancePct:stats.doubleCast,canDouble:true,pierceChancePct:stats.rawPierce,
    canPierce:false,castHastePts:0,dex:stats.stats.dex,castKind:'none',pvp:false}).totalMult;
-  const hitBase=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
-   *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+skillBonus/100)*(newer?newSignature:oldSignature);
+  const baseBeforeSignature=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
+   *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+skillBonus/100);
+  const hitBase=baseBeforeSignature*(newer?newSignature:oldSignature);
   const scenario:DummyScenario={
    duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
    hurtGap:numberIn(hurtGap,0,0,120),crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,
@@ -121,7 +124,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
     return hitBase*((critical?stats.critMult:1)+overflow)*targetFactor;
    },
   };
-  return {scenario,report:cachedDummy(scenario,CURRENT_MODEL)};
+  return {scenario,baseBeforeSignature,overflow,report:cachedDummy(scenario,CURRENT_MODEL)};
  };
  const previousRun=directAvailable?run(false,currentPanel,abilities):undefined;
  const nextRun=directAvailable?run(true,currentPanel,abilities):undefined;
@@ -132,6 +135,18 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const total=(report:NonNullable<typeof next>,key:'damage'|'primary')=>dummySources.reduce((sum,source)=>sum+report[source][key],0);
  const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})).report:undefined;
 
+ const previewBase=showPreview&&previousRun&&!trialId&&previewProfile!==null?{
+  modelId:CURRENT_MODEL,job,skill:'rolling_cutter' as const,level:skillLevel,mode,skillBonus,trial:false as const,
+  signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
+  radius:previousRun.scenario.radius,crit:panel.crit,critMultiplier:panel.critMult,dotBonus:panel.dot,
+  hpBonus:previousRun.scenario.hpBonus,burnMultiplier:previousRun.scenario.burnMultiplier,primaryBoss:boss,
+  direct:measuredHit>0?{basis:'measured-input-estimate' as const,measuredCrit:measuredHit,overflow:previousRun.overflow}:
+   {basis:'model-input-estimate' as const,baseBeforeSignature:previousRun.baseBeforeSignature,overflow:previousRun.overflow,
+    bossFactor:boss?bossFactor*(1+panel.bossElite/100)*(1+panel.bossUndead/100):1},
+ }:null;
+ const validShared=[duration,targetCount,spread,level].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
+  Number(level)===skillLevel&&Number(spread)===previewBase?.radius&&(!gap||Number(gap)===waveGap)&&
+  (!targetsHit||Number(targetsHit)===hitsPerWave)&&(!measured||measuredHit>0&&Number(measured)===measuredHit);
  return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
   <h2>傷害木樁</h2>
   <p className="loadout-effects">迴旋斬 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
@@ -230,5 +245,14 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
     </details>
    </div>
   </div>
+  <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
+   <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
+   {showPreview&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
+    !previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
+    <Suspense fallback={<p>載入 v2 模型…</p>}>
+     <Preview key={JSON.stringify([previewProfile,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
+      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature}/>
+    </Suspense>)}
+  </details>
  </section>;
 }

@@ -30,6 +30,41 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await saveDps.isEnabled(),true);
    assert.equal((await snapshots()).length,1);
 
+   // Opt in only after the unchanged default v1 flow. No v2 write path.
+   const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
+   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
+   assert.equal(await preview.count(),0);
+   const before=await snapshots();
+   await toggle.click();
+   const calculate=preview.getByRole('button',{name:'計算 v2 預覽',exact:true});
+   const confirm=preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'});
+   const field=name=>preview.getByRole('spinbutton',{name,exact:true});
+   assert.equal(await calculate.isEnabled(),false);
+   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','90'],['角色最大 HP','500'],
+    ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0.00000001'],['每次受到的傷害','20'],['Jerry 倍率','1']]){
+    await field(label).fill(value);
+   }
+   await confirm.check();await calculate.click();
+   await preview.getByText(/超過 14,400 次/).waitFor();
+   await field('受擊間隔（秒）').fill('1');
+   assert.equal(await calculate.isEnabled(),false);
+   await confirm.check();await calculate.click();
+   await preview.getByText(/v2 模型推估（非遊戲實測 DPS）/).waitFor();
+   await preview.getByText('來源傷害（Jerry／參考）',{exact:true}).click();
+   await preview.getByText(/^迴旋斬：/).waitFor();
+   assert.equal(await preview.getByRole('button',{name:/保存/}).count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   await field('主目標固定血量 %').fill('');
+   assert.equal(await preview.getByRole('status').count(),0);
+   assert.equal(await calculate.isEnabled(),false);
+   await trial.selectOption({index:1});
+   await dummy.getByText('請先停用試用卡，再預覽目前配裝。',{exact:true}).waitFor();
+   assert.equal(await saveDps.isEnabled(),false);
+   await trial.selectOption('');await toggle.click();
+   assert.deepEqual(await snapshots(),before);
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
+   console.log('PASS v2 preview '+width+'px: budget, explicit confirmation, invalidation, no snapshot or bag writes');
+
    const amounts=()=>dummy.locator('[data-damage]').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('data-damage'))));
    const all=await amounts();assert.ok(all.length>=2&&all.every(n=>Number.isFinite(n)&&n>0));
    await dummy.getByText('查看試算依據',{exact:true}).click();assert.deepEqual(await amounts(),all);
