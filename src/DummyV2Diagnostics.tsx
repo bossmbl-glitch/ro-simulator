@@ -1,3 +1,4 @@
+import {compareDiagnosticScope} from './dummy-v2-comparison.ts';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import type {DiagnosticRequest,DiagnosticResponse,Diagnostics} from './dummy-v2-diagnostics.ts';
 import {sourceNames} from './dummy-v2-labels.ts';
@@ -39,6 +40,27 @@ export function DummyV2Diagnostics(request:DiagnosticRequest){
  </section>;
 }
 
+const counted=(value?:{damage:number;hits:number})=>value?value.damage+'／'+value.hits:'無正傷害事件';
+const signed=(n:number)=>n>0?'+'+n:String(n);
+function Comparison({data,scope}:{data:Diagnostics;scope:'all'|'main'}){
+ const comparison=compareDiagnosticScope(data,scope);
+ const rows=[{label:comparison.incomplete?'已知小計':'合計',...comparison.total},
+  ...comparison.rows.map(row=>({...row,label:sourceName(row.source)}))];
+ return <details className="dummy-detail">
+  <summary>比較兩個模型的傷害與命中</summary>
+  <p>{scope==='all'?'全場':'主目標'} · 同一場景，依序列出傷害／命中次數。差值為參考減 Jerry。明細篩選不改變比較。</p>
+  <p>沒有正傷害事件時不推定觸發原因。模型差值無法代表單卡移除效益。</p>
+  {comparison.incomplete&&<p>未建模特效使完整總傷未知，僅比較已知部分。</p>}
+  <table aria-label="同場景雙模型比較" style={{width:'100%',tableLayout:'fixed',overflowWrap:'anywhere',fontVariantNumeric:'tabular-nums'}}>
+   <thead><tr><th scope="col">來源</th><th scope="col">Jerry</th><th scope="col">參考</th><th scope="col">差值</th></tr></thead>
+   <tbody>{rows.map(row=><tr key={row.label}>
+    <th scope="row">{row.label}</th><td>{counted(row.jerry)}</td><td>{counted(row.reference)}</td>
+    <td>{row.delta?signed(row.delta.damage)+'／'+signed(row.delta.hits):'—'}</td>
+   </tr>)}</tbody>
+  </table>
+ </details>;
+}
+
 function EventView({data}:{data:Diagnostics}){
  const [model,setModel]=useState<'jerry'|'reference'>('jerry'),[scope,setScope]=useState<'all'|'main'>('all');
  const [filter,setFilter]=useState(''),[page,setPage]=useState(0);
@@ -57,6 +79,7 @@ function EventView({data}:{data:Diagnostics}){
   </div>
   <p>{summary.incomplete?'部分特效未建模，完整總傷未知。已知小計':'模型總傷'} {summary.damage} · 正傷害命中 {summary.hits} 次</p>
   <ul aria-label="技能與特效分組">{summary.groups.map(g=><li key={g.source}>{sourceName(g.source)}：{g.damage} 傷害 · {g.hits} 次</li>)}</ul>
+  <Comparison data={data} scope={scope}/>
   <p>以下按引擎入帳順序列出模型事件，非遊戲實測。單次公式代入與因果關係未知。篩選只影響明細。</p>
   <label>明細來源<select style={{maxWidth:'100%'}} value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>
    <option value="">全部來源</option>

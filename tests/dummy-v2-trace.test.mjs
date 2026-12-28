@@ -1,3 +1,4 @@
+import {compareDiagnosticScope} from '../src/dummy-v2-comparison.ts';
 import {diagnoseV2} from '../src/dummy-v2-diagnostics.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -76,4 +77,22 @@ test('diagnostics preserve exact source totals, true main hits, model separation
  assert.throws(()=>diagnoseV2({pair:bad,controls}),/Different preview/);
  const partial=previewDummyV2({...fixture([]),unmodeledCards:['unknown']},controls);
  assert.equal(diagnoseV2({pair:partial,controls}).jerry.all.incomplete,true);
+});
+
+test('compare both models in one scope without filling absent event groups or adding them to totals',()=>{
+ const scene={...fixture(['ifrit','reflect']),unmodeledCards:['not-modeled']};
+ const data=diagnoseV2({pair:previewDummyV2(scene,controls),controls});
+ for(const scope of ['all','main']){
+  const comparison=compareDiagnosticScope(data,scope);
+  assert.ok(comparison.incomplete);
+  assert.equal(comparison.total.delta.damage,data.reference[scope].damage-data.jerry[scope].damage);
+  assert.equal(comparison.total.delta.hits,0);
+  assert.ok(comparison.rows.find(row=>row.source==='ifrit').delta.damage>0);
+  assert.equal(comparison.rows.find(row=>row.source==='direct').delta.damage,0);
+ }
+ // Exercise one-sided display independently from engine accounting.
+ const oneSided=structuredClone(data);
+ oneSided.jerry.main.groups=oneSided.jerry.main.groups.filter(g=>g.source!=='reflect');
+ const row=compareDiagnosticScope(oneSided,'main').rows.find(g=>g.source==='reflect');
+ assert.equal(row.jerry,undefined);assert.equal(row.delta,null);assert.equal(row.reference.damage,60);
 });
