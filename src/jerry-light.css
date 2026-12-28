@@ -1,0 +1,51 @@
+/* V1 A+D theme. Layout, controls and data remain owned by the existing modules. */
+html[data-jerry-theme="light"] {
+ color-scheme:light;
+ --wiki-bg:#F3F1EB;--wiki-surface:#fff;--wiki-raised:#F3F6FA;--wiki-field:#fff;
+ --wiki-border:#B9C7D6;--wiki-text:#52667B;--wiki-muted:#596D80;--wiki-subtle:#66788A;
+ --wiki-accent:#426B9D;--wiki-accent-soft:#E7EEF7;--wiki-focus:#426B9D;
+ --wiki-pending:#795F2F;--wiki-pending-soft:#FBF5E7;--wiki-pending-border:#C8B580;
+ --wiki-radius-control:5px;--wiki-radius-panel:7px;--jerry-header:#DCE6F1;--jerry-gs:#98743A;--jerry-rare:#9678B6;
+ background:var(--wiki-bg);color:var(--wiki-text);
+}
+html[data-jerry-theme] body {background:var(--wiki-bg);color:var(--wiki-text)}
+html[data-jerry-theme] .topbar,html[data-jerry-theme] .site-top-links {background:var(--jerry-header);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] .brand-mark {background:var(--wiki-accent);border-color:var(--wiki-accent);color:#fff}
+html[data-jerry-theme] .brand-names small {color:var(--wiki-muted)}
+html[data-jerry-theme] :is(.bottom-nav,.site-footer,.wiki-updates-body,.lookup-dialog,.lookup-trigger,.sheet,.filter-sheet,.loadout-panel) {color-scheme:light;background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] :is(.bottom-nav button,.site-footer a,.site-top-links a) {color:var(--wiki-text)}
+html[data-jerry-theme] .bottom-nav button.active {color:var(--wiki-accent);background:var(--wiki-accent-soft)}
+html[data-jerry-theme] #wiki-main :is(.content-section,.result-card,.loot-result,.art,.segment,.search-field,.select-menu,.select-options,.combat-card,.combat-details,.sk-result,.sk-detail,.loadout-options,.loadout-summary,.raid-card,.gear-set) {background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border);box-shadow:none}
+html[data-jerry-theme] #wiki-main :is(input,select,textarea,button,.chip,.search-more) {color-scheme:light;background:var(--wiki-field);color:var(--wiki-text);border-color:var(--wiki-border);border-radius:var(--wiki-radius-control)}
+html[data-jerry-theme] #wiki-main :is(.chip.selected,.segment button.on,.loadout-primary,.select-option[aria-selected="true"]) {color:var(--wiki-accent);background:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
+html[data-jerry-theme] #wiki-main :is(h1,h2,h3,h4,strong,.result-main,.result-main strong,.sk-name,.heading-count) {color:var(--wiki-text)}
+html[data-jerry-theme] #wiki-main :is(.result-sub,.result-sub small,.tier-note,.combat-note,.balance-source,.filter-label) {color:var(--wiki-muted)}
+html[data-jerry-theme] #wiki-main :is(.card-gs-title,.card-gs-title strong,.loadout-gs,.gear-gs-preview) {color:var(--jerry-gs)}
+html[data-jerry-theme] #wiki-main :is(.rarity-rare,.rarity-epic,.combat-source-chip[data-group="神格"]) {color:var(--jerry-rare);background:#F5F0FA}
+html[data-jerry-theme] #wiki-main a {color:var(--wiki-accent)}
+html[data-jerry-theme] #wiki-main table {color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] #wiki-main :is(th,thead) {background:var(--wiki-raised);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] #wiki-main td {border-color:var(--wiki-border)}
+html[data-jerry-theme] .tg-game {color-scheme:light;--tg-bg:#fff;--tg-panel:#F3F6FA;--tg-deep:#EDF2F7;--tg-dark:#E7EEF7;--tg-active:#DCE6F1;--tg-active-border:#426B9D;--tg-warning:#795F2F}
+html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {background:rgb(42 57 76 / .35)}
+.equipment-comparison {display:grid;gap:1.5rem}
+.equipment-comparison>section {min-width:0;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);padding:1rem;background:var(--wiki-surface)}
+.equipment-comparison h2 {margin-top:0}
+.comparison-controls {display:flex;gap:.75rem;flex-wrap:wrap;margin:.75rem 0}
+.comparison-controls label {display:grid;gap:.3rem;flex:1 1 180px;min-width:0;font-size:.85rem}
+.comparison-controls :is(select,input) {width:100%;min-width:0;min-height:44px;padding:.5rem;font:inherit;border:1px solid var(--wiki-border)}
+.comparison-table {max-width:100%;overflow:auto}
+.comparison-table table {width:100%;min-width:480px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.comparison-table :is(td,th) {padding:.5rem;border-bottom:1px solid var(--wiki-border);text-align:left;overflow-wrap:anywhere}
+.comparison-table td {white-space:nowrap}
+.comparison-table caption {text-align:left;padding:.5rem 0;font-size:.85rem}
+.difficulty-chart-scroll {max-width:100%;overflow-x:auto}
+.difficulty-chart {display:block;width:100%;height:auto;max-height:200px;color:var(--wiki-accent);margin:.75rem 0}
+.difficulty-chart text {fill:var(--wiki-text);font-size:12px}
+@media(max-width:760px){
+ html[data-jerry-theme] .bottom-nav-mobile {grid-template-columns:repeat(6,minmax(0,1fr))}
+ html[data-jerry-theme] .bottom-nav-mobile button {min-width:44px;font-size:10px}
+ .comparison-controls label {flex-basis:140px}
+ .equipment-comparison>section {padding:.75rem}
+ .difficulty-chart {min-width:520px}
+}
