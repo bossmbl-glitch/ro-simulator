@@ -91,6 +91,25 @@ await withPreview({},async(browser,base)=>{
     assert.ok(await target.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     console.log('PASS management backup '+width+'px: download, reject, cancel, conflict, append, duplicate and reload');
    }finally{await fresh.close();}
+   // Saved role references only, with synthetic browser storage separate from real user records.
+   await page.evaluate(()=>{
+    const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
+    const draft={...value.draft,gearLoadout:{'head-top':{itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:0,affixes:[]}}};
+    value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]}}};
+    localStorage.setItem(key,JSON.stringify(value));
+   });
+   const fixtureLoadout=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await page.getByRole('button',{name:'重新檢查',exact:true}).click();
+   const roleImpact=page.getByRole('region',{name:'已保存角色難度規則相依',exact:true});
+   await roleImpact.waitFor();
+   await page.getByLabel('管理A版本').selectOption('jerry:legacy-baseline-d744708');
+   await input.fill(JSON.stringify({...candidate,id:'fixture:role-difficulty',entries:{'difficulty:5':{status:'unknown',reason:'synthetic difficulty change',evidence:candidate.evidence}}}));
+   await preview.click();
+   await roleImpact.getByText(/合成難度角色：有已追蹤的難度相依變更/).click();
+   assert.match(await roleImpact.innerText(),/數值相依變更 1 筆/);
+   assert.match(await roleImpact.innerText(),/羽毛貝雷帽 #5170.*raid:10:5.*需重新核對/s);
+   await page.getByRole('button',{name:'取消候選',exact:true}).click();
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log('PASS management '+width+'px: local candidate, cancellation, immutable history, unchanged loadout');
   }finally{await context.close();}
  }
