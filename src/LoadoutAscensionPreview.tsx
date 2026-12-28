@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {jerryAscension} from './jerry-card-ascension';
 import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
@@ -29,15 +29,16 @@ const versionCounts = (cards:Map<CardOption,number>)=>
  [...cards].map(([card,count])=>version(card)+'\u00a0×'+count).join('、');
 
 const sourceGroups = [...stageChapterOrder,'cross','raid','event','other'] as const;
-const sourceGroupLabels = {...stageChapterLabels,cross:'跨章節',raid:'副本',event:'活動',other:'其他／未確認章節'};
+const sourceGroupLabels:Record<string,string> = {...stageChapterLabels,cross:'跨章節',raid:'副本',event:'活動',other:'其他／未確認章節'};
 const levels = jerryAscension.map((_,index)=>index+1);
 const defaultGoalLabel = (goal:number)=>goal===0 ? '維持現況' : '＋'+goal;
 
 export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recipes,targets,onTargetsChange,onEditStock,initialGs}:Props) {
  const [showAchieved,setShowAchieved] = useState(false);
+ const [grouping,setGrouping]=useState<'chapter'|'card'|'stage'>('chapter');
  const {defaultGoal,byCard,bySlot,chapterFilter='all'} = targets;
  const base = targets.currentGs ?? initialGs?.toString() ?? '';
- const result = previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard,bySlot);
+ const result = useMemo(()=>previewLoadoutAscension(slots,versions,stock,recipes,defaultGoal,byCard,bySlot),[slots,versions,stock,recipes,defaultGoal,byCard,bySlot]);
  if (!result.rows.length) return <p>目前沒有已插卡片。插卡後即可查看升階試算。</p>;
  const recipeOutputs = new Set(recipes.map(recipe=>recipe.output));
  const expeditionStages = [...stages.values()];
@@ -80,6 +81,16 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
    (visibleFilter!=='all' && row.chapters.some(chapter=>chapter===group))));
   return rows.length ? [{group,rows}] : [];
  });
+ const displayGroups=grouping==='chapter'?groups.map(g=>({key:String(g.group),label:sourceGroupLabels[g.group],rows:g.rows})):(()=>{
+  const grouped=new Map<string,{key:string;label:string;rows:typeof sourceRows}>();
+  const unique=[...new Map(groups.flatMap(g=>g.rows.map(row=>[row.id,row] as const))).values()];
+  for(const row of unique){
+   const stage=row.dropStages[0],key=grouping==='card'?'card:'+row.id:stage?'stage:'+stage.id:'other:'+row.group;
+   const group=grouped.get(key)??{key,label:grouping==='card'?row.name:stage?.name??sourceGroupLabels[row.group],rows:[]};
+   group.rows.push(row);grouped.set(key,group);
+  }
+  return [...grouped.values()];
+ })();
  const entered = Number(base);
  const inputGs = base.trim() && Number.isSafeInteger(entered) && entered>=0 ? entered : null;
  const projected = inputGs===null || result.delta===null ? null : inputGs+result.delta;
@@ -88,6 +99,7 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
  const {materials} = result;
  return <>
   <div className="loadout-fields">
+   <label>需求分組<select aria-label="需求分組" value={grouping} onChange={e=>setGrouping(e.target.value as typeof grouping)}><option value="chapter">依章節</option><option value="card">依卡片</option><option value="stage">依關卡</option></select></label>
    <label>預設目標等級<select aria-label="預設目標等級" value={defaultGoal}
     onChange={event=>onTargetsChange({...targets,defaultGoal:Number(event.currentTarget.value)})}>
     <option value={0}>維持現況</option>
@@ -117,10 +129,12 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
    {result.replacementCount>0&&` ${number(result.replacementCount)} 孔設定為換掉，預估 GS 按空孔計算。`}
    {visibleFilter!=='all'&&' 上方 GS 與缺卡數為整套配裝合計。'}</p>
   {hasLimited&&<p className="loadout-effects">部分卡片只能試算到較低階。表內已列出這些卡片的預估等級。</p>}
-  {!groups.length&&<p className="loadout-effects">這個章節的卡片都已達目標。</p>}
+  {grouping==='stage'&&<p className="loadout-effects">跨關卡卡片歸入首個已核對來源，其餘來源仍逐列保留；分組只改顯示，不重複計需求或重跑計算。</p>}
+  {!displayGroups.length&&<p className="loadout-effects">這個章節的卡片都已達目標。</p>}
   <div className="loadout-ascension-list" aria-label="身上卡片、庫存與缺少材料">
-   {groups.map(({group,rows})=><section className="loadout-ascension-chapter-group" key={group} aria-label={sourceGroupLabels[group]}>
-    <h3 className="loadout-ascension-chapter">{sourceGroupLabels[group]}</h3>
+   {displayGroups.map(({key,label,rows})=><section className="loadout-ascension-chapter-group" key={key} aria-label={label}>
+    <h3 className="loadout-ascension-chapter">{label}</h3>
+    <p className="loadout-effects">小計：{rows.reduce((n,row)=>n+row.copies.length,0)} 個模擬孔位；缺 {rows.reduce((n,row)=>n+row.missing.reduce((m,entry)=>m+entry.count,0),0)} 張材料。</p>
     {rows.map(row=>{
      const changed=row.current.size!==row.proposed.size||[...row.current].some(([card,count])=>row.proposed.get(card)!==count);
      const selectedGoal = byCard[row.id];

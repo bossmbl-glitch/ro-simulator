@@ -1,0 +1,31 @@
+import {useMemo,useState} from 'react';
+import {parseIncome,previewManualInventory,commitManualInventory} from './manual-inventory.ts';
+import type {ManualInventoryJournal,IncomeOption} from './manual-inventory.ts';
+import type {InventoryPreview} from './inventory-ledger.ts';
+export function InventoryIncome({journal,options,onCommit}:{journal:ManualInventoryJournal|null;options:readonly IncomeOption[];onCommit:(j:ManualInventoryJournal)=>void}){
+ const [text,setText]=useState(''),[batchId,setBatchId]=useState<string>(()=>crypto.randomUUID()),[preview,setPreview]=useState<InventoryPreview|null>(null),[message,setMessage]=useState('');
+ const parsed=useMemo(()=>parseIncome(text,options),[text,options]);
+ function prepare(){
+  if(!journal||!parsed.valid)return;
+  if(journal.state.history.some(row=>row.id===batchId)){setMessage('批次編號已使用，未重複入帳。');setPreview(null);return;}
+  try{setPreview(previewManualInventory(journal,{id:batchId,at:new Date().toISOString(),operations:[{kind:'income',counts:parsed.counts}]}));setMessage('請核對增量與結果，再確認入帳。');}catch(error){setMessage(String(error));}
+ }
+ return <details className="loadout-section inventory-income">
+  <summary>單次收入／批次預覽與歷史</summary>
+  <p>只支援單次增量，不把累計截圖當新增。每行「卡片版本ID,數量」或完整卡名、數量；名稱有多版本時請改用預覽列出的ID。可先修改文字再預覽。</p>
+  {!journal?<p role="alert">庫存或歷史資料不完整，已停用入帳；請先保存原始資料並還原有效備份。</p>:<>
+   <label>批次編號<input aria-label="收入批次編號" value={batchId} onChange={e=>{setBatchId(e.target.value);setPreview(null);}}/></label>
+   <label>單次收入文字<textarea aria-label="單次收入文字" rows={4} value={text} placeholder="4678:0:6,19" onChange={e=>{setText(e.target.value);setPreview(null);}}/></label>
+   {parsed.rows.length>0&&<ul>{parsed.rows.map(row=><li key={row.line}>第{row.line}行：{row.token}，{row.count??'數量格式錯誤'} — {({matched:'已匹配',ambiguous:'多版本，請修正',unknown:'找不到，請修正',invalid:'數量不合法'})[row.status]}{row.status==='ambiguous'&&<small> {row.candidates.map(c=>c.key).join('／')}</small>}</li>)}</ul>}
+   <button type="button" disabled={!parsed.valid||!batchId.trim()} onClick={prepare}>預覽收入</button>
+   {preview&&<div aria-label="收入異動預覽"><ul>{preview.changes.flatMap(change=>change.resource==='bag'?[<li key={change.key}>{change.key}：{change.before} → {change.after}</li>]:[])}</ul><button type="button" onClick={()=>{
+    try{onCommit(commitManualInventory(journal,preview));setPreview(null);setText('');setMessage('已確認收入；本機已更新，雲端仍待同步。');}catch(error){setMessage(String(error));}
+   }}>確認收入入帳</button><button type="button" onClick={()=>{setPreview(null);setMessage('已取消，庫存未變。');}}>取消收入預覽</button></div>}
+   <p>實際合成／插卸及跨角色占用規則仍待核實，尚未啟用；模擬配裝不扣卡冊。</p>
+   <details><summary>庫存異動歷史（{journal.state.history.length}）</summary><ul>{journal.state.history.map(row=><li key={row.id}>{new Date(row.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}　{row.id}　{row.reversedBy?'已撤銷':<button type="button" onClick={()=>{
+    try{const next=previewManualInventory(journal,{id:crypto.randomUUID(),at:new Date().toISOString(),undo:row.id});onCommit(commitManualInventory(journal,next));setPreview(null);setMessage('已整筆撤銷；相依後續異動會阻止撤銷。');}catch(error){setMessage(String(error));}
+   }}>撤銷此筆</button>}</li>)}</ul></details>
+  </>}
+  {message&&<p role="status">{message}</p>}
+ </details>;
+}

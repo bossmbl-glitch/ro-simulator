@@ -23,7 +23,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(Object.values(backup.data.characters.profiles).reduce((sum,p)=>sum+p.snapshots.length,0),1);
    await page.reload({waitUntil:'networkidle'});
    assert.equal(await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).locator('option').count(),3);
-   const legacy={...backup,data:{...backup.data}};delete legacy.data.characters;
+   const legacy={...backup,data:{...backup.data}};delete legacy.data.characters;delete legacy.data.inventoryJournal;
    await page.getByLabel('存檔碼',{exact:true}).fill(JSON.stringify(legacy));
    page.once('dialog',dialog=>dialog.accept());
    await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
