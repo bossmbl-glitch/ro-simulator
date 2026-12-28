@@ -1,9 +1,19 @@
 import {useState} from 'react';
 import {saveSimulationProfile,captureSimulationDraft,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
-import type {SimulationWorkspace} from './simulation-workspace.ts';
+import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 
-export function SimulationProfiles<T>({workspace,draft,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
+function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
+ const gs=result?.gs;
+ if(!gs)return <p className="tier-note">當時 GS：未記錄；DPS：未記錄（舊快照）。</p>;
+ const partial=gs.scoredEquipment<gs.availableEquipment||gs.unknownCardGs||gs.partialGear;
+ return <div className="tier-note">
+  <p>當時 GS：{gs.value===null?'未確認':gs.value.toLocaleString('zh-TW')+'（'+(partial?'已知小計／模型估算，非完整實測':'模型估算，非實測')+'）'}；裝備已計入 {gs.scoredEquipment}／{gs.availableEquipment} 個可用部位；已知卡片 {gs.knownCards} 張。</p>
+  {(gs.unknownCardGs||gs.partialGear)&&<p>{gs.unknownCardGs?'部分卡片 GS 待確認。':''}{gs.partialGear?'部分裝備／詞綴待確認。':''}</p>}
+  <p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>
+ </div>;
+}
+export function SimulationProfiles<T>({workspace,draft,currentResult,snapshotBlocked,onCommitSnapshot,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitSnapshot:(w:SimulationWorkspace<T>,restored?:T)=>boolean;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
  const [name,setName]=useState(''),[message,setMessage]=useState('');
  // Use the existing v1 JSON representation, which omits empty optional socket fields.
  const copy=(value:T):T=>JSON.parse(JSON.stringify(value));
@@ -19,16 +29,22 @@ export function SimulationProfiles<T>({workspace,draft,onChange,onLoad}:{workspa
   <p>模擬角色獨立於原四存檔／四武器方案；不代表實際角色占用，不複製或扣除共用卡冊。</p>
   <p className="tier-note">職業、裝備、素質與天賦沿用下方現有面板。木樁僅使用已支援模型／實測輸入；其他技能與條件被動尚未接入者仍待查。</p>
   <div className="loadout-fields"><label>模擬角色<select aria-label="模擬角色" value={workspace.activeId??''} onChange={e=>select(e.target.value)}><option value="">目前工作區（未另存）</option>{Object.values(workspace.profiles).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>角色名稱<input aria-label="角色名稱" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label></div>
+  {!currentResult&&<p role="alert">模型結果無法核對，暫停保存與還原歷史快照。</p>}
+  {active&&active.rulesVersionId!==CURRENT_MODEL&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。</p>}
   <div className="loadout-summary-actions">
    <button type="button" disabled={!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();onChange(saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft)));setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
    <button type="button" disabled={!active||!!name&&!name.trim()} onClick={()=>{if(active){onChange(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)));setMessage('已儲存角色設定。');}}}>儲存角色設定</button>
-   <button type="button" disabled={!active} onClick={()=>{if(active){onChange(snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft)));setMessage('已保存配裝快照，未記入實際庫存。');}}}>保存角色快照</button>
+   <button type="button" disabled={!active||snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL} onClick={()=>{if(active){
+    const next=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
+    setMessage(onCommitSnapshot(next)?'已保存配裝快照與當時模型 GS，未記入實際庫存。':'無法保存快照；原紀錄與配裝未變。');
+   }}}>保存角色快照</button>
   </div>
-  {active&&<details><summary>歷史快照（{active.snapshots.length}）</summary><p>快照的當時 GS／DPS 與可信度尚未記錄，不以目前結果冒充歷史結果。</p><ul>{active.snapshots.map(s=><li key={s.id}><button type="button" disabled={s.rulesVersionId!==CURRENT_MODEL} onClick={()=>{
+  {active&&<details><summary>歷史快照（{active.snapshots.length}）</summary><p>新快照凍結當時模型 GS 及資料覆蓋率，非遊戲實測；DPS 缺場景紀錄不填 0，既有快照無資料不回算。</p><ul>{active.snapshots.map(s=><li key={s.id}><button type="button" disabled={snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL||s.rulesVersionId!==CURRENT_MODEL} onClick={()=>{
    if(!window.confirm('還原此快照並取代目前角色草稿？還原前配置會另存快照，卡冊不變。'))return;
-   const saved=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft));
-   onChange(saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,copy(s.draft)));onLoad(copy(s.draft));setMessage('已明確還原歷史配置；還原前草稿另存快照。');
-  }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button></li>)}</ul></details>}
+   const saved=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
+   const restored=copy(s.draft),next=saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,restored);
+   setMessage(onCommitSnapshot(next,restored)?'已明確還原歷史配置；還原前草稿及模型 GS 另存快照。':'無法保存還原前快照或還原配置；原紀錄與配裝未變。');
+  }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button><small>規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/></li>)}</ul></details>}
   {message&&<p role="status">{message}</p>}
  </details>;
 }

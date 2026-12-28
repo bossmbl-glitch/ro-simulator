@@ -4,8 +4,8 @@ import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
-import {createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
-import type {SimulationWorkspace} from './simulation-workspace.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
+import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
@@ -609,6 +609,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const finalEquipment = equipmentTotals[1];
  const ascensionBaseGs = recordedGs ?? (finalEquipment.count===equipmentCount ? finalEquipment.total : undefined);
  const unknown = equipped.some(card => card && card.gs === null);
+ let snapshotResult:SimulationSnapshotResult|undefined;
+ try{snapshotResult=createSimulationSnapshotResult(gearTotal,finalEquipment.count,equipmentCount,
+  equipped.filter(card=>card&&card.gs!==null).length,
+  unknown||slots.some(hole=>!!selected[hole.id]&&!hole.current),
+  equippedGear.some(part=>!!part.gear&&(!part.item||!part.result?.version||part.result.partial)));}catch{/* Invalid model result cannot be frozen. */}
+
+
  const part = layout.find(item => item.id === active?.part);
  const slot = active?.hole!=null ? part?.holes[active.hole] : undefined;
  const overviewCards = part && !slot ? part.holes.map(hole=>hole.current) : [];
@@ -1011,6 +1018,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   loadDraft(save.draft);
   setNotice('已載入 '+save.name);
  }
+ function commitProfileSnapshot(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
+  if(readError)return false;
+  try{persistLoadoutWithFavorites(localStorage,{draft:restored??draft,saves,owned,raidRecipes,cardPrices,characters:next,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
+  catch{setStorageError(true);return false;}
+  setStorageError(false);setCharacters(next);
+  if(restored)loadDraft(restored);
+  return true;
+ }
  function packBackup(favorites=favoritesState.favorites) {
   return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
  }
@@ -1260,7 +1275,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   {readError&&<p role="alert">{readError} 請至頁尾私人更新管理匯出本機原始資料，再還原有效備份。此時的編輯不會自動保存。</p>}
   {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
-  <SimulationProfiles workspace={characters} draft={draft} onChange={setCharacters} onLoad={loadDraft}/>
+  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitSnapshot={commitProfileSnapshot} onChange={setCharacters} onLoad={loadDraft}/>
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <div className="loadout-summary-actions">
