@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {CURRENT_MODEL,PREVIEW_MODEL,catalogTierRange,itemComparisonOptions,modelDifficulty,compareEquipmentModel} from '../src/equipment-comparison.ts';
+import {CURRENT_MODEL,PREVIEW_MODEL,catalogTierRange,catalogDifficultyIdsByTier,itemComparisonOptions,modelDifficulty,compareEquipmentModel,comparisonRelative} from '../src/equipment-comparison.ts';
 import {equipmentBaseValues,difficultyAffixValue} from '../src/equipment-stats.ts';
 import {GEAR_DIFFICULTIES} from '../src/equipment-difficulty.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
@@ -33,4 +33,18 @@ test('same-item comparison reuses legacy models; missing versions stay separate 
  assert.equal(difficultyAffixValue('str',10,hell,2).displayValue,'+56');
  assert.equal(difficultyAffixValue('critDmg',10,hell).rawValue,null);
  assert.equal(difficultyAffixValue('critDmg',10,hell,1,.01).rawValue,.253);
+});
+
+test('growth chart includes only verified raid difficulty options at the selected tier, not Hell V loot or candidate tiers',()=>{
+ const item={sources:[{sourceTier:6,sourceType:'raid',verificationState:'official',stageRefs:[]},{sourceTier:9,sourceType:'raid',verificationState:'candidate',stageRefs:[]},{sourceTier:1,sourceType:'monsterDrop',verificationState:'official',stageRefs:[]}]};
+ const byTier=catalogDifficultyIdsByTier([item],new Map());
+ assert.deepEqual([...byTier.keys()],[6]);assert.deepEqual([...byTier.get(6)],[1,2,3,4,5]);assert.equal(byTier.has(1),false);assert.equal(byTier.has(9),false);
+});
+test('A/B comparison reports separate model multipliers and relative change; zero override is not promoted to 1',()=>{
+ const item=catalog.items.find(i=>i.id===1104),option={tier:6,raid:true,difficulty:5};
+ const known=compareEquipmentModel(item,option,CURRENT_MODEL,0,'str');
+ assert.equal(known.wholeMultiplier,1.13);assert.equal(known.extraAffixMultiplier,2.3);
+ const zero=compareEquipmentModel(item,option,CURRENT_MODEL,0,'str',0);
+ assert.equal(zero.affix,null);assert.deepEqual(zero.values,known.values);
+ assert.equal(comparisonRelative(0,5),null);assert.equal(comparisonRelative(null,5),null);assert.ok(Math.abs(comparisonRelative(100,125)-25)<1e-9);
 });

@@ -42,6 +42,18 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('button',{name:'卡片物價',exact:true}).click();await page.locator('.card-market').waitFor();
    await go('?page=gear-difficulty');await page.getByRole('heading',{name:'A/B 裝備版本比較'}).waitFor();
    assert.equal(await page.locator('.equipment-comparison>section').count(),2);
+   await page.getByRole('group',{name:'整件與額外詞綴倍率水平成長圖'}).waitFor();
+   await page.getByLabel('階級',{exact:true}).selectOption('1');
+   assert.match(await page.getByRole('status').innerText(),/沒有已確認/);
+   await page.getByLabel('階級',{exact:true}).selectOption('10');
+   await page.getByLabel('成長圖版本',{exact:true}).selectOption('compare');
+   assert.match(await page.locator('.equipment-comparison>section').first().innerText(),/先行版.*待核/);
+   await page.getByLabel('成長圖版本',{exact:true}).selectOption('jerry:legacy-baseline-d744708');
+   const ab=page.locator('.equipment-comparison>section').last();
+   assert.match(await ab.innerText(),/整件倍率[\s\S]*額外詞綴倍率/);assert.match(await ab.innerText(),/B 相對 A 增減/);
+   await ab.getByRole('spinbutton',{name:'自訂基值（選填試算）'}).fill('0');
+   assert.match(await ab.getByRole('alert').innerText(),/必須大於 0/);
+   await ab.getByRole('spinbutton',{name:'自訂基值（選填試算）'}).fill('');
    await page.getByLabel('B 規則版本',{exact:true}).selectOption('hans:unverified-preview');
    assert.match(await page.locator('.comparison-table').last().innerText(),/先行版資料未核實/);
    await page.getByLabel('成長圖版本',{exact:true}).selectOption('hans:unverified-preview');
