@@ -1,4 +1,11 @@
 import test from 'node:test';
+test('hypothetical equipped card cannot supply a missing physical copy or negative stock',()=>{
+ const card={key:'hypothetical',gs:1},slot={id:'socket',current:card,locked:false};
+ const result=loadoutCostEstimator({stock:{},recipes:[],ownedOnly:true},[slot])([card],true);
+ assert.equal(result.missingCount,1);
+ assert.equal(result.supply.onHand.length,0);
+ assert.ok([...result.supply.sockets.values()].every(row=>row.stock>=0));
+});
 import assert from 'node:assert/strict';
 import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes,SOCKET_MEDAL_POINT_ESTIMATE} from '../src/loadout-cost.ts';
 import {cardOptions,optimizeCards,searchLiveTarget,totalMetrics} from '../src/card-loadout.ts';
