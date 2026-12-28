@@ -35,6 +35,6 @@
 ## JERRY WIKI 專屬協作入口（2026-12-28）
 
 - 若實際 Git 遠端為 `bossmbl-glitch/ro-simulator`，本專案是 Jerry 私人維基的程式倉庫；以上 HANS 組織 URL、移轉、正式站等描述是上游歷史/參照，不能直接作為 Jerry 推送與部署目標。Jerry 正式站為 https://bossmbl-glitch.github.io/ro-simulator/；部署前核對本倉庫實際 Actions/Pages 設定。
-- ChatGPT 主責資料研究與規格/驗收，Codex 主責實作/測試/版本，管理者核准後才合併/發布。共用規範見 [JERRY WIKI 工作流程](docs/JERRY_WIKI_WORKFLOW.md)，工作內容以最新 GitHub Issue/PR/commit 為準，不依賴跨聊天記憶。
+- ChatGPT 是預設單一管理窗口，主責研究、規格、驗收，並可直接處理 L0/L1 及評估後可安全完成的 L2 開發；L3 或環境/風險超出能力時，先取得管理者同意再以 Issue 交接 Codex。管理者核准後才合併/發布。共用規範見 [JERRY WIKI 工作流程](docs/JERRY_WIKI_WORKFLOW.md)，以最新 GitHub Issue/PR/commit 為準，不依賴跨聊天記憶。
 - Jerry 的 AI 任務由最新 main 建立 `dev/jw-<issue>-<slug>`，PR 附證據及測試結果；不直接推 main、未獲核准不部署、不寫入上游倉庫。保留其餘適用的既有 HANS 資料品質與權利規則。
 - repo 為公開倉庫，私人配裝/雲端備份、憑證、未授權原始素材與個資均不可提交。
