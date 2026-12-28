@@ -16,6 +16,7 @@ import {CardSetsView} from './cards/CardSetsView';
 import {abilityTriggers} from './card-abilities';
 import {equipmentChapterSuffix} from './equipment-name';
 import {equipmentNameGroups,equipmentGroupPage} from './equipment-groups';
+import type {GearHandoff} from './gear-handoff';
 import {parseStageChapter,sourceChapterMatches,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
@@ -224,6 +225,8 @@ function App(){
  const [catalog,setCatalog]=useState<Catalog|null>(null);
  const [error,setError]=useState('');
  const [state,setState]=useState<View>(()=>readLocation(true));
+ const [gearHandoff,setGearHandoff]=useState<GearHandoff|null>(null);
+ useEffect(()=>{if(state.page!=='card-loadout')setGearHandoff(null);},[state.page]);
  const [visibleCount,setVisibleCount]=useState(40);
  const [showFilters,setShowFilters]=useState(false);
  const [previewStage,setPreviewStage]=useState<{key:string;lap:number;plus:number}|null>(null);
@@ -568,7 +571,7 @@ function App(){
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} stages={stages} rules={catalog.lapRules}
+    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
@@ -676,7 +679,7 @@ function App(){
    <section className={isCardDetail(modalDetail)?'sheet card-sheet':'sheet'} role="dialog" aria-modal="true" aria-label="詳細資訊"><div className="sheet-grab"/>
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button>{!selectedCard&&<FeedbackLink href={feedbackUrl(location.href)}>回報資料</FeedbackLink>}<button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
-     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
      {selectedCard&&renderCardDetail(selectedCard)}
      {selectedMonster&&<MonsterDetail monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
@@ -1120,7 +1123,7 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
   </details>
  </>;
 }
-function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
+function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
  const previews=[...options,...equipmentEnhancedPreviews(item)];
@@ -1144,6 +1147,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     <CatalogSelect label="裝備品質" value={String(quality)} options={EQUIPMENT_QUALITIES.map((label,index)=>[String(index),label])} onChange={v=>setQuality(Number(v))}/>
     {oneHand&&<CatalogSelect label="左手" value={grip} options={[['shield','拿盾牌'],['bare','空著（不拿盾牌也不拿武器）']]} onChange={v=>setGrip(v==='bare'?'bare':'shield')}/>}
    </div>}
+   {option&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
    <h3 className="sheet-section">基礎能力</h3>
    {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>

@@ -10,10 +10,10 @@ import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {activeLoadoutGearSets,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
-import {equipmentUsableBy} from './weapon-filters';
-import {isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
-import {gearVersionLabel} from './equipment-difficulty';
+import {activeLoadoutGearSets,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
+import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
+import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
+import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
@@ -98,10 +98,6 @@ const defaultSettings:Settings = {
 
 type Equipped = Record<string,string|undefined>;
 type EquipmentGs = {base?:number;final?:number};
-const gearSlots:Record<string,string> = {
- 'head-top':'head_top','head-mid':'head_mid','head-low':'head_low',main:'weapon',armor:'armor',
- 'off:weapon':'weapon','off:shield':'shield',garment:'garment',shoes:'shoes','accessory-left':'acc','accessory-right':'acc',
-};
 const equipmentGsFields = [['base','基礎 GS'],['final','最終 GS']] as const;
 type WeaponPlan = {
  off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
@@ -366,8 +362,9 @@ function readVitLink(hash:string) {
  return {mountEnabled:payload[1]==='1',byItem,expectedCount:payload[2].split(',').length};
 }
 
-export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,lap,job,onContext}:{
+export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,stages,rules,lap,job,onContext}:{
  cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
+ gearHandoff?:GearHandoff|null;onConsumeGearHandoff?:()=>void;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
  const [stored] = useState(() => readStorage(cards,rules));
@@ -551,9 +548,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const offGear = equippedGear.find(part=>part.id==='off')?.item;
  const blocksOffType = (type:typeof off) => type!==off && twoHandedMain && !!gearLoadout['off:'+type];
  const gearChoices = editedPart&&editorPartKey ? [...gearItems.values()].filter(item=>
-  item.slot===gearSlots[editorPartKey] && equipmentUsableBy(item,context.job) &&
-  !(item.slot==='weapon' && (editedPart.id==='off' || !!offGear) && isTwoHandedGear(item)) &&
-  !(editedPart.id==='off' && twoHandedMain)) : [];
+  gearFitsSlot(item,editorPartKey,context.job,twoHandedMain,!!offGear)) : [];
+ const handoffItem=gearItems.get(gearHandoff?.itemId??-1);
+ const handoffDraft=gearHandoff&&gearHandoffDraft(gearHandoff,handoffItem,stages);
+ const handoffVersion=handoffItem&&handoffDraft&&loadoutGearVersions(handoffItem,stages).find(v=>gearVersionKey(v)===handoffDraft.version);
+ const handoffSlots=handoffItem&&handoffDraft&&!readError?equippedGear.flatMap(part=>{
+  const handoffOff=part.id==='off'?(handoffItem.slot==='shield'?'shield':'weapon'):off;
+  const key=part.id==='off'?'off:'+handoffOff:part.partKey;
+  return gearFitsSlot(handoffItem,key,context.job,twoHandedMain,!!offGear)&&!blocksOffType(handoffOff)?
+   [{id:part.id,key,off:handoffOff,label:part.label+(part.id==='off'?(handoffOff==='shield'?'（盾牌）':'（武器）'):'')}]:[];
+ }):[];
+
  const equipped = slots.map(slot => slot.current);
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
@@ -1322,6 +1327,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <p className="loadout-gear-legend"><Diamond size={14} fill="currentColor"/> 已插卡 <Diamond size={14}/> 空孔</p>
    <p className="loadout-effects">裝備 GS 及強化效果依圖鑑資料試算。生效的套裝屬性可在角色狀態查看。</p>
   </section>}
+  {gearHandoff&&!gearEditor&&<Panel title="圖鑑裝備帶入預覽" onClose={()=>onConsumeGearHandoff?.()}>
+   <p><strong>{handoffItem?.name??'裝備待確認'}</strong> · {handoffVersion?gearVersionLabel(handoffVersion):'版本待確認'} · {EQUIPMENT_QUALITIES[gearHandoff.quality]??'品質待確認'}</p>
+   <p className="loadout-effects">目前角色：{characters.activeId?characters.profiles[characters.activeId]?.name:'未另存工作區'}，職業 {jobInfo?.name??context.job}，武器方案 {weaponPlans.active+1}。選擇部位後進入既有裝備編輯器，確認「儲存裝備」才會替換模擬配置；不移動實際庫存。新配置不帶入原裝備的強化、隨機詞綴或實測 GS。</p>
+   {handoffItem?.gender&&<p className="loadout-effects">此裝備另有性別限制，請自行核對角色。</p>}
+   {readError?<p role="alert">{readError}</p>:!handoffSlots.length?<p role="alert">此版本或部位不適用目前角色與武器配置；請先核對職業、雙手武器或副手限制。</p>:<div className="loadout-fields">{handoffSlots.map(slot=><button type="button" key={slot.key} className="loadout-primary" onClick={()=>{
+    if(!handoffDraft)return;
+    setWorkspaceView('gear');setGearEditor({id:slot.id,off:slot.off,changes:{[slot.key]:handoffDraft}});onConsumeGearHandoff?.();
+   }}>預覽{slot.label}（目前：{gearItems.get(gearLoadout[slot.key]?.itemId??-1)?.name??'未裝備'}）</button>)}</div>}
+   <button type="button" onClick={()=>onConsumeGearHandoff?.()}>取消帶入</button>
+  </Panel>}
   {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+'｜裝備設定'} wide onClose={()=>setGearEditor(null)}
    headerAction={<button type="button" className="loadout-primary" onClick={()=>{
     setGearLoadout(previous=>{
