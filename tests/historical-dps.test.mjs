@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {simulateTrainingDummy} from '../src/loadout-training-dummy.ts';
+import {freezeDummyRun,createRecordedDummyDps,isHistoricalDps} from '../src/historical-dps.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,saveSimulationProfile,snapshotSimulationProfile,isSimulationWorkspace} from '../src/simulation-workspace.ts';
+const scenario={duration:10,gap:2,targetCount:3,targetsHit:2,radius:1,hurtGap:0,crit:20,critMultiplier:2,dotBonus:0,hpBonus:0,burnMultiplier:1,abilities:[],newer:false,direct:(target,critical)=>(target===0?100:50)*(critical?2:1)};
+const meta={modelId:'model-fixture',job:'guillotine_cross',level:1,mode:'raid',boss:true,measuredCrit:null,signatureEnabled:false,jerrySignature:1,referenceSignature:1,burnCrit:false,skillBonus:0,unmodeledCards:[]};
+const record=(a=scenario,b={...scenario,newer:true})=>createRecordedDummyDps(meta,freezeDummyRun(a,simulateTrainingDummy(a)),freezeDummyRun(b,simulateTrainingDummy(b)));
+test('freeze exact resolved direct hits and completed report, not current or hypothetical later scene',()=>{
+ const dps=record();
+ assert.deepEqual(dps.jerry.hits,[[100,200],[50,100],[50,100]]);
+ assert.equal(dps.jerry.inputs.duration,10);
+ assert.ok(dps.jerry.allDps>0);assert.equal(dps.jerry.primaryDps,dps.jerry.report.direct.primary/10);
+ const changed=record({...scenario,duration:5},{...scenario,duration:5,newer:true});
+ assert.equal(changed.jerry.inputs.duration,5);assert.equal(dps.jerry.inputs.duration,10);
+ assert.throws(()=>{dps.jerry.hits[0][0]=999},TypeError);
+ assert.ok(isHistoricalDps(JSON.parse(JSON.stringify(dps))));
+ assert.equal(dps.basis,'model-input-estimate');
+ const measured=createRecordedDummyDps({...meta,job:'swordsman',measuredCrit:200},dps.jerry,dps.reference);
+ assert.equal(measured.basis,'measured-input-estimate');
+});
+test('incompatible paired scenes, wrong totals, unsupported unknown or wrong model cannot be stored as history',()=>{
+ const dps=record();
+ assert.throws(()=>record(scenario,{...scenario,newer:true,duration:5}),/Invalid historical/);
+ const invalid=JSON.parse(JSON.stringify(dps));invalid.jerry.allDps++;
+ assert.equal(isHistoricalDps(invalid),false);
+ assert.throws(()=>createRecordedDummyDps({...meta,job:'mage'},dps.jerry,dps.reference),/Invalid/);
+ const gs=createSimulationSnapshotResult(123,1,10,0,false,false);
+ assert.equal(gs.dps.status,'not-recorded');
+ const w=saveSimulationProfile(createSimulationWorkspace(),'a','A',meta.modelId,{ok:true});
+ assert.throws(()=>snapshotSimulationProfile(w,'a','bad','2026-12-28T00:00:00Z',{ok:true},{...gs,dps:{...dps,modelId:'another'}}),/Invalid/);
+ const saved=snapshotSimulationProfile(w,'a','good','2026-12-28T00:00:00Z',{ok:true},{...gs,dps});
+ assert.ok(isSimulationWorkspace(JSON.parse(JSON.stringify(saved)),x=>!!x?.ok));
+ assert.equal(saved.profiles.a.snapshots[0].result.dps.jerry.allDps,dps.jerry.allDps);
+});

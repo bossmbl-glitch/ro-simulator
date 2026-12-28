@@ -5,7 +5,8 @@ import {computeOverflowDamage} from './overflow-damage';
 import {characterJobDamageFactor} from './loadout-damage';
 import type {projectedPanel} from './loadout-attributes';
 import type {CardOption,FitSlot} from './card-loadout';
-import {dummyCardAbility,dummySources,type DummySource} from './loadout-training-dummy';
+import {dummyCardAbility,dummySources,type DummySource,type DummyScenario} from './loadout-training-dummy';
+import {createRecordedDummyDps,freezeDummyRun,type RecordedDummyDps} from './historical-dps';
 import {createDummyCache} from './dummy-cache';
 import {CURRENT_MODEL} from './equipment-comparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
@@ -18,6 +19,7 @@ const cachedDummy=createDummyCache();
 type Props = {
  job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  panelFor:(cards:(CardOption|null)[])=>Panel;
+ saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
 };
 
 const labels:Record<DummySource,string> = {
@@ -45,7 +47,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,skillBonus,panelFor}:Props) {
+export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,skillBonus,panelFor,saveSnapshot}:Props) {
  const [targetCount,setTargetCount]=useState('4');
  const [targetsHit,setTargetsHit]=useState('');
  const [spread,setSpread]=useState('1');
@@ -64,6 +66,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
  const [trialQuery,setTrialQuery]=useState('');
  const [replacement,setReplacement]=useState('');
  const [ranking,setRanking]=useState<'all'|'primary'>('all');
+ const [captureNotice,setCaptureNotice]=useState('');
 
  const cardsWithEffects=useMemo(()=>{
   const byCard=new Map<string,CardOption[]>();
@@ -108,7 +111,7 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
    canPierce:false,castHastePts:0,dex:stats.stats.dex,castKind:'none',pvp:false}).totalMult;
   const hitBase=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
    *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+skillBonus/100)*(newer?newSignature:oldSignature);
-  return cachedDummy({
+  const scenario:DummyScenario={
    duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
    hurtGap:numberIn(hurtGap,0,0,120),crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,
    hpBonus:Math.max(0,stats.hpBonus-stats.vitHpBonus),burnMultiplier:burnCrit?stats.critMult:1,abilities:active,newer,
@@ -117,15 +120,17 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
     const targetFactor=isMainBoss(target)?bossFactor*(1+stats.bossElite/100)*(1+stats.bossUndead/100):1;
     return hitBase*((critical?stats.critMult:1)+overflow)*targetFactor;
    },
-  },CURRENT_MODEL);
+  };
+  return {scenario,report:cachedDummy(scenario,CURRENT_MODEL)};
  };
- const previous=directAvailable?run(false,currentPanel,abilities):undefined;
- const next=directAvailable?run(true,currentPanel,abilities):undefined;
+ const previousRun=directAvailable?run(false,currentPanel,abilities):undefined;
+ const nextRun=directAvailable?run(true,currentPanel,abilities):undefined;
+ const previous=previousRun?.report,next=nextRun?.report;
  const field=ranking==='all'?'damage':'primary';
  const sources=dummySources.filter(source=>source==='direct'||abilities.some(ability=>ability.effect===source));
  const sorted=next?[...sources].sort((a,b)=>next[b][field]-next[a][field]):sources;
  const total=(report:NonNullable<typeof next>,key:'damage'|'primary')=>dummySources.reduce((sum,source)=>sum+report[source][key],0);
- const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})):undefined;
+ const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})).report:undefined;
 
  return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
   <h2>傷害木樁</h2>
@@ -201,6 +206,20 @@ export default function LoadoutTrainingDummy({job,cardStep,slots,options,panel,s
      </table>
      <p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
      <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p>
+     <button type="button" className="loadout-primary" disabled={!saveSnapshot||!!trialId} onClick={()=>{
+      if(!saveSnapshot||trialId||!previousRun||!nextRun)return;
+      try{
+       const frozen=createRecordedDummyDps({
+        modelId:CURRENT_MODEL,job,level:skillLevel,mode,boss,measuredCrit:measuredHit>0?measuredHit:null,
+        signatureEnabled:signature,jerrySignature:oldSignature,referenceSignature:newSignature,burnCrit,skillBonus,
+        unmodeledCards:unmodeled.map(card=>card.key),
+       },freezeDummyRun(previousRun.scenario,previousRun.report),freezeDummyRun(nextRun.scenario,nextRun.report));
+       setCaptureNotice(saveSnapshot(frozen)?'上次木樁結果與場景已保存；變更條件後需重新保存。':'無法保存快照；原歷史與配置未變。');
+      }catch{setCaptureNotice('本次木樁資料無法完整凍結，未保存。');}
+     }}>保存本次木樁至角色歷史</button>
+     <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），不動卡冊。'}</p>
+     {captureNotice&&<p role="status">{captureNotice}</p>}
+
      {baseline&&<p className="dummy-metrics">參考版試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
     </>}
     <details className="dummy-detail"><summary>查看試算依據</summary>
