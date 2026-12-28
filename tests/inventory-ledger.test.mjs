@@ -14,6 +14,24 @@ const db=createVersionRegistry([
 ],'A');
 const req=(id,operations,extra={})=>({id,at:'2026-12-28T00:00:00Z',operations,...extra});
 const apply=(state,r,version='A')=>commitInventory(state,previewInventory(state,r,db,version),db);
+test('verified preview/history rules may be compared but never commit actual transactions',()=>{
+ const versions=createVersionRegistry([
+  {id:'A',channel:'jerry-current',evidence,entries},
+  {id:'B',channel:'hans-preview',evidence,entries},
+  {id:'past',channel:'history',evidence,entries},
+ ],'A');
+ const state=createInventoryLedger({A:42});
+ for(const version of ['B','past'])for(const operations of [
+  [{kind:'income',counts:{A:1}}],
+  [{kind:'set-bag',counts:{A:100}}],
+  [{kind:'craft',recipeKey:'recipe:test',quantity:1}],
+  [{kind:'equip',socketId:'s',ownerId:'c',cardKey:'A'}],
+ ]){
+  const preview=previewInventory(state,req('test',operations,{acceptUnknownFees:true}),versions,version);
+  assert.throws(()=>commitInventory(state,preview,versions),/current Jerry version/);
+ }
+ assert.equal(state.bag.A,42);assert.equal(state.revision,0);
+});
 test('23+19=42, exact retry is idempotent; conflicting ID fails',()=>{
  const initial=createInventoryLedger({A:23}),income=req('income',[{kind:'income',counts:{A:19}}]);
  const preview=previewInventory(initial,income,db,'A');
