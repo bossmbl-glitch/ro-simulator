@@ -2,6 +2,7 @@ import {InventoryIncome} from './InventoryIncome';
 import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory} from './manual-inventory.ts';
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
+import {preserveBeforeReplace} from './local-recovery';
 import {createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
 import type {SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
@@ -264,9 +265,12 @@ export function isBackup(value:unknown,rules:LapRules):value is Backup {
    (entry.fee === null || countValue(entry.fee)));
 }
 const storageKey = 'ro-simulator:card-loadout:v1';
-function readStorage(cards:Card[],rules:LapRules):Storage {
+function readStorage(cards:Card[],rules:LapRules):Storage&{readError?:string} {
  try {
-  const data:Storage = JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {};
+  const parsed:unknown=JSON.parse(localStorage.getItem(storageKey)??'{}');
+  if(!isRecord(parsed))throw Error('Invalid stored object');
+  const data=parsed as Storage;
+  const invalidCharacters=data.characters!==undefined&&!isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules));
   const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
   const versionKey = (key:string,lap:number) => {
    const match = /^(\d+):0$/.exec(key);
@@ -291,6 +295,7 @@ function readStorage(cards:Card[],rules:LapRules):Storage {
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
+   readError:invalidCharacters?'角色資料損毀，已停止自動儲存，原始資料仍保留。':undefined,
    inventoryJournal:data.inventoryJournal,
    characters:isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules))?data.characters:undefined,
    draft:data.draft && migrateDraft(data.draft),
@@ -300,7 +305,7 @@ function readStorage(cards:Card[],rules:LapRules):Storage {
    owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
- } catch { return {}; }
+ } catch { return {readError:'存檔無法完整讀取，已停止自動儲存，原始資料仍保留。'}; }
 }
 const inventoryLinkPrefix = '#inventory=';
 const replaceInventoryMarker = 'replace,';
@@ -365,6 +370,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
  const [stored] = useState(() => readStorage(cards,rules));
+ const [readError,setReadError]=useState(stored.readError??'');
  const initial = stored.draft;
  const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
@@ -480,13 +486,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
+  if(readError)return;
   try {
    const original=localStorage.getItem(storageKey);
    if(original&&!localStorage.getItem(storageKey+':before-v1-core'))localStorage.setItem(storageKey+':before-v1-core',original);
    localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal}));
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -988,7 +995,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
   if(!isBackup(backup,rules))return 'invalid';
-  if(confirmReplace&&!window.confirm('要用這份存檔取代目前的配裝、庫存、合成配方和卡片價格嗎？'))return 'cancelled';
+  const currentCount=Object.keys(characters.profiles).length,nextCount=Object.keys(backup.characters?.profiles??{}).length;
+  if(confirmReplace&&!window.confirm('載入將取代配裝、庫存、價格、配方、角色及歷史快照。模擬角色 '+currentCount+' → '+nextCount+'；庫存歷史 '+(inventoryJournal?.state.history.length??0)+' → '+(backup.inventoryJournal?.state.history.length??0)+'。不是合併收入；舊碼缺少新角色時會清除角色與快照。是否繼續？'))return 'cancelled';
+  try{const raw=localStorage.getItem(storageKey);if(raw){const id=crypto.randomUUID();preserveBeforeReplace(localStorage,storageKey,raw,id);preserveBeforeReplace(localStorage,storageKey,packBackup(),id+':editor');}}catch{setBackupStatus('無法保存覆蓋前備份，已取消載入，原資料未變。');return 'cancelled';}
+  setReadError('');
   stopFit();
   setInventoryJournal(backup.inventoryJournal??createManualInventory(backup.owned));
   setCharacters(backup.characters??createSimulationWorkspace<Draft>());
@@ -1021,7 +1031,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   if(restored==='invalid')setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
   if(restored==='restored')setBackupStatus('已匯入存檔。');
  }
- const pristineLoadout=Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
+ const pristineLoadout=!readError&&Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
   [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
   JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
@@ -1213,6 +1223,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </div>
    <small>草稿與庫存保存在這個瀏覽器。四組配裝共用卡冊張數。</small>
   </details>
+  {readError&&<p role="alert">{readError} 請至頁尾私人更新管理匯出本機原始資料，再還原有效備份。此時的編輯不會自動保存。</p>}
   {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
   <SimulationProfiles workspace={characters} draft={draft} onChange={setCharacters} onLoad={loadDraft}/>

@@ -3,7 +3,7 @@ export type SimulationProfile<T>=Readonly<{
  id:string;name:string;rulesVersionId:string;draft:T;
  snapshots:readonly {id:string;at:string;draft:T;rulesVersionId:string}[];
 }>;
-export type SimulationWorkspace<T>=Readonly<{schemaVersion:1;activeId:string|null;profiles:Readonly<Record<string,SimulationProfile<T>>>}>;
+export type SimulationWorkspace<T>=Readonly<{schemaVersion:1;activeId:string|null;profiles:Readonly<Record<string,SimulationProfile<T>>>;unassignedDraft?:T}>;
 export function createSimulationWorkspace<T>():SimulationWorkspace<T>{return immutableJson({schemaVersion:1,activeId:null,profiles:{}});}
 export function saveSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:string,name:string,rulesVersionId:string,draft:T):SimulationWorkspace<T>{
  assertKey(id);assertKey(rulesVersionId);
@@ -13,6 +13,16 @@ export function saveSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:str
 export function selectSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:string|null):SimulationWorkspace<T>{
  if(id!==null&&!Object.hasOwn(workspace.profiles,id))throw Error('Unknown simulation profile');
  return immutableJson({...workspace,activeId:id});
+}
+/** Save the outgoing editor before changing identity, including the unnamed workspace. */
+export function captureSimulationDraft<T>(workspace:SimulationWorkspace<T>,draft:T):SimulationWorkspace<T>{
+ const p=workspace.activeId?workspace.profiles[workspace.activeId]:undefined;
+ return p?saveSimulationProfile(workspace,p.id,p.name,p.rulesVersionId,draft):immutableJson({...workspace,unassignedDraft:draft});
+}
+export function switchSimulationDraft<T>(workspace:SimulationWorkspace<T>,id:string|null,draft:T){
+ const captured=captureSimulationDraft(workspace,draft);
+ const next=selectSimulationProfile(captured,id);
+ return {workspace:next,draft:id?next.profiles[id].draft:next.unassignedDraft??draft};
 }
 export function snapshotSimulationProfile<T>(workspace:SimulationWorkspace<T>,id:string,snapshotId:string,at:string,draft:T):SimulationWorkspace<T>{
  const profile=workspace.profiles[id];assertKey(snapshotId);
@@ -25,7 +35,7 @@ export function isSimulationWorkspace<T>(value:unknown,validDraft:(draft:unknown
  try{
   canonicalJson(value);
   const w=value as SimulationWorkspace<T>;
-  return w?.schemaVersion===1&&(w.activeId===null||typeof w.activeId==='string')&&!!w.profiles&&typeof w.profiles==='object'&&!Array.isArray(w.profiles)&&
+  return w?.schemaVersion===1&&(w.unassignedDraft===undefined||validDraft(w.unassignedDraft))&&(w.activeId===null||typeof w.activeId==='string')&&!!w.profiles&&typeof w.profiles==='object'&&!Array.isArray(w.profiles)&&
    (w.activeId===null||Object.hasOwn(w.profiles,w.activeId))&&Object.entries(w.profiles).every(([id,p])=>{
     assertKey(id);assertKey(p.rulesVersionId);
     return p.id===id&&typeof p.name==='string'&&p.name.trim().length>0&&p.name.length<=80&&validDraft(p.draft)&&Array.isArray(p.snapshots)&&
