@@ -42,6 +42,9 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
 .difficulty-chart-scroll {max-width:100%;overflow-x:auto}
 .difficulty-chart {display:block;width:100%;height:auto;max-height:200px;color:var(--wiki-accent);margin:.75rem 0}
 .difficulty-chart text {fill:var(--wiki-text);font-size:12px}
+.inventory-income {overflow-wrap:anywhere}
+.inventory-income label {display:grid;gap:.4rem;margin:.6rem 0}
+.inventory-income :is(input,textarea) {width:100%;max-width:100%;min-height:44px;padding:.5rem}
 @media(max-width:760px){
  html[data-jerry-theme] .bottom-nav-mobile {grid-template-columns:repeat(6,minmax(0,1fr))}
  html[data-jerry-theme] .bottom-nav-mobile button {min-width:44px;font-size:10px}
