@@ -5,13 +5,14 @@ import {isFavoritesOnly} from './gear-favorites';
 import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
 import {resolveRule} from './version-core';
 import {affectedConsumers,stageRuleSnapshot,versionImpact,privateUpdateStorageKey,readManagement,comparisonKeys,previewCandidate,appendCandidate,saveManagement} from './version-management';
-import type {LapRules} from './types';
+import type {Equipment,LapRules,Stage} from './types';
+import {roleDifficultyReferences} from './role-version-impact';
 
 function load(){
  try{return {...readManagement(localStorage.getItem(privateUpdateStorageKey),equipmentVersions),error:''};}
  catch{return {...readManagement(null,equipmentVersions),error:'管理資料不完整，已停用寫入；請先備份原始資料。'};}
 }
-export function PrivateUpdates({rules}:{rules:LapRules}){
+export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>}){
  const [stored,setStored]=useState(load),[text,setText]=useState(''),[message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [health,setHealth]=useState(()=>inspect());
@@ -37,15 +38,17 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
    setCandidate(proposed);setTo(proposed.snapshot.id);setMessage('候選格式通過，請核對上方差異。尚未保存。');
   }catch(e){setMessage(String(e));}
  }
- const profiles=health.profileIds.map(id=>({id,keys:null}));
- const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries)},...profiles],comparison.values);
+ const trackedKeys=Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries);
+ const profiles=health.profiles;
+ const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:trackedKeys}],comparison.values);
  function inspect(){
   try{
-   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(!raw)return {valid:true,empty:true,profileIds:[] as string[],history:0,legacy:false};
-   const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profileIds:[] as string[],history:0,legacy:false};
+   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(!raw)return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
+   const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
    const valid=isBackup(data,rules);
-   return {valid,empty:false,profileIds:valid?Object.keys(data.characters?.profiles??{}):[],history:valid?data.inventoryJournal?.state.history.length??0:0,legacy:valid&&!data.inventoryJournal};
-  }catch{return {valid:false,empty:false,profileIds:[] as string[],history:0,legacy:false};}
+   return {valid,empty:false,profiles:valid?Object.values(data.characters?.profiles??{}).map(profile=>({id:profile.id,name:profile.name,version:profile.rulesVersionId,
+    refs:roleDifficultyReferences(profile.draft,items,stages,new Set(Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries)))})):[],history:valid?data.inventoryJournal?.state.history.length??0:0,legacy:valid&&!data.inventoryJournal};
+  }catch{return {valid:false,empty:false,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};}
  }
  async function confirmCandidate(){
   if(busy||stored.error||!candidate||candidate.from!==from||candidate.snapshot.id!==to)return;
@@ -106,7 +109,7 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
  return <div className="private-updates">
   <p>管理資料只存在此瀏覽器，不會上傳。這個入口不是存取權限限制。正式版本切換仍須核准發布；候選快照不會改動實際庫存或歷史角色。</p>
   {stored.error&&<p role="alert">{stored.error}</p>}
-  <section className="loadout-section"><h2>本機資料健康</h2><p role="status">{health.empty?'尚無角色存檔':health.valid?'既有存檔格式通過檢查':'存檔或交易歷史無效，請先備份並還原有效資料'}；{health.profileIds.length} 個模擬角色；{health.history} 筆庫存歷史。</p>
+  <section className="loadout-section"><h2>本機資料健康</h2><p role="status">{health.empty?'尚無角色存檔':health.valid?'既有存檔格式通過檢查':'存檔或交易歷史無效，請先備份並還原有效資料'}；{health.profiles.length} 個模擬角色；{health.history} 筆庫存歷史。</p>
    <p>實際角色占用與雲端衝突尚待核對。{health.legacy?'舊版存檔尚未建立交易歷史；進入角色模擬時保留遷移備份。':''}</p>
    <button onClick={()=>setHealth(inspect())}>重新檢查</button> <button onClick={exportRaw}>匯出本機原始資料</button>
   </section>
@@ -117,7 +120,18 @@ export function PrivateUpdates({rules}:{rules:LapRules}){
    <p>數值相依變更：{comparison.values.length}；來源／顯示變更：{comparison.evidence.length}。</p>
    <div className="equipment-comparison-scroll"><table><thead><tr><th>規則</th><th>A</th><th>B</th></tr></thead><tbody>{keys.map(key=><tr key={key}><th>{key}</th>{[from,to].map((version,i)=>{const r=resolveRule(candidateRegistry,version,key);return <td key={i}><span>{({known:r.status==='known'&&(!r.definedIn||!Object.hasOwn(equipmentVersions.snapshots,r.definedIn))?'暫存值（未驗證）':'模型值',unknown:'待核',missing:'缺失','not-existent':'不存在'})[r.status]}</span><pre>{r.status==='known'?JSON.stringify(r.value):r.reason}</pre>{'evidence' in r&&<small>{r.evidence.reference} · {r.evidence.sourceVersion} · {r.evidence.confidence}</small>}</td>;})}</tr>)}</tbody></table></div>
    <ul>{consumers.map(c=><li key={c.id}>{c.id}：{({affected:'數值相依失效，需重新計算',unchanged:'已追蹤的相依未變',untracked:'相依尚未完整追蹤，GS／DPS差異待核'})[c.status]}</li>)}</ul>
-   {!profiles.length&&<p>尚無可分析的模擬角色。同配置 GS／DPS 量化差異尚待完整版本化。</p>}
+   {!profiles.length?<p>尚無可分析的模擬角色。同配置 GS／DPS 量化差異尚待完整版本化。</p>:<section aria-label="已保存角色難度規則相依">
+    <h3>已保存角色難度規則相依</h3>
+    <p>只追蹤現有版本核心的副本難度係數，以已保存裝備 ID／確切版本查核。共享裝備只列一次，四武器方案分開。這些是存檔引用，不等於實際或有效穿戴；未保存草稿、舊歷史、其他裝備屬性、GS／DPS 差異均尚未完整追蹤。重新檢查可讀取最近保存的角色。</p>
+    {profiles.map(profile=>{
+     const tracked=profile.refs.filter(ref=>ref.status==='tracked'),changed=tracked.filter(ref=>ref.key&&comparison.values.includes(ref.key));
+     const evidenceOnly=tracked.filter(ref=>ref.key&&comparison.evidence.includes(ref.key)&&!comparison.values.includes(ref.key));
+     return <details key={profile.id} style={{overflowWrap:'anywhere'}}><summary>{profile.name}：{changed.length?'有已追蹤的難度相依變更':tracked.length?'已追蹤難度相依未變':'無已追蹤的難度相依'}；其餘影響待核</summary>
+      <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
+      <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}</li>)}</ul>
+     </details>;
+    })}
+   </section>}
   </section>
   <section className="loadout-section"><h2>本機候選快照</h2>
    <p>輸入版本核心 RuleSnapshot JSON（id、channel、evidence、entries、選填 baseVersionId）。僅接受 preview／history；未知需附 reason，來源需有 reference、sourceVersion、confidence、scope。不含角色／庫存資料。</p>
