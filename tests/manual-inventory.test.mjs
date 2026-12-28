@@ -47,3 +47,120 @@ test('income matching rejects ambiguous names, invalid quantities and unknown ve
  assert.equal(parseIncome('傘蜥王卡片,missing,19',options).valid,false);
  assert.equal(parseIncome('4678:0:6,9007199254740992',options).valid,false);
 });
+
+test('pre-fix v1 empty, same-count and undo-of-undo receipts replay only as frozen history',()=>{
+ // Synthetic journal emitted by dd288571, preserving its canonical signatures and reverse links.
+ const journal={
+  "format": "ro-manual-inventory-v1",
+  "origin": {
+   "bag": {
+    "A": 23,
+    "B": 5
+   },
+   "history": [],
+   "occupied": {},
+   "reconciliationRequired": true,
+   "revision": 0,
+   "schemaVersion": 1,
+   "sync": "pending"
+  },
+  "state": {
+   "bag": {
+    "A": 42,
+    "B": 5
+   },
+   "history": [
+    {
+     "at": "2026-12-28T00:00:00Z",
+     "changes": [
+      {
+       "after": 42,
+       "before": 23,
+       "key": "A",
+       "resource": "bag"
+      }
+     ],
+     "id": "a",
+     "resources": [
+      "bag:A"
+     ],
+     "reversedBy": "u",
+     "signature": "{\"request\":{\"at\":\"2026-12-28T00:00:00Z\",\"id\":\"a\",\"operations\":[{\"counts\":{\"A\":19},\"kind\":\"income\"}]},\"versionId\":\"manual:counts-v1\"}",
+     "versionId": "manual:counts-v1"
+    },
+    {
+     "at": "2026-12-28T00:00:00Z",
+     "changes": [
+      {
+       "after": 23,
+       "before": 42,
+       "key": "A",
+       "resource": "bag"
+      }
+     ],
+     "id": "u",
+     "resources": [
+      "bag:A"
+     ],
+     "reversedBy": "uu",
+     "signature": "{\"request\":{\"at\":\"2026-12-28T00:00:00Z\",\"id\":\"u\",\"undo\":\"a\"},\"versionId\":\"manual:counts-v1\"}",
+     "versionId": "manual:counts-v1"
+    },
+    {
+     "at": "2026-12-28T00:00:00Z",
+     "changes": [
+      {
+       "after": 42,
+       "before": 23,
+       "key": "A",
+       "resource": "bag"
+      }
+     ],
+     "id": "uu",
+     "resources": [
+      "bag:A"
+     ],
+     "signature": "{\"request\":{\"at\":\"2026-12-28T00:00:00Z\",\"id\":\"uu\",\"undo\":\"u\"},\"versionId\":\"manual:counts-v1\"}",
+     "versionId": "manual:counts-v1"
+    },
+    {
+     "at": "2026-12-28T00:00:00Z",
+     "changes": [],
+     "id": "empty",
+     "resources": [],
+     "signature": "{\"request\":{\"at\":\"2026-12-28T00:00:00Z\",\"id\":\"empty\",\"operations\":[{\"counts\":{},\"kind\":\"income\"}]},\"versionId\":\"manual:counts-v1\"}",
+     "versionId": "manual:counts-v1"
+    },
+    {
+     "at": "2026-12-28T00:00:00Z",
+     "changes": [],
+     "id": "same",
+     "resources": [
+      "bag:A"
+     ],
+     "signature": "{\"request\":{\"at\":\"2026-12-28T00:00:00Z\",\"id\":\"same\",\"operations\":[{\"counts\":{\"A\":42},\"kind\":\"set-bag\"}]},\"versionId\":\"manual:counts-v1\"}",
+     "versionId": "manual:counts-v1"
+    }
+   ],
+   "occupied": {},
+   "reconciliationRequired": true,
+   "revision": 5,
+   "schemaVersion": 1,
+   "sync": "pending"
+  }
+ };
+ const raw=JSON.stringify(journal);
+ assert.ok(isManualInventory(journal,{A:42,B:5}));
+ for(const row of journal.state.history){
+  const r=JSON.parse(row.signature).request;
+  const p=previewManualInventory(journal,r);
+  assert.equal(p.duplicate,true);assert.deepEqual(commitManualInventory(journal,p),journal);
+  assert.throws(()=>previewManualInventory(journal,{...r,at:'2026-12-29T00:00:00Z'}),/reused/);
+ }
+ for(const undo of ['uu','empty','same'])assert.throws(()=>previewManualInventory(journal,{id:'new',at:request.at,undo}),/cannot be undone/);
+ const edited=structuredClone(journal);delete edited.state.history[0].reversedBy;
+ assert.equal(isManualInventory(edited,edited.state.bag),false);
+ const changed=commitManualInventory(journal,previewManualInventory(journal,{id:'new',at:request.at,operations:[{kind:'income',counts:{B:1}}]}));
+ assert.ok(isManualInventory(changed,{A:42,B:6}));
+ assert.equal(JSON.stringify(journal),raw);
+});

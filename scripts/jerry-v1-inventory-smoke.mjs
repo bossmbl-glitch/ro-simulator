@@ -20,6 +20,8 @@ await withPreview({},async(browser,base)=>{
    await income.getByLabel('單次收入文字').fill('4678:0:6,19');await income.getByRole('button',{name:'預覽收入',exact:true}).click();
    assert.match(await income.getByRole('status').innerText(),/已使用/);assert.equal(await count(),42);
    await income.getByText('庫存異動歷史（1）',{exact:true}).click();await income.getByRole('button',{name:'撤銷此筆',exact:true}).click();assert.equal(await count(),23);
+   await income.locator('li').filter({hasText:'撤銷紀錄'}).first().waitFor();
+   assert.equal(await income.getByRole('button',{name:'撤銷此筆',exact:true}).count(),0);
    await page.reload({waitUntil:'networkidle'});
    assert.equal(await count(),23);assert.ok(await page.evaluate(()=>!!localStorage.getItem('ro-simulator:card-loadout:v1:before-v1-core')));
    const back=page.getByRole('button',{name:'返回模擬插卡',exact:true});if(await back.count())await back.click();
