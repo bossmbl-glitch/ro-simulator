@@ -1,0 +1,76 @@
+import {useEffect,useMemo,useRef,useState} from 'react';
+import type {DiagnosticRequest,DiagnosticResponse,Diagnostics} from './dummy-v2-diagnostics.ts';
+import {sourceNames} from './dummy-v2-labels.ts';
+
+const pageSize=10;
+const sourceName=(source:keyof typeof sourceNames)=>source==='direct'?'迴旋斬 · 直擊':'迴旋斬 · '+sourceNames[source];
+const failure='無法核對診斷結果，原預覽不受影響。';
+export function DummyV2Diagnostics(request:DiagnosticRequest){
+ const current=useRef<Worker|null>(null);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(''),[data,setData]=useState<Diagnostics>();
+ useEffect(()=>()=>{current.current?.terminate();current.current=null;},[]);
+ function stop(){
+  current.current?.terminate();current.current=null;setBusy(false);
+ }
+ function start(){
+  if(current.current||data)return;
+  setError('');setBusy(true);
+  try{
+   const worker=new Worker(new URL('./dummy-v2-diagnostics.worker.ts',import.meta.url),{type:'module'});
+   current.current=worker;
+   worker.onmessage=({data:result}:MessageEvent<DiagnosticResponse>)=>{
+    if(worker!==current.current)return;
+    stop();
+    if('data' in result)setData(result.data);
+    else setError(result.error==='limit'?'單一模型超過 20,000 筆事件，已停止診斷。請縮短時間或減少目標。':failure);
+   };
+   worker.onerror=worker.onmessageerror=()=>{
+    if(worker===current.current){stop();setError(failure);}
+   };
+   worker.postMessage({pair:request.pair,controls:request.controls});
+  }catch{stop();setError(failure);}
+ }
+ return <section aria-label="v2 傷害事件診斷" className="dummy-detail">
+  <h3>傷害事件診斷</h3>
+  <p>按需追蹤已確認的模型場景，每個模型最多 20,000 筆。超量時不顯示部分結果。</p>
+  {!data&&<button type="button" onClick={busy?stop:start}>{busy?'取消診斷':'追蹤本次事件'}</button>}
+  {error&&<p role="alert">{error}</p>}
+  {data&&<EventView data={data}/>}
+ </section>;
+}
+
+function EventView({data}:{data:Diagnostics}){
+ const [model,setModel]=useState<'jerry'|'reference'>('jerry'),[scope,setScope]=useState<'all'|'main'>('all');
+ const [filter,setFilter]=useState(''),[page,setPage]=useState(0);
+ const summary=data[model][scope];
+ const events=useMemo(()=>data[model].events.filter(e=>(scope==='all'||e.target===0)&&(!filter||e.source===filter)),[data,model,scope,filter]);
+ const pages=Math.max(1,Math.ceil(events.length/pageSize));
+ function reset(){setPage(0);setFilter('');}
+ return <>
+  <div className="loadout-fields dummy-fields">
+   <label>診斷模型<select value={model} onChange={e=>{setModel(e.target.value==='reference'?'reference':'jerry');reset();}}>
+    <option value="jerry">Jerry</option><option value="reference">參考</option>
+   </select></label>
+   <label>診斷範圍<select value={scope} onChange={e=>{setScope(e.target.value==='main'?'main':'all');reset();}}>
+    <option value="all">全場</option><option value="main">主目標</option>
+   </select></label>
+  </div>
+  <p>{summary.incomplete?'部分特效未建模，完整總傷未知。已知小計':'模型總傷'} {summary.damage} · 正傷害命中 {summary.hits} 次</p>
+  <ul aria-label="技能與特效分組">{summary.groups.map(g=><li key={g.source}>{sourceName(g.source)}：{g.damage} 傷害 · {g.hits} 次</li>)}</ul>
+  <p>以下按引擎入帳順序列出模型事件，非遊戲實測。單次公式代入與因果關係未知。篩選只影響明細。</p>
+  <label>明細來源<select style={{maxWidth:'100%'}} value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>
+   <option value="">全部來源</option>
+   {summary.groups.map(g=><option key={g.source} value={g.source}>{sourceName(g.source)}</option>)}
+  </select></label>
+  <p>共 {events.length} 筆 · 第 {page+1}／{pages} 頁</p>
+  <ol aria-label="模型事件明細" start={page*pageSize+1}>
+   {events.slice(page*pageSize,(page+1)*pageSize).map(e=><li key={e.id}>
+    {e.time} 秒 · {e.target===0?'主目標':'目標 '+(e.target+1)} · {sourceName(e.source)} · {e.damage} 傷害
+   </li>)}
+  </ol>
+  <div className="loadout-summary-actions">
+   <button type="button" disabled={!page} onClick={()=>setPage(page-1)}>上一頁事件</button>
+   <button type="button" disabled={page+1>=pages} onClick={()=>setPage(page+1)}>下一頁事件</button>
+  </div>
+ </>;
+}
