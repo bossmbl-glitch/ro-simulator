@@ -5,7 +5,7 @@ import {dummyV2Sources} from '../src/dummy-v2-report.ts';
 import {wrapDummyV2,isHistoricalDps,historyView} from '../src/historical-dps.ts';
 import {createSimulationSnapshotResult,createSimulationWorkspace,saveSimulationProfile,snapshotSimulationProfile,isSimulationWorkspace} from '../src/simulation-workspace.ts';
 
-const controls={trialId:'',incomingDamage:'0',playerHp:'100',primaryHp:'100',measured:'',jerrySignature:'2'};
+const controls={trialId:'',hurtGap:'0',incomingDamage:'0',playerHp:'100',primaryHp:'100',measured:'',jerrySignature:'2'};
 const scene={modelId:'fixture',job:'guillotine_cross',skill:'rolling_cutter',level:1,mode:'raid',skillBonus:0,
  trial:false,signatureEnabled:true,burnCrit:false,unmodeledCards:[],duration:1,gap:2,targetCount:1,targetsHit:1,
  radius:1,hurtGap:0,crit:0,critMultiplier:2,dotBonus:0,hpBonus:0,burnMultiplier:1,
