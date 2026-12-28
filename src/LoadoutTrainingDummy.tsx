@@ -20,6 +20,8 @@ const Preview=lazy(()=>import('./DummyV2Preview'));
 const cachedDummy=createDummyCache();
 type Props = {
  previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
+ weaponKey:string;
+ compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
  panelFor:(cards:(CardOption|null)[])=>Panel;
  saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
 };
@@ -50,7 +52,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,panelFor,saveSnapshot}:Props) {
+export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot}:Props) {
  const [targetCount,setTargetCount]=useState('4');
  const [targetsHit,setTargetsHit]=useState('');
  const [spread,setSpread]=useState('1');
@@ -113,11 +115,11 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const newSignature=signature?referenceSignature:1;
  const oldSignature=numberIn(jerrySignature,1,1,100);
  const isMainBoss=(target:number)=>boss&&target===0;
- const run=(newer:boolean,stats:Panel,active:typeof abilities)=>{
+ const run=(newer:boolean,stats:Panel,active:typeof abilities,bonus=skillBonus)=>{
   const overflow=computeOverflowDamage({doubleChancePct:stats.doubleCast,canDouble:true,pierceChancePct:stats.rawPierce,
    canPierce:false,castHastePts:0,dex:stats.stats.dex,castKind:'none',pvp:false}).totalMult;
   const baseBeforeSignature=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
-   *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+skillBonus/100);
+   *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+bonus/100);
   const hitBase=baseBeforeSignature*(newer?newSignature:oldSignature);
   const scenario:DummyScenario={
    duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
@@ -142,6 +144,27 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
  // Measured direct hits contain the original card's effect and cannot isolate its removal.
  const countersAllowed=previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
+ type WeaponRow={active:boolean;unmodeled:boolean;models:{all:number;primary:number}[]};
+ const [comparison,setComparison]=useState<{key:string;rows:(WeaponRow|null)[]|null}|null>(null);
+ const comparisonKey=countersAllowed?JSON.stringify([weaponKey,previewProfile,job,cardStep,duration,gap,waveGap,targetCount,targetsHit,
+  spread,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit]):'';
+ useEffect(()=>{setComparison(null);},[comparisonKey]);
+ const visibleComparison=comparisonKey&&comparison?.key===comparisonKey?comparison:null;
+ function comparePlans(){
+  if(!comparisonKey)return;
+  try{
+   const rows=compareWeapons().map(candidate=>{
+    if(!candidate)return null;
+    const active=candidate.cards.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[];});
+    const models=[false,true].map(newer=>{
+     const {report}=run(newer,candidate.panel,active,candidate.skillBonus);
+     return {all:total(report,'damage')/seconds,primary:total(report,'primary')/seconds};
+    });
+    return {active:candidate.active,unmodeled:candidate.cards.some(card=>card?.special.length&&!abilityFor(card)),models};
+   });
+   setComparison({key:comparisonKey,rows});
+  }catch{setComparison({key:comparisonKey,rows:null});}
+ }
  const counterSlots=slots.filter(slot=>!slot.unopened&&slot.current);
  const remaining=countersAllowed?withoutOneSocket(slots,removedSocket):null;
  const removedPanel=remaining?panelFor(remaining):null;
@@ -272,6 +295,21 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
     </details>
    </div>
   </div>
+  <details className="dummy-box dummy-detail">
+   <summary>四武器方案比較（同場景）</summary>
+   <section aria-label="四武器方案比較">
+    <p>v1 模型推估，僅比較目前角色的模擬配裝。固定目前命中間隔 {waveGap} 秒，不隨各方案急速變動。未納入的特效不計入推估。</p>
+    {comparisonKey?<button type="button" onClick={comparePlans}>比較四個武器方案</button>:
+     <p>限相容版本的十字斬首者，請清空實測暴擊並停用試用卡。</p>}
+    {visibleComparison&&(visibleComparison.rows?<table className="dummy-report" aria-label="武器方案 DPS">
+     <thead><tr><th scope="col" style={{width:'32%'}}>方案與模型</th><th scope="col">全場 DPS</th><th scope="col">主目標 DPS</th></tr></thead>
+     <tbody>{visibleComparison.rows.map((row,index)=>row?row.models.map((model,i)=>
+      <tr key={index+'-'+i}><th scope="row">方案 {index+1}{row.active?'（目前）':''}<small>{i?'參考新版':'Jerry 舊版'}{row.unmodeled?' · 有未建模特效':''}</small></th>
+       <td>{compact(model.all)}</td><td>{compact(model.primary)}</td></tr>):
+      <tr key={index}><th scope="row">方案 {index+1}</th><td colSpan={2}>未設定，傷害未知</td></tr>)}</tbody>
+    </table>:<p role="alert">無法核對裝備、卡片或模型輸入，未產生比較。</p>)}
+   </section>
+  </details>
   <details className="dummy-box dummy-detail">
    <summary>單卡移除效益（同場景模型）</summary>
    <section aria-label="單卡移除效益">
