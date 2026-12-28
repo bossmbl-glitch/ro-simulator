@@ -1,0 +1,26 @@
+import {resolveRule,type VersionRegistry} from './version-core.ts';
+
+type Coefficients={multiplier:number;affixMultiplier:number};
+type Pair={a:number;b:number;relativePct:number|null};
+function coefficients(value:unknown,id:number):Coefficients|null{
+ if(!value||typeof value!=='object'||Array.isArray(value))return null;
+ const row=value as Record<string,unknown>;
+ if(row.id!==id||typeof row.name!=='string'||!row.name.trim()||typeof row.suffix!=='string'||
+  typeof row.multiplier!=='number'||!Number.isFinite(row.multiplier)||row.multiplier<=0||
+  typeof row.affixMultiplier!=='number'||!Number.isFinite(row.affixMultiplier)||row.affixMultiplier<0)return null;
+ return {multiplier:row.multiplier,affixMultiplier:row.affixMultiplier};
+}
+const pair=(a:number,b:number):Pair=>{
+ const ratio=a===0?NaN:(b/a-1)*100;
+ return {a,b,relativePct:Number.isFinite(ratio)?ratio:null};
+};
+/** Format/identity checks only, not source validation. Never apply candidate values to a character. */
+export function compareDifficultyCoefficients(registry:VersionRegistry<unknown>,from:string,to:string,key:string){
+ const match=/^difficulty:([1-9]\d*)$/.exec(key);if(!match)return null;
+ const id=Number(match[1]);if(!Number.isSafeInteger(id))return null;
+ const left=resolveRule(registry,from,key),right=resolveRule(registry,to,key);
+ if(left.status!=='known'||right.status!=='known')return null;
+ const a=coefficients(left.value,id),b=coefficients(right.value,id);
+ if(!a||!b)return null;
+ return {whole:pair(a.multiplier,b.multiplier),affix:pair(a.affixMultiplier,b.affixMultiplier)};
+}

@@ -7,6 +7,7 @@ import {resolveRule} from './version-core';
 import {affectedConsumers,stageRuleSnapshot,versionImpact,privateUpdateStorageKey,readManagement,comparisonKeys,previewCandidate,appendCandidate,saveManagement} from './version-management';
 import type {Equipment,LapRules,Stage} from './types';
 import {roleDifficultyReferences} from './role-version-impact';
+import {compareDifficultyCoefficients} from './difficulty-rule-comparison';
 
 function load(){
  try{return {...readManagement(localStorage.getItem(privateUpdateStorageKey),equipmentVersions),error:''};}
@@ -39,6 +40,9 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
   }catch(e){setMessage(String(e));}
  }
  const trackedKeys=Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries);
+ const numberText=(value:number)=>value!==0&&Math.abs(value)<.0001?value.toExponential(3):value.toLocaleString('zh-TW',{maximumSignificantDigits:8});
+ const pairText=(pair:{a:number;b:number;relativePct:number|null})=>'×'+numberText(pair.a)+' → ×'+numberText(pair.b)+'（'+(pair.relativePct===null?'相對變化不適用':(pair.relativePct>0?'+':'')+numberText(pair.relativePct)+'%')+'）';
+
  const profiles=health.profiles;
  const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:trackedKeys}],comparison.values);
  function inspect(){
@@ -119,6 +123,15 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
    <label>B 版本<select aria-label="管理B版本" disabled={busy} value={to} onChange={e=>{invalidate();setTo(e.target.value);}}>{Object.keys(candidateRegistry.snapshots).map(id=><option key={id}>{id}</option>)}</select></label>
    <p>數值相依變更：{comparison.values.length}；來源／顯示變更：{comparison.evidence.length}。</p>
    <div className="equipment-comparison-scroll"><table><thead><tr><th>規則</th><th>A</th><th>B</th></tr></thead><tbody>{keys.map(key=><tr key={key}><th>{key}</th>{[from,to].map((version,i)=>{const r=resolveRule(candidateRegistry,version,key);return <td key={i}><span>{({known:r.status==='known'&&(!r.definedIn||!Object.hasOwn(equipmentVersions.snapshots,r.definedIn))?'暫存值（未驗證）':'模型值',unknown:'待核',missing:'缺失','not-existent':'不存在'})[r.status]}</span><pre>{r.status==='known'?JSON.stringify(r.value):r.reason}</pre>{'evidence' in r&&<small>{r.evidence.reference} · {r.evidence.sourceVersion} · {r.evidence.confidence}</small>}</td>;})}</tr>)}</tbody></table></div>
+   <details className="loadout-stat-baseline">
+    <summary>難度係數 A/B 數學差異</summary>
+    <section aria-label="難度係數數學差異">
+     <p>僅比較兩個規則中的原始係數；須同一難度 ID、數值格式有效且有限。暫存候選仍未經遊戲實證；整件與額外詞綴分列，不代表角色最終 GS、屬性或 DPS，未套用到配裝。</p>
+     <div className="equipment-comparison-scroll"><table><thead><tr><th>難度規則</th><th>整件倍率</th><th>額外詞綴倍率</th></tr></thead><tbody>
+      {trackedKeys.map(key=>{const delta=compareDifficultyCoefficients(candidateRegistry,from,to,key);return <tr key={key}><th>{key}</th>{delta?<><td>{pairText(delta.whole)}</td><td>{pairText(delta.affix)}</td></>:<td colSpan={2}>數值或格式待核，不計算差異</td>}</tr>})}
+     </tbody></table></div>
+    </section>
+   </details>
    <ul>{consumers.map(c=><li key={c.id}>{c.id}：{({affected:'數值相依失效，需重新計算',unchanged:'已追蹤的相依未變',untracked:'相依尚未完整追蹤，GS／DPS差異待核'})[c.status]}</li>)}</ul>
    {!profiles.length?<p>尚無可分析的模擬角色。同配置 GS／DPS 量化差異尚待完整版本化。</p>:<section aria-label="已保存角色難度規則相依">
     <h3>已保存角色難度規則相依</h3>
