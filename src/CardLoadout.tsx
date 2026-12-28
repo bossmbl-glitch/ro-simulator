@@ -4,7 +4,9 @@ import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
-import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile} from './simulation-workspace.ts';
+import {CURRENT_MODEL} from './equipment-comparison';
+import type {RecordedDummyDps} from './historical-dps';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
@@ -1026,6 +1028,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   if(restored)loadDraft(restored);
   return true;
  }
+ const activeSnapshotProfile=characters.activeId?characters.profiles[characters.activeId]:undefined;
+ const saveDummySnapshot=activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId===CURRENT_MODEL&&snapshotResult&&!readError
+  ? (dps:RecordedDummyDps):boolean=>{
+   if(dps.job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
+   const next=snapshotSimulationProfile(characters,activeSnapshotProfile.id,crypto.randomUUID(),new Date().toISOString(),
+    JSON.parse(JSON.stringify(draft)),{...snapshotResult,dps});
+   return commitProfileSnapshot(next);
+  }:undefined;
  function packBackup(favorites=favoritesState.favorites) {
   return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
  }
@@ -1401,7 +1411,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
-     <TrainingDummy job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel}
+     <TrainingDummy job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
       skillBonus={gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talentTotals.get('skillDamage:rolling_cutter')??0)}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>

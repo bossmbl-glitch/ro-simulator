@@ -10,7 +10,21 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
  return <div className="tier-note">
   <p>當時 GS：{gs.value===null?'未確認':gs.value.toLocaleString('zh-TW')+'（'+(partial?'已知小計／模型估算，非完整實測':'模型估算，非實測')+'）'}；裝備已計入 {gs.scoredEquipment}／{gs.availableEquipment} 個可用部位；已知卡片 {gs.knownCards} 張。</p>
   {(gs.unknownCardGs||gs.partialGear)&&<p>{gs.unknownCardGs?'部分卡片 GS 待確認。':''}{gs.partialGear?'部分裝備／詞綴待確認。':''}</p>}
-  <p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>
+  {result?.dps.status==='recorded-model'?<>
+   <p>DPS：{result.dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
+   <p>全場 DPS：Jerry 舊版 {result.dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {result.dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   <p>主目標 DPS：Jerry 舊版 {result.dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {result.dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   <p>迴旋斬 Lv.{result.dps.level} · {result.dps.mode==='raid'?'團本':'一般遠征'} · {result.dps.jerry.inputs.duration} 秒 · {result.dps.jerry.inputs.targetCount} 目標／每波 {result.dps.jerry.inputs.targetsHit} 命中。</p>
+   {!!result.dps.unmodeledCards.length&&<p>{result.dps.unmodeledCards.length} 種特效未納入模型。</p>}
+   <details><summary>查看凍結的木樁場景與每目標輸入</summary>
+    <p>間隔 {result.dps.jerry.inputs.gap.toFixed(2)} 秒，受擊間隔 {result.dps.jerry.inputs.hurtGap} 秒，小怪距離 {result.dps.jerry.inputs.radius} 公尺，主目標 {result.dps.boss?'首領':'一般怪'}。</p>
+    <p>Jerry 招牌 ×{result.dps.jerrySignature}，參考招牌 ×{result.dps.referenceSignature}，燃燒暴擊 {result.dps.burnCrit?'啟用':'停用'}。</p>
+    {result.dps.measuredCrit!==null&&<p>手填實測單次暴擊：{result.dps.measuredCrit.toLocaleString('zh-TW')}（只作輸入）。</p>}
+    <p>暴擊率 {result.dps.jerry.inputs.crit.toFixed(2)}%，暴擊倍率 ×{result.dps.jerry.inputs.critMultiplier.toFixed(3)}；持續傷害 +{result.dps.jerry.inputs.dotBonus.toFixed(2)}%。</p>
+    <ul>{result.dps.jerry.hits.map((hits,i)=><li key={i}>目標 {i+1}：Jerry 一般／暴擊 {hits.map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}；參考 {result.dps.status==='recorded-model'&&result.dps.reference.hits[i].map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}</li>)}</ul>
+    <p>已保存兩種模型完整解析參數、命中值及戰報於配裝存檔碼；不以現行公式回算。</p>
+   </details>
+  </>:<p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>}
  </div>;
 }
 export function SimulationProfiles<T>({workspace,draft,currentResult,snapshotBlocked,onCommitSnapshot,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitSnapshot:(w:SimulationWorkspace<T>,restored?:T)=>boolean;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
