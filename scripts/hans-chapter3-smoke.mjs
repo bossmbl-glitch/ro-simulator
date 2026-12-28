@@ -22,12 +22,8 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await press(amatsu);
    const drop=stages.getByRole('button',{name:/狐狸面具・三章T8/}).first();
    await drop.waitFor();
-   const raw=drop.locator('img').first();
-   await raw.waitFor();
-   await raw.scrollIntoViewIfNeeded();
-   await page.waitForFunction(image=>image.complete&&image.naturalWidth>0,await raw.elementHandle(),{timeout:8500});
-   console.log('Chapter drops loaded at '+width+'px');
-   assert.ok(await raw.evaluate(image=>image.naturalWidth>0));
+   await drop.locator('.art svg').waitFor();
+   assert.equal(await drop.locator('img').count(),0);
    assert.ok(await fits(),'stages at '+width);
    await press(drop);
    const detail=page.getByRole('dialog');
@@ -56,11 +52,8 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await cardDetail.waitFor();
    assert.match(await cardDetail.innerText(),/特殊能力 · 改 5/);
    assert.match(await cardDetail.innerText(),/尋寶率 \+5 個百分點/);
-   const cardArt=cardDetail.locator('img').first();
-   await cardArt.waitFor();
-   await cardArt.scrollIntoViewIfNeeded();
-   await page.waitForFunction(image=>image.complete&&image.naturalWidth>0,await cardArt.elementHandle(),{timeout:8500});
-   assert.ok(await cardArt.evaluate(image=>image.naturalWidth>0));
+   await cardDetail.locator('.detail-hero .art svg').waitFor();
+   assert.equal(await cardDetail.locator('img').count(),0);
    await page.keyboard.press('Escape');
    await cardDetail.waitFor({state:'hidden'});
    await press(page.getByRole('group',{name:'瀏覽方式'}).getByRole('button',{name:'卡片套裝',exact:true}));
@@ -85,7 +78,6 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await page.getByText('傷害 +13.5%',{exact:true}).waitFor();
    assert.ok(await fits(),'pets at '+width);
 
-   await page.route('**/cards/4263.png',route=>route.abort());
    await go('?page=cards&detail=card:4263');
    await cardDetail.waitFor();
    await cardDetail.locator('.detail-hero .art svg').waitFor();

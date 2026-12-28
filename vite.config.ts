@@ -13,7 +13,7 @@ export default defineConfig(({mode})=>{
   "script-src 'self'"+(driveEnabled?" https://accounts.google.com/gsi/client":""),
   "worker-src 'self' blob:",
   "style-src 'self'"+(driveEnabled?" https://accounts.google.com/gsi/style":""),
-  "img-src 'self' data: https://ro.hans-webgametw.com",
+  "img-src 'self' data:",
   "manifest-src 'self'",
   `connect-src 'self'${usageOrigin ? ' ' + usageOrigin : ''}${driveEnabled?' https://accounts.google.com/gsi/ https://www.googleapis.com':''}`,
   ...(driveEnabled?['frame-src https://accounts.google.com/gsi/']:[]),

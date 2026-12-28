@@ -130,6 +130,6 @@ export function DiscoveryGuide(){
    </dl>
    <p className="discovery-cap">首領裝備、卡片與寵物蛋另計。</p>
   </details>
-  <details className="combat-details"><summary>王卡加成與來源</summary><p>一般特殊王卡 +3 個百分點，封印王卡 +5 個百分點；多張只取最高，改造不改變加成。</p><p className="combat-note">來源：品質權重、難度倍率與拾取上限依 HANS 客戶端靜態核對，伺服器實際掉落以遊戲為準。<a href="https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/main/docs/HANS_DISCOVERY_20261127.md" target="_blank" rel="noopener noreferrer">查看來源與適用範圍</a>。</p></details>
+  <details className="combat-details"><summary>王卡加成與來源</summary><p>一般特殊王卡 +3 個百分點，封印王卡 +5 個百分點；多張只取最高，改造不改變加成。</p><p className="combat-note">來源：品質權重、難度倍率與拾取上限依 HANS 客戶端靜態核對，伺服器實際掉落以遊戲為準。<a href="https://github.com/bossmbl-glitch/ro-simulator/blob/main/docs/HANS_DISCOVERY_20261127.md" target="_blank" rel="noopener noreferrer">查看來源與適用範圍</a>。</p></details>
  </>;
 }

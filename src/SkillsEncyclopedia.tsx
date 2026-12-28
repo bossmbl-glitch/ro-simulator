@@ -17,12 +17,8 @@ type Props={
 const RECENT_ROUTE_KEY='hans-wiki-skills-recent-route-v1';
 
 function SkillArtwork({skill}:{skill:Skill}){
- const [failed,setFailed]=useState(false);
- useEffect(()=>setFailed(false),[skill.icon]);
- const src=/^[a-z0-9_-]+$/i.test(skill.icon)
-  ?'https://ro.hans-webgametw.com/assets/icons/'+skill.icon+'.png':null;
  return <span className="sk-art" aria-hidden="true">
-  {src&&!failed?<img src={src} loading="lazy" decoding="async" alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:<Sparkles size={25}/>}
+  <Sparkles size={25}><title>{skill.name}</title></Sparkles>
  </span>;
 }
 

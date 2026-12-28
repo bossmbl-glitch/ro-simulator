@@ -216,9 +216,8 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await go('?page=items&source=bd1new&q='+encodeURIComponent(iconItem.name));
    const iconRow=page.locator('.result-card').filter({hasText:iconItem.name}).first();
    await iconRow.waitFor();
-   const icon=iconRow.locator('img').first();
-   await icon.scrollIntoViewIfNeeded();
-   await page.waitForFunction(img=>img.complete&&img.naturalWidth>0,await icon.elementHandle(),{timeout:15000});
+   await iconRow.locator('.art svg').waitFor();
+   assert.equal(await iconRow.locator('img').count(),0,'Boundless equipment uses bundled icon');
    await fits('boundless items');
 
    // 6. World boss note.

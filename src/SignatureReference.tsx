@@ -26,7 +26,7 @@ export default function SignatureReference() {
    </tr>))}</tbody>
   </table>
   <p className="balance-source">
-   <a href={signatures.source.page}>漢斯服玩家試算站</a>的 {signatures.source.publishedDataVersion} 預設係數。
+   同版玩家試算資料的 {signatures.source.publishedDataVersion} 預設係數（來源紀錄保留於本倉庫）。
    Jerry 28.85 的適用情況待核對。
   </p>
  </>;
