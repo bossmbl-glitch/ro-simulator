@@ -5,6 +5,7 @@ import {useState} from 'react';
 import {saveSimulationProfile,captureSimulationDraft,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
+import {frozenSkillLevelRows,type RecordedSkillLevels} from './recorded-skill-levels';
 
 function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
  const gs=result?.gs;
@@ -39,7 +40,16 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
   </>:<p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>}
  </div>;
 }
-export function SimulationProfiles<T>({workspace,draft,currentResult,snapshotBlocked,onCommitSnapshot,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitSnapshot:(w:SimulationWorkspace<T>,restored?:T)=>boolean;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
+function HistoricalSkillLevels({levels}:{levels?:RecordedSkillLevels}){
+ const rows=frozenSkillLevelRows(levels);
+ return <div className="tier-note" data-history-skill-levels>
+  {!rows.length?<p>當時手填技能等級：未記錄（不是 0）。</p>:<details><summary>當時手填技能等級（{rows.length} 筆）</summary>
+   <p>只讀當時保存的職業與技能 ID；不是實際已學、已啟用或模型計算等級。不用現在的技能圖鑑回算。</p>
+   <ul style={{overflowWrap:'anywhere'}}>{rows.map(({jobId,skillId,level})=><li key={jobId+':'+skillId} data-history-job={jobId} data-history-skill={skillId}>職業 {jobId} · 技能 {skillId} · Lv.{level}</li>)}</ul>
+  </details>}
+ </div>;
+}
+export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkillLevels}>({workspace,draft,currentResult,snapshotBlocked,onCommitSnapshot,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitSnapshot:(w:SimulationWorkspace<T>,restored?:T)=>boolean;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
  const [name,setName]=useState(''),[message,setMessage]=useState('');
  // Use the existing v1 JSON representation, which omits empty optional socket fields.
  const copy=(value:T):T=>JSON.parse(JSON.stringify(value));
@@ -70,7 +80,7 @@ export function SimulationProfiles<T>({workspace,draft,currentResult,snapshotBlo
    const saved=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
    const restored=copy(s.draft),next=saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,restored);
    setMessage(onCommitSnapshot(next,restored)?'已明確還原歷史配置；還原前草稿及模型 GS 另存快照。':'無法保存還原前快照或還原配置；原紀錄與配裝未變。');
-  }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button><small>規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/></li>)}</ul></details>}
+  }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button><small>規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/><HistoricalSkillLevels levels={s.draft.recordedSkillLevels}/></li>)}</ul></details>}
   {message&&<p role="status">{message}</p>}
  </details>;
 }

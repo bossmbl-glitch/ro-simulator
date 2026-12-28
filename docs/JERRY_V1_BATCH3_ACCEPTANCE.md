@@ -36,3 +36,8 @@
 - [#55](https://github.com/bossmbl-glitch/ro-simulator/pull/55) head `a7e7076a0bd9b539fb04427c52af72d413711386`；[matching push CI 52399895804](https://github.com/bossmbl-glitch/ro-simulator/actions/runs/52399895804) 已以實際 job log 核對：450/450 單元、0 fail，31/31 browser smoke、失敗0、逾時0；型別、公開安全建置及產物檢查全通過，rawGameCodeShipped=false，deploy skipped。確切係數格式／ID 和 A/B 算術的合成驗收通過，仍不等於角色最終 GS/DPS 版本量化或實際遊戲證據。
 - 整體審查分支基於這個已通過的 #55 程式碼 tree `ca213a6ba87d64de4d07e916e39050082894eb08`，只新增此驗收矩陣，目標是把已完成候選放在同一個 review diff 供管理者查閱，而不是拆開要求逐個手動批准。查核 main 仍為 `d744708dca25b9a2fc63900716d270b2df40b626`，原首批 #17 和管理規範 #2 仍是獨立 Draft，未關閉或改寫。原候選堆疊依 GitHub 保留。
 - 整體審查自己的 exact head 仍須取得完整 CI；即使該次 CI 全過，表列未完成需求仍未變。沒有完成正式發布的核准，**禁止合併至 main 或部署**。管理規範 #2 另有審閱與整合門檻，不能假定已合併。
+
+## 2026-12-29 07:05（UTC+8）整體候選 CI 補記
+
+- [#56](https://github.com/bossmbl-glitch/ro-simulator/pull/56) head `6741bb6dc26f76a737a0d45c71d868080eedda3b` 的 [matching push CI 52402244302](https://github.com/bossmbl-glitch/ro-simulator/actions/runs/52402244302) 已核對實際 job log：450/450 單元、31/31 browser smoke、失敗0、逾時0、rawGameCodeShipped=false、deploy skipped。這是整體候選的 CI，不是表內未完成遊戲實證／V1 正式驗收。仍保留 Draft、未發布。
+- [#57](https://github.com/bossmbl-glitch/ro-simulator/pull/57) head `712669d05a0bed96d334f58a19e8f2ac0cee82ab` 為獨立延伸候選，角色／職業／技能手填觀測等級，不等於實際已學或套用模型；452/452 本地與公開建置通過，完整遠端驗收待核。後續增量須通過 matching CI 才能加入同一整體審查分支；不可直接合併或發布。
