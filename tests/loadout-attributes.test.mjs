@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,defaultStatPlan,isStatPlan,levelAttributePoints,liveStatPlan,nextAttributeCost,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,clearObservedRecord,defaultStatPlan,importObservedPanel,isStatPlan,levelAttributePoints,liveStatPlan,nextAttributeCost,observationReferenceState,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
 import {characterJobDamageFactor,loadoutDamage} from '../src/loadout-damage.ts';
 import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
@@ -267,4 +267,45 @@ test('damage detail calibration preserves known changes in cards, talents, pets 
  assert.equal(changed.damageSources.talents,4);
  const recorded={...plan,petDamageReference:9,panel:{...plan.panel,damageBonus:4041.6,petDamage:0}};
  assert.equal(projectedPanel(recorded,cards,new Map(),talents).damageBonus.toFixed(2),'4027.90');
+});
+
+
+test('legacy observation missing talent reference does not treat it as observed zero or double-count the talent',()=>{
+ const plan={...defaultStatPlan,observedJob:'swordsman',panel:{totalStr:20,damageBonus:100,crit:20}};
+ const cards=new Map([['str',4]]),gear=new Map([['str',6]]),talents=new Map([['str',5],['damageMult%',10]]);
+ const legacy=projectedPanel(plan,cards,gear,talents,'swordsman');
+ assert.equal(legacy.stats.str,20);assert.equal(legacy.damageBonus.toFixed(2),'100.00');
+ assert.equal(legacy.observation.status,'incomplete');assert.ok(legacy.observation.missing.includes('天賦'));
+ const captured=recordPanelReference(plan,cards,gear,talents);
+ assert.equal(observationReferenceState(captured,'swordsman').status,'recorded');
+ assert.equal(projectedPanel(captured,cards,gear,talents,'swordsman').stats.str,20);
+ const removed=projectedPanel(captured,cards,gear,new Map(),'swordsman');
+ assert.equal(removed.stats.str,15);
+ assert.equal(projectedPanel(captured,cards,gear,talents,'swordsman').damageBonus.toFixed(2),'100.00');
+ const live=projectedPanel(liveStatPlan(plan,'swordsman'),cards,gear,talents,'swordsman');
+ assert.equal(live.stats.str,16);assert.equal(live.damageBonus.toFixed(2),'10.22');
+});
+test('import a new observation clears stale references without fabricating a matching build',()=>{
+ const prior=recordPanelReference({...defaultStatPlan,observedJob:'swordsman',panel:{damageBonus:100}},new Map(),new Map(),new Map());
+ const obs=readObservedPanel('#game-panel=mage,1,1,2,3,4,5,6;totalStr=20,baseHp=9999,petDamage=99');
+ assert.ok(obs);
+ const next=importObservedPanel(prior,obs);
+ assert.deepEqual(next.panel,obs.panel);assert.deepEqual(next.planned,obs.base);
+ assert.deepEqual(next.reference,{});assert.equal(next.talentReference,undefined);assert.equal(next.mountReference,undefined);
+ assert.equal(observationReferenceState(next,'mage').status,'incomplete');
+ assert.equal(observationReferenceState(prior,'swordsman').status,'recorded');
+ assert.equal(prior.panel.damageBonus,100);
+});
+test('mismatched recorded profession retains raw comparison but cannot override other profession live inputs',()=>{
+ const plan={...defaultStatPlan,observedJob:'mage',panel:{totalStr:20,hp:9999,baseHp:9999,petDamage:99}};
+ const old=JSON.stringify(plan);
+ const live=liveStatPlan(plan,'swordsman');
+ assert.deepEqual(live.panel,{});assert.equal(live.observedJob,undefined);
+ const mismatch=projectedPanel(plan,new Map(),new Map(),new Map(),'swordsman');
+ assert.equal(mismatch.observation.status,'mismatched');
+ assert.equal(mismatch.stats.str,1);assert.notEqual(mismatch.hp,9999);
+ assert.equal(mismatch.damageSources.pet,0);assert.equal(JSON.stringify(plan),old);
+ assert.equal(liveStatPlan(plan,'mage').panel.baseHp,9999);
+ assert.deepEqual(clearObservedRecord(plan).panel,{});assert.equal(clearObservedRecord(plan).observedJob,undefined);
+ assert.equal(projectedPanel(defaultStatPlan,new Map(),new Map(),new Map(),'unverified_job').hp,undefined);
 });

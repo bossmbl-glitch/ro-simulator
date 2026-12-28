@@ -124,9 +124,29 @@ export function recordPanelReference(plan:StatPlan,cards:ReadonlyMap<string,numb
   talentReference:talents&&capturePanelMetrics(talents),petDamageReference:plan.panel.petDamage ?? 0,mountReference:!!plan.mountEnabled};
 }
 
-export function liveStatPlan(plan:StatPlan):StatPlan {
- return {...plan,panel:{baseHp:plan.panel.baseHp,petDamage:plan.panel.petDamage},reference:{},
-  gearReference:undefined,talentReference:undefined,mountReference:undefined,petDamageReference:undefined};
+/** Raw game panel entries are comparison data; base HP and pet damage are explicit model inputs. */
+export function hasObservedPanel(plan:StatPlan):boolean {
+ return panelFields.some(([key])=>key!=='baseHp'&&key!=='petDamage'&&plan.panel[key]!==undefined);
+}
+export function observationReferenceState(plan:StatPlan,job?:string) {
+ if(!hasObservedPanel(plan))return {status:'none' as const,missing:[] as string[]};
+ if(plan.observedJob&&job&&plan.observedJob!==job)return {status:'mismatched' as const,missing:['職業']};
+ const complete=(reference:Record<string,number>|undefined)=>referenceKeys.every(key=>reference?.[key]!==undefined);
+ const missing=[...(!plan.observedJob?['職業']:[]),...(!complete(plan.reference)?['卡片']:[]),
+  ...(!complete(plan.gearReference)?['裝備']:[]),...(!complete(plan.talentReference)?['天賦']:[]),
+  ...(plan.mountReference===undefined?['坐騎']:[]),...(plan.petDamageReference===undefined?['寵物傷害']:[])];
+ return {status:missing.length?'incomplete' as const:'recorded' as const,missing};
+}
+export function clearPanelReferences(plan:StatPlan):StatPlan {
+ return {...plan,reference:{},gearReference:undefined,talentReference:undefined,mountReference:undefined,petDamageReference:undefined};
+}
+export function clearObservedRecord(plan:StatPlan):StatPlan {
+ return {...clearPanelReferences(plan),observedJob:undefined,panel:{}};
+}
+export function liveStatPlan(plan:StatPlan,job?:string):StatPlan {
+ const mismatched=!!(job&&plan.observedJob&&job!==plan.observedJob);
+ return {...clearPanelReferences(plan),observedJob:undefined,
+  panel:mismatched?{}:{baseHp:plan.panel.baseHp,petDamage:plan.panel.petDamage}};
 }
 
 export function readObservedPanel(hash:string) {
@@ -146,14 +166,22 @@ export function readObservedPanel(hash:string) {
  return {job:match[1],mountEnabled:match[2]==='1',base,panel};
 }
 
+export function importObservedPanel(plan:StatPlan,observation:NonNullable<ReturnType<typeof readObservedPanel>>):StatPlan {
+ const {base,panel,mountEnabled,job}=observation;
+ return {...clearPanelReferences(plan),mode:'current',base,planned:base,panel,mountEnabled,observedJob:job};
+}
+
 const jobBaseHp:Readonly<Partial<Record<string,number>>> = jobHealth.byJob;
 const jobBaseArmor:Readonly<Partial<Record<string,number>>> = jobHealth.armorByJob;
 const hpPerVit = jobHealth.hpPerVit;
 
 export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,gear?:ReadonlyMap<string,number>,talents?:ReadonlyMap<string,number>,job?:string) {
+ const observation=observationReferenceState(plan,job);
+ if(job&&plan.observedJob&&job!==plan.observedJob)plan=liveStatPlan(plan,job);
  const total = (key:string)=>(cards.get(key) ?? 0)+(gear?.get(key) ?? 0)+(talents?.get(key) ?? 0);
  const cardDelta = (key:string)=>plan.reference[key]===undefined ? 0 : (cards.get(key) ?? 0)-plan.reference[key];
- const talentDelta = (key:string)=>(talents?.get(key) ?? 0)-(plan.talentReference?.[key] ?? 0);
+ // Missing reference is unknown, not an observed zero. Keep the recorded field unchanged by that source.
+ const talentDelta = (key:string)=>plan.talentReference?.[key]===undefined ? 0 : (talents?.get(key) ?? 0)-plan.talentReference[key];
  const delta = (key:string)=>{
   const gearChange = plan.gearReference?.[key]===undefined ? 0 : (gear?.get(key) ?? 0)-plan.gearReference[key];
   return cardDelta(key)+gearChange+talentDelta(key);
@@ -215,6 +243,7 @@ export function projectedPanel(plan:StatPlan,cards:ReadonlyMap<string,number>,ge
   : ((1+panel.damageBonus/100)/vitDamageMultiplier(baselineVit)-1)*100+
     delta(damageKey)+damageSources.pet-(plan.petDamageReference ?? damageSources.pet);
  return {
+  observation,
   hp:projectedHp===undefined ? undefined : Math.max(0,Math.round(projectedHp)),
   hpBonus,flatHp,vitHpBonus,baseHp:knownBaseHp,baseHpSource,
   recovery:adjusted('recovery',totalDelta('vit')*.1+delta('regen HP/s'),vit*.1+total('regen HP/s')),
