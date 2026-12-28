@@ -37,6 +37,36 @@ await withPreview({},async(browser,base)=>{
    await page.locator('.loadout').waitFor();
    assert.equal(new URL(page.url()).searchParams.get('page'),'card-loadout');
    assert.equal(await nav.getByRole('button',{name:'角色模擬',exact:true}).getAttribute('aria-current'),'page');
+   // Catalog handoff is an explicit temporary preview; cancel does not change gear or owned cards.
+   const storedLoadout=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')||'{}'));
+   await page.waitForFunction(()=>!!JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')||'{}').draft);
+   const beforeHandoff=await storedLoadout();
+   const openHandoff=async()=>{
+    await go('?page=items&detail=item%3A1104&gv=normal%3A4');
+    const details=page.getByRole('dialog',{name:'詳細資訊'});await details.waitFor();
+    const quality=details.getByRole('combobox',{name:'裝備品質',exact:true});await quality.click();
+    await page.getByRole('option',{name:'稀有',exact:true}).click();
+    await details.locator('[role=combobox][data-value="2"]').waitFor();
+    await details.getByRole('button',{name:'帶入角色模擬預覽'}).click();
+    const handoff=page.getByRole('dialog',{name:'圖鑑裝備帶入預覽'});await handoff.waitFor();
+    assert.match(await handoff.innerText(),/圓月刀/);
+    await handoff.getByRole('button',{name:/預覽主手武器/}).click();
+    const editor=page.getByRole('dialog',{name:'主手武器｜裝備設定'});await editor.waitFor();
+    assert.equal(await editor.getByLabel('裝備版本',{exact:true}).inputValue(),'normal:4');
+    assert.equal(await editor.getByLabel('品質',{exact:true}).inputValue(),'2');
+    return editor;
+   };
+   let handoffEditor=await openHandoff();
+   await handoffEditor.getByRole('button',{name:'關閉',exact:true}).click();
+   await handoffEditor.waitFor({state:'hidden'});
+   assert.deepEqual((await storedLoadout()).draft.gearLoadout,beforeHandoff.draft.gearLoadout);
+   handoffEditor=await openHandoff();
+   await handoffEditor.getByRole('button',{name:'儲存裝備',exact:true}).click();
+   await handoffEditor.waitFor({state:'hidden'});
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')||'{}').draft?.gearLoadout?.main?.itemId===1104);
+   const afterHandoff=await storedLoadout();
+   assert.deepEqual(afterHandoff.draft.gearLoadout.main,{itemId:1104,version:'normal:4',quality:2,refine:0,stars:0,affixes:[]});
+   assert.deepEqual(afterHandoff.owned,beforeHandoff.owned);
    await nav.getByRole('button',{name:'卡片',exact:true}).click();
    assert.equal(await page.getByRole('group',{name:'卡片分頁'}).getByRole('button',{name:'模擬插卡'}).count(),0);
    await page.getByRole('button',{name:'卡片物價',exact:true}).click();await page.locator('.card-market').waitFor();
