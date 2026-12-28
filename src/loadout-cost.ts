@@ -82,7 +82,9 @@ export function loadoutCostEstimator(config:CostInput, slots:FitSlot[], strategy
    const have = Math.min(count,free.get(key) ?? 0);
    free.set(key,(free.get(key) ?? 0)-have);
    if (sockets && onHand && retained) {
-    const stock = have-(retained.get(key) ?? 0);
+    const kept=Math.min(have,retained.get(key)??0);
+    retained.set(key,kept);
+    const stock = have-kept;
     sockets.set(key,{stock,buy:0,fusion:0});
     if (stock > 0) onHand.set(key,stock);
    }

@@ -1,5 +1,5 @@
 import {InventoryIncome} from './InventoryIncome';
-import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory} from './manual-inventory.ts';
+import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory,changedManualCounts} from './manual-inventory.ts';
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
 import {preserveBeforeReplace} from './local-recovery';
@@ -764,7 +764,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   installed.set(current.key,(installed.get(current.key) ?? 0)+1);
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
- for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
+ // Simulation sockets are not additional physical copies or crafting material.
  const costInput = {stock:available,recipes,prices:marketPrices,estimatedPrices,maxPoints:budget,ownedOnly:settings.source === 'owned',
   medalPointEstimate:SOCKET_MEDAL_POINT_ESTIMATE};
  const planCost = best ? loadoutCostEstimator({
@@ -889,7 +889,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  function commitOwnedCounts(next:Record<string,number>):boolean {
   if(!inventoryJournal){setInventoryNotice('庫存歷史尚待修復，未寫入。');return false;}
   try {
-   const counts=Object.fromEntries([...new Set([...Object.keys(owned),...Object.keys(next)])].map(key=>[key,next[key]??0]));
+   const counts=changedManualCounts(owned,next);
+   if(!Object.keys(counts).length)return true;
    const preview=previewManualInventory(inventoryJournal,{id:crypto.randomUUID(),at:new Date().toISOString(),operations:[{kind:'set-bag',counts}]});
    const updated=commitManualInventory(inventoryJournal,preview);
    setInventoryJournal(updated);setOwned({...updated.state.bag});
@@ -1076,11 +1077,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   const replaceInventory = inventoryImport?.replace ?? false;
   const canImport = importedCounts && [...importedCounts.keys()].every(key=>byKey.has(key));
 
-  const inventory = Object.entries(available).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
+  const inventory = [...new Set([...Object.keys(available),...installed.keys()])].map(key=>[key,available[key]??0] as const).filter(([key,count])=>count>0||(installed.get(key)??0)>0)
    .map(([key,stock]) => {
     const count = owned[key] ?? 0;
     const equippedCount = installed.get(key) ?? 0;
-    const usable = stock-(lockedCopies.get(key) ?? 0);
+    const usable = Math.max(0,stock-(lockedCopies.get(key) ?? 0));
     const option = byKey.get(key);
     const lap = option?.lap;
     const version = inventoryVersion(option);
@@ -1190,7 +1191,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    {renderInventoryEditor()}
    {inventory.length ? <>
     {matches.length ? <table className="loadout-inventory">
-     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
+     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">模擬已插</th><th scope="col">試算可用</th></tr></thead>
      <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
       <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
        onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button></td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
