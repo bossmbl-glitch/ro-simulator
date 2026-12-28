@@ -41,3 +41,22 @@ test('quota and malformed collection or unvalidated legacy record cannot overwri
  assert.throws(()=>updateGearFavorite(unverified.storage,a,true,()=>false),/未通過/);
  assert.deepEqual(readFavoriteEnvelope(unverified.storage).snapshot,{owned:{x:1}});
 });
+
+import {loadoutWriteBaseline,StaleLoadoutError,requireLoadoutBaseline} from '../src/loadout-write-baseline.ts';
+test('a stale editor cannot overwrite already-committed cardbook/history but favorites-only edits are preserved',()=>{
+ const current={owned:{x:23},draft:{label:'A'},inventoryJournal:{revision:0}};
+ const {storage}=make(current);
+ const baseline=loadoutWriteBaseline(storage.getItem(loadoutStorageKey));
+ updateGearFavorite(storage,a,true,()=>true);
+ const after= persistLoadoutWithFavorites(storage,{...current,owned:{x:42},inventoryJournal:{revision:1}},baseline);
+ assert.deepEqual(readFavoriteEnvelope(storage).favorites,[a]);
+ const saved=storage.getItem(loadoutStorageKey);
+ assert.throws(()=>persistLoadoutWithFavorites(storage,{...current,draft:{label:'B'}},baseline),StaleLoadoutError);
+ assert.equal(storage.getItem(loadoutStorageKey),saved);
+ assert.equal(readFavoriteEnvelope(storage).snapshot.owned.x,42);
+ assert.equal(readFavoriteEnvelope(storage).snapshot.inventoryJournal.revision,1);
+ assert.doesNotThrow(()=>requireLoadoutBaseline(saved,after));
+ assert.throws(()=>requireLoadoutBaseline(saved,null),StaleLoadoutError);
+ assert.doesNotThrow(()=>requireLoadoutBaseline('bad',loadoutWriteBaseline('bad')));
+ assert.throws(()=>requireLoadoutBaseline('changed bad',loadoutWriteBaseline('bad')),StaleLoadoutError);
+});

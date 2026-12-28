@@ -1,4 +1,5 @@
 import {writeLoadoutSnapshot} from './local-recovery.ts';
+import {loadoutWriteBaseline,requireLoadoutBaseline} from './loadout-write-baseline.ts';
 
 export const loadoutStorageKey='ro-simulator:card-loadout:v1';
 export type GearFavorite={itemId:number;version:string};
@@ -11,12 +12,13 @@ export function isGearFavorites(value:unknown):value is GearFavorite[]{
   typeof x.version==='string'&&x.version.length<=80&&/^[a-z0-9]+(?::[0-9]+)+$/i.test(x.version))&&
   new Set(value.map(favoriteKey)).size===value.length;
 }
-export function readFavoriteEnvelope(storage:Pick<Storage,'getItem'>){
- const snapshot:unknown=JSON.parse(storage.getItem(loadoutStorageKey)??'{}');
+function parseFavoriteEnvelope(raw:string|null){
+ const snapshot:unknown=JSON.parse(raw??'{}');
  if(!object(snapshot))throw Error('本機存檔格式無效');
  if(snapshot.gearFavorites!==undefined&&!isGearFavorites(snapshot.gearFavorites))throw Error('收藏格式無效');
  return {snapshot,favorites:(snapshot.gearFavorites??[]) as GearFavorite[]};
 }
+export function readFavoriteEnvelope(storage:Pick<Storage,'getItem'>){return parseFavoriteEnvelope(storage.getItem(loadoutStorageKey));}
 export function isFavoritesOnly(value:unknown):boolean{
  return object(value)&&Object.keys(value).every(k=>k==='gearFavorites')&&
   (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites));
@@ -37,7 +39,12 @@ export function updateGearFavorite(storage:Store,candidate:GearFavorite,include:
  return next;
 }
 /** Normal loadout and inventory saves carry the latest favorites, not a stale editor copy. */
-export function persistLoadoutWithFavorites(storage:Store,snapshot:Record<string,unknown>){
- const {favorites}=readFavoriteEnvelope(storage);
- writeLoadoutSnapshot(storage,loadoutStorageKey,{...snapshot,gearFavorites:favorites});
+export function persistLoadoutWithFavorites(storage:Store,snapshot:Record<string,unknown>,expected?:string|null){
+ const raw=storage.getItem(loadoutStorageKey);
+ if(expected!==undefined)requireLoadoutBaseline(raw,expected);
+ const {favorites}=parseFavoriteEnvelope(raw);
+ const next={...snapshot,gearFavorites:favorites};
+ writeLoadoutSnapshot(storage,loadoutStorageKey,next);
+ // Derive from our exact written data, never adopt an unrelated concurrent write.
+ return loadoutWriteBaseline(JSON.stringify(next));
 }
