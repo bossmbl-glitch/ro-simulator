@@ -32,6 +32,25 @@ await withPreview({},async(browser,base)=>{
    const raidRows=page.locator('.cards-list .result-card').filter({hasText:'圓月刀'});await raidRows.first().waitFor();assert.equal(await raidRows.count(),1);
    assert.doesNotMatch(await raidRows.first().innerText(),/普隆德拉地下水道/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'equipment grouping page overflow '+width);
+   // A new browser can collect exact versions before creating a simulation draft.
+   const favoriteData=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')||'{}'));
+   const addFavorite=async(id,version)=>{
+    await go('?page=items&detail=item%3A'+id+'&gv='+encodeURIComponent(version));
+    const detail=page.getByRole('dialog',{name:'詳細資訊'});await detail.waitFor();
+    await detail.getByRole('button',{name:'收藏此版本',exact:true}).click();
+    await detail.getByRole('button',{name:'已收藏（移除）',exact:true}).waitFor();
+   };
+   await addFavorite(1104,'normal:4');await addFavorite(1105,'normal:4');await addFavorite(1104,'normal:5');
+   assert.deepEqual((await favoriteData()).gearFavorites,[{itemId:1104,version:'normal:4'},{itemId:1105,version:'normal:4'},{itemId:1104,version:'normal:5'}]);
+   await go('?page=items');
+   const favorites=page.locator('.equipment-favorites');await favorites.locator('summary').click();
+   assert.equal(await favorites.locator('li').count(),3);
+   await favorites.getByRole('button',{name:'移除收藏 1105 normal:4',exact:true}).click();
+   assert.equal(await favorites.locator('li').count(),2);
+   await favorites.locator('li').first().getByRole('button',{name:'查看版本'}).click();
+   assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1104');
+   assert.equal(new URL(page.url()).searchParams.get('gv'),'normal:4');
+   await page.getByRole('dialog',{name:'詳細資訊'}).getByRole('button',{name:'關閉',exact:true}).click();
    await go('?page=items');
    await nav.getByRole('button',{name:'角色模擬',exact:true}).click();
    await page.locator('.loadout').waitFor();
@@ -67,6 +86,28 @@ await withPreview({},async(browser,base)=>{
    const afterHandoff=await storedLoadout();
    assert.deepEqual(afterHandoff.draft.gearLoadout.main,{itemId:1104,version:'normal:4',quality:2,refine:0,stars:0,affixes:[]});
    assert.deepEqual(afterHandoff.owned,beforeHandoff.owned);
+   assert.deepEqual(afterHandoff.gearFavorites,beforeHandoff.gearFavorites);
+   await page.getByRole('button',{name:'產生代碼',exact:true}).click();
+   const field=page.getByRole('textbox',{name:'存檔碼'});
+   const backup=JSON.parse(await field.inputValue());
+   assert.deepEqual(backup.data.gearFavorites,beforeHandoff.gearFavorites);
+   // Missing legacy favorite field preserves the current collection after explicit confirmation.
+   delete backup.data.gearFavorites;await field.fill(JSON.stringify(backup));
+   page.once('dialog',dialog=>{assert.match(dialog.message(),/舊碼沒有收藏欄，保留本機收藏/);return dialog.accept()});
+   await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
+   await page.getByText('已匯入存檔。',{exact:true}).waitFor();
+   assert.deepEqual((await storedLoadout()).gearFavorites,beforeHandoff.gearFavorites);
+   // New-format empty collection is an explicit replacement, not an implicit legacy reset.
+   backup.data.gearFavorites=[];await field.fill(JSON.stringify(backup));
+   page.once('dialog',dialog=>dialog.dismiss());
+   await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
+   assert.deepEqual((await storedLoadout()).gearFavorites,beforeHandoff.gearFavorites);
+   page.once('dialog',dialog=>{assert.match(dialog.message(),/收藏 2 → 0/);return dialog.accept()});
+   await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).gearFavorites.length===0);
+   assert.deepEqual((await storedLoadout()).owned,beforeHandoff.owned);
+
+
    await nav.getByRole('button',{name:'卡片',exact:true}).click();
    assert.equal(await page.getByRole('group',{name:'卡片分頁'}).getByRole('button',{name:'模擬插卡'}).count(),0);
    await page.getByRole('button',{name:'卡片物價',exact:true}).click();await page.locator('.card-market').waitFor();

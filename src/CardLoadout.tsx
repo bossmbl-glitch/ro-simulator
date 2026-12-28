@@ -3,6 +3,7 @@ import {createManualInventory,isManualInventory,previewManualInventory,commitMan
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
+import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
 import {createSimulationWorkspace,isSimulationWorkspace} from './simulation-workspace.ts';
 import type {SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
@@ -122,8 +123,8 @@ type Draft = WeaponPlan & {
  weaponPlans?:WeaponPlans;
 };
 type Save = {name:string; draft:Draft};
-type Storage = {inventoryJournal?:ManualInventoryJournal;characters?:SimulationWorkspace<Draft>;draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
-type Backup = Required<Omit<Storage,'cardPrices'|'characters'|'inventoryJournal'>> & Pick<Storage,'cardPrices'|'characters'|'inventoryJournal'>;
+type Storage = {gearFavorites?:GearFavorite[];inventoryJournal?:ManualInventoryJournal;characters?:SimulationWorkspace<Draft>;draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
+type Backup = Required<Omit<Storage,'cardPrices'|'characters'|'inventoryJournal'|'gearFavorites'>> & Pick<Storage,'cardPrices'|'characters'|'inventoryJournal'|'gearFavorites'>;
 const backupFormat = 'ro-card-loadout-v1';
 const isRecord = (value:unknown):value is Record<string,unknown> =>
  !!value && typeof value === 'object' && !Array.isArray(value);
@@ -253,7 +254,7 @@ function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
 }
 export function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
- return isRecord(value) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
+ return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
   (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
@@ -261,12 +262,13 @@ export function isBackup(value:unknown,rules:LapRules):value is Backup {
    isRecord(entry) && stringValue(entry.source) && countValue(entry.count) &&
    (entry.fee === null || countValue(entry.fee)));
 }
-const storageKey = 'ro-simulator:card-loadout:v1';
+const storageKey = loadoutStorageKey;
 function readStorage(cards:Card[],rules:LapRules):Storage&{readError?:string} {
  try {
   const parsed:unknown=JSON.parse(localStorage.getItem(storageKey)??'{}');
   if(!isRecord(parsed))throw Error('Invalid stored object');
   const data=parsed as Storage;
+  if(data.gearFavorites!==undefined&&!isGearFavorites(data.gearFavorites))throw Error('Invalid favorites');
   const invalidCharacters=data.characters!==undefined&&!isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules));
   const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
   const versionKey = (key:string,lap:number) => {
@@ -362,9 +364,10 @@ function readVitLink(hash:string) {
  return {mountEnabled:payload[1]==='1',byItem,expectedCount:payload[2].split(',').length};
 }
 
-export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,stages,rules,lap,job,onContext}:{
+export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,favoritesState,onFavoritesChanged,stages,rules,lap,job,onContext}:{
  cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
  gearHandoff?:GearHandoff|null;onConsumeGearHandoff?:()=>void;
+ favoritesState:{favorites:GearFavorite[];error:string};onFavoritesChanged:()=>void;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
  const [stored] = useState(() => readStorage(cards,rules));
@@ -486,7 +489,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  useEffect(() => {
   if(readError)return;
   try {
-   writeLoadoutSnapshot(localStorage,storageKey,{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
+   persistLoadoutWithFavorites(localStorage,{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
    setStorageError(false);
   } catch { setStorageError(true); }
  },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
@@ -896,7 +899,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   try {
    // Keep the journal and counts in a single existing localStorage snapshot;
    // only publish the new in-memory state after persistence succeeds.
-   writeLoadoutSnapshot(localStorage,storageKey,{draft,saves,owned:nextOwned,raidRecipes,cardPrices,characters,inventoryJournal:updated});
+   persistLoadoutWithFavorites(localStorage,{draft,saves,owned:nextOwned,raidRecipes,cardPrices,characters,inventoryJournal:updated});
   }catch(error){setStorageError(true);throw Error('瀏覽器無法保存庫存，卡冊未變更。請保留輸入後再試。',{cause:error});}
   setStorageError(false);setInventoryJournal(updated);setOwned(nextOwned);
  }
@@ -1008,15 +1011,26 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   loadDraft(save.draft);
   setNotice('已載入 '+save.name);
  }
- function packBackup() {
-  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal}});
+ function packBackup(favorites=favoritesState.favorites) {
+  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
  }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
   if(!isBackup(backup,rules))return 'invalid';
   const currentCount=Object.keys(characters.profiles).length,nextCount=Object.keys(backup.characters?.profiles??{}).length;
-  if(confirmReplace&&!window.confirm('載入將取代配裝、庫存、價格、配方、角色及歷史快照。模擬角色 '+currentCount+' → '+nextCount+'；庫存歷史 '+(inventoryJournal?.state.history.length??0)+' → '+(backup.inventoryJournal?.state.history.length??0)+'。不是合併收入；舊碼缺少新角色時會清除角色與快照。是否繼續？'))return 'cancelled';
-  try{const raw=localStorage.getItem(storageKey);if(raw){const id=crypto.randomUUID();preserveBeforeReplace(localStorage,storageKey,raw,id);preserveBeforeReplace(localStorage,storageKey,packBackup(),id+':editor');}}catch{setBackupStatus('無法保存覆蓋前備份，已取消載入，原資料未變。');return 'cancelled';}
+  let localFavorites:GearFavorite[]=[];let invalidFavorites=false;
+  try{localFavorites=readFavoriteEnvelope(localStorage).favorites;}catch{invalidFavorites=true;}
+  const nextFavorites=backup.gearFavorites??localFavorites;
+  const favoriteNote=backup.gearFavorites===undefined?(invalidFavorites?'舊碼無收藏；損毀的收藏將保留在原始復原備份，現行收藏清空。':'舊碼沒有收藏欄，保留本機收藏。'):'收藏 '+localFavorites.length+' → '+nextFavorites.length+'。';
+  // A non-pristine collection must never be silently replaced by a delayed cloud restore.
+  if(!confirmReplace&&(invalidFavorites||localFavorites.length))return 'cancelled';
+  if(confirmReplace&&!window.confirm('載入將取代配裝、庫存、價格、配方、角色及歷史快照。模擬角色 '+currentCount+' → '+nextCount+'；庫存歷史 '+(inventoryJournal?.state.history.length??0)+' → '+(backup.inventoryJournal?.state.history.length??0)+'。'+favoriteNote+'不是合併收入；舊碼缺少新角色時會清除角色與快照。是否繼續？'))return 'cancelled';
+  try{
+   const raw=localStorage.getItem(storageKey);
+   if(raw){const id=crypto.randomUUID();preserveBeforeReplace(localStorage,storageKey,raw,id);preserveBeforeReplace(localStorage,storageKey,packBackup(localFavorites),id+':editor');}
+   writeLoadoutSnapshot(localStorage,storageKey,{...backup,gearFavorites:nextFavorites});
+  }catch{setBackupStatus('無法保存覆蓋前備份或新存檔，已取消載入，原資料未變。');return 'cancelled';}
+  onFavoritesChanged();
   setReadError('');
   stopFit();
   setInventoryJournal(backup.inventoryJournal??createManualInventory(backup.owned));
@@ -1028,7 +1042,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   return 'restored';
  }
  async function copyBackup() {
-  const code=packBackup();
+  let code:string;
+  try{code=packBackup(readFavoriteEnvelope(localStorage).favorites);}catch{setBackupStatus('收藏或本機存檔無法讀取，請先匯出原始資料。');return;}
   setBackupCode(code);
   try {
    await navigator.clipboard.writeText(code);
@@ -1050,7 +1065,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   if(restored==='invalid')setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
   if(restored==='restored')setBackupStatus('已匯入存檔。');
  }
- const pristineLoadout=!readError&&Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
+ const pristineLoadout=!readError&&!favoritesState.error&&!favoritesState.favorites.length&&Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
   [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
   JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
@@ -1681,8 +1696,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   </Panel>}
   <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
    <summary>Google Drive 雲端存檔</summary>
-   <p className="loadout-effects">儲存配裝、庫存和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
-   {driveOpened&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
+   <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
+   {driveOpened&&favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
   </details>
   <section className="loadout-section" aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>

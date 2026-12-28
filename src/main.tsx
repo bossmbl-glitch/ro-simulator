@@ -17,6 +17,7 @@ import {abilityTriggers} from './card-abilities';
 import {equipmentChapterSuffix} from './equipment-name';
 import {equipmentNameGroups,equipmentGroupPage} from './equipment-groups';
 import type {GearHandoff} from './gear-handoff';
+import {favoriteKey,loadoutStorageKey,readFavoritesState,updateGearFavorite,type GearFavorite} from './gear-favorites';
 import {parseStageChapter,sourceChapterMatches,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
@@ -71,7 +72,7 @@ import {effectiveCardSort,parseCardSort,sortCardRows} from './card-sort';
 import type {CardSort} from './card-sort';
 
 import {CardDetail} from './cards/CardDetail';
-import CardLoadout from './CardLoadout';
+import CardLoadout,{isBackup} from './CardLoadout';
 import {CardMarket} from './CardMarket';
 import {CardVersionPrice} from './CardTradePrice';
 import {CardToolbar} from './cards/CardToolbar';
@@ -226,6 +227,22 @@ function App(){
  const [error,setError]=useState('');
  const [state,setState]=useState<View>(()=>readLocation(true));
  const [gearHandoff,setGearHandoff]=useState<GearHandoff|null>(null);
+ const [favoritesState,setFavoritesState]=useState(()=>readFavoritesState(localStorage));
+ const [favoriteNotice,setFavoriteNotice]=useState('');
+ useEffect(()=>setFavoriteNotice(''),[state.detail,state.gearPreview]);
+ const refreshFavorites=()=>setFavoritesState(readFavoritesState(localStorage));
+ useEffect(()=>{
+  const sync=(event:StorageEvent)=>{if(event.key===loadoutStorageKey||event.key===null)refreshFavorites();};
+  window.addEventListener('storage',sync);return ()=>window.removeEventListener('storage',sync);
+ },[]);
+ function toggleFavorite(candidate:GearFavorite,include:boolean){
+  if(!catalog)return;
+  try{
+   const favorites=updateGearFavorite(localStorage,candidate,include,value=>isBackup(value,catalog.lapRules));
+   setFavoritesState({favorites,error:''});setFavoriteNotice(include?'已收藏此裝備版本。':'已移除此裝備版本收藏。');
+  }catch{refreshFavorites();setFavoriteNotice('無法保存收藏，原存檔與收藏未變更；請先備份或確認瀏覽器儲存空間。');}
+ }
+
  useEffect(()=>{if(state.page!=='card-loadout')setGearHandoff(null);},[state.page]);
  const [visibleCount,setVisibleCount]=useState(40);
  const [showFilters,setShowFilters]=useState(false);
@@ -571,7 +588,7 @@ function App(){
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} stages={stages} rules={catalog.lapRules}
+    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
@@ -636,6 +653,21 @@ function App(){
        {state.page==='items'&&<div className="source-visibility"><label className="toggle"><input type="checkbox" checked={state.showUnknown} onChange={event=>navigate({showUnknown:event.target.checked})}/>顯示取得方式未確認的裝備</label>{!state.showUnknown&&hiddenEquipCount>0&&<small>已隱藏 {hiddenEquipCount} 件未核實裝備</small>}</div>}
       </FilterSheet>
      </section>
+     {state.page==='items'&&state.mode!=='stages'&&<details className="equipment-favorites loadout-section">
+      <summary>我的裝備收藏（{favoritesState.favorites.length}）</summary>
+      <p className="tier-note">收藏以裝備 ID 與版本保存，與實際庫存無關。可隨配裝存檔碼備份。</p>
+      {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+      {!selectedItem&&favoriteNotice&&<p role="status">{favoriteNotice}</p>}
+      {!favoritesState.favorites.length&&!favoritesState.error&&<p>尚無收藏。請在裝備詳情中收藏指定版本。</p>}
+      <ul>{favoritesState.favorites.map(favorite=>{
+       const item=items.get(favorite.itemId);
+       const option=item&&[...equipmentVersionOptions(item,stages),...equipmentEnhancedPreviews(item)].find(x=>gearVersionKey(x)===favorite.version);
+       return <li key={favoriteKey(favorite)}><div><strong>{item?.name??'裝備待確認'} · ID {favorite.itemId}</strong><small>{option?gearVersionLabel(option):'版本待確認：'+favorite.version}</small></div>
+        <button type="button" disabled={!item||!option} onClick={()=>openDetail('item',favorite.itemId,0,favorite.version)}>查看版本</button>
+        <button type="button" aria-label={'移除收藏 '+favorite.itemId+' '+favorite.version} onClick={()=>toggleFavorite(favorite,false)}>移除</button>
+       </li>;
+      })}</ul>
+     </details>}
      {state.page==='items'&&(state.mode!=='stages'?<div className="cards-list">
        {equipGroupPage.visible.map(group=>{
         const rows=group.entries.map(entry=>{
@@ -679,7 +711,7 @@ function App(){
    <section className={isCardDetail(modalDetail)?'sheet card-sheet':'sheet'} role="dialog" aria-modal="true" aria-label="詳細資訊"><div className="sheet-grab"/>
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button>{!selectedCard&&<FeedbackLink href={feedbackUrl(location.href)}>回報資料</FeedbackLink>}<button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
-     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} favoritesState={favoritesState} favoriteNotice={favoriteNotice} onFavorite={toggleFavorite} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
      {selectedCard&&renderCardDetail(selectedCard)}
      {selectedMonster&&<MonsterDetail monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
@@ -1123,7 +1155,7 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
   </details>
  </>;
 }
-function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
+function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,favoritesState,favoriteNotice,onFavorite,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;favoritesState:{favorites:GearFavorite[];error:string};favoriteNotice:string;onFavorite:(candidate:GearFavorite,include:boolean)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
  const previews=[...options,...equipmentEnhancedPreviews(item)];
@@ -1138,6 +1170,8 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
  const base=option?equipmentBaseStats(item,option,quality):[];
  const affixes=equipmentAffixPools(item,option,grip);
  const oneHand=isOneHandedGear(item);
+ const favorite=option?{itemId:item.id,version:gearVersionKey(option)}:null;
+ const favorited=favorite&&favoritesState.favorites.some(x=>favoriteKey(x)===favoriteKey(favorite));
  return <><DetailHero kind="item" entry={item} title={item.name+(option?.raid||option?.enhanced?gearVersionSuffix(option):'')} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
   {item.slot==='weapon'&&weaponLabel(item)==='短劍'&&/拳刃/.test(item.name)&&<p className="card-gs-note">此武器名稱為拳刃，但遊戲內歸類為短劍，所以篩選請選「短劍」，拳刃分類裡找不到。</p>}
   <section className="equipment-preview">
@@ -1147,7 +1181,12 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     <CatalogSelect label="裝備品質" value={String(quality)} options={EQUIPMENT_QUALITIES.map((label,index)=>[String(index),label])} onChange={v=>setQuality(Number(v))}/>
     {oneHand&&<CatalogSelect label="左手" value={grip} options={[['shield','拿盾牌'],['bare','空著（不拿盾牌也不拿武器）']]} onChange={v=>setGrip(v==='bare'?'bare':'shield')}/>}
    </div>}
-   {option&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
+   <div className="equipment-detail-actions">
+    {favorite&&<button type="button" className="search-more" aria-pressed={!!favorited} disabled={!!favoritesState.error} onClick={()=>onFavorite(favorite,!favorited)}>{favorited?'已收藏（移除）':'收藏此版本'}</button>}
+    {option&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
+   </div>
+   {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+   {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
    <h3 className="sheet-section">基礎能力</h3>
    {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>

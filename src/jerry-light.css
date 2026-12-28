@@ -75,3 +75,12 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
 .difficulty-bar-track i{display:block;height:100%;background:var(--wiki-accent);border-radius:3px}
 .difficulty-bar-track.affix i{background:var(--jerry-rare,#9678B6)}
 .difficulty-bar-row small{color:var(--wiki-muted)}
+
+/* Exact-version catalog favorites, separate from owned inventory. */
+.equipment-detail-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.equipment-favorites{margin-block:12px}
+.equipment-favorites summary{cursor:pointer;font-weight:600}
+.equipment-favorites ul{list-style:none;padding:0;margin:8px 0}
+.equipment-favorites li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#d8d2c4)}
+.equipment-favorites li>div{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.equipment-favorites li small{display:block}
