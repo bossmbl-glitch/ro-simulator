@@ -1,25 +1,40 @@
 import {cardAbilities} from './card-combat-score.ts';
+import {HERO_BASE_CARD} from './card-abilities.ts';
 import type {CardOption} from './card-loadout.ts';
 import {cardAbilityLevel} from './raid-difficulties.ts';
+import {createDummyCardTriggers} from './loadout-training-triggers.ts';
 
-export const dummyCardIds = {ambush:4678,ifrit:4430,firework:4997,stomp:4462,volley:4675} as const;
+export const dummyCardIds = {
+ ambush:4678,ifrit:4430,firework:4997,stomp:4462,volley:4675,
+ scythe:4147,pharaoh:4148,thunder:4238,earthquake:4352,colossus:4679,burrow:4121,
+ areaBurn:4330,pillar:4487,phantom:4359,energyLink:4374,
+ meteor:4168,bomb:4243,sun:4236,servant:4488,overload:4365,
+ burningKnight:4276,samurai:4263,highHp:4456,lowHp:4441,demonBlood:4989,execute:4985,
+ curse:4601,frostBite:4992,solstice:4993,nightmare:4485,
+ retribution:4386,reflect:4128,guardReflect:4673,tentacle:4534,avatar:4990,
+ sandWolves:4677,beastPack:4689,hatch:4682,frozenDebt:4691,
+} as const;
 export type DummyEffect = keyof typeof dummyCardIds;
-export type DummySource = DummyEffect|'direct';
-export type DummyAbility = {effect:DummyEffect;params:Record<string,number>;level:number};
-export const dummySources = ['direct','ambush','ifrit','firework','stomp','volley'] as const;
+export type DummyBurnSource = 'ifrit'|'areaBurn'|'pillarBurn';
+export type DummySource = DummyEffect|'direct'|'pillarBurn';
+export type DummyAbility = {effect:DummyEffect;params:Record<string,number>;level:number;hero?:boolean};
+export const dummySources:readonly DummySource[] = ['direct',...Object.keys(dummyCardIds) as DummyEffect[],'pillarBurn'];
 
 const effectById = new Map<number,DummyEffect>(Object.entries(dummyCardIds).map(([effect,id])=>[id,effect as DummyEffect]));
 export function dummyCardAbility(option:CardOption,cardStep:number):DummyAbility|undefined {
  const id=option.card.id%cardStep;
- const effect=effectById.get(id);
+ const base=HERO_BASE_CARD[id]??id;
+ const effect=effectById.get(base);
  const level=cardAbilityLevel(option.card.raidVariant?7:option.lap??6,option.card.raidDifficulty,option.plus,!!option.card.raidVariant);
  const params=cardAbilities[id]?.levels[level-1];
- return effect&&params?{effect,params,level}:undefined;
+ return effect&&params?{effect,params,level,hero:id!==base}:undefined;
 }
 
 export type DummyScenario = {
  duration:number; gap:number; targetCount:number; targetsHit:number; radius:number;
  hurtGap:number; crit:number; critMultiplier:number; dotBonus:number; hpBonus:number; burnMultiplier:number;
+ incomingDamage?:number; playerHp?:number; primaryHp?:number; primaryBoss?:boolean; rawGearCardFlee?:number; playerMaxHp?:number;
+ catalogIds?:readonly number[];
  direct:(target:number,critical:boolean)=>number; abilities:readonly DummyAbility[]; newer:boolean;
 };
 
@@ -30,7 +45,8 @@ export function simulateTrainingDummy(s:DummyScenario) {
  const report=Object.fromEntries(dummySources.map(key=>[key,{damage:0,primary:0,activations:0,hits:0}])) as Record<DummySource,ReportLine>;
  const strongest=new Map<DummyEffect,DummyAbility>();
  for(const ability of s.abilities) {
-  if(ability.level>(strongest.get(ability.effect)?.level??0))strongest.set(ability.effect,ability);
+  const previous=strongest.get(ability.effect);
+  if(!previous||Number(!!ability.hero)>Number(!!previous.hero)||!!ability.hero===!!previous.hero&&ability.level>previous.level)strongest.set(ability.effect,ability);
  }
  const ambush=strongest.get('ambush')?.params, ifrit=strongest.get('ifrit')?.params;
  const firework=strongest.get('firework')?.params, stomp=strongest.get('stomp')?.params, volley=strongest.get('volley')?.params;
@@ -55,20 +71,35 @@ export function simulateTrainingDummy(s:DummyScenario) {
   return result;
  }
  function deal(source:DummySource,target:number,damage:number) {
+  if(!Number.isFinite(damage))throw new Error(`Invalid damage: ${source}`);
   if(damage<=0)return;
   const line=report[source];
   line.damage+=damage;
   if(target===0)line.primary+=damage;
   line.hits++;
  }
- const burns=points.map(()=>({rate:0,until:0,next:Infinity}));
+ const burns=points.map(()=>({damage:new Map<DummyBurnSource,number>(),ticks:0,next:Infinity}));
+ const burnMultiplier=strongest.has('burningKnight')?Math.max(s.burnMultiplier,1+Math.min(1,Math.max(0,s.crit/100))*(s.critMultiplier-1)):s.burnMultiplier;
  function tickBurns(time:number) {
   burns.forEach((burn,target)=>{
-   while(burn.next<=time+EPSILON&&burn.next<=burn.until+EPSILON) {
-    deal('ifrit',target,burn.rate*.5*s.burnMultiplier);
+   while(burn.ticks>0&&burn.next<=time+EPSILON) {
+    for(const [source,pending] of burn.damage) {
+     const amount=pending/burn.ticks;
+     deal(source,target,amount*burnMultiplier);
+     burn.damage.set(source,pending-amount);
+    }
+    burn.ticks--;
     burn.next+=.5;
    }
+   if(!burn.ticks){burn.damage.clear();burn.next=Infinity;}
   });
+ }
+ function ignite(source:DummyBurnSource,target:number,time:number,base:number) {
+  const burn=burns[target];
+  if(!burn.ticks)burn.next=time+.5;
+  burn.damage.set(source,(burn.damage.get(source)??0)+base*(1+s.dotBonus/100));
+  burn.ticks=6;
+  report[source].activations++;
  }
  const splashQueue={ready:0,since:-Infinity,value:0}, soloQueue={ready:0,since:-Infinity,value:0};
  function reserve(queue:typeof splashQueue,time:number,hit:number) {
@@ -85,10 +116,16 @@ export function simulateTrainingDummy(s:DummyScenario) {
  const actualCrit=Math.min(1,Math.max(0,s.crit/100)), rawCrit=Math.min(20,Math.max(0,s.crit/100));
  const critCarry=points.map((_,target)=>target/s.targetCount);
  let hits=0,average=0,previousAmbush=-Infinity;
+ const extras=createDummyCardTriggers(s,strongest,{
+  points,nearby,chain,deal,ignite,rawCrit,average:()=>average,
+  activate:source=>{report[source].activations++;},
+  burning:(target)=>burns[target].ticks>0,
+ });
  for(let wave=0;wave*s.gap<s.duration-EPSILON;wave++) {
   const time=wave*s.gap;
   tickBurns(time);
-  const lastHurt=s.hurtGap>0&&time>=s.hurtGap?Math.floor((time+EPSILON)/s.hurtGap)*s.hurtGap:-Infinity;
+  const lastHurt=extras.advance(time);
+  extras.cast(time);
   for(let target=0;target<Math.min(s.targetsHit,s.targetCount);target++) {
    critCarry[target]+=actualCrit;
    const critical=critCarry[target]>=1-EPSILON;
@@ -98,14 +135,17 @@ export function simulateTrainingDummy(s:DummyScenario) {
    hits++;
    report.direct.activations++;
    deal('direct',target,ordinary);
+   hit=extras.modify(target,time,hit);
    if(ambush&&time-Math.max(previousAmbush,lastHurt)>=ambush.still-EPSILON) {
     previousAmbush=time;
+    const before=hit;
     hit*=ambush.mult;
     report.ambush.activations++;
-    deal('ambush',target,hit-ordinary);
+    deal('ambush',target,hit-before);
     for(const other of nearby(target,ambush.r))if(other!==target)deal('ambush',other,hit*ambush.splash);
    }
    average=hits===1?hit:average*.97+hit*.03;
+   extras.hit(target,time,hit,hits);
    if(stomp&&hits%stomp.n===0) {
     report.stomp.activations++;
     for(const other of nearby(target,stomp.r))deal('stomp',other,average*stomp.mult*(1+s.hpBonus/100*stomp.hpMul));
@@ -117,13 +157,11 @@ export function simulateTrainingDummy(s:DummyScenario) {
    }
    if(!critical)continue;
    if(ifrit) {
-    const burn=burns[target], remaining=Math.max(0,burn.until-time);
-    if(!remaining)burn.next=time+.5;
     const boost=s.newer?1+rawCrit*ifrit.xK:1;
-    burn.rate=(burn.rate*remaining+hit*ifrit.pct*boost*(1+s.dotBonus/100))/3;
-    burn.until=time+3;
-    report.ifrit.activations++;
+    const base=strongest.get('pillar')?.params.setSoul??ifrit.pct;
+    ignite('ifrit',target,time,hit*base*boost);
    }
+   extras.critical(target,time,hit);
    if(!firework)continue;
    if(time<splashQueue.ready-EPSILON) {
     if(s.newer)reserve(splashQueue,time,hit);
@@ -150,6 +188,7 @@ export function simulateTrainingDummy(s:DummyScenario) {
    }
   }
  }
+ extras.advance(s.duration-2*EPSILON);
  tickBurns(s.duration);
  return report;
 }

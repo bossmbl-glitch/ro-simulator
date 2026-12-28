@@ -1322,6 +1322,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
      <TrainingDummy job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel}
+      gearFlee={gearTotals.get('flee%')??0}
       skillBonus={gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talentTotals.get('skillDamage:rolling_cutter')??0)}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>
