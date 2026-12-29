@@ -65,10 +65,12 @@ try{
  await a.page.getByText('配裝存檔（4 格）',{exact:true}).click();
  await a.page.getByLabel('存檔名稱').fill('無際配裝');
  await a.page.getByRole('button',{name:'儲存配裝',exact:true}).click();
- // Seed the real app's card book with one fixture and let the normal load path read it.
+ // Seed a legacy v1 card book (no journal) and let the normal migration path construct it.
+ // Keeping a stale journal after changing owned is intentionally invalid.
  await a.page.evaluate(key=>{
   const current=JSON.parse(localStorage.getItem(key));
   current.owned={'300215:0:6':6};
+  delete current.inventoryJournal;
   localStorage.setItem(key,JSON.stringify(current));
  },storageKey);
  await a.page.reload();
