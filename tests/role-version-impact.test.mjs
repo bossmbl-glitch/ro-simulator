@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CURRENT_MODEL} from '../src/equipment-comparison.ts';
-import {roleDifficultyReferences} from '../src/role-version-impact.ts';
+import {roleDifficultyReferences,compareRoleBaseGear} from '../src/role-version-impact.ts';
+import {equipmentVersions,PREVIEW_MODEL} from '../src/equipment-comparison.ts';
+import {stageRuleSnapshot} from '../src/version-management.ts';
+import {equipmentBaseGs} from '../src/equipment-gs.ts';
+import {equipmentBaseValues} from '../src/equipment-stats.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
 const items=new Map(catalog.items.map(item=>[item.id,item])),stages=new Map(catalog.stages.map(stage=>[stage.id,stage]));
 const known=new Set(['difficulty:5']);
@@ -27,4 +31,29 @@ test('unconnected older role rule versions never infer current-catalog difficult
  assert.deepEqual(older.map(({plan,slot,itemId,name,version,key,status})=>({plan,slot,itemId,name,version,key,status})),[
   {plan:null,slot:'head-top',itemId:5170,name:'裝備 5170',version:'raid:10:5',key:null,status:'unknown'},
   {plan:1,slot:'main',itemId:5170,name:'裝備 5170',version:'raid:10:5',key:null,status:'unknown'}]);
+});
+
+test('explicit difficulty coefficients re-use base formulas without affecting current or unknown models',()=>{
+ const gear={itemId:5170,version:'raid:10:5',quality:4};
+ const ref=roleDifficultyReferences({gearLoadout:{'head-top':gear}},items,stages,known,CURRENT_MODEL)[0];
+ const option={tier:10,raid:true,difficulty:5};
+ const original=equipmentBaseGs(items.get(5170),option,4);
+ const evidence={reference:'synthetic',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'};
+ const baseline=equipmentVersions.snapshots[CURRENT_MODEL].entries['difficulty:5'].value;
+ const snapshot={id:'fixture:base',channel:'hans-preview',baseVersionId:CURRENT_MODEL,evidence,
+  entries:{'difficulty:5':{status:'known',value:{...baseline,multiplier:1.5},evidence}}};
+ const registry=stageRuleSnapshot(equipmentVersions,snapshot);
+ const comparison=compareRoleBaseGear(ref,items,stages,registry,CURRENT_MODEL,snapshot.id);
+ assert.deepEqual(comparison.a.gs,original);
+ assert.deepEqual(comparison.a.values,equipmentBaseValues(items.get(5170),option,4));
+ assert.ok(comparison.b.gs.values.melee>comparison.a.gs.values.melee);
+ assert.ok(comparison.b.values.def>comparison.a.values.def);
+ assert.deepEqual(equipmentBaseGs(items.get(5170),option,4),original);
+ assert.equal(compareRoleBaseGear(ref,items,stages,registry,CURRENT_MODEL,PREVIEW_MODEL),null);
+ const invalid=stageRuleSnapshot(registry,{...snapshot,id:'fixture:invalid',entries:{'difficulty:5':{status:'known',value:{...baseline,multiplier:1.5,extra:5},evidence}}});
+ assert.equal(compareRoleBaseGear(ref,items,stages,invalid,CURRENT_MODEL,'fixture:invalid'),null);
+ assert.equal(compareRoleBaseGear({...ref,version:'raid:999:5'},items,stages,registry,CURRENT_MODEL,snapshot.id),null);
+ assert.equal(compareRoleBaseGear({...ref,quality:null},items,stages,registry,CURRENT_MODEL,snapshot.id),null);
+ const old=roleDifficultyReferences({gearLoadout:{'head-top':gear}},items,stages,known,'fixture:old')[0];
+ assert.equal(compareRoleBaseGear(old,items,stages,registry,CURRENT_MODEL,snapshot.id),null);
 });

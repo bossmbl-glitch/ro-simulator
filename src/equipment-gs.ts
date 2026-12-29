@@ -52,21 +52,21 @@ export function equipmentCardGsBounds(rule:EquipmentGsRule,cardGs:number):[numbe
  * 公式照用戶端 or()：Math.max(round(舊×1.75), round(新×1.3))；這裡不含卡片。
  * 盾牌與單手武器（V0.28.0）見 shieldBonus()：盾牌與不拿盾的單手武器額外難度詞綴 ×1.5；盾牌與拿盾的單手武器戰力 ×1.11；取更新前與更新後較大者。
  */
-export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number},grip:OneHandGrip='shield',adjustment?:EquipmentAdjustment):EquipmentBaseGs|null{
- const result=equipmentGsRules(item,option,quality,extra,grip,adjustment);
+export function equipmentBaseGs(item:Equipment,option:GearTierOption,quality=0,extra?:{stat:string;value:number},grip:OneHandGrip='shield',adjustment?:EquipmentAdjustment,wholeMultiplier?:number):EquipmentBaseGs|null{
+ const result=equipmentGsRules(item,option,quality,extra,grip,adjustment,wholeMultiplier);
  if(!result)return null;
  return {
   values:Object.fromEntries(GS_CLASSES.map(([cls])=>[cls,scoreEquipment(result.rules[cls],0)])) as Record<GsClass,number>,
   partial:result.partial,
  };
 }
-export function equipmentGsRules(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,grip:OneHandGrip,adjustment?:EquipmentAdjustment) {
- const next=equipmentBaseGsWith(item,option,quality,extra,false,undefined,adjustment);
+export function equipmentGsRules(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,grip:OneHandGrip,adjustment?:EquipmentAdjustment,wholeMultiplier?:number) {
+ const next=equipmentBaseGsWith(item,option,quality,extra,false,undefined,adjustment,wholeMultiplier);
  if(!next)return null;
  const bonus=shieldBonus(item,grip);
  const twoHand=isTwoHandedGear(item);
- const legacy=bonus||twoHand ? equipmentBaseGsWith(item,option,quality,extra,true,undefined,adjustment) : null;
- const boosted=bonus ? equipmentBaseGsWith(item,option,quality,extra,false,bonus.affixMultiplier,adjustment) : next;
+ const legacy=bonus||twoHand ? equipmentBaseGsWith(item,option,quality,extra,true,undefined,adjustment,wholeMultiplier) : null;
+ const boosted=bonus ? equipmentBaseGsWith(item,option,quality,extra,false,bonus.affixMultiplier,adjustment,wholeMultiplier) : next;
  const rules={} as Record<GsClass,EquipmentGsRule>;
  for(const [cls] of GS_CLASSES){
   rules[cls]=legacy&&boosted&&bonus ? {kind:'shieldBonus',legacy:legacy.values[cls],gear:boosted.values[cls],
@@ -76,9 +76,9 @@ export function equipmentGsRules(item:Equipment,option:GearTierOption,quality:nu
  }
  return {rules,partial:next.partial};
 }
-export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,legacy:boolean,affixMultiplier?:number,adjustment?:EquipmentAdjustment):EquipmentBaseGs|null{
+export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality:number,extra:{stat:string;value:number}|undefined,legacy:boolean,affixMultiplier?:number,adjustment?:EquipmentAdjustment,wholeMultiplier?:number):EquipmentBaseGs|null{
  const upgrade=adjustment?.multiplier ?? 1;
- const record=gearRecord(item),base=equipmentBaseValues(item,option,quality,legacy,upgrade);
+ const record=gearRecord(item),base=equipmentBaseValues(item,option,quality,legacy,upgrade,wholeMultiplier);
  if(!record||!base)return null;
  const factor=gearEffectiveTier(option);
  let partial=false;
@@ -91,7 +91,7 @@ export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality
  }
  for(const key of record.fixed)deltas.push([equipmentStatId(key),fixedValues[key]*factor]);
  if(extra&&option.raid&&option.difficulty&&Number.isFinite(extra.value)&&extra.value>0)deltas.push([extra.stat,extra.value*(affixMultiplier??(!legacy&&isTwoHandedGear(item)?twoHanded.affixMultiplier:1))]);
- const multiplier=gearDifficultyMultiplier(option);
+ const multiplier=wholeMultiplier??gearDifficultyMultiplier(option);
  const flat=record.starter?0:TIER_FLAT*factor*(1+QUALITY_STEP*quality);
  const affixes:Array<[string,number]>=[];
  for(const text of (legacy ? adjustment?.legacyAffixes ?? adjustment?.affixes : adjustment?.affixes) ?? []){
