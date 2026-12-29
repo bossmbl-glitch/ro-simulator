@@ -45,7 +45,10 @@ export type DummyScenario = {
 const EPSILON=1e-8;
 type ReportLine = {damage:number;primary:number;activations:number;hits:number};
 
-export type DamageObserver=(source:DummySource,target:number,amount:number,time:number)=>void;
+// Accounting metadata is captured at the producing event, never inferred from timing.
+export type DamageCalculation={kind:'direct';critical:boolean}|{kind:'hit-multiplier';hit:number;multiplier:number};
+export type DamageObservation={ordinal:number;parentOrdinal?:number;calculation?:DamageCalculation};
+export type DamageObserver=(source:DummySource,target:number,amount:number,time:number,observation:DamageObservation)=>void;
 export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
  if(!(s.duration>=1&&s.duration<=120&&s.gap>=.1&&s.gap<=120&&Number.isInteger(s.targetCount)&&s.targetCount>=1&&s.targetCount<=12&&
   s.hurtGap>=0&&s.hurtGap<=120&&s.incomingDamage>=0&&s.incomingDamage<=1e30&&s.playerHp>=0&&s.playerHp<=100&&s.primaryHp>=0&&s.primaryHp<=100&&
@@ -81,15 +84,19 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
   return result;
  }
  // Timers may drain between waves. Burns have their own per-target scheduled time.
- let eventTime=0;
- function deal(source:DummySource,target:number,damage:number,time=eventTime) {
+ let eventTime=0,eventOrdinal=0;
+ function deal(source:DummySource,target:number,damage:number,time=eventTime,metadata?:Omit<DamageObservation,'ordinal'>):number|undefined {
   if(!Number.isFinite(damage))throw new Error(`Invalid damage: ${source}`);
   if(damage<=0)return;
   const line=report[source];
   line.damage+=damage;
   if(target===0)line.primary+=damage;
   line.hits++;
-  observe?.(source,target,damage,time);
+  if(observe){
+   const ordinal=eventOrdinal++;
+   observe(source,target,damage,time,{ordinal,...metadata});
+   return ordinal;
+  }
  }
  const burns=points.map(()=>({damage:new Map<DummyBurnSource,number>(),ticks:0,next:Infinity}));
  const burnMultiplier=strongest.has('burningKnight')?Math.max(s.burnMultiplier,1+Math.min(1,Math.max(0,s.crit/100))*(s.critMultiplier-1)):s.burnMultiplier;
@@ -130,7 +137,7 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
  const critCarry=points.map((_,target)=>target/s.targetCount);
  let hits=0,average=0,previousAmbush=-Infinity;
  const extras=createDummyCardTriggers(s,strongest,{
-  points,nearby,chain,deal,ignite,rawCrit,average:()=>average,
+  points,nearby,chain,deal:(source,target,amount,metadata)=>deal(source,target,amount,eventTime,metadata),ignite,rawCrit,average:()=>average,
   onTimer:observe?time=>{eventTime=time;}:undefined,
   activate:source=>{report[source].activations++;},
   burning:(target)=>burns[target].ticks>0,
@@ -149,7 +156,7 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
    let hit=ordinary;
    hits++;
    report.direct.activations++;
-   deal('direct',target,ordinary);
+   const triggerOrdinal=deal('direct',target,ordinary,eventTime,{calculation:{kind:'direct',critical}});
    hit=extras.modify(target,time,hit);
    if(ambush&&time-Math.max(previousAmbush,lastHurt)>=ambush.still-EPSILON) {
     previousAmbush=time;
@@ -160,7 +167,7 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
     for(const other of nearby(target,ambush.r))if(other!==target)deal('ambush',other,hit*ambush.splash);
    }
    average=hits===1?hit:average*.97+hit*.03;
-   extras.hit(target,time,hit,hits);
+   extras.hit(target,time,hit,hits,triggerOrdinal);
    if(stomp&&hits%stomp.n===0) {
     report.stomp.activations++;
     for(const other of nearby(target,stomp.r))deal('stomp',other,average*stomp.mult*(1+s.hpBonus/100*stomp.hpMul));

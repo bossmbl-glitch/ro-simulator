@@ -15,12 +15,28 @@ test('non-cutter recorded direct hits use exact skill, separate target values an
  assert.equal(aggregateDamage(a.reference.ledger,'skill-effect','all').knownDamage,320);
  const normal=runObservedSkill(catalog,'mage','firebolt',{...s,crit:0},[],100000,true);
  assert.equal(normal.old.allDps,60);assert.equal(normal.old.primaryDps,40);
+ for(const [run,critical] of [[a,true],[normal,false]]){
+  for(const side of ['old','reference']){
+   const ledger=run[side].ledger;
+   assert.deepEqual(ledger.events.map(e=>[e.time,e.amount]),critical?[[0,100],[0,60],[1,100],[1,60]]:[[0,40],[0,20],[1,40],[1,20]]);
+
+   for(const event of ledger.events){
+    const target=event.targetId==='target:0'?0:1;
+    const selectedInput=target===0?(critical?'primaryCritical':'primaryNormal'):(critical?'otherCritical':'otherNormal');
+    assert.deepEqual(event.formula.trace.inputs,{selectedInput,selectedValue:s[selectedInput],critical,target});
+    assert.equal(event.formula.value,event.amount);assert.equal(event.formula.versionId,ledger.versionId);
+    assert.equal(event.formula.unit,'damage');assert.equal(event.formula.confidence,'estimated');
+    assert.equal(event.parentId,undefined);
+   }
+  }
+ }
 });
 test('actual slot card effects use same v2 source ledger and do not relabel observed skill as rolling cutter',()=>{
  const cards=[{key:'4430',card:{id:4430},name:'伊芙莉特',special:['燃燒'],lap:6,plus:0}];
  const a=runObservedSkill(catalog,'mage','firebolt',s,cards,100000,true);
  assert.ok(a.reference.report.ifrit.damage>0);
  assert.ok(a.reference.ledger.events.some(x=>x.effectId==='ifrit'&&x.skillId==='firebolt'));
+ assert.ok(a.reference.ledger.events.filter(x=>x.effectId==='ifrit').every(x=>x.parentId===undefined&&x.formula===null));
  assert.equal(aggregateDamage(a.reference.ledger,'effect','all').knownDamage/2,a.reference.allDps);
  assert.equal(a.reference.allDps>=a.reference.primaryDps,true);
 });

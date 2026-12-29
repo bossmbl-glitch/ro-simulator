@@ -7,6 +7,7 @@ import {excludedEffects} from './dummy-v2-status.ts';
 import {createDamageLedger,type DamageEvent,type EffectOutcome} from './damage-event-ledger.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import {compareCardParameters} from './card-parameter-version.ts';
+import {hitMultiplierFormula,observedDirectFormula,uncapturedFormulaReason} from './dummy-v2-event-formula.ts';
 export type ObservedComparison='rules'|'card-parameters';
 
 export type ObservedScene=Omit<DummyScenario,'direct'|'abilities'|'catalogIds'|'newer'|'burnMultiplier'>&{
@@ -57,10 +58,16 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
   const evidence={reference:'Explicit observed direct inputs / existing v2 card effect model',sourceVersion:versionId,confidence:'estimated' as const,
    scope:comparison==='rules'?'Fixed observed hit values and deterministic modeled events, not observed game DPS':'Fixed observed hits and identical modeled v2 mechanisms; only audited card parameter values differ, not game DPS'};
   const report=simulateTrainingDummy({...conditions,abilities:active,catalogIds:resolved.map(r=>r.id),burnMultiplier:burnCrit?s.critMultiplier:1,newer,direct},
-   (source,target,amount,time)=>{
+   (source,target,amount,time,observation)=>{
     if(events.length>=20000)throw Error('Observed event limit exceeded');
-    events.push({id:'event:'+events.length,versionId,time,targetId:'target:'+target,skillId,effectId:source==='direct'?null:source,
-     role:'damage',amount,formula:null,evidence,reason:source==='direct'?'Confirmed direct hit input':'Existing v2 modeled card effect: '+source});
+    const formula=source==='direct'
+     ?observedDirectFormula(versionId,amount,target,{primaryNormal,primaryCritical,otherNormal,otherCritical},observation.calculation)
+     :hitMultiplierFormula(versionId,source,amount,observation.calculation);
+    events.push({id:'event:'+observation.ordinal,versionId,time,targetId:'target:'+target,skillId,effectId:source==='direct'?null:source,
+     ...(observation.parentOrdinal===undefined?{}:{parentId:'event:'+observation.parentOrdinal}),
+     role:'damage',amount,formula,evidence,
+     reason:(source==='direct'?'Confirmed direct hit input':'Existing v2 modeled card effect: '+source)+
+      (formula?' (model operands recorded)':uncapturedFormulaReason(source))});
    });
   const allDps=dummyV2Sources.reduce((sum,id)=>sum+report[id].damage,0)/s.duration;
   const primaryDps=dummyV2Sources.reduce((sum,id)=>sum+report[id].primary,0)/s.duration;

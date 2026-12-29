@@ -1,6 +1,6 @@
 // Isolated preview derived from 0012ff0e34341e560e1e18b5536b858b1387c0d6.
 // Ifrit refresh redistributes pending damage across six ticks. Game parity is unknown.
-import type {DummyAbility,DummyBurnSource,DummyEffect,DummyScenario,DummySource} from './dummy-v2-engine.ts';
+import type {DamageObservation,DummyAbility,DummyBurnSource,DummyEffect,DummyScenario,DummySource} from './dummy-v2-engine.ts';
 
 type Params=Record<string,number>;
 type Context={
@@ -8,7 +8,7 @@ type Context={
  points:readonly (readonly number[])[];
  nearby:(target:number,radius:number)=>number[];
  chain:(target:number,range:number,count:number)=>number[];
- deal:(source:DummySource,target:number,damage:number)=>void;
+ deal:(source:DummySource,target:number,damage:number,metadata?:Omit<DamageObservation,'ordinal'>)=>void;
  activate:(source:DummySource)=>void;
  ignite:(source:DummyBurnSource,target:number,time:number,damage:number)=>void;
  average:()=>number;
@@ -27,10 +27,10 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
  const bosses=s.primaryBoss?[0]:[];
  const playerHp=s.playerHp/100, mainHp=s.primaryHp/100;
  const has=(id:number)=>s.catalogIds.includes(id);
- const recordGroup=(source:DummySource,targets:number[],damage:number)=>{
+ const recordGroup=(source:DummySource,targets:number[],damage:number,metadata?:Omit<DamageObservation,'ordinal'>)=>{
   if(!targets.length||damage<=0)return;
   activate(source);
-  for(const target of targets)deal(source,target,damage);
+  for(const target of targets)deal(source,target,damage,metadata);
  };
  function every(first:number,interval:number,run:(time:number)=>void) {
   if(first>0&&interval>0)timers.push({next:first,run(time){run(time);this.next+=interval;}});
@@ -235,7 +235,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   return p?[{effect,p}]:[];
  });
  let burrowCount=0,burrowReady=0;
- function hit(target:number,time:number,damage:number,count:number) {
+ function hit(target:number,time:number,damage:number,count:number,parentOrdinal?:number) {
   const memory=state[target];
   recentDps(time);
   recentHits.push({time,damage});
@@ -245,14 +245,14 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   for(const {effect,p} of quakes)if(count%p.n===0)recordGroup(effect,nearby(target,p.r),average()*p.mult*(1+s.hpBonus/100*p.hpMul));
   if(thunder&&++memory.thunder>=thunder.n) {
    memory.thunder=0;
-   recordGroup('thunder',[target,...chain(target,thunder.range,thunder.bounce-1)],damage*thunder.pct);
+   recordGroup('thunder',[target,...chain(target,thunder.range,thunder.bounce-1)],damage*thunder.pct,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:thunder.pct}});
   }
   if(pharaoh) {
    memory.pharaoh=(memory.pharaohUntil>time?memory.pharaoh:0)+1;
    memory.pharaohUntil=time+pharaoh.secs;
    if(memory.pharaoh>=pharaoh.stacks) {
     memory.pharaoh=0;
-    recordGroup('pharaoh',nearby(target,pharaoh.r),damage*pharaoh.mult);
+    recordGroup('pharaoh',nearby(target,pharaoh.r),damage*pharaoh.mult,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:pharaoh.mult}});
    }
   }
   if(burrow&&++burrowCount>=burrow.n&&time>=burrowReady-EPSILON) {

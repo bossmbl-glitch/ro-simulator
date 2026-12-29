@@ -3,6 +3,7 @@ import {captureDummyV2} from './dummy-v2-adapter.ts';
 import {previewEngine,type previewDummyV2} from './dummy-v2-engine.ts';
 import {dummyV2Sources} from './dummy-v2-report.ts';
 import type {V2Run} from './dummy-v2-scene.ts';
+import {hitMultiplierFormula,uncapturedFormulaReason} from './dummy-v2-event-formula.ts';
 
 // Optional in-memory diagnostics only. Preserve the engine's accumulation order, even
 // when pending per-target ticks and independent timers are drained out of time order.
@@ -33,12 +34,15 @@ export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV
   const rows=events[model];
   const evidence={reference:'dummy-v2-engine.ts:deal',sourceVersion:versionId,confidence:'estimated' as const,
    scope:'Model contribution only. Ifrit refresh is unverified.'};
-  return previewEngine.simulateTrainingDummy(s,(source,target,amount,time)=>{
+  return previewEngine.simulateTrainingDummy(s,(source,target,amount,time,observation)=>{
    // Keep optional diagnostics bounded. Never return a truncated ledger as complete.
    if(rows.length>=20000)throw Error('V2 trace event limit exceeded');
-   rows.push({id:model+':'+rows.length,versionId,time,targetId:'target:'+target,skillId:'rolling_cutter',
-    effectId:source==='direct'?null:source,role:'damage',amount,formula:null,evidence,
-    reason:'Recorded positive damage contribution: '+source});
+   const formula=hitMultiplierFormula(versionId,source,amount,observation.calculation);
+   rows.push({id:model+':'+observation.ordinal,versionId,time,targetId:'target:'+target,skillId:'rolling_cutter',
+    ...(observation.parentOrdinal===undefined?{}:{parentId:model+':'+observation.parentOrdinal}),
+    effectId:source==='direct'?null:source,role:'damage',amount,formula,evidence,
+    reason:'Recorded positive damage contribution: '+source+
+     (formula?' (model operands recorded)':uncapturedFormulaReason(source))});
   });
  }},scene,controls);
  return Object.freeze({pair,jerry:ledger(pair.jerry,prefix+'jerry',events.jerry),

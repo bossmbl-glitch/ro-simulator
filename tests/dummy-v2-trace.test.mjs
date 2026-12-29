@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {aggregateDamage} from '../src/damage-event-ledger.ts';
 import {cardAbilities} from '../src/card-combat-score.ts';
-import {dummyCardIds,previewDummyV2} from '../src/dummy-v2-engine.ts';
+import {dummyCardIds,previewDummyV2,simulateTrainingDummy} from '../src/dummy-v2-engine.ts';
 import {traceDummyV2} from '../src/dummy-v2-trace.ts';
 
 const controls={trialId:'',hurtGap:'0.7',incomingDamage:'20',playerHp:'80',primaryHp:'90',measured:'200',jerrySignature:'1'};
@@ -28,13 +28,62 @@ test('record actual wave, timer and per-target burn times without altering eithe
   assert.deepEqual(main(null).map(e=>[e.time,e.amount]),[[0,200],[2,200]]);
   assert.deepEqual(main('reflect').map(e=>[e.time,e.amount]),[[.7,60]]);
   assert.deepEqual(main('ifrit').map(e=>e.time),[.5,1,1.5,2,2.5,3]);
-  assert.ok(ledger.events.every(e=>e.role==='damage'&&e.formula===null&&e.evidence.confidence==='estimated'));
+  assert.ok(main('ifrit').filter(e=>e.time>2).every(e=>e.parentId===undefined&&e.formula===null&&e.reason.includes('delayed pooled burn')));
+  assert.ok(ledger.events.every(e=>e.role==='damage'&&e.formula===null&&e.parentId===undefined&&e.evidence.confidence==='estimated'));
   for(const scope of ['all','main']){
    const total=aggregateDamage(ledger,'effect',scope);
    assert.ok(Math.abs(total.dps-(scope==='main'?run.primaryDps:run.allDps))<1e-8);
   }
   assert.ok(Object.isFrozen(ledger.events[0]));
  }
+});
+test('immediate hit multiplier events keep the exact triggering target and operands even in a shared wave',()=>{
+ const quiet={...controls,hurtGap:'0',incomingDamage:'0'};
+ for(const effect of ['thunder','pharaoh']){
+  const scene={...fixture([effect]),duration:5,gap:1,targetCount:3,targetsHit:2,hurtGap:0,incomingDamage:0};
+  const traced=traceDummyV2(scene,quiet);
+  assert.deepEqual(traced.pair,previewDummyV2(scene,quiet));
+  for(const model of ['jerry','reference']){
+   const ledger=traced[model],run=traced.pair[model];
+   const direct=ledger.events.filter(e=>e.effectId===null);
+   const triggered=ledger.events.filter(e=>e.effectId===effect);
+   assert.equal(direct.length,10);assert.equal(triggered.length,6);
+   const parents=direct.filter(e=>e.time===4);
+   assert.equal(parents.length,2);
+   assert.deepEqual([...new Set(triggered.map(e=>e.parentId))],parents.map(e=>e.id));
+   const multiplier=effect==='thunder'?.5:4.0825;
+   for(const parent of parents){
+    const children=triggered.filter(e=>e.parentId===parent.id);
+    assert.deepEqual(children.map(e=>e.targetId).sort(),['target:0','target:1','target:2']);
+    for(const child of children){
+     assert.equal(child.time,parent.time);
+     assert.equal(child.amount,200*multiplier);
+     assert.equal(child.formula.value,child.amount);
+     assert.equal(child.formula.versionId,ledger.versionId);assert.equal(child.formula.unit,'damage');
+     assert.equal(child.formula.confidence,'estimated');
+     assert.deepEqual(child.formula.trace.inputs,{hit:200,multiplier});
+    }
+   }
+   assert.ok(Math.abs(aggregateDamage(ledger,'skill','all').knownDamage-(2000+6*200*multiplier))<1e-8);
+   assert.ok(Math.abs(aggregateDamage(ledger,'target','main').knownDamage-(1000+2*200*multiplier))<1e-8);
+   assert.ok(Math.abs(aggregateDamage(ledger,'effect','all').knownDamage/scene.duration-run.allDps)<1e-8);
+  }
+ }
+});
+test('synthetic unequal hits in one wave capture exact thunder parents without guessing from timestamps',()=>{
+ const scenario={duration:1,gap:1,targetCount:3,targetsHit:3,radius:1,hurtGap:0,crit:0,critMultiplier:2,
+  dotBonus:0,hpBonus:0,burnMultiplier:1,incomingDamage:0,playerHp:100,primaryHp:100,primaryBoss:false,rawGearCardFlee:0,playerMaxHp:100,
+  catalogIds:[4238],direct:target=>[100,200,300][target],abilities:[{effect:'thunder',level:1,hero:false,params:{n:1,bounce:2,pct:.5,range:10}}],newer:false};
+ const events=[];
+ const report=simulateTrainingDummy(scenario,(source,target,amount,time,meta)=>events.push([source,target,amount,time,meta.ordinal,meta.parentOrdinal]));
+ assert.deepEqual(events,[
+  ['direct',0,100,0,0,undefined],['thunder',0,50,0,1,0],['thunder',1,50,0,2,0],
+  ['direct',1,200,0,3,undefined],['thunder',1,100,0,4,3],['thunder',0,100,0,5,3],
+  ['direct',2,300,0,6,undefined],['thunder',2,150,0,7,6],['thunder',0,150,0,8,6],
+ ]);
+ assert.deepEqual(report,simulateTrainingDummy(scenario));
+ assert.equal(report.direct.damage+report.thunder.damage,1200);
+ assert.equal(report.direct.primary+report.thunder.primary,400);
 });
 test('all 39 individual effects reconcile and unknown cards cannot become a known total',()=>{
  for(const effect of Object.keys(dummyCardIds)){
