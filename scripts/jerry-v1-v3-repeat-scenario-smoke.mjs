@@ -196,7 +196,7 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('指定隨機值').fill('0');await panel.getByLabel('獨立假設香蕉雨傷害基準').fill('100');
    result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
    ({panel}=await open(4525));await config(panel,'hurt','2','1','7','30');await ready(panel);await radius(panel);
-   await panel.getByLabel('明確受傷').selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');await panel.getByLabel('指定隨機值').fill('0');
+   await panel.getByLabel(/^明確受傷/).selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');await panel.getByLabel('指定隨機值').fill('0');
    result=await clickResult(panel);assert.equal(await result.getByText(/控制：radius-target · 暈眩/).count(),2);
    ({panel}=await open(4672));await config(panel,'dodge','2','1','7','30');await dodge(panel);
    result=await clickResult(panel);assert.equal(await result.getByText(/狀態參考：替身窗口/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
