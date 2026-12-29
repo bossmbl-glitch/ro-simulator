@@ -1,3 +1,4 @@
+import {checkSwap,type ObservedSwap} from './observed-swap.ts';
 import {checkSocket,type ObservedSocket} from './observed-socket.ts';
 import {assertKey,canonicalJson,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
@@ -16,6 +17,7 @@ export type InventoryOperation =
  | {kind:'unequip';socketId:string;ownerId:string}
  | {kind:'craft';recipeKey:string;quantity:number}
  | {kind:'reconcile';bag:Counts;occupied:Occupied;confirmed?:true}
+ | ObservedSwap
  | ObservedSocket
  | ObservedCraft;
 export type InventoryRequest = Readonly<{
@@ -130,6 +132,19 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     checkCounts(op.counts,op.kind==='income');
     for(const [key,n] of Object.entries(op.counts)){
      if(op.kind==='income')adjust(key,n);else {resources.add('bag:'+key);bag[key]=n;}
+    }
+   }else if(op.kind==='observe-swap'){
+    if(request.operations.length!==1)throw Error('A swap observation must be separate');
+    checkSwap(state,op);
+    resources.add('reconciliation:required');
+    for(const row of op.sockets){
+     resources.add('socket:'+row.socketId);
+     occupied[row.socketId]={ownerId:op.ownerId,cardKey:row.after};
+    }
+    for(const row of op.counts){
+     // Even net-zero counts were read and are dependencies for undo.
+     if(row.before===row.after)resources.add('bag:'+row.cardKey);
+     else adjust(row.cardKey,row.after-row.before);
     }
    }else if(op.kind==='observe-socket'){
     if(request.operations.length!==1)throw Error('A socket observation must be separate');

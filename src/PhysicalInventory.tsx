@@ -1,3 +1,4 @@
+import {ObservedSwapForm} from './ObservedSwapForm';
 import {ObservedSocket} from './ObservedSocket';
 import {unknownPhysical} from './observed-socket';
 import {useState} from 'react';
@@ -67,7 +68,8 @@ export function PhysicalInventory({journal,options,onCommit}:{journal:ManualInve
     <p>僅含已登記的實體占用。可在庫存異動歷史撤銷無相依交易的對帳。</p>
     <Summary state={state} options={options}/>
     {unknown.length?<p role="alert">原始版本待查，保留歷史並暫停插卸：{unknown.join('、')}</p>:
-     <ObservedSocket journal={journal} options={options} onCommit={onCommit}/>}
+     <><ObservedSocket journal={journal} options={options} onCommit={onCommit}/>
+     <ObservedSwapForm journal={journal} options={options} onCommit={onCommit}/></>}
    </>}
   </section>
  </details>;
