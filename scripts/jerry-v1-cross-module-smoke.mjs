@@ -12,6 +12,12 @@ await withPreview({},async(browser,base)=>{
   const click=name=>page.getByRole('button',{name,exact:true}).click();
   const tab=name=>page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name,exact:true}).click();
   await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+  // Network idle can precede the editor's first persisted v1 snapshot.
+  await page.waitForFunction(k=>{
+   const data=JSON.parse(localStorage.getItem(k));
+   return typeof data?.draft?.job==='string'&&Array.isArray(data.saves)&&data.saves.length===4&&
+    !!data.owned&&typeof data.owned==='object'&&!Array.isArray(data.owned);
+  },key);
   await page.evaluate(k=>{
    const data=JSON.parse(localStorage.getItem(k));
    data.owned={'4678:0:6':23,'4678:0:5':2};delete data.inventoryJournal;
