@@ -14,6 +14,7 @@ import {LoadoutCardEffects} from './LoadoutCardEffects';
 import {parseObservedDps} from './observed-dps';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
+import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
 import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
@@ -28,6 +29,7 @@ type Props = {
  panelFor:(cards:(CardOption|null)[])=>Panel;
  ascensionInputKey:string;
  ascensionPlan:()=>{cards:(CardOption|null)[];cost:ReturnType<typeof ascensionEfficiency>};
+ savedPreferences?:DummyPreferences;savePreferences?:(prefs:DummyPreferences)=>boolean;
  saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
 };
 
@@ -57,31 +59,43 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan}:Props) {
- const [targetCount,setTargetCount]=useState('4');
- const [targetsHit,setTargetsHit]=useState('');
- const [spread,setSpread]=useState('1');
- const [duration,setDuration]=useState('30');
- const [gap,setGap]=useState('');
- const [hurtGap,setHurtGap]=useState('');
+export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
+ const [targetCount,setTargetCount]=useState(savedPreferences?.targetCount??defaultDummyPreferences.targetCount);
+ const [targetsHit,setTargetsHit]=useState(savedPreferences?.targetsHit??defaultDummyPreferences.targetsHit);
+ const [spread,setSpread]=useState(savedPreferences?.spread??defaultDummyPreferences.spread);
+ const [duration,setDuration]=useState(savedPreferences?.duration??defaultDummyPreferences.duration);
+ const [gap,setGap]=useState(savedPreferences?.gap??defaultDummyPreferences.gap);
+ const [hurtGap,setHurtGap]=useState(savedPreferences?.hurtGap??defaultDummyPreferences.hurtGap);
  const [measured,setMeasured]=useState('');
- const [level,setLevel]=useState('1');
- const [mode,setMode]=useState<'raid'|'expedition'>('raid');
- const [boss,setBoss]=useState(true);
- const [signature,setSignature]=useState(false);
- const [jerrySignature,setJerrySignature]=useState('');
- const [burnCrit,setBurnCrit]=useState(false);
+ const [level,setLevel]=useState(savedPreferences?.level??defaultDummyPreferences.level);
+ const [mode,setMode]=useState<'raid'|'expedition'>(savedPreferences?.mode??defaultDummyPreferences.mode);
+ const [boss,setBoss]=useState(savedPreferences?.boss??defaultDummyPreferences.boss);
+ const [signature,setSignature]=useState(savedPreferences?.signature??defaultDummyPreferences.signature);
+ const [jerrySignature,setJerrySignature]=useState(savedPreferences?.jerrySignature??defaultDummyPreferences.jerrySignature);
+ const [burnCrit,setBurnCrit]=useState(savedPreferences?.burnCrit??defaultDummyPreferences.burnCrit);
  const [trialId,setTrialId]=useState('');
  const [trialKey,setTrialKey]=useState('');
  const [trialQuery,setTrialQuery]=useState('');
  const [replacement,setReplacement]=useState('');
- const [ranking,setRanking]=useState<'all'|'primary'>('all');
+ const [ranking,setRanking]=useState<'all'|'primary'>(savedPreferences?.ranking??defaultDummyPreferences.ranking);
  const [showPreview,setShowPreview]=useState(false);
  const [captureNotice,setCaptureNotice]=useState('');
  const [observation,setObservation]=useState<{key:string;all:string;primary:string;confirmed:boolean}|null>(null);
  const [removedSocket,setRemovedSocket]=useState('');
  const [counterfactual,setCounterfactual]=useState<{key:string;jerry:ReturnType<typeof singleCardDpsDelta>;reference:ReturnType<typeof singleCardDpsDelta>}|null>(null);
  const [counterError,setCounterError]=useState('');
+
+ const [preferenceMessage,setPreferenceMessage]=useState('');
+ const preferences:DummyPreferences={schema:1,targetCount,targetsHit,spread,duration,gap,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit,ranking};
+ const validPreferences=isDummyPreferences(preferences);
+ function restorePreferences(p:DummyPreferences){
+  setTargetCount(p.targetCount);setTargetsHit(p.targetsHit);setSpread(p.spread);setDuration(p.duration);setGap(p.gap);setHurtGap(p.hurtGap);
+  setLevel(p.level);setMode(p.mode);setBoss(p.boss);setSignature(p.signature);setJerrySignature(p.jerrySignature);setBurnCrit(p.burnCrit);setRanking(p.ranking);
+ }
+ // Only explicit preference save writes draft data; ordinary trials and scene
+ // edits stay transient. Restore the selected role's saved preferences.
+ useEffect(()=>{restorePreferences(savedPreferences??defaultDummyPreferences);},[previewProfile,savedPreferences]);
+ useEffect(()=>{setPreferenceMessage('');},[previewProfile]);
 
  const cardsWithEffects=useMemo(()=>{
   const byCard=new Map<string,CardOption[]>();
@@ -272,6 +286,14 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
      </div>
      <label className="dummy-check"><input type="checkbox" checked={signature} onChange={event=>setSignature(event.target.checked)}/>套用參考版迴旋斬招牌（×{referenceSignature.toFixed(2)}）</label>
      <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={event=>setBurnCrit(event.target.checked)}/>角色已有燃燒暴擊能力</label>
+    </details>
+    <details className="dummy-detail"><summary>木樁場景偏好</summary>
+     <p className="loadout-effects">明確保存目前一般場景、等級試算與戰報排序，跟隨各角色草稿及移機碼。實測單次暴擊、試用卡、實測 DPS、模型結果及 V2 條件不存入偏好。</p>
+     <button type="button" disabled={!savePreferences||!validPreferences} onClick={()=>{
+      if(savePreferences&&validPreferences)setPreferenceMessage(savePreferences(preferences)?'木樁場景偏好已保存於本機角色草稿。':'偏好未保存，請保留設定並重試。');
+     }}>儲存目前木樁場景</button>
+     <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
+     {!validPreferences&&<p>請核對數值範圍後才能保存場景。</p>}{preferenceMessage&&<p role="status">{preferenceMessage}</p>}
     </details>
     <h3>已裝備的卡片特效</h3>
     {equippedEffects.length?<ul className="dummy-effects">{equippedEffects.map(card=><li key={card.key}>
