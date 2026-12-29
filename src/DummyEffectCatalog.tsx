@@ -5,10 +5,12 @@ import {sourceNames} from './dummy-v2-labels';
 import {dummyV2Sources} from './dummy-v2-report';
 import type {V2Report} from './dummy-v2-scene';
 import type {DamageLedger} from './damage-event-ledger';
-import {resolveJerrySets} from './jerry-set-model';
+import type {SetMode} from './jerry-set-model';
+import {automaticJerrySetAudit,setAutoStatusText} from './jerry-set-auto-audit';
 import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
 import {EVENT_REFERENCE_IDS,DOCUMENTED_ONLY_IDS} from './effect-v3-coverage-registry';
 import {v2CoverageEvidence} from './effect-v2-coverage-limitations';
+import {EffectV3RepeatScenarioPanel} from './EffectV3RepeatScenarioPanel';
 const referenceUiIds=new Set<number>(EVENT_REFERENCE_IDS);
 const referenceIds=new Set<number>(EVENT_REFERENCE_IDS);
 const documentedIds=new Set<number>(DOCUMENTED_ONLY_IDS);
@@ -49,6 +51,7 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
     <p>來源：專案已登錄卡文與凍結 V2 模型，未驗證實際 Jerry 戰報。未知不等於零傷害。</p>
    </details>}
    {(referenced||documentedIds.has(c.base))&&renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
+   <EffectV3RepeatScenarioPanel key={card.key} card={card} cardStep={cardStep}/>
    {effect&&isExact&&runs.length>0?<div className="dummy-effect-result">
     {runs.map(run=>{
      const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
@@ -71,11 +74,12 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
   </div>
  </details>;
 }
-export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference}:{options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
+export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference,setSceneMode='unknown',unresolvedSetSlots=false}:{options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode;setSceneMode?:SetMode;unresolvedSetSlots?:boolean}){
  const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[limit,setLimit]=useState(35);
  const groups=useMemo(()=>effectGroups(options,cardStep),[options,cardStep]);
  const sets=useMemo(()=>setCoverage(equipped,cardStep),[equipped,cardStep]);
- const exactSets=useMemo(()=>{try{return {memberships:resolveJerrySets(equipped,cardStep),error:false}}catch{return {memberships:[],error:true}}},[equipped,cardStep]);
+ const [setThresholdFilter,setSetThresholdFilter]=useState('all');
+ const exactSets=useMemo(()=>automaticJerrySetAudit(equipped,cardStep,setSceneMode,unresolvedSetSlots),[equipped,cardStep,setSceneMode,unresolvedSetSlots]);
  const equippedIds=new Set(equipped.map(c=>c.card.id%cardStep));
  const statusesAtDefault=groups.map(g=>({group:g,status:cardCoverage(g.defaultCard,cardStep).status}));
  const baseCount=new Set(groups.map(g=>g.base)).size;
@@ -109,14 +113,15 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
   {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length-limit}）</button>}
   <h3>卡片套裝（{sets.length} 組）</h3>
   <p>件數以圖鑑獨立成員／配對計數，非實際角色占用。列出套裝條件不代表已納入傷害；27 組已有成員門檻與至少部分參考規則；未完整建模的機制仍未知。</p>
-  {exactSets.error&&<p role="alert">目前卡片版本無法完整核對，套裝門檻與效果未知；不採用替代版本。</p>}
-  {sets.map(set=>{const membership=exactSets.memberships.find(m=>m.setId===set.id);return <details className="dummy-effect-entry" key={set.id} data-set-id={set.id}>
-   <summary><span>{set.name}<small> · {set.kind==='pair'?'王卡雙卡':'多卡套裝'} · 目前 {membership?membership.count+' '+(membership.unit==='pairs'?'對':'件'):'未知'}</small></span><span className="dummy-coverage-badge">{(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}{set.status==='modeled-partial'?' · 共用 DPS 部分接入':''}</span></summary>
+  {exactSets.error&&<p role="alert">目前配裝有卡片版本或配置孔位無法完整核對，所有套裝門檻與效果未知；不採用替代版本。</p>}
+  <label>套裝門檻篩選<select aria-label="套裝門檻篩選" value={setThresholdFilter} onChange={e=>setSetThresholdFilter(e.target.value)}><option value="all">全部 27 組</option><option value="met">目前達成門檻</option><option value="not-met">未達成門檻</option><option value="unknown">待核條件／配置未知</option></select></label>
+  {sets.filter(set=>{const auto=exactSets.rows.find(r=>r.membership.setId===set.id);return setThresholdFilter==='all'||setThresholdFilter==='met'&&!!auto?.membership.activatedTiers.length||setThresholdFilter==='not-met'&&auto?.status==='not-met'||setThresholdFilter==='unknown'&&(!auto||auto.status==='met-unknown'||auto.status==='met-partial')}).map(set=>{const automatic=exactSets.rows.find(r=>r.membership.setId===set.id),membership=automatic?.membership;return <details className="dummy-effect-entry" key={set.id} data-set-id={set.id}>
+   <summary><span>{set.name}<small> · {set.kind==='pair'?'王卡雙卡':'多卡套裝'} · 目前 {membership?membership.count+' '+(membership.unit==='pairs'?'對':'件'):'未知'} · {setAutoStatusText[automatic?.status??'unknown']}</small></span><span className="dummy-coverage-badge">{(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}{set.status==='modeled-partial'?' · 共用 DPS 部分接入':''}</span></summary>
    <div className="dummy-effect-body">
     <p>圖鑑門檻：{set.tiers.join('／')}{set.unit}；{membership?membership.activatedTiers.length?'符合成員門檻 '+membership.activatedTiers.join('／')+'（場景及機制仍須確認）':'未達成員門檻':'門檻未知'}</p>
-    <p>{set.description}</p>{set.status==='modeled-partial'&&<p>{set.reason}</p>}
-    {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership}/>}
-    <ul>{set.members.map(id=><li key={id}>{set.equipped.includes(id)?'已裝備':'未裝備'} · {name(id)} #{id}</li>)}</ul>
+    <p>{set.description.replace('目前裝配階級：',exactSets.error||membership?.exactCards.some((c,i,a)=>a.some((x,j)=>i!==j&&x.baseId===c.baseId&&x.key!==c.key))?'其中已裝配版本參考（控制階級未知）：':'目前裝配階級：')}</p>{set.status==='modeled-partial'&&<p>{set.reason}</p>}
+    {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership} autoMode={setSceneMode} automatic={automatic}/>}
+    <ul>{set.members.map(id=><li key={id}>{set.equipped.includes(id)?'已裝備':exactSets.error?'未核對':'未裝備'} · {name(id)} #{id}</li>)}</ul>
    </div>
   </details>})}
  </section>;

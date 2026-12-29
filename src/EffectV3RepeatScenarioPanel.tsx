@@ -1,0 +1,178 @@
+import {useState} from 'react';
+import type {CardOption} from './card-loadout';
+import {cardAbilityLevel} from './raid-difficulties';
+import type {EffectV3Mode,EffectV3Target} from './effect-v3-event-contract';
+import type {CommonAssumptions,ExplicitSchedule} from './effect-v3-explicit-scenario';
+import {repeatCanonicalId,repeatCompatibleChoices,repeatRunnerSupports,runRepeatReference,type RepeatChoice,type RepeatReferenceResult} from './effect-v3-repeat-scenario-ui';
+
+type Props={card:CardOption;cardStep:number};
+type Values=Record<string,string>;
+type ScheduleKind='once'|'count'|'until-end';
+const kindOptions:readonly [RepeatChoice,string][]=[
+ ['ready-cast','定時就緒＋施法（每次成對）'],['cast','施放技能'],['interval','定時機會'],['kill','明確擊殺'],
+ ['hit','明確命中'],['revive','明確復活'],['hurt','明確受傷'],['dodge','明確閃避'],['basic-hit','明確普攻'],
+ ['move','明確移動'],['main-attack','主攻事件'],['double-cast','雙重施放'],['health-check','血量檢查'],['fatal','致死判定'],
+ ['movement-state','站定狀態'],['regen','回復事件'],['rage-start','狂暴起始'],['entry','進場'],['opening-choice','明確開場選擇'],
+];
+const kindText=Object.fromEntries(kindOptions) as Record<string,string>;
+const types=[['normal','一般怪'],['elite','菁英'],['boss','首領']] as const;
+const flags=[['yes','明確是'],['no','明確否']] as const;
+const statuses={modeled:'參考有結果',eligible:'部分條件符合',unknown:'未知／待核',excluded:'未觸發／不適用'} as const;
+const fmt=(n:unknown)=>typeof n==='number'?n.toLocaleString('zh-TW',{maximumFractionDigits:4}):'未知';
+const reason=(r:unknown)=>{
+ if(typeof r!=='string')return '條件尚待核對。';
+ if(/first revival only|already.*reviv/i.test(r))return '僅首次復活有效。';
+ if(/boss.*execut|cannot be executed/i.test(r))return '首領不適用斬殺。';
+ if(/threshold met/i.test(r))return '血量門檻符合；未推定擊殺，須明確指定斬殺擊殺。';
+ if(/threshold not met|threshold.*unmet/i.test(r))return '未符合血量門檻。';
+ if(/explicit ready interval|ready.*interval/i.test(r))return '需先有明確定時就緒事件。';
+ if(/missing|unknown|unresolved|unverified|required|not supplied/i.test(r))return '缺明確條件或規則未核對；保留未知。';
+ if(/cooldown|earlier.*interval|phase/i.test(r))return '冷卻、事件間隔或起始相位尚待核對。';
+ return '依已登記條件判定。';
+};
+function RowDetail({detail}:{detail:object}){
+ const d=detail as Record<string,unknown>;
+ switch(d.kind){
+  case 'damage':case 'target-damage':return <>單次參考傷害：{String(d.targetId??'未知目標')}，{fmt(d.base)} × {fmt(d.multiplier)} = <strong>{fmt(d.amount)}</strong>（不加總）</>;
+  case 'cooldown':return <>冷卻：{String(d.skillId??'未指定技能')}，參考縮減 <strong>{fmt(d.requestedSeconds)}</strong> 秒；依輸入可套用 {fmt(d.appliedSeconds)} 秒{d.factor!==undefined?'，剩餘倍率 '+fmt(d.factor):''}</>;
+  case 'survival':return <>存活／治療：{d.mechanic==='immunity'?'免疫':d.mechanic==='heal'?'治療':d.mechanic==='mitigation'?'減傷':'保命'}{d.duration!==undefined?' '+fmt(d.duration)+' 秒':''}{d.until!==undefined?'（至 '+fmt(d.until)+' 秒）':''}{d.requestedHp!==undefined?' · 參考回復 '+fmt(d.requestedHp):''}{d.retainedHp!==undefined?' · 保留 HP '+fmt(d.retainedHp):''}（非傷害）</>;
+  case 'modifier':return <>倍率參考 ×<strong>{fmt(d.factor)}</strong>{d.stacks!==undefined?' · '+fmt(d.stacks)+' 層':''}{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}（不推定額外命中）</>;
+  case 'guarantee-double':return <>施法計數 {fmt(d.counterBefore)} → {fmt(d.counterAfter)}／門檻 {fmt(d.required)}：<strong>{d.guaranteed===true?'本次符合必定雙重施放條件':'尚未達成'}</strong>（不生成施法或傷害事件）</>;
+  case 'eligibility':return <>條件：{reason(d.reason)}<small> 原判定：{String(d.reason??'未知')}</small></>;
+  default:return <>參考欄位：{String(d.kind??'未知')}（不加入 DPS）</>;
+ }
+}
+export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
+ const canonical=repeatCanonicalId(card.card.id),compatible=repeatCompatibleChoices(canonical);
+ const [choice,setChoice]=useState<RepeatChoice|''>(''),[mode,setMode]=useState<EffectV3Mode|''>(''),[actor,setActor]=useState<'player'|'mercenary'|''>('');
+ const [schedule,setSchedule]=useState<ScheduleKind>('count'),[timing,setTiming]=useState<Values>({}),[fields,setFields]=useState<Values>({});
+ const [result,setResult]=useState<RepeatReferenceResult|null>(null),[error,setError]=useState('');
+ const clear=()=>{setResult(null);setError('');};
+ const change=(name:string,value:string,timingField=false)=>{(timingField?setTiming:setFields)(old=>({...old,[name]:value}));clear();};
+ const text=(name:string)=>fields[name]?.trim()||undefined;
+ const number=(name:string,timingField=false)=>{
+  const raw=(timingField?timing:fields)[name]?.trim();if(!raw)return undefined;
+  const value=Number(raw);if(!Number.isFinite(value)||value<0)throw Error('Invalid number');return value;
+ };
+ const requiredNumber=(name:string,timingField=false)=>{const value=number(name,timingField);if(value===undefined)throw Error('Missing number');return value;};
+ const flag=(name:string)=>text(name)==='yes'?true:text(name)==='no'?false:undefined;
+ const targetKind=(name:string):EffectV3Target['kind']|undefined=>{const v=text(name);return v==='normal'||v==='elite'||v==='boss'?v:undefined;};
+ const numeric=(name:string,label:string,timingField=false,min=0,max?:number,step='any')=><label>{label}<input type="number" inputMode="decimal" value={(timingField?timing:fields)[name]??''}
+  min={min} max={max} step={step} placeholder="未提供" onChange={e=>change(name,e.target.value,timingField)}/></label>;
+ const string=(name:string,label:string,placeholder='未提供')=><label>{label}<input value={fields[name]??''} placeholder={placeholder} onChange={e=>change(name,e.target.value)}/></label>;
+ const select=(name:string,label:string,opts:readonly (readonly [string,string])[])=><label>{label}<select value={fields[name]??''} onChange={e=>change(name,e.target.value)}><option value="">未提供</option>{opts.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>;
+ const targetInputs=()=> <>{string('targetId','命中／擊殺目標 ID（擊殺可留空）')}{select('targetKind','目標類型',types)}</>;
+ const hpInputs=()=> <>{numeric('hpBefore','判定前 HP')}{numeric('maxHp','最大 HP',false,1)}</>;
+ const radiusInputs=()=> <>{numeric('averageHit','平均單次命中（選填）')}{string('radiusId','範圍候選目標 ID（選填）')}{select('radiusKind','範圍目標類型',types)}{numeric('radiusDistance','實際假設距離（公尺）')}{select('radiusAlive','範圍目標是否存活',flags)}</>;
+ const explicitRadius=():EffectV3Target[]|undefined=>{
+  if(!text('radiusId')&&!text('radiusKind')&&number('radiusDistance')===undefined&&flag('radiusAlive')===undefined)return undefined;
+  const id=text('radiusId'),kind=targetKind('radiusKind'),distance=number('radiusDistance'),alive=flag('radiusAlive');
+  if(!id||!kind||distance===undefined||alive===undefined)throw Error('Incomplete radius target');
+  return [{id,kind,distance,alive}];
+ };
+ function calculate(){
+  try{
+   if(!choice||!mode||!actor)throw Error('Missing context');
+   const at=requiredNumber('firstAt',true),duration=requiredNumber('duration',true);
+   const sched:ExplicitSchedule=schedule==='once'?{kind:'once',at}:schedule==='count'?{kind:'count',firstAt:at,count:requiredNumber('count',true),every:requiredNumber('every',true)}:
+    {kind:'until-end',firstAt:at,every:requiredNumber('every',true)};
+   // Only visible, deliberate form operands are supplied. An input left
+   // blank never becomes 0, true, assumed cooldown or random roll.
+   let context:CommonAssumptions={};
+   if(choice==='ready-cast'||choice==='cast'){
+    context={skillId:text('skillId'),cooldownBeforeEffect:number('cooldown'),countsForNineLives:flag('countsForNineLives'),canDouble:flag('canDouble')};
+   }else if(choice==='kill'){
+    const kind=targetKind('targetKind'),cause=text('cause'),skill=text('cooldownSkill'),cd=number('cooldown');
+    if((!!skill)!==(cd!==undefined))throw Error('Incomplete cooldown');
+    const targets=explicitRadius();
+    context={targetId:text('targetId'),targetKind:kind,cause:cause==='ordinary'||cause==='execute4357'||cause==='firecracker4994'||cause==='unknown'?cause:undefined,
+     ...(skill&&cd!==undefined?{cooldowns:{[skill]:cd}}:{}),averageHit:number('averageHit'),...(targets?{geometryFor:canonical,radiusTargets:targets}:{}),
+     ...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}})};
+   }else if(choice==='hit'){
+    context={targetId:text('targetId'),targetKind:targetKind('targetKind'),hpAtExecuteCheck:number('hpBefore'),maxTargetHp:number('maxHp'),eligible:flag('eligible'),damageBeforeEffect:number('damageBeforeEffect')};
+   }else if(choice==='revive'){
+    const targets=explicitRadius();context={averageHit:number('averageHit'),...(targets?{geometryFor:canonical,radiusTargets:targets}:{})};
+   }else if(choice==='hurt'){
+    context={hpBefore:number('hpBefore'),maxHp:number('maxHp'),confirmedHpLoss:number('hpLoss'),damageBeforeEffect:number('damageBeforeEffect'),
+     confirmedHit:flag('confirmedHit'),confirmedHurt:flag('confirmedHurt'),eligible:flag('eligible')};
+   }else if(choice==='dodge'){
+    context={successful:flag('successful'),eligible:flag('eligible'),hpAtCheck:number('hpBefore'),maxHp:number('maxHp'),...(flag('ready')===undefined?{}:{readyByCard:{[canonical]:flag('ready')!}})};
+   }else if(choice==='basic-hit'||choice==='double-cast'){
+    const learned=text('learnedSkillIds');
+    context={skillId:text('skillId'),selectedSkillId:text('selectedSkillId'),learnedSkillIds:learned?learned.split(',').map(x=>x.trim()).filter(Boolean):undefined,
+     hitDamage:number('damageBeforeEffect'),skillDamageBeforeEffect:number('skillDamage'),...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}})};
+   }else if(choice==='interval'){
+    const branch=text('intervalChoice');context={intervalSource:canonical,intervalChoice:branch==='damage'||branch==='heal'||branch==='next-main'?branch:undefined,
+     hpBefore:number('hpBefore'),maxHp:number('maxHp'),eligible:flag('eligible')};
+   }else if(choice==='move'){
+    context={continuousSeconds:number('continuousSeconds'),distanceSinceLastTrail:number('distanceSinceLastTrail'),moveSpeedBonus:number('moveSpeedBonus'),
+     tigerReady:flag('ready'),tigerQualified:flag('eligible')};
+   }else if(choice==='main-attack'){context={damageBeforeEffect:number('damageBeforeEffect')};}
+   else if(choice==='health-check'){context={confirmedCheck:flag('confirmedHit'),hpAtCheck:number('hpBefore'),maxHp:number('maxHp')};}
+   else if(choice==='fatal'){context={fatalConfirmed:flag('confirmedHit'),eligible:flag('eligible'),hpBefore:number('hpBefore'),maxHp:number('maxHp'),damageBeforeEffect:number('damageBeforeEffect')};}
+   else if(choice==='movement-state'){context={ownerStationary:flag('ownerStationary')};}
+   else if(choice==='regen'){const v=text('regenSource');context={regenSource:v==='natural'||v==='movement'||v==='other'?v:undefined,amountBeforePenalty:number('damageBeforeEffect')};}
+   else if(choice==='rage-start'){context={ragePoints:number('ragePoints'),confirmedRage:flag('confirmedHit')};}
+   else if(choice==='entry'){
+    const om=text('openingMode'),ek=text('entryKind');
+    context={openingMode:om==='expedition'||om==='raid'||om==='tower'||om==='world-boss'||om==='pvp'||om==='guild-war'||om==='battlefield'?om:undefined,
+     entryKind:ek==='first'||ek==='reconnect'||ek==='tower-continuation'?ek:undefined,rebirth:number('rebirth'),roleJobId:text('roleJobId')};
+   }else if(choice==='opening-choice'){const offered=text('offeredSkillIds');context={extraPick:flag('extraPick'),confirmedSelection:flag('confirmedHit'),selectedSkillId:text('selectedSkillId'),offeredSkillIds:offered?offered.split(',').map(x=>x.trim()).filter(Boolean):undefined};}
+   setResult(runRepeatReference({duration,mode,actor,choice,schedule:sched,fields:context,castDelay:choice==='ready-cast'?requiredNumber('castDelay',true):undefined,
+    card:{slotId:'repeat-reference-only',catalogId:card.card.id,level:cardAbilityLevel(card.card.raidVariant?7:card.lap??6,card.card.raidDifficulty,card.plus,!!card.card.raidVariant)}},cardStep));setError('');
+  }catch(e){setResult(null);setError('請確認場景期間、首次時間、次數／間隔等必要欄位，及任一已填的目標或基準是否完整。未計算、未採用預設值。');}
+ }
+ return <details className="dummy-detail" data-v3-repeat-reference={canonical}>
+  <summary>明確重複事件（情境假設／不加入總 DPS）</summary>
+  <p>單張隔離參考，僅計算自行指定的事件；不取用 V2 直傷事件為實戰擊殺、施法或普攻，不改變配裝、存檔或戰報。未提供的操作數保留未知。</p>
+  <p>{repeatRunnerSupports(canonical)?'此卡已有以下相容的重複事件參考：'+compatible.map(v=>kindText[v]).join('／')+'。':'此卡在本入口只提供明確事件投影預覽；不會聲稱已執行重複傷害模型，仍可使用原有事件參考入口。'}</p>
+  <div className="loadout-fields dummy-fields">
+   <label>重複事件類型<select value={choice} onChange={e=>{setChoice(e.target.value as RepeatChoice|'');setFields({});clear();}}><option value="">請選擇</option>
+    {kindOptions.filter(([value])=>value!=='ready-cast'||canonical===4145).map(([value,label])=><option value={value} key={value}>{label}{repeatRunnerSupports(canonical,value)?'（相容試算）':'（僅投影預覽）'}</option>)}</select></label>
+   <label>重複情境模式<select value={mode} onChange={e=>{setMode(e.target.value as EffectV3Mode|'');clear();}}><option value="">請選擇</option>
+    {([['ordinary','一般 PVE'],['pvp','PVP'],['guild-war','公會戰'],['battlefield','主戰場'],['world-boss','世界王']] as const).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+   <label>事件角色<select value={actor} onChange={e=>{setActor(e.target.value as 'player'|'mercenary'|'');clear();}}><option value="">請選擇</option><option value="player">玩家</option><option value="mercenary">傭兵</option></select></label>
+   {numeric('duration','情境總期間（秒）',true,0.001,7200)}
+   <label>事件時序<select value={schedule} onChange={e=>{setSchedule(e.target.value as ScheduleKind);clear();}}><option value="once">僅一次</option><option value="count">明確次數及間隔</option><option value="until-end">依明確間隔至期間結束前</option></select></label>
+   {numeric('firstAt',choice==='ready-cast'?'首次就緒時間（秒）':'首次事件時間（秒）',true,0,7200)}
+   {schedule==='count'&&numeric('count','重複次數',true,1,10000,'1')}
+   {schedule!=='once'&&numeric('every','每次間隔（秒）',true,.001,7200)}
+   {choice==='ready-cast'&&numeric('castDelay','每次就緒後施法延遲（秒）',true,0,7200)}
+   {(choice==='ready-cast'||choice==='cast')&&<>{string('skillId','明確施放技能 ID')}{numeric('cooldown','效果前剩餘冷卻（秒）')}{canonical===4131&&<>{select('countsForNineLives','此次施法明確納入計數',flags)}{select('canDouble','該技能明確可以雙重施放',flags)}</>}</>}
+   {choice==='kill'&&<>{targetInputs()}{select('cause','明確擊殺來源',[['ordinary','一般擊殺'],['execute4357','明確斬殺擊殺'],['firecracker4994','爆竹擊殺'],['unknown','未知']])}
+    {canonical===4403&&<>{string('cooldownSkill','剩餘冷卻的技能 ID（選填）')}{numeric('cooldown','該技能剩餘冷卻（秒）')}</>}
+    {canonical!==4403&&canonical!==4357&&<>{radiusInputs()}{numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}</>}</>}
+   {choice==='hit'&&<>{targetInputs()}{hpInputs()}{select('eligible','明確符合事件資格',flags)}{numeric('damageBeforeEffect','效果前傷害（選填）')}</>}
+   {choice==='revive'&&radiusInputs()}
+   {choice==='hurt'&&<>{hpInputs()}{numeric('hpLoss','已確認 HP 損失')}{numeric('damageBeforeEffect','效果前來傷')}{select('confirmedHit','明確事件已命中',flags)}{select('confirmedHurt','明確受傷',flags)}{select('eligible','明確符合事件資格',flags)}</>}
+   {choice==='dodge'&&<>{hpInputs()}{select('successful','明確成功閃避',flags)}{select('eligible','明確符合事件資格',flags)}{select('ready','明確冷卻就緒',flags)}</>}
+   {(choice==='basic-hit'||choice==='double-cast')&&<>{string('skillId','明確技能 ID')}{string('learnedSkillIds','明確已學技能 ID（逗號分隔）')}{string('selectedSkillId','明確已選定技能 ID')}{numeric('damageBeforeEffect','效果前命中傷害')}{numeric('skillDamage','技能效果前傷害')}{numeric('roll','明確隨機值 [0,1)',false,0,.999999999)}</>}
+   {choice==='interval'&&<>{hpInputs()}{select('intervalChoice','若有隨機分支，明確結果',[['damage','暫時增傷'],['heal','治療'],['next-main','下次主攻倍率']])}{select('eligible','明確符合定時機會',flags)}</>}
+   {choice==='move'&&<>{numeric('continuousSeconds','持續移動時間（秒）')}{numeric('distanceSinceLastTrail','移動距離（公尺）')}{numeric('moveSpeedBonus','明確移速操作數')}{select('ready','明確冷卻就緒',flags)}{select('eligible','明確符合移動條件',flags)}</>}
+   {choice==='main-attack'&&numeric('damageBeforeEffect','主攻效果前傷害')}
+   {choice==='health-check'&&<>{hpInputs()}{select('confirmedHit','明確血量檢查',flags)}</>}
+   {choice==='fatal'&&<>{hpInputs()}{numeric('damageBeforeEffect','效果前來傷')}{select('confirmedHit','明確致死判定',flags)}{select('eligible','明確符合事件資格',flags)}</>}
+   {choice==='movement-state'&&select('ownerStationary','主人明確站定',flags)}
+   {choice==='regen'&&<>{select('regenSource','明確回復來源',[['natural','自然回復'],['movement','移動回復'],['other','其他']])}{numeric('damageBeforeEffect','效果前回復量')}</>}
+   {choice==='rage-start'&&<>{numeric('ragePoints','明確狂氣點數')}{select('confirmedHit','明確狂暴起始',flags)}</>}
+   {choice==='entry'&&<>{select('openingMode','明確進場模式',[['expedition','一般遠征'],['raid','團本'],['tower','無限塔'],['world-boss','世界王'],['pvp','PVP'],['guild-war','公會戰'],['battlefield','主戰場']])}
+    {select('entryKind','進場類型',[['first','首次進場'],['reconnect','重新連線'],['tower-continuation','無限塔續關']])}{numeric('rebirth','明確轉生數',false,0,undefined,'1')}{string('roleJobId','角色職業 ID')}</>}
+   {choice==='opening-choice'&&<>{string('selectedSkillId','明確選定技能 ID')}{string('offeredSkillIds','明確提供選項（逗號分隔）')}{select('extraPick','明確為額外選擇',flags)}{select('confirmedHit','明確確認選擇',flags)}</>}
+  </div>
+  <p>重複事件沿用本次明確輸入的操作數（例如每次都使用相同的 HP／冷卻假設）；不自動演進 HP 或冷卻。擊殺 ID 留空時建立不同的情境目標，不代表實際怪物。</p>
+  <button type="button" onClick={calculate}>查看重複事件參考</button>
+  {error&&<p role="status">{error}</p>}
+  {result&&<section aria-label="明確重複事件結果">
+   <h4>{result.runner==='executed'?'已執行隔離參考模型':'僅投影預覽（未執行處理器）'}</h4>
+   <p>{result.note} 明確假設事件 {result.plan.events.length-1} 筆；本卡投影 {result.projection.events.length-1} 筆；省略 {result.projection.omissions.length} 筆。不加入 DPS。</p>
+   <details><summary>明確時間線與投影</summary><ol>{result.projection.events.slice(0,25).map(e=><li key={e.id}>{fmt(e.time)} 秒 · {kindText[e.kind]??(e.kind==='start'?'情境開始':e.kind)} <small>（情境假設）</small></li>)}</ol>
+    {result.projection.events.length>25&&<p>僅顯示前 25 筆；實際投影共 {result.projection.events.length} 筆。</p>}
+    {result.projection.omissions.length>0&&<><h5>未代入的事件／條件</h5><ul>{result.projection.omissions.slice(0,20).map((o,i)=><li key={o.eventId+':'+i}>{o.eventId}：{o.reason.includes('not a verified')?'此事件未對應本卡的已核參考輸入。':o.reason.includes('no verified mercenary')?'此處理器未核傭兵情境，不當成玩家事件。':o.reason.includes('No standalone')?'本卡無獨立重複參考處理器。':'缺必要明確事件或操作數。'}<small> ({o.reason})</small></li>)}</ul>{result.projection.omissions.length>20&&<p>其餘 {result.projection.omissions.length-20} 筆未代入。</p>}</>}
+   </details>
+   {result.unresolved.length>0&&<p role="status">卡片精確階級未核對，未以其他版本代替。</p>}
+   {result.runner==='executed'&&(result.rows.length===0?<p>本次沒有可判定的參考列；未知不是零傷害。</p>:<ul>{result.rows.slice(0,30).map(r=><li key={r.ordinal}><strong>{fmt(r.time)} 秒 · {statuses[r.status]}</strong><br/><RowDetail detail={r.detail}/></li>)}</ul>)}
+   {result.rows.length>30&&<p>顯示前 30 個參考結果；共 {result.rows.length} 筆，均不加總至 DPS。</p>}
+  </section>}
+ </details>;
+}
+export default EffectV3RepeatScenarioPanel;

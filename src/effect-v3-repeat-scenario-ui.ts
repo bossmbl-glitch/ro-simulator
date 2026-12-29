@@ -1,0 +1,55 @@
+/** Small pure UI-facing bridge: build an explicitly assumed event schedule,
+ * project to the one selected canonical card, optionally run a reviewed
+ * reference handler. Never imports a V2 capture/ledger or adds DPS. */
+import {buildExplicitReferenceScenario,projectExplicitScenarioForEffect,EXPLICIT_SCENARIO_SCHEMA,
+ type CommonAssumptions,type CommonEventKind,type ExplicitSchedule,type ExplicitScenarioPlan,type ExplicitProjection,type ExplicitSeries} from './effect-v3-explicit-scenario.ts';
+import {simulateEffectV3,EFFECT_V3_SCHEMA,type EffectV3CardInput,type EffectV3Mode,type EffectV3Event,type EffectV3TraceRow} from './effect-v3-event-contract.ts';
+import {simulateEffectV3CastBatch,EFFECT_V3_CAST_SCHEMA,type CastBatchEvent,type CastBatchTraceRow} from './effect-v3-cast-batch.ts';
+import {HERO_BASE_CARD} from './card-abilities.ts';
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131] as const;
+export type RepeatChoice=CommonEventKind|'ready-cast';
+export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
+ choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number};
+export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow)[];unresolved:readonly string[];note:string};
+export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
+const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
+ 4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
+};
+export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
+ (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
+export const repeatCompatibleChoices=(canonical:number)=>compatible[canonical]??[];
+function shift(schedule:ExplicitSchedule,delta:number):ExplicitSchedule{
+ if(!Number.isFinite(delta)||delta<0)throw Error('Explicit cast delay required');
+ return schedule.kind==='once'?{...schedule,at:schedule.at+delta}:{...schedule,firstAt:schedule.firstAt+delta};
+}
+export function buildRepeatReferencePlan(input:RepeatPlanInput){
+ const canonical=repeatCanonicalId(input.card.catalogId),fields=input.fields??{};
+ let series:ExplicitSeries[];
+ if(input.choice==='ready-cast'){
+  if(canonical!==4145||input.castDelay===undefined)throw Error('Ready/cast paired schedule requires exact card and explicit delay');
+  series=[
+   {id:'ready',schedule:input.schedule,template:{kind:'interval',fields:{intervalSource:4145}}},
+   {id:'cast',schedule:shift(input.schedule,input.castDelay),template:{kind:'cast',fields:{skillId:fields.skillId,cooldownBeforeEffect:fields.cooldownBeforeEffect}}},
+  ];
+ }else series=[{id:'manual',schedule:input.schedule,template:{kind:input.choice,fields}}];
+ const plan=buildExplicitReferenceScenario({schema:EXPLICIT_SCENARIO_SCHEMA,mode:input.mode,actor:input.actor,duration:input.duration,series});
+ return {plan,projection:projectExplicitScenarioForEffect(plan,input.card.catalogId)};
+}
+export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):RepeatReferenceResult{
+ const {plan,projection}=buildRepeatReferencePlan(input);
+ // Single selected registration/level only, not current full equipment or set.
+ const card={...input.card};
+ if(!repeatRunnerSupports(projection.canonicalId,input.choice)||projection.events.length<=1)
+  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:projection.events.length<=1?
+   '這組條件沒有可投影的明確事件。請補充所需欄位；未知不是零傷害。':'本重複事件入口目前僅提供投影預覽；請使用原本的單事件參考入口。'};
+ if(projection.batch==='core'){
+  const result=simulateEffectV3({schema:EFFECT_V3_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly EffectV3Event[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'已執行單張隔離參考；未改變角色或戰報。'};
+ }
+ if(projection.batch==='cast'&&projection.canonicalId===4131){
+  const result=simulateEffectV3CastBatch({schema:EFFECT_V3_CAST_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly CastBatchEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'已執行單張隔離參考；未改變角色或戰報。'};
+ }
+ return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
+}

@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {setAutoStatusText,type SetAutomaticRow} from './jerry-set-auto-audit';
 import {evaluateJerrySetEffects,JERRY_SET_REFERENCE,type SetMembership,type SetMode,type SetScene,type SetOperation} from './jerry-set-model';
 import {evaluateJerrySetEvent,type SetEventInput,type SetEventOperation} from './jerry-set-event-model';
 
@@ -93,12 +94,13 @@ function EventForm({membership,mode}:{membership:SetMembership;mode:SetMode}){
   {error&&<p role="alert">{error}</p>}{result?.map((r,i)=><div key={i}><strong>{status[r.status]}</strong><p>{reason(r.reason)}</p>{r.operation&&<Operation op={r.operation}/>}</div>)}
  </details>;
 }
-export function EffectSetReferencePanel({membership}:{membership:SetMembership}){
- const [mode,setMode]=useState<SetMode>('unknown'),[stage,setStage]=useState(''),[values,setValues]=useState<Values>({});
+export function EffectSetReferencePanel({membership,autoMode='unknown',automatic}:{membership:SetMembership;autoMode?:SetMode;automatic?:SetAutomaticRow}){
+ const [modeChoice,setModeChoice]=useState<SetMode|'follow'>('follow'),[stage,setStage]=useState(''),[values,setValues]=useState<Values>({});
  const n=(k:string)=>values[k]?.trim()?Number(values[k]):undefined;
  const update=(k:string,v:string)=>setValues(old=>({...old,[k]:v}));
  const field=(k:string,label:string)=><label>{label}<input type="number" min="0" step="any" value={values[k]??''} onChange={e=>update(k,e.target.value)} placeholder="未提供"/></label>;
  const yn=(k:string,label:string)=><label>{label}<select value={values[k]??''} onChange={e=>update(k,e.target.value)}><option value="">未提供</option><option value="yes">是</option><option value="no">否</option></select></label>;
+ const mode=modeChoice==='follow'?autoMode:modeChoice;
  const s=membership.setId, scene:SetScene={mode,...(stage&&stage!=='chapter60'?{stageId:stage}:{}),...(stage?{chapter:60}:{}),stationarySeconds:n('stationary'),playerHpFraction:n('hp'),maxHp:n('maxHp'),inTimeStop:values.stop==='yes'?true:values.stop==='no'?false:undefined,...(n('hurt')!==undefined?{event:{kind:'hurt',time:n('hurt')!,incomingDamage:n('incoming'),lastShieldAt:values.shieldNever==='yes'?null:n('shieldAt')}}:{})};
  // Unknown stage is deliberately not interpreted as any other known chapter.
  let rows:ReturnType<typeof evaluateJerrySetEffects>=[],error='';
@@ -107,10 +109,17 @@ export function EffectSetReferencePanel({membership}:{membership:SetMembership})
   <p><strong>成員門檻：</strong>{membership.activatedTiers.length?membership.activatedTiers.join('／')+' 已達成':'未達成'}{membership.missingRequiredTiers.length?'；缺指定必要卡：'+membership.missingRequiredTiers.join('／')+' 門檻':''}</p>
   {membership.exactCards.length>0&&<ul>{membership.exactCards.map(c=><li key={c.key}>#{c.cardId} · {c.key} · Lv.{c.level} · {c.copies} 張（重複成員僅計一次）</li>)}</ul>}
   {membership.regionalPairs.length>0&&<p>區域配對：{membership.regionalPairs.map(p=>p.join('＋')).join('／')}</p>}
+  {automatic&&membership.activatedTiers.length>0&&<section aria-label="自動套裝條件核對" style={{overflowWrap:'anywhere'}}>
+   <h4>自動套裝條件核對：{setAutoStatusText[automatic.status]}</h4>
+   <p>目前木樁場景：{modes[autoMode]}。只依實際配置及選定模式核對靜態門檻；不推定實戰觸發。</p>
+   {automatic.effects.filter(r=>r.status==='active'&&r.operation).map((r,i)=><div key={i}><p>圖鑑靜態參考 · {r.tier} 門檻</p><Operation op={r.operation!}/></div>)}
+   {automatic.effects.some(r=>r.status==='unknown'||r.status==='rule-only')&&<p>尚缺場景／機制或精確操作數。此部分保持未知；不以零傷害表示。</p>}
+   <small>不修改角色面板，也不將獨立參考再次加入戰報。</small>
+  </section>}
   <details><summary>套裝條件與參考計算</summary>
    <p>HANS 圖鑑 {JERRY_SET_REFERENCE.version} 參考規則，未證實 Jerry 實戰一致；不改變裝備或木樁傷害。</p>
    <div className="loadout-fields dummy-fields">
-    <label>參考模式<select value={mode} onChange={e=>setMode(e.target.value as SetMode)}>{Object.entries(modes).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+    <label>參考模式<select aria-label="參考模式" value={modeChoice} onChange={e=>setModeChoice(e.target.value as SetMode|'follow')}><option value="follow">跟隨木樁場景（{modes[autoMode]}）</option>{Object.entries(modes).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
     {['S12','S13','S14','S15','S16','S17'].includes(s)&&<label>場景<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">未指定</option><option value="chapter60">無際篇章（區域未知）</option>{stages.map(([v,l])=><option value={v} key={v}>{l} · {v}</option>)}</select></label>}
     {s==='S9'&&<>{field('stationary','靜止秒數')}{field('maxHp','最大 HP')}{field('hurt','受擊時點（秒）')}{field('incoming','明確來傷')}{yn('shieldNever','確認未觸發過護盾')}{values.shieldNever!=='yes'&&field('shieldAt','前次護盾時點')}</>}
     {s==='K4991'&&field('hp','目前生命比例（0–1）')}

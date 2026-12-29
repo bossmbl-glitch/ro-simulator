@@ -28,6 +28,10 @@ await withPreview({},async(browser,base)=>{
    const confirmation=region.getByRole('checkbox',{name:/確認這是同一角色/});
    await confirmation.check();await calculate.click();
    await region.getByText(/全場 DPS：舊模型 160／參考模型 160/).waitFor();
+   const auto=region.locator('details[aria-label="固定命中 V3 自動參考"]');
+   await openDummyDetails(auto.locator('summary'));
+   assert.equal(await auto.getByText('目前無插卡，沒有 V3 卡片自動參考。',{exact:true}).count(),2);
+   assert.doesNotMatch(await auto.innerText(),/槽位、卡片版本或模型事件未能核對/);
    assert.match(await region.getByText(/主目標 DPS：/).innerText(),/100／參考模型 100/);
    assert.match(await region.getByRole('table').innerText(),/火箭術/);
    const save=region.getByRole('button',{name:'保存固定命中歷史',exact:true});
@@ -36,6 +40,7 @@ await withPreview({},async(browser,base)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    await field('主目標普通單次直傷').fill('50');assert.equal(await calculate.isEnabled(),false);
    assert.equal(await region.getByText(/全場 DPS：/).count(),0);
+   assert.equal(await auto.count(),0);
    await region.getByRole('combobox',{name:'實測模型比較方式',exact:true}).selectOption('card-parameters');
    assert.equal(await calculate.isEnabled(),false);
    await confirmation.check();await calculate.click();

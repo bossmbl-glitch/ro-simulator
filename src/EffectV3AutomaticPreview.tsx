@@ -1,0 +1,63 @@
+import {useState} from 'react';
+import type {AutomaticReferenceResult} from './effect-v3-automatic-reference';
+import type {AutomaticPreviewCard} from './effect-v3-automatic-preview';
+
+export type AutomaticPreviewCapture={cards:readonly AutomaticPreviewCard[];read:()=>readonly AutomaticReferenceResult[]};
+const statusLabels={'modeled':'參考數值','conditional-reference':'條件參考','excluded':'不符合','unknown':'待核對'};
+const coverageLabels={'automatic-partial':'可自動呈現部分條件','manual-required':'須補事件／操作數','already-v2':'已由 v2 分列','unsupported':'數值待查'};
+const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊'};
+const missing:Readonly<Record<number,string>>={
+ 4988:'實際受擊、無敵與其他保護的優先順序尚未核對。',
+ 4134:'缺少真正普攻、機率抽樣、連鎖目標、當擊傷害與回血前血量。',
+ 4357:'缺少每次斬殺檢查時的目標血量、確切類型、擊殺與嗜血狀態。',
+ 4472:'缺少實戰命中計數定義、確切傷害基礎、效果中心、目標與控場條件。',
+ 4458:'缺少實戰命中計數定義、護甲與倍率組合、強化命中後的計數刷新。',
+};
+const precision=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:3});
+function explain(row:AutomaticReferenceResult['rows'][number]){
+ const d=row.detail;
+ switch(d.kind){
+  case 'opening-immunity':return `開場無敵 ${precision(d.duration)} 秒；本次木樁時間內涵蓋 0–${precision(d.modelWindowEnd)} 秒。屬生存參考，未扣除任何受傷。`;
+  case 'passive-rate':return `吸血 +${precision(d.rate*100)}%；每秒上限為最大 HP 的 ${precision(d.capRatePerSecond*100)}%。已在面板，不再加算，未模擬回血。`;
+  case 'boss-exclusion':return '主目標為首領，該次模型直擊不符合斬殺資格。';
+  case 'counter-threshold':return `第 ${d.directCount} 筆模型直擊達到 ${d.threshold} 的條件式計數。不是已觸發特效或額外傷害。`;
+  case 'counter-next-hit':return `第 ${d.directCount} 筆模型直擊為首次門檻後下一擊候選。門檻來源 ${d.armedBy}；不計增傷。`;
+  case 'note':return d.reason.includes('Duplicate')?'有重複卡片，選擇優先序或疊加未知。':d.reason.includes('Incomplete')?'正傷害直擊記錄不完整，不推算計數。':d.reason.includes('identical registered')?'同效果且持續時間相同，不疊加第二次。':d.reason.includes('threshold unavailable')?'卡片計數門檻未知。':missing[row.card.canonicalId]??'缺少精確事件或條件，未自動計算。';
+ }
+}
+function modelName(r:AutomaticReferenceResult){return r.model==='jerry'?'Jerry 現行模型':'HANS 先行參考模型'}
+export function EffectV3AutomaticPreview({capture,bindingError}:{capture:AutomaticPreviewCapture|null;bindingError:string}){
+ const [results,setResults]=useState<readonly AutomaticReferenceResult[]|null>(null);
+ const [error,setError]=useState('');
+ function read(){
+  if(!capture||results||error)return;
+  try{setResults(capture.read())}catch{setError('無法完整核對本次 v2 事件與目前插槽；自動參考未產生，原戰報及 DPS 不變。')}
+ }
+ return <section aria-label="V3 本場自動參考" style={{overflowWrap:'anywhere'}}>
+  <details className="dummy-detail" onToggle={e=>{if(e.currentTarget.open)read()}}>
+   <summary>V3 本場自動參考（不計入 DPS）</summary>
+   <p>只讀取本次已確認的目前插槽、精確卡片版本及 v2 模型事件；不適用於歷史快照、試卡或其他技能。參考結果不保存、不加到 DPS。</p>
+   {bindingError?<p role="status">{bindingError}；仍保留原戰報及 DPS。</p>:capture&&!results&&!error?<p>展開後核對同一次模型捕獲，再顯示可用的參考。</p>:null}
+   {error&&<p role="alert">{error}</p>}
+   {results&&capture&&<div data-auto-reference="ready">
+    {results.map(r=><div key={r.sourceVersionId}>
+     <h4>{modelName(r)}</h4>
+     <p>已核對 {r.directStream.capturedPositiveHitCount}／{r.directStream.expectedTargetHitEvaluations} 筆正傷害模型直擊；{r.directStream.status==='complete'?'計數來源完整':'計數來源不完整，未知'}。直擊不是實際施法、普攻或擊殺。原全場 DPS {precision(r.v2Totals.allDps)}／主目標 {precision(r.v2Totals.primaryDps)}；未加入任何參考傷害。</p>
+     {capture.cards.filter(c=>c.hasSpecial).length===0&&<p>目前沒有插入特效卡片。</p>}
+     {capture.cards.map((c,i)=>{
+      if(!c.hasSpecial)return null;
+      const classification=r.classification[i],rows=r.rows.filter(row=>row.card.slotId===c.slotId),short=rows.slice(0,12);
+      return <details key={c.slotId} className="dummy-effect-entry" data-auto-slot={c.slotId} data-auto-card-key={c.key}>
+       <summary><span>{c.name} · {c.version} · Lv.{c.level} <small>（{c.slotId}）</small></span><span className="dummy-coverage-badge">{coverageLabels[classification.status]}</span></summary>
+       <p>精確版本 {c.key} · {titles[classification.canonicalId]??'特效卡片'}。</p>
+       <p>{classification.status==='already-v2'?'已由原 v2 來源傷害分列，自動參考不重複計算。':missing[classification.canonicalId]??'尚缺獨立事件或操作數，不以固定木樁命中替代。'}</p>
+       {rows.length>0&&<ul>{short.map((row,j)=><li key={j}>{statusLabels[row.status]} · {precision(row.time)} 秒 · {explain(row)}{row.sourceEventId&&<small>　模型來源 {row.sourceEventId}</small>}</li>)}</ul>}
+       {rows.length>12&&<p>參考共 {rows.length} 筆，先列前 12 筆；不代表額外傷害總額。</p>}
+       <details><summary>尚缺條件（技術欄位）</summary><ul>{classification.required.map(q=><li key={q}>{q}</li>)}</ul></details>
+      </details>
+     })}
+    </div>)}
+   </div>}
+  </details>
+ </section>
+}

@@ -1,4 +1,6 @@
 import {useState} from 'react';
+import {runObservedSkillWithAutomaticReference,type ObservedAutomaticReference} from './effect-v3-observed-reference';
+import ObservedV3AutomaticReference from './ObservedV3AutomaticReference';
 import type {CardOption} from './card-loadout';
 import type {projectedPanel} from './loadout-attributes';
 import type {SkillCatalog} from './skills';
@@ -26,7 +28,18 @@ const labels:Record<Field,string>={
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-export default function ObservedSkillDummy({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,onSkill}:{job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void}){
+type Props={job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
+export default function ObservedSkillDummy(props:Props){
+ // Remount synchronously on any captured role/loadout/source/version change.
+ // The parent must supply the complete current role/equipment identity, including
+ // configurations that happen to have the same aggregate panel values.
+ const key=JSON.stringify([props.captureIdentity,props.job,props.cardStep,props.selected,
+  props.equippedSlots?.map(s=>[s.slotId,s.card.key]),props.cards.map(c=>c.key),
+  props.panel,props.records[props.job],props.selectedSkill,props.modelMode,props.catalog?.source?.sha256,
+  props.catalogError,props.skillRows]);
+ return <ObservedSkillDummyCapture key={key} {...props}/>;
+}
+function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,onSkill,equippedSlots,captureIdentity}:Props){
  const skill=selectedSkill;
  const [comparison,setComparison]=useState<ObservedComparison>('rules');
  const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
@@ -36,6 +49,8 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel,sel
  });
  const [primaryBoss,setBoss]=useState(false),[burnCrit,setBurnCrit]=useState(false),[confirmed,setConfirmed]=useState(false);
  const [result,setResult]=useState<ReturnType<typeof runObservedSkill>|null>(null),[error,setError]=useState('');
+ const [automatic,setAutomatic]=useState<readonly ObservedAutomaticReference[]|null>(null),[automaticFailed,setAutomaticFailed]=useState(false);
+ function clearAutomatic(){setAutomatic(null);setAutomaticFailed(false)}
  const [single,setSingle]=useState<ReturnType<typeof runObservedSkillRun>|null>(null);
  const [actualAll,setActualAll]=useState(''),[actualPrimary,setActualPrimary]=useState('');
  const [actualConfirmed,setActualConfirmed]=useState(false),[captureNotice,setCaptureNotice]=useState('');
@@ -44,22 +59,31 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel,sel
  const observationBlocked=observedDps===undefined||observedDps!==null&&!actualConfirmed;
  const skills=selectableDummySkills(skillRows);
  const linked=skills.find(s=>s.id===skill),selected=linked&&!linked.blocked?linked.skill:null,level=records[job]?.[skill];
- function invalidate(){setConfirmed(false);setResult(null);setSingle(null);onCoverage(null);setError('');clearObservation()}
+ function invalidate(){setConfirmed(false);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}
  const other=Number(values.targetsHit)>1;
  const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
  const missing=required.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
-  setResult(null);setSingle(null);onCoverage(null);setError('');clearObservation();
+  setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation();
   if(!catalog||!selected||!confirmed||missing.length)return;
   const numbers=Object.fromEntries(required.map(k=>[k,Number(values[k])])) as Record<Field,number>;
   if(!other){numbers.otherNormal=0;numbers.otherCritical=0;}
   try{
-   const args=[catalog,job,skill,{...numbers,primaryBoss,burnCrit},cards,cardStep,confirmed,comparison] as const;
+   const scene={...numbers,primaryBoss,burnCrit};
+   const args=[catalog,job,skill,scene,cards,cardStep,confirmed,comparison] as const;
+   const binding=!!captureIdentity&&!!equippedSlots&&equippedSlots.length===cards.length&&equippedSlots.every((slot,i)=>slot.card===cards[i]);
+   const autoInput=binding?{binding:'same-current-capture-selection' as const,catalog,job,skillId:skill,scene,slots:equippedSlots!,selected:slotKeys,cardStep,confirmed,comparison}:null;
    if(modelMode==='compare'){
-    const value=runObservedSkill(...args);setResult(value);
+    let value:ReturnType<typeof runObservedSkill>|undefined;
+    if(autoInput)try{const captured=runObservedSkillWithAutomaticReference(autoInput,'compare');value=captured.value;setAutomatic(captured.references)}catch{setAutomaticFailed(true)}
+    else setAutomaticFailed(true);
+    value??=runObservedSkill(...args);setResult(value);
     onCoverage({runs:[{key:'jerry',label:comparison==='rules'?'Jerry 現行模型':'基礎參數',report:value.old.report,primaryBoss:value.scene.primaryBoss,ledger:value.old.ledger},{key:'reference',label:'HANS 先行參考模型',report:value.reference.report,primaryBoss:value.scene.primaryBoss,ledger:value.reference.ledger}]});
    }else{
-    const value=runObservedSkillRun(modelMode,...args);setSingle(value);
+    let value:ReturnType<typeof runObservedSkillRun>|undefined;
+    if(autoInput)try{const captured=runObservedSkillWithAutomaticReference(autoInput,modelMode);value=captured.value;setAutomatic(captured.references)}catch{setAutomaticFailed(true)}
+    else setAutomaticFailed(true);
+    value??=runObservedSkillRun(modelMode,...args);setSingle(value);
     onCoverage({runs:[{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',report:value.result.report,primaryBoss:value.scene.primaryBoss,ledger:value.result.ledger}]});
    }
   }
@@ -90,9 +114,10 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel,sel
    <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={e=>{setBurnCrit(e.target.checked);invalidate()}}/>燃燒採用已填暴擊倍率（模型選項）</label>
   </details>
   {missing.length>0&&<p>待填：{missing.map(k=>labels[k]).join('、')}</p>}
-  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setSingle(null);onCoverage(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
+  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
   {error&&<p role="alert">{error}</p>}
+  {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>
     <p>全場 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.allDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.allDps)}</p>

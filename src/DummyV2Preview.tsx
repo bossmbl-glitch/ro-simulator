@@ -3,7 +3,10 @@ import {DummyV2Diagnostics} from './DummyV2Diagnostics';
 import {DummyV2Compare} from './DummyV2Compare';
 import type {V2CompareConfig} from './dummy-v2-candidates';
 import {useState} from 'react';
-import type {CardOption} from './card-loadout';
+import type {CardOption,FitSlot} from './card-loadout';
+import {automaticEffectReference} from './effect-v3-automatic-reference';
+import {bindAutomaticPreviewCards} from './effect-v3-automatic-preview';
+import {EffectV3AutomaticPreview,type AutomaticPreviewCapture} from './EffectV3AutomaticPreview';
 import type {V2Scene,V2Run} from './dummy-v2-scene';
 import type {DummyModelMode} from './dummy-v2-adapter';
 import {traceDummyV2Run} from './dummy-v2-trace';
@@ -23,12 +26,12 @@ const fields={
 type Field=keyof typeof fields;
 type Props={
  base:Omit<V2Scene,Exclude<Field,'jerrySignature'>|'catalogIds'|'abilities'|'unmodeledCards'>;
- cards:CardOption[];cardStep:number;measured:string;panelHp?:number;reference:number;compareConfig?:V2CompareConfig;
+ cards:CardOption[];slots:readonly FitSlot[];cardStep:number;measured:string;panelHp?:number;reference:number;compareConfig?:V2CompareConfig;
  selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(capture:CoverageCapture|null)=>void;
 };
 const format=(n:number)=>n>0&&n<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 
-export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage}:Props){
+export default function DummyV2Preview({base,cards,slots,cardStep,measured,panelHp,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage}:Props){
  const [values,setValues]=useState<Record<Field,string>>({playerHp:'',primaryHp:'',playerMaxHp:'',rawGearCardFlee:'',hurtGap:'',incomingDamage:'',jerrySignature:''});
  const [confirmed,setConfirmed]=useState(false);
  const [error,setError]=useState('');
@@ -36,6 +39,11 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
  const [generation,setGeneration]=useState(0);
  const [pair,setPair]=useState<ReturnType<typeof previewDummyV2>>();
  const [single,setSingle]=useState<V2Run>();
+ const [automaticCapture,setAutomaticCapture]=useState<AutomaticPreviewCapture|null>(null);
+ const [automaticError,setAutomaticError]=useState('');
+ const [automaticStamp,setAutomaticStamp]=useState('');
+ const liveStamp=canonicalJson([base,values,modelMode,cardStep,measured,slots.map(slot=>[slot.id,slot.current?.key??null,selected[slot.id]??null])]);
+ function clearAutomatic(){setAutomaticCapture(null);setAutomaticError('');setAutomaticStamp('')}
  const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
  const excluded=resolved.filter(({card,ability})=>card.special.length&&!ability)
@@ -47,7 +55,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
  const keys=Object.keys(fields) as Field[];
  const missing=keys.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
-  setPair(undefined);setSingle(undefined);onCoverage(null);setCaptureNotice('');
+  setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setCaptureNotice('');
   if(missing.length||!confirmed)return;
   const {playerHp,primaryHp,playerMaxHp,rawGearCardFlee,hurtGap,incomingDamage,jerrySignature}=values;
   if(+playerHp<0||+playerHp>100||+primaryHp<0||+primaryHp>100||+playerMaxHp<=0)return setError('血量請填 0 到 100%，最大 HP 須大於 0。');
@@ -69,12 +77,27 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
     runs.push({key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',run});
    }
    const coverage:CoverageRun[]=runs.map(({key,label,run})=>({key,label,report:run.report,primaryBoss:run.scene.primaryBoss}));
-   onCoverage({runs:coverage,trace:()=>runs.map(({key,label,run})=>{
+   // The closure belongs to this calculation only. Lazily capture complete
+   // trace(s), assert exact equality with the displayed frozen run, then reuse
+   // the same ledger for the V3 auto reference and the effect catalog.
+   const tracedRuns=new Map<'jerry'|'reference',ReturnType<typeof traceDummyV2Run>>();
+   function traceFor(key:'jerry'|'reference',run:V2Run){
+    const cached=tracedRuns.get(key);if(cached)return cached;
     const traced=traceDummyV2Run(scene,controls,key);
     if(canonicalJson(traced.run)!==canonicalJson(run))throw Error('Different preview');
-    return {key,label,report:run.report,primaryBoss:run.scene.primaryBoss,ledger:traced.ledger};
-   })});
-   setGeneration(n=>n+1);setError('');
+    tracedRuns.set(key,traced);return traced;
+   }
+   onCoverage({runs:coverage,trace:()=>runs.map(({key,label,run})=>({
+    key,label,report:run.report,primaryBoss:run.scene.primaryBoss,ledger:traceFor(key,run).ledger,
+   }))});
+   try{
+    const exactCards=bindAutomaticPreviewCards(cards,slots,selected,cardStep);
+    setAutomaticCapture({cards:exactCards,read:()=>runs.map(({key,run})=>{
+     const traced=traceFor(key,run);
+     return automaticEffectReference({run:traced.run,ledger:traced.ledger,cards:exactCards.map(({slotId,catalogId,level})=>({slotId,catalogId,level})),binding:'same-current-capture-selection',cardStep});
+    })});
+   }catch{setAutomaticError('目前插槽與精確卡片版本無法核對，不產生本次 V3 自動參考。')}
+   setAutomaticStamp(liveStamp);setGeneration(n=>n+1);setError('');
   }catch(e){
    setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、卡片或模型資料無法核對，未產生預覽。');
   }
@@ -91,12 +114,12 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
   <details className="dummy-detail"><summary>進階觸發與場景條件（必須核對）</summary>
   <div className="loadout-fields dummy-fields">
    {keys.map(k=><label key={k}>{fields[k]}<input required type="number" step="any" inputMode="decimal" value={values[k]}
-    onChange={e=>{setValues({...values,[k]:e.target.value});setConfirmed(false);setPair(undefined);setSingle(undefined);onCoverage(null);setError('');setCaptureNotice('');}}/></label>)}
+    onChange={e=>{setValues({...values,[k]:e.target.value});setConfirmed(false);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/></label>)}
   </div>
   </details>
   {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
   <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
-   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);onCoverage(null);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
+   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>計算 v2 預覽</button>
   {error&&<p role="alert">{error}</p>}
   {(pair||single)&&<DummyBattleReport skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
@@ -119,6 +142,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
      <li key={k}>{sourceNames[k]}：{sourceStatus(pair.jerry,k,format)}／{sourceStatus(pair.reference,k,format)}</li>)}</ul>
    </details>
   </div>}
+  {confirmed&&automaticStamp===liveStamp&&(pair||single)&&<EffectV3AutomaticPreview key={'auto:'+generation} capture={automaticCapture} bindingError={automaticError}/>}
   {pair&&compareConfig&&<DummyV2Compare key={generation+':'+compareConfig.identity} pair={pair} config={compareConfig}/>}
   {pair&&<DummyV2Diagnostics key={generation} pair={pair} controls={{...values,trialId:'',measured}}/>}
  </section>;

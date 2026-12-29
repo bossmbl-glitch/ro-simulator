@@ -289,8 +289,11 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   radius:activeRun.scenario.radius,primaryBoss:boss,
  }:null;
  const transientSelection=trial?{key:trial.key,name:trial.name,...(replacementSlot?.current?{replacement:{slotId:replacementSlot.id,cardKey:replacementSlot.current.key}}:{})}:null;
- const coverageKey=JSON.stringify([weaponKey,previewProfile,job,chosenSkill,modelMode,trialId,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
+ const currentSlotKey=JSON.stringify(slots.map(slot=>[slot.id,slot.current?.key??null,selected[slot.id]??null]));
+ const observedCaptureIdentity=JSON.stringify([previewProfile,weaponKey,ascensionInputKey,packedTalent,selected,gearSkillDamage,skillLinkage?.rows,slots.map(slot=>[slot.id,slot.current?.key??null])]);
+ const coverageKey=JSON.stringify([weaponKey,previewProfile,job,chosenSkill,modelMode,trialId,currentSlotKey,observedCaptureIdentity,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
  const currentCoverage=coverage?.key===coverageKey?coverage.capture:null;
+ useEffect(()=>{setCoverage(previous=>previous?.key===coverageKey?previous:null);setTraceError('')},[coverageKey]);
  function captureCoverage(capture:CoverageCapture|null){setCoverage(capture?{key:coverageKey,capture}:null);setTraceError('')}
  function selectSkill(id:string){
   setChosenSkill(id);setShowObservedSkill(id!=='rolling_cutter'||job!=='guillotine_cross');
@@ -312,8 +315,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     </Suspense>:<><p>請先停用試用卡，再預覽目前配裝。</p><p>v2 試卡比較需要相容版本的十字斬首者、有效等級及場景，並清空實測單次暴擊欄，不能用原配裝實測值推測試用傷害。</p></>):previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>只有十字斬首者適用迴旋斬；其他職業使用固定命中模型。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>載入 v2 模型…</p>}>
-     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp,modelMode])}
-      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}
+     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,currentSlotKey,panel.hp,modelMode])}
+      base={previewBase} cards={equipped} slots={slots} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}
       compareConfig={trialId||modelMode!=='compare'?undefined:{identity:JSON.stringify([weaponKey,ascensionInputKey]),cardStep,slots,skillBonus,compareWeapons,panelFor,ascensionPlan}}/>
     </Suspense>)}
   </details>
@@ -378,7 +381,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    <summary>其他職業／技能：實測命中模型</summary>
    {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],chosenSkill,modelMode])}
-     job={job} records={records} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={isCutter?'':chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
+     job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={isCutter?'':chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
   </details>
 
    {isCutter&&<>
@@ -499,7 +502,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    </>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
-   {tab==='effects'&&<><DummyEffectCatalog options={options} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
+   {tab==='effects'&&<><DummyEffectCatalog options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>

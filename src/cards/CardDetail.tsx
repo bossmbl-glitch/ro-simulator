@@ -1,3 +1,4 @@
+import {CardRankEvidence} from './CardRankEvidence';
 import {jerryAscensionAnnouncement} from '../jerry-card-ascension';
 import {isJerryBeelzebub} from '../jerry-card-observations';
 import {useLayoutEffect,useMemo,useRef} from 'react';
@@ -93,6 +94,7 @@ export function CardDetail({card,allCards,rules,stages,lap,plus:selectedPlus,gsJ
  const title=cardName(card,rules,lap)+(plus?'+'+plus:'');
  return <article className="card-inspector" ref={root}>
   <div className="detail-hero">{artwork}<div className="hero-info"><h2>{title}</h2><p>鑲嵌部位：{cardSlot(card)} · {TIER_LABELS[tier]}</p></div></div>
+  <CardRankEvidence card={card} rules={rules} stages={stages} lap={lap} plus={plus}/>
   {versions.length>1&&<div className="card-detail-controls" role="group" aria-label="卡片版本" data-focus-group="versions">{versions.map(version=><Chip key={version.id} active={version.id===card.id} onClick={()=>pickVersion('versions',version)}>{versionLabel(version)}</Chip>)}</div>}
   {(!raid||maxPlus>0)&&<div className="card-detail-controls" role="group" aria-label={raid?'副本合成等級':'選擇週目與合成等級'}>
    {raid?<Chip active={!plus} onClick={()=>setPlus(0)}>未合成</Chip>:rules.labels.map((label,index)=><Chip key={label} active={!plus&&index+1===lap} onClick={()=>setLap(index+1)}>{label}{index+1===rules.max?' · 改⁵':''}</Chip>)}

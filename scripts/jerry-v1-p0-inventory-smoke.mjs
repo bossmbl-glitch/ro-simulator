@@ -12,7 +12,17 @@ await withPreview({},async(browser,base)=>{
   await page.getByRole('dialog').getByRole('button',{name:'關閉',exact:true}).click();
   await page.getByRole('button',{name:'我的庫存',exact:true}).click();
   const row=page.locator('.loadout-inventory tbody tr').filter({hasText:'傘蜥王'});
-  const cells=row.getByRole('cell');assert.match(await cells.nth(2).innerText(),/^23/);assert.equal(await cells.nth(3).innerText(),'1');assert.equal(await cells.nth(4).innerText(),'23','simulation copy cannot add physical material');
+  assert.equal(await row.getAttribute('data-inventory-holding'),'23');
+  assert.equal(await row.getAttribute('data-inventory-demand'),'1');
+  assert.equal(await row.getAttribute('data-inventory-shortage'),'0');
+  assert.match(await row.getByRole('cell').nth(1).innerText(),/^23/);
+  assert.match(await row.getByRole('button',{name:/修改.*卡冊張數/}).innerText(),/卡冊 23/);
+  const rawOwned=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned);
+  assert.deepEqual(await rawOwned(),{'4678:0:6':23},'simulation copy cannot add physical material');
+  await page.getByRole('group',{name:'常用庫存功能'}).getByRole('button',{name:'升階需求'}).click();
+  const asc=page.getByRole('dialog',{name:'升階目標'});await asc.waitFor();
+  assert.match(await asc.locator('.loadout-ascension-row').innerText(),/庫存 23 張/,'available material remains 23');
+  await asc.getByRole('button',{name:'關閉',exact:true}).click();
   const income=page.locator('.inventory-income');await income.locator('summary').first().click();
   await income.getByLabel('收入批次編號').fill('A');await income.getByLabel('單次收入文字').fill('4678:0:6，１９');
   await income.getByRole('button',{name:'預覽收入',exact:true}).click();await income.getByRole('button',{name:'確認收入入帳',exact:true}).click();

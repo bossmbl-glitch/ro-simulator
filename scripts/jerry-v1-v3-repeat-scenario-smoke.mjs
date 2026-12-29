@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import {withPreview} from './preview-browser.mjs';
+import {openDummyDetails} from './dummy-acceptance-helpers.mjs';
+await withPreview({},async(browser,base)=>{
+ for(const width of [390,1280]){
+  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();page.setDefaultTimeout(15000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummy.waitFor();
+   await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
+   const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});await effects.waitFor();
+   const before=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   async function open(id){
+    await effects.getByLabel('卡片特效搜尋').fill(String(id));
+    const card=effects.locator('[data-card-id="'+id+'"]');await card.waitFor();
+    await openDummyDetails(card.locator('summary').first());
+    const panel=card.locator('[data-v3-repeat-reference="'+id+'"]');
+    assert.equal(await panel.count(),1,'repeat panel '+id);
+    await openDummyDetails(panel.locator('summary').first());
+    return {card,panel};
+   }
+   async function config(panel,choice,count='2',first='1',every='2',duration='30'){
+    await panel.getByLabel('重複事件類型').selectOption(choice);
+    await panel.getByLabel('重複情境模式').selectOption('ordinary');
+    await panel.getByLabel('事件角色').selectOption('player');
+    await panel.getByLabel('情境總期間（秒）').fill(duration);
+    await panel.getByLabel('事件時序').selectOption('count');
+    await panel.getByLabel(choice==='ready-cast'?'首次就緒時間（秒）':'首次事件時間（秒）').fill(first);
+    await panel.getByLabel('重複次數').fill(count);
+    await panel.getByLabel('每次間隔（秒）').fill(every);
+   }
+   async function clickResult(panel){
+    await panel.getByRole('button',{name:'查看重複事件參考'}).click();
+    const result=panel.getByRole('region',{name:'明確重複事件結果',exact:true});await result.waitFor();
+    assert.match(await result.innerText(),/不加入 DPS/);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow / '+width);
+    return result;
+   }
+   let {card:detail,panel}=await open(4145);
+   assert.ok(await detail.locator('[data-v3-reference="4145"]').count()>=1,'original reference preserved');
+   await config(panel,'ready-cast','2','8','8');
+   await panel.getByLabel('每次就緒後施法延遲（秒）').fill('1');
+   await panel.getByLabel('明確施放技能 ID').fill('rolling_cutter');
+   await panel.getByLabel('效果前剩餘冷卻（秒）').fill('14');
+   let result=await clickResult(panel);
+   assert.match(await result.innerText(),/已執行隔離參考模型/);
+   assert.equal(await result.getByText(/參考縮減 7 秒/).count(),2);
+   // Blank field remains unknown rather than retaining old result or guessing a cast.
+   await panel.getByLabel('明確施放技能 ID').fill('');
+   assert.equal(await result.count(),0);
+   result=await clickResult(panel);assert.match(await result.innerText(),/未代入|省略 2 筆/);
+
+   ({panel}=await open(4357));await config(panel,'hit');
+   await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('scenario-target');
+   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel('判定前 HP').fill('5');await panel.getByLabel('最大 HP').fill('100');
+   result=await clickResult(panel);assert.match(await result.innerText(),/血量門檻符合；未推定擊殺/);
+   assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   await config(panel,'kill','3','1','1');
+   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel('明確擊殺來源').selectOption('execute4357');
+   result=await clickResult(panel);assert.match(await result.innerText(),/3 層/);
+
+   ({panel}=await open(4144));await config(panel,'revive');
+   await panel.getByLabel('平均單次命中（選填）').fill('100');
+   await panel.getByLabel('範圍候選目標 ID（選填）').fill('target-a');
+   await panel.getByLabel('範圍目標類型').selectOption('normal');
+   await panel.getByLabel('實際假設距離（公尺）').fill('2');
+   await panel.getByLabel('範圍目標是否存活').selectOption('yes');
+   result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：target-a/);assert.match(await result.innerText(),/僅首次復活有效/);
+
+   ({panel}=await open(4403));await config(panel,'kill');
+   await panel.getByLabel('目標類型').selectOption('elite');
+   await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
+   await panel.getByLabel('剩餘冷卻的技能 ID（選填）').fill('rolling_cutter');
+   await panel.getByLabel('該技能剩餘冷卻（秒）').fill('1');
+   result=await clickResult(panel);assert.equal(await result.getByText(/依輸入可套用 1 秒/).count(),2);
+
+   ({panel}=await open(4131));await config(panel,'cast','9','1','1');
+   await panel.getByLabel('明確施放技能 ID').fill('rolling_cutter');
+   await panel.getByLabel('此次施法明確納入計數').selectOption('yes');
+   await panel.getByLabel('該技能明確可以雙重施放').selectOption('yes');
+   result=await clickResult(panel);assert.match(await result.innerText(),/本次符合必定雙重施放條件/);
+
+   ({panel}=await open(27209));await config(panel,'hit');
+   await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('poison-target');
+   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel('明確符合事件資格').selectOption('yes');
+   result=await clickResult(panel);assert.match(await result.innerText(),/僅投影預覽（未執行處理器）/);
+   assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
+   assert.deepEqual(errors,[]);
+   console.log('PASS 5 repeat handlers + generic preview / '+width+'px');
+  }finally{await context.close();}
+ }
+});
