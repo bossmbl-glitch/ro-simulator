@@ -19,6 +19,7 @@ import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
 const Preview=lazy(()=>import('./DummyV2Preview'));
+const TrialPreview=lazy(()=>import('./DummyV2Trial'));
 const ObservedSkill=lazy(()=>import('./ObservedSkillDummy'));
 const cachedDummy=createDummyCache();
 type Props = {
@@ -252,8 +253,13 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     bossFactor:previousRun.bossFactor},
  }:null;
  const validShared=[duration,targetCount,spread,level].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
-  Number(level)===skillLevel&&Number(spread)===previewBase?.radius&&(!gap||Number(gap)===waveGap)&&
+  Number(level)===skillLevel&&Number(spread)===previousRun?.scenario.radius&&(!gap||Number(gap)===waveGap)&&
   (!targetsHit||Number(targetsHit)===hitsPerWave)&&(!measured||measuredHit>0&&Number(measured)===measuredHit);
+ const transientBase=showPreview&&trial&&previousRun&&job==='guillotine_cross'&&!measured.trim()&&previewProfile!==null?{
+  level:skillLevel,mode,skillBonus,signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
+  radius:previousRun.scenario.radius,primaryBoss:boss,
+ }:null;
+ const transientSelection=trial?{key:trial.key,name:trial.name,...(replacementSlot?.current?{replacement:{slotId:replacementSlot.id,cardKey:replacementSlot.current.key}}:{})}:null;
  return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
   <h2>傷害木樁</h2>
   <details className="dummy-box dummy-detail" onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
@@ -446,7 +452,12 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   </details>
   <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
    <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
-   {showPreview&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
+   {showPreview&&(trialId?(transientBase&&transientSelection&&validShared?
+    <Suspense fallback={<p>載入 v2 試卡比較…</p>}>
+     <TrialPreview key={JSON.stringify([previewProfile,weaponKey,levelSource,transientBase,transientSelection,cardStep,equipped.map(c=>c.key),trialCards.map(c=>c?.key),panel,currentPanel])}
+      base={transientBase} selection={transientSelection} cardStep={cardStep}
+      current={{cards:equipped,panel}} candidate={{cards:trialCards.filter((card):card is CardOption=>!!card),panel:currentPanel}}/>
+    </Suspense>:<><p>請先停用試用卡，再預覽目前配裝。</p><p>v2 試卡比較需要相容版本的十字斬首者、有效等級及場景，並清空實測單次暴擊欄，不能用原配裝實測值推測試用傷害。</p></>):previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>載入 v2 模型…</p>}>
      <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
