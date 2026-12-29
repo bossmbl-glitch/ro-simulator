@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import catalog from '../public/data/skills.json' with {type:'json'};
+import {runObservedSkill,observedSkillOptions} from '../src/observed-skill-dummy.ts';
+import {aggregateDamage} from '../src/damage-event-ledger.ts';
+const s={duration:2,gap:1,targetCount:2,targetsHit:2,radius:1,hurtGap:0,incomingDamage:0,playerHp:100,primaryHp:100,
+ primaryBoss:false,playerMaxHp:500,rawGearCardFlee:0,crit:100,critMultiplier:2,dotBonus:0,hpBonus:0,burnCrit:false,
+ primaryNormal:40,primaryCritical:100,otherNormal:20,otherCritical:60};
+test('non-cutter recorded direct hits use exact skill, separate target values and deterministic cadence without inferred multiplier',()=>{
+ const a=runObservedSkill(catalog,'mage','firebolt',s,[],100000,true);
+ assert.equal(a.skillId,'firebolt');
+ assert.equal(a.old.allDps,160);assert.equal(a.old.primaryDps,100);
+ assert.equal(a.reference.allDps,160);assert.equal(a.reference.primaryDps,100);
+ assert.ok(a.reference.ledger.events.every(x=>x.skillId==='firebolt'));
+ assert.equal(aggregateDamage(a.reference.ledger,'skill-effect','all').knownDamage,320);
+ const normal=runObservedSkill(catalog,'mage','firebolt',{...s,crit:0},[],100000,true);
+ assert.equal(normal.old.allDps,60);assert.equal(normal.old.primaryDps,40);
+});
+test('actual slot card effects use same v2 source ledger and do not relabel observed skill as rolling cutter',()=>{
+ const cards=[{key:'4430',card:{id:4430},name:'伊芙莉特',special:['燃燒'],lap:6,plus:0}];
+ const a=runObservedSkill(catalog,'mage','firebolt',s,cards,100000,true);
+ assert.ok(a.reference.report.ifrit.damage>0);
+ assert.ok(a.reference.ledger.events.some(x=>x.effectId==='ifrit'&&x.skillId==='firebolt'));
+ assert.equal(aggregateDamage(a.reference.ledger,'effect','all').knownDamage/2,a.reference.allDps);
+ assert.equal(a.reference.allDps>=a.reference.primaryDps,true);
+});
+test('unregistered, wrong-job, unconfirmed, contradictory or missing inputs reject instead of guessing',()=>{
+ assert.ok(observedSkillOptions(catalog,'mage').some(x=>x.id==='firebolt'));
+ assert.throws(()=>runObservedSkill(catalog,'mage','rolling_cutter',s,[],100000,true));
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',s,[],100000,false));
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',{...s,crit:50,primaryNormal:0},[],100000,true));
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',{...s,otherCritical:0},[],100000,true));
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',{...s,hurtGap:0,incomingDamage:10},[],100000,true));
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',{...s,hurtGap:1e-8,incomingDamage:10},[],100000,true));
+});
+test('all 40 catalog jobs can select an explicit non-passive registered skill without inventing damage',()=>{
+ assert.equal(catalog.jobs.length,40);
+ for(const job of catalog.jobs){
+  const options=observedSkillOptions(catalog,job.id);
+  assert.ok(options.length,job.id);
+  const r=runObservedSkill(catalog,job.id,options[0].id,s,[],100000,true);
+  assert.equal(r.reference.allDps,160,job.id);
+  assert.ok(r.reference.ledger.events.every(x=>x.skillId===options[0].id));
+ }
+});

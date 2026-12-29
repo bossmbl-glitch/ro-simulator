@@ -18,6 +18,7 @@ import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
 const Preview=lazy(()=>import('./DummyV2Preview'));
+const ObservedSkill=lazy(()=>import('./ObservedSkillDummy'));
 const cachedDummy=createDummyCache();
 type Props = {
  records:RecordedSkillLevels; previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
@@ -76,6 +77,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const [replacement,setReplacement]=useState('');
  const [ranking,setRanking]=useState<'all'|'primary'>(savedPreferences?.ranking??defaultDummyPreferences.ranking);
  const [showPreview,setShowPreview]=useState(false);
+ const [showObservedSkill,setShowObservedSkill]=useState(false);
  const [captureNotice,setCaptureNotice]=useState('');
  const [observation,setObservation]=useState<{key:string;all:string;primary:string;confirmed:boolean}|null>(null);
  const [removedSocket,setRemovedSocket]=useState('');
@@ -253,7 +255,13 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   (!targetsHit||Number(targetsHit)===hitsPerWave)&&(!measured||measuredHit>0&&Number(measured)===measuredHit);
  return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
   <h2>傷害木樁</h2>
-  <p className="loadout-effects">迴旋斬 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
+  <details className="dummy-box dummy-detail" onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
+   <summary>其他職業／技能：實測命中模型</summary>
+   {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
+    <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job]])}
+     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel}/></Suspense>)}
+  </details>
+  <p className="loadout-effects">迴旋斬原模型 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
   <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
   <div className="dummy-layout">
    <div className="dummy-box">
