@@ -1,8 +1,7 @@
+import {cutterRecord,cutterDirect} from './rolling-cutter';
+import type {RecordedSkillLevels} from './recorded-skill-levels';
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
-import {attackPower} from './damage-formula';
 import {cooldownSeconds} from './combat-calculators';
-import {computeOverflowDamage} from './overflow-damage';
-import {characterJobDamageFactor} from './loadout-damage';
 import type {projectedPanel} from './loadout-attributes';
 import type {CardOption,FitSlot} from './card-loadout';
 import {dummyCardAbility,dummySources,type DummySource,type DummyScenario} from './loadout-training-dummy';
@@ -15,15 +14,13 @@ import {parseObservedDps} from './observed-dps';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
-import bossSkills from './data/hans-boss-skill-multipliers.json';
-import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
 const Preview=lazy(()=>import('./DummyV2Preview'));
 const cachedDummy=createDummyCache();
 type Props = {
- previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
+ records:RecordedSkillLevels; previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  weaponKey:string;
  compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
  panelFor:(cards:(CardOption|null)[])=>Panel;
@@ -59,7 +56,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
+export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
  const [targetCount,setTargetCount]=useState(savedPreferences?.targetCount??defaultDummyPreferences.targetCount);
  const [targetsHit,setTargetsHit]=useState(savedPreferences?.targetsHit??defaultDummyPreferences.targetsHit);
  const [spread,setSpread]=useState(savedPreferences?.spread??defaultDummyPreferences.spread);
@@ -67,7 +64,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const [gap,setGap]=useState(savedPreferences?.gap??defaultDummyPreferences.gap);
  const [hurtGap,setHurtGap]=useState(savedPreferences?.hurtGap??defaultDummyPreferences.hurtGap);
  const [measured,setMeasured]=useState('');
- const [level,setLevel]=useState(savedPreferences?.level??defaultDummyPreferences.level);
+ const [manualLevel,setLevel]=useState(savedPreferences?.level??defaultDummyPreferences.level);
  const [mode,setMode]=useState<'raid'|'expedition'>(savedPreferences?.mode??defaultDummyPreferences.mode);
  const [boss,setBoss]=useState(savedPreferences?.boss??defaultDummyPreferences.boss);
  const [signature,setSignature]=useState(savedPreferences?.signature??defaultDummyPreferences.signature);
@@ -86,7 +83,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const [counterError,setCounterError]=useState('');
 
  const [preferenceMessage,setPreferenceMessage]=useState('');
- const preferences:DummyPreferences={schema:1,targetCount,targetsHit,spread,duration,gap,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit,ranking};
+ const preferences:DummyPreferences={schema:1,targetCount,targetsHit,spread,duration,gap,hurtGap,level:manualLevel,mode,boss,signature,jerrySignature,burnCrit,ranking};
  const validPreferences=isDummyPreferences(preferences);
  function restorePreferences(p:DummyPreferences){
   setTargetCount(p.targetCount);setTargetsHit(p.targetsHit);setSpread(p.spread);setDuration(p.duration);setGap(p.gap);setHurtGap(p.hurtGap);
@@ -125,33 +122,29 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const hitsPerWave=Math.trunc(numberIn(targetsHit,size,1,size));
  const seconds=numberIn(duration,30,1,120);
  const waveGap=numberIn(gap,cooldownSeconds(4,currentPanel.haste),.1,120);
- const skillLevel=Math.trunc(numberIn(level,1,1,30));
+ const record=cutterRecord({modelId:previewProfile===null?null:CURRENT_MODEL,job,skill:'rolling_cutter'},records);
+ const [override,setOverride]=useState(false);
+ useEffect(()=>setOverride(false),[previewProfile,job,record.level]);
+ const levelSource=record.level&&!override?'recorded':'manual';
+ const level=levelSource==='recorded'?String(record.level):manualLevel;
+ const skillLevel=Number(level);
+ const validLevel=Number.isInteger(skillLevel)&&skillLevel>=1&&skillLevel<=30;
  const measuredHit=numberIn(measured,0,0,1e30);
- const directAvailable=measuredHit>0||job==='guillotine_cross';
+ const directAvailable=validLevel&&(measuredHit>0||job==='guillotine_cross');
  const raid=mode==='raid';
- const jobSkillFactor=balance.K.guillotine_cross.rolling_cutter[raid?0:1];
- const bossFactor= bossSkills.jobs.guillotine_cross.rolling_cutter;
  const referenceSignature=(raid?rollingSignature?.raid:rollingSignature?.expedition)??1;
  const newSignature=signature?referenceSignature:1;
  const oldSignature=numberIn(jerrySignature,1,1,100);
- const isMainBoss=(target:number)=>boss&&target===0;
  const run=(newer:boolean,stats:Panel,active:typeof abilities,bonus=skillBonus)=>{
-  const overflow=computeOverflowDamage({doubleChancePct:stats.doubleCast,canDouble:true,pierceChancePct:stats.rawPierce,
-   canPierce:false,castHastePts:0,dex:stats.stats.dex,castKind:'none',pvp:false}).totalMult;
-  const baseBeforeSignature=31*(1+.2*(skillLevel-1))*attackPower(stats.meleeAtk,2)*(1+stats.damageBonus/100)
-   *characterJobDamageFactor('guillotine_cross')*jobSkillFactor*(1+bonus/100);
-  const hitBase=baseBeforeSignature*(newer?newSignature:oldSignature);
+  const {direct,baseBeforeSignature,overflow,bossFactor}=cutterDirect({modelId:CURRENT_MODEL,job,skill:'rolling_cutter',
+   level:skillLevel,mode,stats,bonus,signature:newer?newSignature:oldSignature,boss,measuredHit});
   const scenario:DummyScenario={
    duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
    hurtGap:numberIn(hurtGap,0,0,120),crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,
    hpBonus:Math.max(0,stats.hpBonus-stats.vitHpBonus),burnMultiplier:burnCrit?stats.critMult:1,abilities:active,newer,
-   direct:(target,critical)=>{
-    if(measuredHit>0)return critical?measuredHit:measuredHit*(1+overflow)/Math.max(1,stats.critMult+overflow);
-    const targetFactor=isMainBoss(target)?bossFactor*(1+stats.bossElite/100)*(1+stats.bossUndead/100):1;
-    return hitBase*((critical?stats.critMult:1)+overflow)*targetFactor;
-   },
+   direct,
   };
-  return {scenario,baseBeforeSignature,overflow,report:cachedDummy(scenario,CURRENT_MODEL)};
+  return {scenario,bossFactor,baseBeforeSignature,overflow,report:cachedDummy(scenario,CURRENT_MODEL)};
  };
  const previousRun=directAvailable?run(false,currentPanel,abilities):undefined;
  const nextRun=directAvailable?run(true,currentPanel,abilities):undefined;
@@ -164,7 +157,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  // A measurement belongs to the current encounter and role. Never transfer it
  // across a trial, changed configuration, or different character/weapon.
  const observationKey=previousRun&&nextRun&&!trialId&&previewProfile!==null?JSON.stringify([previewProfile,weaponKey,job,cardStep,
-  duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit,measured,
+  duration,targetCount,targetsHit,spread,gap,hurtGap,level,levelSource,mode,boss,signature,jerrySignature,burnCrit,measured,
   previousRun.scenario,oldSignature,newSignature,unmodeled.map(card=>card.key)]):'';
  useEffect(()=>{setObservation(prior=>prior?.key===observationKey?prior:null);},[observationKey]);
  const observed=observation?.key===observationKey?observation:null;
@@ -177,11 +170,11 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
 
  // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
  // Measured direct hits contain the original card's effect and cannot isolate its removal.
- const countersAllowed=previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
+ const countersAllowed=validLevel&&previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
  type WeaponRow={active:boolean;unmodeled:boolean;models:{all:number;primary:number}[]};
  const [comparison,setComparison]=useState<{key:string;rows:(WeaponRow|null)[]|null}|null>(null);
  const comparisonKey=countersAllowed?JSON.stringify([weaponKey,previewProfile,job,cardStep,duration,gap,waveGap,targetCount,targetsHit,
-  spread,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit]):'';
+  spread,hurtGap,level,levelSource,mode,boss,signature,jerrySignature,burnCrit]):'';
  useEffect(()=>{setComparison(null);},[comparisonKey]);
  const visibleComparison=comparisonKey&&comparison?.key===comparisonKey?comparison:null;
  function comparePlans(){
@@ -204,7 +197,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const removedPanel=remaining?panelFor(remaining):null;
  const counterKey=removedPanel&&remaining?JSON.stringify([previewProfile,job,cardStep,removedSocket,
   slots.map(slot=>[slot.id,slot.current?.key]),panel,removedPanel,skillBonus,seconds,waveGap,size,hitsPerWave,spread,hurtGap,
-  skillLevel,mode,boss,oldSignature,newSignature,burnCrit]):'';
+  skillLevel,levelSource,mode,boss,oldSignature,newSignature,burnCrit]):'';
  const currentCounterfactual=counterKey&&counterfactual?.key===counterKey?counterfactual:null;
  useEffect(()=>{setCounterfactual(previous=>previous?.key===counterKey?previous:null);setCounterError('');},[counterKey]);
  function calculateCounterfactual(){
@@ -253,7 +246,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
   hpBonus:previousRun.scenario.hpBonus,burnMultiplier:previousRun.scenario.burnMultiplier,primaryBoss:boss,
   direct:measuredHit>0?{basis:'measured-input-estimate' as const,measuredCrit:measuredHit,overflow:previousRun.overflow}:
    {basis:'model-input-estimate' as const,baseBeforeSignature:previousRun.baseBeforeSignature,overflow:previousRun.overflow,
-    bossFactor:boss?bossFactor*(1+panel.bossElite/100)*(1+panel.bossUndead/100):1},
+    bossFactor:previousRun.bossFactor},
  }:null;
  const validShared=[duration,targetCount,spread,level].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
   Number(level)===skillLevel&&Number(spread)===previewBase?.radius&&(!gap||Number(gap)===waveGap)&&
@@ -261,6 +254,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
   <h2>傷害木樁</h2>
   <p className="loadout-effects">迴旋斬 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
+  <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
   <div className="dummy-layout">
    <div className="dummy-box">
     <h3>副本場景</h3>
@@ -280,7 +274,8 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
     </div>
     <details className="dummy-detail"><summary>技能等級、招牌與觸發條件</summary>
      <div className="loadout-fields dummy-fields">
-      <DummyField label="迴旋斬等級" value={level} onChange={setLevel} min={1} max={30} step={1}/>
+      {record.level!==undefined&&<label><input type="checkbox" checked={override} onChange={e=>setOverride(e.target.checked)}/>手動覆寫角色記錄 Lv.{record.level}</label>}
+      {levelSource==='manual'&&<DummyField label="迴旋斬等級" value={manualLevel} onChange={setLevel} min={1} max={30} step={1}/>}
       <DummyField label="Jerry 招牌倍率" value={jerrySignature} onChange={setJerrySignature} min={1} max={100} placeholder="1"/>
       <DummyField label="角色受擊間隔（秒）" value={hurtGap} onChange={setHurtGap} min={0} max={120} placeholder="0，不受擊"/>
      </div>
@@ -288,11 +283,11 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
      <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={event=>setBurnCrit(event.target.checked)}/>角色已有燃燒暴擊能力</label>
     </details>
     <details className="dummy-detail"><summary>木樁場景偏好</summary>
-     <p className="loadout-effects">明確保存目前一般場景、等級試算與戰報排序，跟隨各角色草稿及移機碼。實測單次暴擊、試用卡、實測 DPS、模型結果及 V2 條件不存入偏好。</p>
+     <p className="loadout-effects">明確保存目前一般場景、手動試算等級 Lv.{manualLevel}（不改角色記錄）與戰報排序，跟隨各角色草稿及移機碼。實測單次暴擊、試用卡、實測 DPS、模型結果及 V2 條件不存入偏好。</p>
      <button type="button" disabled={!savePreferences||!validPreferences} onClick={()=>{
       if(savePreferences&&validPreferences)setPreferenceMessage(savePreferences(preferences)?'木樁場景偏好已保存於本機角色草稿。':'偏好未保存，請保留設定並重試。');
      }}>儲存目前木樁場景</button>
-     <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
+     <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setOverride(true);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
      {!validPreferences&&<p>請核對數值範圍後才能保存場景。</p>}{preferenceMessage&&<p role="status">{preferenceMessage}</p>}
     </details>
     <h3>已裝備的卡片特效</h3>
@@ -319,7 +314,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
    </div>
    <div className="dummy-box">
     <h3>傷害戰報</h3>
-    {!previous||!next?<p role="status">迴旋斬的配裝估算使用十字斬首者。你也可在上方輸入實測暴擊來試算。</p>:<>
+    {!validLevel?<p role="status">請填寫 1–30 級整數。</p>:!previous||!next?<p role="status">迴旋斬的配裝估算使用十字斬首者。你也可在上方輸入實測暴擊來試算。</p>:<>
      <div className="loadout-fields">
       <label>排名依據<select value={ranking} onChange={event=>setRanking(event.target.value==='primary'?'primary':'all')}>
        <option value="all">全部目標</option><option value="primary">只看主目標</option>
@@ -357,7 +352,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
       if(!saveSnapshot||trialId||!previousRun||!nextRun||observationBlocked)return;
       try{
        const frozen=createRecordedDummyDps({
-        modelId:CURRENT_MODEL,job,level:skillLevel,mode,boss,measuredCrit:measuredHit>0?measuredHit:null,
+        modelId:CURRENT_MODEL,job,level:skillLevel,levelSource,mode,boss,measuredCrit:measuredHit>0?measuredHit:null,
         signatureEnabled:signature,jerrySignature:oldSignature,referenceSignature:newSignature,burnCrit,skillBonus,
         unmodeledCards:unmodeled.map(card=>card.key),
         ...(parsedObserved&&observed?.confirmed?{observedDps:parsedObserved}:{}),
@@ -442,9 +437,9 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
   <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
    <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
    {showPreview&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
-    !previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
+    !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>載入 v2 模型…</p>}>
-     <Preview key={JSON.stringify([previewProfile,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
+     <Preview key={JSON.stringify([previewProfile,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
       base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature}/>
     </Suspense>)}
   </details>

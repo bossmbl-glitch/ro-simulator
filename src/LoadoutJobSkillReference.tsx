@@ -44,7 +44,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
     <p className="loadout-effects">HANS 圖鑑來源版 {catalog.source.version??'未記錄'}；整理日期 {catalog.reviewedAt}。非目前遊戲實測。</p>
     {job==='super_novice'&&<p className="loadout-effects">只列圖鑑直接登錄的專屬技能；可學習的其他技能及實際啟用尚未在此核對。</p>}
     <p className="loadout-effects">目前已計入的裝備詞綴與天賦專屬增傷以同一計算來源顯示。未列出不等於零；條件效果、通用傷害和實際技能等級仍未換算為單招 DPS。</p>
-    <p className="loadout-effects">可記錄你手填的目前角色／職業技能等級；空白代表未記錄，0 為明確手填值。未驗證遊戲學習門檻，不會自動計入面板或木樁。切換角色保存其各自紀錄。</p>
+    <p className="loadout-effects">可記錄你手填的目前角色／職業技能等級；空白代表未記錄，0 為明確手填值。未驗證遊戲學習門檻，不改面板。現行十字斬首者木樁會採用迴旋斬 1–30 級記錄，可手動覆寫。切換角色保存其各自紀錄。</p>
     {talents.error&&<p role="status">天賦資料未能核對，現有貢獻不包含該天賦配點。</p>}
     {groups.map(({job:entry,entries})=><div key={entry.id} data-skill-job={entry.id}>
      <h3>{RANK_LABELS[entry.rank]??'階段待核'} · {entry.name}</h3>

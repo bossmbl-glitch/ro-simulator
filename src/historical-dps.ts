@@ -14,7 +14,7 @@ export type FrozenDummyRun=Readonly<{
 export type RecordedDummyDps=Readonly<{
  status:'recorded-model';engine:'rolling-cutter-dummy-v1';modelId:string;
  basis:'model-input-estimate'|'measured-input-estimate';
- job:string;skill:'rolling_cutter';level:number;mode:'raid'|'expedition';boss:boolean;
+ job:string;skill:'rolling_cutter';level:number;levelSource?:'manual'|'recorded';mode:'raid'|'expedition';boss:boolean;
  measuredCrit:number|null;signatureEnabled:boolean;jerrySignature:number;referenceSignature:number;burnCrit:boolean;skillBonus:number;
  unmodeledCards:readonly string[];
  observedDps?:ObservedDps;
@@ -55,6 +55,7 @@ export function isHistoricalDps(value:unknown):value is HistoricalDps{
  if(value.status!=='recorded-model')return false;
  const v=value as unknown as RecordedDummyDps;
  try{assertKey(v.modelId);assertKey(v.job);canonicalJson(v);}catch{return false;}
+ if(v.levelSource!==undefined&&v.levelSource!=='manual'&&!(v.levelSource==='recorded'&&v.job==='guillotine_cross'))return false;
  if((v.observedDps!==undefined&&!isObservedDps(v.observedDps))||v.engine!=='rolling-cutter-dummy-v1'||v.skill!=='rolling_cutter'||!integer(v.level,1,30)||
   (v.mode!=='raid'&&v.mode!=='expedition')||typeof v.boss!=='boolean'||typeof v.signatureEnabled!=='boolean'||typeof v.burnCrit!=='boolean'||
   !between(v.jerrySignature,1,100)||!finite(v.referenceSignature)||v.referenceSignature<=0||!finite(v.skillBonus)||
@@ -102,6 +103,11 @@ function validV2(v:Record<string,unknown>):boolean{
 export function matchesHistory(dps:HistoricalDps,rules:string,draft:unknown):boolean{
  if(dps.status!=='recorded-model')return true;
  if(dps.modelId!==rules)return false;
+ if(dps.engine!==dummyV2Engine&&dps.levelSource==='recorded'){
+  if(!obj(draft)||draft.job!==dps.job||!obj(draft.recordedSkillLevels))return false;
+  const levels=draft.recordedSkillLevels[dps.job];
+  return obj(levels)&&levels[dps.skill]===dps.level;
+ }
  return dps.engine!==dummyV2Engine||(obj(draft)&&draft.job===dps.pair.jerry.scene.job&&
   obj(draft.selected)&&canonicalJson(draft.selected)===canonicalJson(dps.selected));
 }

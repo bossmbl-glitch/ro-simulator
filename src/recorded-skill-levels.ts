@@ -1,5 +1,5 @@
 /** User-entered observations, not a learned-skill validator or calculated effect.
- * Preserve old IDs in storage; never infer values or apply these to DPS. */
+ * Preserve old IDs in storage; only explicitly supported models may consume exact observations. */
 export type RecordedSkillLevels=Record<string,Record<string,number>>;
 const safeId=(id:string)=>/^[a-z0-9_-]+$/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
 const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==='object'&&!Array.isArray(value)&&
