@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CURRENT_MODEL} from '../src/equipment-comparison.ts';
 import {cutterDirect} from '../src/rolling-cutter.ts';
 import {dummyCardAbility,previewDummyV2} from '../src/dummy-v2-engine.ts';
-import {evaluateV2Candidate,v2ComparisonPartial,v2CandidateNeeds} from '../src/dummy-v2-candidates.ts';
+import {evaluateV2Candidate,prepareV2Ascension,v2ComparisonPartial,v2CandidateNeeds} from '../src/dummy-v2-candidates.ts';
 import {withoutOneSocket} from '../src/dummy-single-card.ts';
 const panel={meleeAtk:100,damageBonus:0,crit:100,critMult:2,dot:0,doubleCast:0,rawPierce:0,stats:{dex:0},bossElite:0,bossUndead:0,hpBonus:0,vitHpBonus:0};
 const card=(id,name,plus=0)=>({key:id+':'+plus+':6',card:{id},name,special:[name],lap:6,plus});
@@ -44,4 +44,22 @@ test('measured baseline and unconfirmed changed HP / gear-card flee cannot be re
  assert.throws(()=>evaluateV2Candidate(hurt,candidate,step,{playerMaxHp:'900',rawGearCardFlee:''}),/unavailable/);
  const computed=evaluateV2Candidate(hurt,candidate,step,{playerMaxHp:'900',rawGearCardFlee:'12'});
  assert.equal(computed.jerry.scene.playerMaxHp,900);assert.equal(computed.jerry.scene.rawGearCardFlee,12);
+});
+
+test('ascension uses exact candidate slots and existing costs; no stock mutation or inferred costs',()=>{
+ const upgraded=card(4148,'法老改',5),cost={changed:1,limited:0,gs:5,fee:100,unknownFees:0,materialPoints:200,missing:1,unpriced:0,total:300};
+ const slots=[{id:'a',current:pharaoh},{id:'b',current:pharaoh}];
+ const config={slots,skillBonus:0,panelFor:cards=>{assert.deepEqual(cards,[upgraded,pharaoh]);return {...panel,meleeAtk:200}},ascensionPlan:()=>({cards:[upgraded,pharaoh],cost})};
+ const before=JSON.stringify([pair,slots,cost]);
+ const prepared=prepareV2Ascension(config);
+ assert.deepEqual(prepared.cost,cost);
+ const result=evaluateV2Candidate(pair,prepared.candidate,step);
+ assert.equal(result.jerry.scene.abilities.length,2);
+ assert.notEqual(result.jerry.scene.abilities[0].level,pair.jerry.scene.abilities[0].level);
+ assert.notEqual(result.jerry.allDps,pair.jerry.allDps);
+ assert.equal(JSON.stringify([pair,slots,cost]),before);
+ assert.throws(()=>prepareV2Ascension({...config,ascensionPlan:()=>({cards:[upgraded],cost})}),/slot mismatch/);
+ assert.deepEqual(prepareV2Ascension({...config,ascensionPlan:()=>({cards:[pharaoh,pharaoh],cost:{...cost,changed:0,total:null,limited:2}})}).candidate,null);
+ const unknown=prepareV2Ascension({...config,ascensionPlan:()=>({cards:[upgraded,pharaoh],cost:{...cost,total:null,unpriced:1}})});
+ assert.equal(unknown.cost.total,null);
 });
