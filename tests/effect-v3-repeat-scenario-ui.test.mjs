@@ -35,7 +35,7 @@ test('4144 only first explicit revival, 4403 exact cooldown context, 4131 no gue
  assert.ok(unknown.rows.every(row=>row.status==='unknown'));
 });
 test('unsupported common choice/batch remains only projection preview; missing fields stay omissions',()=>{
- const out=r(300148,'hit',{targetId:'target',targetKind:'normal',eligible:true});
+ const out=r(27125,'hurt',{confirmedHit:true,confirmedHpLoss:10});
  assert.equal(out.runner,'preview-only');assert.equal(out.rows.length,0);assert.ok(out.projection.events.length>1);
  const v2=r(4430,'kill',{targetKind:'normal'});assert.equal(v2.runner,'preview-only');assert.equal(v2.projection.batch,null);
  const missing=r(4145,'cast');assert.equal(missing.runner,'preview-only');assert.equal(missing.projection.events.length,1);assert.ok(missing.projection.omissions.length>0);
@@ -355,4 +355,60 @@ test('drill forward path, armor triggering-hit basis and scythe origin independe
  const scythe={confirmedHit:true,readyByCard:{27360:true},rollByCard:{27360:0},originConfirmed:true,basisFor:27360,damageBasis:100,basisConfirmed:true,geometryFor:27360,radiusTargets:[target]};
  assert.equal(r(27360,'hit',scythe).rows.filter(x=>x.detail.kind==='damage').length,2);
  assert.equal(r(27360,'hit',{...scythe,originConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+const timedTarget={targetId:'enemy',targetKind:'normal',targetAlive:true,distance:1};
+test('explicit single-center turret shot with confirmed nearest, only one blast hit and independent basis',()=>{
+ const fields={...timedTarget,eligible:true,turretIndex:0,hasteRatio:1,nearestConfirmed:true,soleBlastConfirmed:true,basisFor:4392,basisConfirmed:true,damageBasis:100};
+ assert.equal(r(4392,'turret-shot',fields).rows.filter(x=>x.detail.kind==='damage').length,2);
+ for(const field of ['nearestConfirmed','soleBlastConfirmed','basisConfirmed']){
+  assert.equal(r(4392,'turret-shot',{...fields,[field]:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ }
+ assert.equal(r(4392,'turret-shot',{...fields,turretIndex:1}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(4392,'turret-shot',{...fields,eligible:undefined}).runner,'preview-only');
+});
+test('shield grant/break and bee spawn/sting pair each explicit timestamp and exact matching identity',()=>{
+ const shield=repeat(4419,'grant-break',{eligible:true,linkedConfirmed:true,maxHp:100,averageHit:100,geometryFor:4419,radiusTargets:[target]},{kind:'count',firstAt:12,count:2,every:12},{duration:30,linkedDelay:1});
+ const out=runRepeatReference(shield);
+ assert.deepEqual(out.projection.events.map(x=>[x.kind,x.time]),[['start',0],['shield-grant',12],['shield-break',13],['shield-grant',24],['shield-break',25]]);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(runRepeatReference({...shield,fields:{...shield.fields,linkedConfirmed:undefined}}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.throws(()=>runRepeatReference({...shield,linkedDelay:undefined}),/delay/);
+ const bee=repeat(4508,'spawn-sting',{...timedTarget,eligible:true,linkedConfirmed:true,basisFor:4508,basisConfirmed:true,damageBasis:100},{kind:'count',firstAt:8,count:2,every:8},{duration:30,linkedDelay:2});
+ const b=runRepeatReference(bee);
+ assert.deepEqual(b.projection.events.map(x=>[x.kind,x.time]),[['start',0],['bee-spawn',8],['bee-sting',10],['bee-spawn',16],['bee-sting',18]]);
+ assert.equal(b.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(runRepeatReference({...bee,linkedDelay:.5}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(runRepeatReference({...bee,fields:{...bee.fields,linkedConfirmed:false}}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(4508,'bee-spawn',{eligible:true},{kind:'once',at:8}).rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+test('explicit cone and rift casts have only supplied angle/target/base and no invented cadence',()=>{
+ for(const [id,choice] of [[4591,'cone-cast'],[27225,'time-rift-cast']]){
+  const fields={...timedTarget,eligible:true,angleFromFacing:15,basisFor:id,basisConfirmed:true,damageBasis:100};
+  const schedule={kind:'count',firstAt:10,count:2,every:10};
+  assert.equal(r(id,choice,fields,schedule).rows.filter(x=>x.detail.kind==='damage').length,2);
+  assert.equal(r(id,choice,{...fields,angleFromFacing:90},schedule).rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,choice,{...fields,basisConfirmed:false},schedule).rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,choice,{...fields,eligible:undefined},schedule).runner,'preview-only');
+  assert.throws(()=>r(id,choice,{...fields,angleFromFacing:181},schedule),/HP|operand/);
+ }
+});
+test('holy ray and hex application use explicit preceding output, strongest target and no generated payments',()=>{
+ const fields={...timedTarget,eligible:true,recent3SecDamage:100,strongestConfirmed:true};
+ const schedule={kind:'count',firstAt:10,count:2,every:10};
+ assert.equal(r(27306,'holy-ray',fields,schedule).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(27306,'holy-ray',{...fields,strongestConfirmed:undefined},schedule).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const hex=r(300145,'hex-apply',fields,schedule);
+ assert.equal(hex.rows.filter(x=>x.detail.kind==='periodic-budget').length,2);
+ assert.equal(hex.rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(hex.projection.events.filter(x=>x.kind==='hex-payment').length,0);
+});
+test('tidal range coefficient and charm current targets require exact independent inputs',()=>{
+ const fields={confirmedHit:true,counterBeforeByCard:{300148:7},rangeStat:1,rangeStatUnitConfirmed:true,keyEffectActive:false,originConfirmed:true,basisFor:300148,damageBasis:100,basisConfirmed:true,geometryFor:300148,radiusTargets:[target]};
+ assert.equal(r(300148,'hit',fields).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(300148,'hit',{...fields,keyEffectActive:true}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const charm={...timedTarget,confirmedHit:true,eligible:true,activeCharmIds:[],rollByCard:{4674:0}};
+ assert.equal(r(4674,'hit',charm).rows.filter(x=>x.detail.kind==='control').length,2);
+ assert.equal(r(4674,'hit',{...charm,activeCharmIds:undefined}).rows.filter(x=>x.detail.kind==='control').length,0);
+ assert.equal(r(4674,'hit',{...charm,activeCharmIds:['enemy']}).rows.filter(x=>x.detail.kind==='control').length,0);
+ assert.equal(r(4674,'hit',{...charm,confirmedHit:undefined}).runner,'preview-only');
 });

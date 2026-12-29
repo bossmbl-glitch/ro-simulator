@@ -27,7 +27,7 @@ export type ReferenceBatch=keyof typeof EVENT_REFERENCE_BATCHES;
 type Actor='player'|'mercenary';
 type TargetKind='normal'|'elite'|'boss';
 type KillOrigin='ordinary'|'unknown'|'execute4357'|'firecracker4994'|'soul4399'|'corpse4607'|'lava4669'|'ant4681'|'servant4488'|'servant4685'|'chest4686'|'fox4687';
-export type CommonEventKind='kill'|'revive'|'cast'|'basic-hit'|'hit'|'hurt'|'dodge'|'interval'|'move'|'main-attack'|'double-cast'|'health-check'|'fatal'|'movement-state'|'regen'|'rage-start'|'entry'|'opening-choice'|'poison-tick';
+export type CommonEventKind='kill'|'revive'|'cast'|'basic-hit'|'hit'|'hurt'|'dodge'|'interval'|'move'|'main-attack'|'double-cast'|'health-check'|'fatal'|'movement-state'|'regen'|'rage-start'|'entry'|'opening-choice'|'poison-tick'|'turret-shot'|'shield-grant'|'shield-break'|'bee-spawn'|'bee-sting'|'cone-cast'|'time-rift-cast'|'holy-ray'|'hex-apply';
 export type ExplicitSchedule=
  {kind:'once';at:number}|
  {kind:'count';firstAt:number;count:number;every:number}|
@@ -42,7 +42,7 @@ export type CommonAssumptions={
  skillId?:string;selectedSkillId?:string;learnedSkillIds?:readonly string[];offeredSkillIds?:readonly string[];
  countsForNineLives?:boolean;canDouble?:boolean;countsForDrain?:boolean;countsForJudgment?:boolean;eligibleForTiger?:boolean;
  fromEcho?:boolean;tigerReady?:boolean;tigerQualified?:boolean;ownerStationary?:boolean;stationaryCostApplies?:boolean;
- pathConfirmed?:boolean;forwardTargetConfirmed?:boolean;originConfirmed?:boolean;stackStateConfirmed?:boolean;confirmedTick?:boolean;basisConfirmed?:boolean;previousHitConfirmed?:boolean;nearestConfirmed?:boolean;keyEffectActive?:boolean;graceSelected?:boolean;confirmedSelection?:boolean;extraPick?:boolean;extraPicksAlreadyConsumed?:number;
+ linkedConfirmed?:boolean;soleBlastConfirmed?:boolean;strongestConfirmed?:boolean;rangeStatUnitConfirmed?:boolean;pathConfirmed?:boolean;forwardTargetConfirmed?:boolean;originConfirmed?:boolean;stackStateConfirmed?:boolean;confirmedTick?:boolean;basisConfirmed?:boolean;previousHitConfirmed?:boolean;nearestConfirmed?:boolean;keyEffectActive?:boolean;graceSelected?:boolean;confirmedSelection?:boolean;extraPick?:boolean;extraPicksAlreadyConsumed?:number;
  ragePoints?:number;confirmedRage?:boolean;roleJobId?:string;rebirth?:number;
  openingMode?:'expedition'|'raid'|'world-boss'|'tower'|'pvp'|'guild-war'|'battlefield'|'unknown';
  entryKind?:'first'|'reconnect'|'tower-continuation'|'unknown';regenSource?:'natural'|'movement'|'other';
@@ -52,13 +52,13 @@ export type CommonAssumptions={
  cooldownBeforeEffect?:number;cooldownBeforePenalty?:number;sharedCooldownRemaining?:number;amountBeforePenalty?:number;
  damageBasis?:number;basisFor?:number;chainBaseDamage?:number;splashDamageBasis?:number;
  referenceDpsBasis?:number;formulaMoveSpeedOperand?:number;formulaHpOperand?:number;
- continuousSeconds?:number;distanceSinceLastTrail?:number;moveSpeedBonus?:number;poisonStacks?:number;hasteRatio?:number;penetrationRatio?:number;falconTargetHp?:number;
+ continuousSeconds?:number;distanceSinceLastTrail?:number;moveSpeedBonus?:number;poisonStacks?:number;hasteRatio?:number;penetrationRatio?:number;falconTargetHp?:number;turretIndex?:number;angleFromFacing?:number;recent3SecDamage?:number;rangeStat?:number;
  distance?:number;armor?:number;frozenBefore?:boolean;frozenAtDeath?:boolean;
- areaCenterId?:string;attackerId?:string;attackerKind?:TargetKind;
+ linkedSeriesId?:string;areaCenterId?:string;attackerId?:string;attackerKind?:TargetKind;
  rollByCard?:Readonly<Record<number,number>>;readyByCard?:Readonly<Record<number,boolean>>;counterBeforeByCard?:Readonly<Record<number,number>>;
  cooldowns?:Readonly<Record<string,number>>;
  geometryFor?:number;radiusTargets?:readonly EffectV3Target[];chainTargets?:readonly EffectV3Target[];splashTargets?:readonly EffectV3Target[];
- explicitTargetIds?:readonly string[];
+ explicitTargetIds?:readonly string[];activeCharmIds?:readonly string[];
 };
 type ReplayEvent=EffectV3Event|CastBatchEvent|KillBatchEvent|InsanityEvent|FinalBatchEvent|SurvivalBatchEvent|DodgeEffectEvent|ReactiveEvent|EffectHitEvent|HitExtraEvent|FinalReactiveEvent|BoundlessStatusEvent|BoundlessThirdEvent|BoundlessSecondaryEvent|TimedEffectEvent|ExtraTimedEvent;
 type ExactBody<T>=T extends {kind:'start'}?never:T extends {id:string;time:number;evidence:string}?Omit<T,'id'|'time'|'evidence'>:never;
@@ -86,11 +86,11 @@ export type ExplicitProjection={schema:typeof EXPLICIT_SCENARIO_SCHEMA;canonical
 
 const modes:readonly EffectV3Mode[]=['ordinary','pvp','guild-war','battlefield','world-boss'];
 const actors:readonly Actor[]=['player','mercenary'];
-const kinds:readonly CommonEventKind[]=['kill','revive','cast','basic-hit','hit','hurt','dodge','interval','move','main-attack','double-cast','health-check','fatal','movement-state','regen','rage-start','entry','opening-choice','poison-tick'];
-const numFields=['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','averageHit','hitDamage','damageBeforeEffect','skillDamageBeforeEffect','maxHp','hpBefore','confirmedHpLoss','hpAtCheck','hpAtExecuteCheck','maxTargetHp','cooldownBeforeEffect','cooldownBeforePenalty','sharedCooldownRemaining','amountBeforePenalty','damageBasis','basisFor','chainBaseDamage','splashDamageBasis','referenceDpsBasis','formulaMoveSpeedOperand','formulaHpOperand','continuousSeconds','distanceSinceLastTrail','moveSpeedBonus','poisonStacks','hasteRatio','penetrationRatio','falconTargetHp','distance','armor','geometryFor'] as const;
-const boolFields=['targetAlive','eligible','confirmedHit','confirmedHurt','successful','confirmedTrap','confirmedCheck','fatalCheckConfirmed','healthCheckConfirmed','fatalConfirmed','countsForNineLives','canDouble','countsForDrain','countsForJudgment','eligibleForTiger','fromEcho','tigerReady','tigerQualified','ownerStationary','stationaryCostApplies','pathConfirmed','forwardTargetConfirmed','originConfirmed','stackStateConfirmed','confirmedTick','basisConfirmed','previousHitConfirmed','nearestConfirmed','keyEffectActive','graceSelected','confirmedSelection','extraPick','confirmedRage','frozenBefore','frozenAtDeath'] as const;
-const stringFields=['targetId','skillId','selectedSkillId','roleJobId','areaCenterId','attackerId'] as const;
-const arrayFields=['learnedSkillIds','offeredSkillIds','explicitTargetIds'] as const;
+const kinds:readonly CommonEventKind[]=['kill','revive','cast','basic-hit','hit','hurt','dodge','interval','move','main-attack','double-cast','health-check','fatal','movement-state','regen','rage-start','entry','opening-choice','poison-tick','turret-shot','shield-grant','shield-break','bee-spawn','bee-sting','cone-cast','time-rift-cast','holy-ray','hex-apply'];
+const numFields=['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','averageHit','hitDamage','damageBeforeEffect','skillDamageBeforeEffect','maxHp','hpBefore','confirmedHpLoss','hpAtCheck','hpAtExecuteCheck','maxTargetHp','cooldownBeforeEffect','cooldownBeforePenalty','sharedCooldownRemaining','amountBeforePenalty','damageBasis','basisFor','chainBaseDamage','splashDamageBasis','referenceDpsBasis','formulaMoveSpeedOperand','formulaHpOperand','continuousSeconds','distanceSinceLastTrail','moveSpeedBonus','poisonStacks','hasteRatio','penetrationRatio','falconTargetHp','turretIndex','angleFromFacing','recent3SecDamage','rangeStat','distance','armor','geometryFor'] as const;
+const boolFields=['targetAlive','eligible','confirmedHit','confirmedHurt','successful','confirmedTrap','confirmedCheck','fatalCheckConfirmed','healthCheckConfirmed','fatalConfirmed','countsForNineLives','canDouble','countsForDrain','countsForJudgment','eligibleForTiger','fromEcho','tigerReady','tigerQualified','ownerStationary','stationaryCostApplies','linkedConfirmed','soleBlastConfirmed','strongestConfirmed','rangeStatUnitConfirmed','pathConfirmed','forwardTargetConfirmed','originConfirmed','stackStateConfirmed','confirmedTick','basisConfirmed','previousHitConfirmed','nearestConfirmed','keyEffectActive','graceSelected','confirmedSelection','extraPick','confirmedRage','frozenBefore','frozenAtDeath'] as const;
+const stringFields=['targetId','skillId','selectedSkillId','roleJobId','linkedSeriesId','areaCenterId','attackerId'] as const;
+const arrayFields=['learnedSkillIds','offeredSkillIds','explicitTargetIds','activeCharmIds'] as const;
 const geometryFields=['radiusTargets','chainTargets','splashTargets'] as const;
 const enumFields={actor:actors,targetKind:['normal','elite','boss'],attackerKind:['normal','elite','boss'],
  cause:['ordinary','unknown','execute4357','firecracker4994','soul4399','corpse4607','lava4669','ant4681','servant4488','servant4685','chest4686','fox4687'],
@@ -105,7 +105,7 @@ const integer=(x:unknown):x is number=>finite(x)&&Number.isSafeInteger(x);
 const plain=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)&&(Object.getPrototypeOf(x)===Object.prototype||Object.getPrototypeOf(x)===null);
 const validTarget=(t:unknown):t is EffectV3Target=>plain(t)&&validId(t.id)&&['normal','elite','boss'].includes(String(t.kind))&&typeof t.alive==='boolean'&&finite(t.distance);
 const keyCard=(key:string)=>/^\d+$/.test(key)&&Number.isSafeInteger(Number(key))&&Number(key)>0;
-const integerFields=new Set<string>(['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','basisFor','geometryFor','poisonStacks']);
+const integerFields=new Set<string>(['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','basisFor','geometryFor','poisonStacks','turretIndex']);
 const MAX_EVENTS=10000;
 const assumptions=[
  'All events are explicitly configured scenario assumptions, never V2 direct evaluations or actual play observations.',
@@ -169,7 +169,7 @@ function validateFields(value:unknown):CommonAssumptions{
   }
  }
  const f=value as CommonAssumptions;
- if(f.maxHp===0||f.maxTargetHp===0||f.hpBefore!==undefined&&f.maxHp!==undefined&&f.hpBefore>f.maxHp||
+ if(f.angleFromFacing!==undefined&&f.angleFromFacing>180||f.maxHp===0||f.maxTargetHp===0||f.hpBefore!==undefined&&f.maxHp!==undefined&&f.hpBefore>f.maxHp||
   f.confirmedHpLoss!==undefined&&f.hpBefore!==undefined&&f.confirmedHpLoss>f.hpBefore||
   f.hpAtCheck!==undefined&&f.maxHp!==undefined&&f.hpAtCheck>f.maxHp||
   f.hpAtExecuteCheck!==undefined&&f.maxTargetHp!==undefined&&f.hpAtExecuteCheck>f.maxTargetHp||
@@ -370,7 +370,7 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(canonical===27360&&kind==='hit')return {...m,kind:'scythe-hit',confirmedHit:f.confirmedHit,readyBefore:ready,roll,targets,originConfirmed:f.originConfirmed,basis:confirmedBasis?{amount:confirmedBasis.amount,kind:confirmedBasis.kind,confirmed:true}:undefined};
    if(canonical===300019&&interval)return {...m,kind:'dragon-opportunity',observedOpportunity:eligible,targets};
    if(canonical===300195&&interval)return {...m,kind:'serpent-opportunity',observedOpportunity:eligible};
-   if(canonical===300148&&kind==='hit')return {...m,kind:'tidal-hit',confirmedHit:f.confirmedHit,counterBefore:counter,targets};
+   if(canonical===300148&&kind==='hit')return {...m,kind:'tidal-hit',confirmedHit:f.confirmedHit,counterBefore:counter,targets,rangeStat:f.rangeStat,rangeStatUnitConfirmed:f.rangeStatUnitConfirmed,keyEffectState:f.keyEffectActive===false?'inactive':f.keyEffectActive===true?'active':undefined,originConfirmed:f.originConfirmed,basis:confirmedBasis?{amount:confirmedBasis.amount,kind:confirmedBasis.kind,confirmed:true}:undefined};
    break;
   case 'boundlessSecondary':
    if(canonical===27308&&(kind==='hurt'||kind==='fatal'))return f.fatalConfirmed!==true?'Explicit confirmed fatal check required; no inferred lethal event.':{...m,kind:'last-grace-hurt',hpBefore:f.hpBefore,damageBeforeEffect:f.damageBeforeEffect,sharedCooldownRemaining:f.sharedCooldownRemaining,graceSelected:f.graceSelected};
@@ -381,17 +381,32 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(canonical===27328&&interval&&eligible===true)return {...m,kind:'valkyrie-window'};
    break;
   case 'finalReactive':
-   if(kind==='hit')return eligible===undefined?missingEligible:!tid||!tk||f.targetAlive===undefined?missingTarget:{...m,kind,eligible,targetId:tid,targetKind:tk,targetAlive:f.targetAlive,charmRoll:roll};
+   if(kind==='hit')return eligible===undefined?missingEligible:!tid||!tk||f.targetAlive===undefined?missingTarget:canonical===4674&&f.confirmedHit===undefined?'Explicit hit confirmation required.':{...m,kind,eligible:canonical===4674?eligible&&f.confirmedHit===true:eligible,targetId:tid,targetKind:tk,targetAlive:f.targetAlive,charmRoll:roll,activeCharmIds:canonical===4674?f.activeCharmIds:undefined};
    if(kind==='kill')return eligible===undefined?missingEligible:!tid||!tk?missingTarget:{...m,kind,eligible,targetId:tid,targetKind:tk};
    if(kind==='hurt')return eligible===undefined?missingEligible:canonical===4690&&f.confirmedHurt===undefined?'Explicit actual hurt confirmation required.':{...m,kind,eligible:canonical===4690?eligible&&f.confirmedHurt===true:eligible,...commonHp,
     damageBasis:f.confirmedHpLoss!==undefined?{amount:f.confirmedHpLoss,kind:'actual-hp-loss'}:undefined,
     angerCountBefore:canonical===4690?counter:undefined,angerReadyBefore:canonical===4690?ready:undefined};
    if(kind==='fatal')return eligible===undefined||f.fatalConfirmed===undefined?'Explicit fatal eligibility and confirmation required.':{...m,kind,eligible,fatalConfirmed:f.fatalConfirmed,...commonHp,damageBeforeEffect:f.damageBeforeEffect,undyingReadyBefore:ready};
    break;
-  case 'timed':
+  case 'timed': {
+   // Only explicit event type AND positive confirmation are accepted, never a generic timer.
+   const link=f.linkedSeriesId&&e.provenance?'scenario:'+f.linkedSeriesId+':'+e.provenance.occurrence:undefined;
+   if(canonical===4392&&kind==='turret-shot'){
+    if(eligible!==true||f.turretIndex===undefined)return 'Explicit turret shot and index required.';
+    const sole=exactTarget&&f.nearestConfirmed===true&&f.soleBlastConfirmed===true;
+    return {...m,kind,turretIndex:f.turretIndex,basicHit:confirmedBasis?.amount,haste:f.hasteRatio,primaryTargetId:sole?exactTarget.id:undefined,playerTargets:sole?[exactTarget]:undefined,blastTargets:sole?[{...exactTarget,distance:0}]:undefined};
+   }
+   if(canonical===4419&&kind==='shield-grant')return eligible===true?{...m,kind,maxHp:f.maxHp}:'Explicit shield grant confirmation required.';
+   if(canonical===4419&&kind==='shield-break')return eligible===true&&link?{...m,kind,grantEventId:link,averageHit:f.averageHit,targets}:'Explicit linked shield break confirmation required.';
+   if(canonical===4508&&kind==='bee-spawn')return eligible===true?{...m,kind}:'Explicit bee spawn confirmation required.';
+   if(canonical===4508&&kind==='bee-sting')return eligible===true&&link?{...m,kind,spawnEventId:link,damageBase:confirmedBasis?.amount,target:exactTarget}:'Explicit linked bee sting confirmation required.';
+   if(canonical===4591&&kind==='cone-cast')return eligible===true?{...m,kind,canonicalId:4591,damageBase:confirmedBasis?.amount,targets:exactTarget&&f.angleFromFacing!==undefined?[{...exactTarget,angleFromFacing:f.angleFromFacing}]:undefined}:'Explicit cone cast confirmation required.';
+   break;
+  }
   case 'timedExtra':
-   // These contracts require explicit effect-specific activation/entity/timer
-   // events. A generic clock opportunity cannot prove an actual spawn/grant.
+   if(canonical===27225&&kind==='time-rift-cast')return eligible===true?{...m,kind,damageBase:confirmedBasis?.amount,targets:exactTarget&&f.angleFromFacing!==undefined?[{...exactTarget,angleFromFacing:f.angleFromFacing}]:undefined}:'Explicit time-rift cast confirmation required.';
+   if(canonical===27306&&kind==='holy-ray')return eligible===true?{...m,kind,recent3SecDamage:f.recent3SecDamage,target:exactTarget,strongestConfirmed:f.strongestConfirmed}:'Explicit holy-ray event confirmation required.';
+   if(canonical===300145&&kind==='hex-apply')return eligible===true?{...m,kind,recent3SecDamage:f.recent3SecDamage,target:exactTarget}:'Explicit hex application confirmation required.';
    break;
  }
  return undefined;

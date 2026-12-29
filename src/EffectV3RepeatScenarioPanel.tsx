@@ -9,7 +9,10 @@ type Props={card:CardOption;cardStep:number};
 type Values=Record<string,string>;
 type ScheduleKind='once'|'count'|'until-end';
 const kindOptions:readonly [RepeatChoice,string][]=[
- ['ready-cast','定時就緒＋施法（每次成對）'],['move-hit','明確移動＋命中（每次成對）'],['poison-tick','明確毒傷 tick'],['cast','施放技能'],['interval','定時機會'],['kill','明確擊殺'],
+ ['ready-cast','定時就緒＋施法（每次成對）'],['move-hit','明確移動＋命中（每次成對）'],['poison-tick','明確毒傷 tick'],
+ ['turret-shot','明確炮塔射擊'],['shield-grant','明確授盾'],['grant-break','明確授盾＋破盾（成對）'],
+ ['bee-spawn','明確蜂隻生成'],['spawn-sting','明確蜂隻生成＋螫擊（成對）'],['cone-cast','明確扇形施放'],
+ ['time-rift-cast','明確時間裂隙施放'],['holy-ray','明確聖光事件'],['hex-apply','明確詛咒套用'], ['cast','施放技能'],['interval','定時機會'],['kill','明確擊殺'],
  ['hit','明確命中'],['revive','明確復活'],['hurt','明確受傷'],['dodge','明確閃避'],['basic-hit','明確普攻'],
  ['move','明確移動'],['main-attack','主攻事件'],['double-cast','雙重施放'],['health-check','血量檢查'],['fatal','致死判定'],
  ['movement-state','站定狀態'],['regen','回復事件'],['rage-start','狂暴起始'],['entry','進場'],['opening-choice','明確開場選擇'],
@@ -42,19 +45,21 @@ function RowDetail({detail}:{detail:object}){
   case 'target-control':return <>目標控制：{String(d.targetId)} · 緩速 {fmt(Number(d.rate)*100)}% · {fmt(d.duration)} 秒（非傷害）</>;
   case 'target-modifier':return <>目標 {String(d.targetId)} 受傷倍率 ×{fmt(d.factor)} · {fmt(d.duration)} 秒（不自動作用於其他傷害）</>;
   case 'penalty':return <>主人代價：{d.stat==='skill-cooldown'?'技能冷卻':d.stat==='natural-movement-regen'?'自然／移動回復':String(d.stat)} ×{fmt(d.factor)}{d.effectiveAmount!==undefined?' · 參考變動量 '+fmt(d.effectiveAmount):''}（非傷害；單卡不含套裝）</>;
-  case 'shield':return <>主人護盾：{fmt(d.capacity??d.requestedHp)} HP{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}（容量參考，非實際吸收）</>;
+  case 'shield':if(d.mechanic==='break'||d.mechanic==='end')return <>明確連結護盾{d.mechanic==='break'?'破盾':'結束'}（非傷害）</>;return <>主人護盾：{fmt(d.capacity??d.requestedHp)} HP{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}（容量參考，非實際吸收）</>;
   case 'heal-rate':return <>治療率參考：每秒最大 HP 的 {fmt(Number(d.rate)*100)}% · {fmt(d.duration)} 秒（不生成治療 tick）</>;
   case 'charges':return <>明確充能 {fmt(d.before)} → {fmt(d.after)} · 連鎖上限 {fmt(d.bounceCap)}（不生成攻擊）</>;
   case 'dps-reference':return <>顯示比率參考：{String(d.targetId)} · 基準 {fmt(d.baseDps)} × {fmt(d.multiplier)} = {fmt(d.rate)}（來源文字四捨五入；非傷害 tick，不加總 DPS）</>;
   case 'stack':return <>明確目標毒層：{String(d.targetId)} {fmt(d.before)} → {fmt(d.after)} · 登記持續 {fmt(d.documentedDurationSeconds)} 秒（不推定刷新/失效）</>;
   case 'mark':return <>明確目標標記：{String(d.targetId)} · 至 {fmt(d.until)} 秒（不推定擊殺或連鎖）</>;
+  case 'deployment':return <>明確部署參考：{d.mechanic==='turret'?'炮塔':'蜂隻'} {fmt(d.count)}／{fmt(d.maximum)}{d.until!==undefined?' · 至 '+fmt(d.until)+' 秒':''}（非自動攻擊）</>;
+  case 'periodic-budget':return <>獨立詛咒期間預算：{String(d.targetId)} · {fmt(d.amount)} ／ {fmt(d.duration)} 秒（非已發生傷害、不自動分配 tick）</>;
   case 'discovery':return <>卡片面板已列尋寶率 {fmt(Number(d.fraction)*100)}%（非傷害，不重複）</>;
   case 'spawn-opportunity':return <>生成機會（非實際生成）：{d.entity==='offering'?'祭品':d.entity==='lava'?'熔岩':d.entity==='ant'?'螞蟻':String(d.entity??d.mechanic??'未知實體')}{typeof d.chance==='number'?' · 登記機率 '+fmt(d.chance*100)+'%':''}{d.count!==undefined?' · 機會數 '+fmt(d.count):''}{d.lifetime!==undefined?' · 存續 '+fmt(d.lifetime)+' 秒':''}{d.cap!==undefined?' · 上限 '+fmt(d.cap):''}（未生成實體、拾取或攻擊）</>;
   case 'display-rate':return <>顯示公式比率參考：{String(d.mechanic)} · {Array.isArray(d.targetIds)?d.targetIds.join('、'):'未知目標'}{d.referenceRate!==undefined?' · 參考值 '+fmt(d.referenceRate):' · 缺明確操作數'}（來源文字四捨五入；不是傷害 tick 或可加總 DPS）</>;
   case 'reward-modifier':return <>掉落／尋寶參考 {fmt(Number(d.ratio)*100)}%（非傷害）</>;
   case 'state':return <>狀態參考：{d.mechanic==='gryphon movement only'?'移動速度':d.mechanic==='prototype decoy window'?'替身窗口':d.mechanic==='undying window'?'不死窗口':d.mechanic==='twin sync window'?'同步窗口':d.mechanic==='anger window'?'憤怒窗口':String(d.mechanic)}{d.factor!==undefined?' ×'+fmt(d.factor):''}{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}{d.until!==undefined?'（至 '+fmt(d.until)+' 秒）':''}{d.lifestealRate!==undefined?' · 吸血率參考 '+fmt(Number(d.lifestealRate)*100)+'%':''}{d.hpThreshold!==undefined?' · 血量門檻 '+fmt(Number(d.hpThreshold)*100)+'%':''}（非傷害）</>;
   case 'count':return <>{d.count!==undefined?'命中計數':'明確計數'} {d.before!==undefined?fmt(d.before)+' → ':''}{fmt(d.count??d.after)}／{fmt(d.threshold)}{d.armed===true?'（下一次符合條件的命中已就緒）':''}（不生成額外事件）</>;
-  case 'control':return <>控制：{String(d.targetId??'未知目標')} · {d.mechanic==='freeze'?'冰凍':d.mechanic==='stun'?'暈眩':String(d.mechanic)} {fmt(d.duration)} 秒（非傷害）</>;
+  case 'control':return <>控制：{String(d.targetId??'未知目標')} · {d.mechanic==='freeze'?'冰凍':d.mechanic==='stun'?'暈眩':d.mechanic==='charm'?'魅惑':String(d.mechanic)} {fmt(d.duration)} 秒（非傷害）</>;
   case 'modifier':return <>{d.additiveRate!==undefined?<>攻速加成參考 +<strong>{fmt(Number(d.additiveRate)*100)}%</strong></>:<>倍率參考 ×<strong>{fmt(d.factor)}</strong></>}{d.stacks!==undefined?' · '+fmt(d.stacks)+' 層':''}{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}{d.resultDamage!==undefined?' · 明確基準 '+fmt(d.base)+' → '+fmt(d.resultDamage):''}（不推定額外命中）</>;
   case 'guarantee-double':return <>施法計數 {fmt(d.counterBefore)} → {fmt(d.counterAfter)}／門檻 {fmt(d.required)}：<strong>{d.guaranteed===true?'本次符合必定雙重施放條件':'尚未達成'}</strong>（不生成施法或傷害事件）</>;
   case 'eligibility':return <>條件：{reason(d.reason)}<small> 原判定：{String(d.reason??'未知')}</small></>;
@@ -82,6 +87,7 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
  const select=(name:string,label:string,opts:readonly (readonly [string,string])[])=><label>{label}<select value={fields[name]??''} onChange={e=>change(name,e.target.value)}><option value="">未提供</option>{opts.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>;
  const targetInputs=()=> <>{string('targetId','命中／擊殺目標 ID（擊殺可留空）')}{select('targetKind','目標類型',types)}</>;
  const exactReferenceTargetInputs=()=> <>{string('targetId','明確參考目標 ID')}{select('targetKind','參考目標類型',types)}{numeric('targetDistance','明確目標距離（公尺）')}{select('targetAlive','明確目標存活',flags)}{numeric('referenceDpsBasis','獨立假設顯示公式 DPS 基準')}{select('keyEffectActive','是否明確有啟用鑰匙特效',flags)}</>;
+ const timedTargetInputs=()=> <>{string('targetId','明確事件目標 ID')}{select('targetKind','事件目標類型',types)}{numeric('targetDistance','明確目標距離（公尺）')}{select('targetAlive','明確目標存活',flags)}</>;
  const hpInputs=()=> <>{numeric('hpBefore','判定前 HP')}{numeric('maxHp','最大 HP',false,1)}</>;
  const radiusInputs=()=> <>{numeric('averageHit','平均單次命中（選填）')}{string('radiusId','範圍候選目標 ID（選填）')}{select('radiusKind','範圍目標類型',types)}{numeric('radiusDistance','實際假設距離（公尺）')}{select('radiusAlive','範圍目標是否存活',flags)}</>;
  const areaInputs=()=> <>{string('areaCenterId','明確效果中心／路徑起點 ID')}{radiusInputs()}</>;
@@ -121,11 +127,15 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
      areaCenterId:text('areaCenterId'),pathConfirmed:flag('pathConfirmed'),forwardTargetConfirmed:flag('forwardTargetConfirmed'),originConfirmed:flag('originConfirmed'),basisConfirmed:flag('basisConfirmed'),
      ...([4526,4529,4582,4698,27360].includes(canonical)?{basisFor:canonical,damageBasis:number('independentBasis')}: {}),
      ...(canonical===4367?{distance:number('targetDistance'),falconTargetHp:number('falconTargetHp')}:{}),
+     ...(canonical===300148?{basisFor:canonical,damageBasis:number('independentBasis'),rangeStat:number('rangeStat'),rangeStatUnitConfirmed:flag('rangeStatUnitConfirmed'),keyEffectActive:flag('keyEffectActive')}:{}),
+     ...(canonical===4674?{targetAlive:flag('targetAlive'),activeCharmIds:text('charmState')==='none'?[]:text('charmState')==='list'&&text('charmIds')?text('charmIds')!.split(',').map(v=>v.trim()).filter(Boolean):undefined}:{}),
      cause:text('markOrigin')==='ordinary'?'ordinary':text('markOrigin')==='servant4488'?'servant4488':undefined,
      ...(canonical===27209?{poisonStacks:number('poisonStacks'),stackStateConfirmed:flag('stackStateConfirmed')}:{}),
      ...(canonical===27304?{targetAlive:flag('targetAlive'),distance:number('targetDistance'),referenceDpsBasis:number('referenceDpsBasis'),keyEffectActive:flag('keyEffectActive'),previousHitConfirmed:flag('previousHitConfirmed'),penetrationRatio:number('penetrationRatio')}:{}),
      ...(canonical===4688?{hpBefore:number('hpBefore'),maxHp:number('maxHp')}:{}),
      ...(canonical===300272?{basisFor:canonical,damageBasis:number('judgmentBasis'),splashDamageBasis:number('splashBasis'),...(explicitRadius()?{geometryFor:canonical,splashTargets:explicitRadius()}: {})}:{})};
+   }else if(['turret-shot','shield-grant','grant-break','bee-spawn','spawn-sting','cone-cast','time-rift-cast','holy-ray','hex-apply'].includes(choice)){
+    context={eligible:flag('confirmedEvent'),linkedConfirmed:flag('linkedConfirmed'),maxHp:number('maxHp'),targetId:text('targetId'),targetKind:targetKind('targetKind'),distance:number('targetDistance'),targetAlive:flag('targetAlive'),basisFor:canonical,damageBasis:number('independentBasis'),basisConfirmed:flag('basisConfirmed'),turretIndex:number('turretIndex'),hasteRatio:number('hasteRatio'),nearestConfirmed:flag('nearestConfirmed'),soleBlastConfirmed:flag('soleBlastConfirmed'),angleFromFacing:number('angleFromFacing'),recent3SecDamage:number('recent3SecDamage'),strongestConfirmed:flag('strongestConfirmed'),averageHit:number('averageHit'),...(explicitRadius()?{geometryFor:canonical,radiusTargets:explicitRadius()}: {})};
    }else if(choice==='poison-tick'){
     context={targetId:text('targetId'),confirmedTick:flag('confirmedTick'),poisonStacks:number('poisonStacks'),stackStateConfirmed:flag('stackStateConfirmed'),basisFor:canonical,damageBasis:number('poisonBasis'),basisConfirmed:flag('basisConfirmed')};
    }else if(choice==='revive'){
@@ -166,7 +176,7 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
     context={openingMode:om==='expedition'||om==='raid'||om==='tower'||om==='world-boss'||om==='pvp'||om==='guild-war'||om==='battlefield'?om:undefined,
      entryKind:ek==='first'||ek==='reconnect'||ek==='tower-continuation'?ek:undefined,rebirth:number('rebirth'),roleJobId:text('roleJobId')};
    }else if(choice==='opening-choice'){const offered=text('offeredSkillIds');context={extraPick:flag('extraPick'),confirmedSelection:flag('confirmedHit'),selectedSkillId:text('selectedSkillId'),offeredSkillIds:offered?offered.split(',').map(x=>x.trim()).filter(Boolean):undefined};}
-   setResult(runRepeatReference({duration,mode,actor,choice,schedule:sched,fields:context,castDelay:choice==='ready-cast'?requiredNumber('castDelay',true):undefined,hitDelay:choice==='move-hit'?requiredNumber('hitDelay',true):undefined,
+   setResult(runRepeatReference({duration,mode,actor,choice,schedule:sched,fields:context,castDelay:choice==='ready-cast'?requiredNumber('castDelay',true):undefined,hitDelay:choice==='move-hit'?requiredNumber('hitDelay',true):undefined,linkedDelay:choice==='grant-break'||choice==='spawn-sting'?requiredNumber('linkedDelay',true):undefined,
     card:{slotId:'repeat-reference-only',catalogId:card.card.id,level:cardAbilityLevel(card.card.raidVariant?7:card.lap??6,card.card.raidDifficulty,card.plus,!!card.card.raidVariant)}},cardStep));setError('');
   }catch(e){setResult(null);setError('請確認場景期間、首次時間、次數／間隔等必要欄位，及任一已填的目標或基準是否完整。未計算、未採用預設值。');}
  }
@@ -176,7 +186,7 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
   <p>{repeatRunnerSupports(canonical)?'此卡已有以下相容的重複事件參考：'+compatible.map(v=>kindText[v]).join('／')+'。':'此卡在本入口只提供明確事件投影預覽；不會聲稱已執行重複傷害模型，仍可使用原有事件參考入口。'}</p>
   <div className="loadout-fields dummy-fields">
    <label>重複事件類型<select value={choice} onChange={e=>{setChoice(e.target.value as RepeatChoice|'');setFields({});clear();}}><option value="">請選擇</option>
-    {kindOptions.filter(([value])=>(value!=='ready-cast'||canonical===4145)&&(value!=='move-hit'||canonical===4123)&&(value!=='poison-tick'||canonical===27209)).map(([value,label])=><option value={value} key={value}>{label}{repeatRunnerSupports(canonical,value)?'（相容試算）':'（僅投影預覽）'}</option>)}</select></label>
+    {kindOptions.filter(([value])=>(value!=='ready-cast'||canonical===4145)&&(value!=='move-hit'||canonical===4123)&&(value!=='poison-tick'||canonical===27209)&&(!['turret-shot','shield-grant','grant-break','bee-spawn','spawn-sting','cone-cast','time-rift-cast','holy-ray','hex-apply'].includes(value)||repeatRunnerSupports(canonical,value))).map(([value,label])=><option value={value} key={value}>{label}{repeatRunnerSupports(canonical,value)?'（相容試算）':'（僅投影預覽）'}</option>)}</select></label>
    <label>重複情境模式<select value={mode} onChange={e=>{setMode(e.target.value as EffectV3Mode|'');clear();}}><option value="">請選擇</option>
     {([['ordinary','一般 PVE'],['pvp','PVP'],['guild-war','公會戰'],['battlefield','主戰場'],['world-boss','世界王']] as const).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
    <label>事件角色<select value={actor} onChange={e=>{setActor(e.target.value as 'player'|'mercenary'|'');clear();}}><option value="">請選擇</option><option value="player">玩家</option><option value="mercenary">傭兵</option></select></label>
@@ -187,6 +197,7 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    {schedule!=='once'&&numeric('every','每次間隔（秒）',true,.001,7200)}
    {choice==='ready-cast'&&numeric('castDelay','每次就緒後施法延遲（秒）',true,0,7200)}
    {choice==='move-hit'&&numeric('hitDelay','每次明示移動後明示命中延遲（秒）',true,.001,7200)}
+   {(choice==='grant-break'||choice==='spawn-sting')&&numeric('linkedDelay','每次明示前事件後明示連結事件延遲（秒）',true,.001,7200)}
    {(choice==='ready-cast'||choice==='cast')&&<>{string('skillId','明確施放技能 ID')}{numeric('cooldown',canonical===4686?'施法原冷卻時間（秒，未加代價）':'效果前剩餘冷卻（秒）')}{canonical===4131&&<>{select('countsForNineLives','此次施法明確納入計數',flags)}{select('canDouble','該技能明確可以雙重施放',flags)}</>}</>}
    {choice==='kill'&&<>{targetInputs()}{select('cause','明確擊殺來源',[['ordinary','一般擊殺'],['execute4357','明確斬殺擊殺'],['firecracker4994','爆竹擊殺'],['corpse4607','屍爆擊殺（遞迴未核）'],['lava4669','熔岩擊殺（遞迴未核）'],['ant4681','螞蟻擊殺（遞迴未核）'],['servant4685','僕從擊殺（遞迴未核）'],['unknown','未知']])}
     {canonical===4403&&<>{string('cooldownSkill','剩餘冷卻的技能 ID（選填）')}{numeric('cooldown','該技能剩餘冷卻（秒）')}</>}
@@ -205,17 +216,29 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
     {canonical===4472&&numeric('shockBasis','獨立假設震擊傷害基準（非已核實際公式）')}
     {canonical===300272&&<>{select('countsForJudgment','此次命中明確納入審判計數',flags)}{numeric('judgmentBasis','獨立假設審判主目標基準')}{numeric('splashBasis','獨立假設審判濺射基準')}{radiusInputs()}</>}
     {canonical===4688&&select('countsForDrain','此次命中明確納入吸血計數',flags)}
-    {[4367,4526,4582,4592,4698,27298].includes(canonical)&&numeric('preCounter','明確每次命中前計數（同值假設，選填）',false,0,undefined,'1')}
+    {[4367,4526,4582,4592,4698,27298,300148].includes(canonical)&&numeric('preCounter','明確每次命中前計數（同值假設，選填）',false,0,undefined,'1')}
     {[4529,4592,27360].includes(canonical)&&select('ready','明確冷卻就緒',flags)}
     {[4529,27360].includes(canonical)&&numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}
     {canonical===4367&&<>{numeric('targetDistance','主命中實際假設距離（公尺）')}{radiusInputs()}{numeric('falconTargetHp','明確唯一獵鷹候選目前HP')}</>}
     {[4526,4529,4582,4698].includes(canonical)&&<>{areaInputs()}{independentBasisInputs()}</>}
     {canonical===4698&&<>{select('pathConfirmed','明確確認有序前方路徑',flags)}{select('forwardTargetConfirmed','明確此單一目標在前方路徑',flags)}</>}
-    {canonical===27360&&<>{radiusInputs()}{independentBasisInputs()}{select('originConfirmed','明確確認效果起點',flags)}</>}
+    {[27360,300148].includes(canonical)&&<>{radiusInputs()}{independentBasisInputs()}{select('originConfirmed','明確確認效果起點',flags)}</>}
+    {canonical===300148&&<>{numeric('rangeStat','明確攻擊範圍公式操作數（不自行換算）')}{select('rangeStatUnitConfirmed','確認範圍操作數單位',flags)}{select('keyEffectActive','是否明確有啟用鑰匙特效',flags)}</>}
+    {canonical===4674&&<>{select('targetAlive','明確目標存活',flags)}{select('charmState','明確目前魅惑目標狀態',[['none','明確目前沒有任何魅惑目標'],['list','明確有魅惑目標清單']])}{text('charmState')==='list'&&string('charmIds','明確目前魅惑目標ID（逗號分隔）')}{numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}</>}
     {canonical===27298&&<>{numeric('armor','明確護甲點數')}{select('basisConfirmed','明確確認上述效果前傷害為觸發基準',flags)}</>}
-    {[4399,27209,27298,27360].includes(canonical)&&select('confirmedHit','明確事件已命中',flags)}
+    {[4399,27209,27298,27360,300148,4674].includes(canonical)&&select('confirmedHit','明確事件已命中',flags)}
     {canonical===4399&&select('markOrigin','明確命中來源',[['ordinary','一般命中'],['servant4488','僕從命中（配對未核）']])}
     {canonical===27209&&<>{numeric('poisonStacks','此次命中前明確毒層數',false,0,undefined,'1')}{select('stackStateConfirmed','明確確認目標當前毒層',flags)}</>}</>}
+   {['turret-shot','shield-grant','grant-break','bee-spawn','spawn-sting','cone-cast','time-rift-cast','holy-ray','hex-apply'].includes(choice)&&select('confirmedEvent','明確確認此事件（每次情境假設）',flags)}
+   {['grant-break','spawn-sting'].includes(choice)&&select('linkedConfirmed','明確確認每次連結的後事件',flags)}
+   {['shield-grant','grant-break'].includes(choice)&&numeric('maxHp','最大 HP',false,1)}
+   {choice==='grant-break'&&radiusInputs()}
+   {['turret-shot','spawn-sting','cone-cast','time-rift-cast','holy-ray','hex-apply'].includes(choice)&&timedTargetInputs()}
+   {['turret-shot','spawn-sting','cone-cast','time-rift-cast'].includes(choice)&&independentBasisInputs()}
+   {choice==='turret-shot'&&<>{numeric('turretIndex','明確炮塔索引（從0開始）',false,0,undefined,'1')}{numeric('hasteRatio','明確急速比率操作數')}{select('nearestConfirmed','確認該目標是實際最近目標',flags)}{select('soleBlastConfirmed','確認爆發只有此中心目標（中心距離0）',flags)}</>}
+   {['cone-cast','time-rift-cast'].includes(choice)&&numeric('angleFromFacing','明確目標與朝向夾角絕對值（度）',false,0,180)}
+   {['holy-ray','hex-apply'].includes(choice)&&numeric('recent3SecDamage','獨立輸入前三秒總輸出（非自動取戰報）')}
+   {choice==='holy-ray'&&select('strongestConfirmed','明確確認最強目標',flags)}
    {choice==='poison-tick'&&<>{string('targetId','明確毒傷目標 ID')}{select('confirmedTick','明確確認毒傷 tick',flags)}{numeric('poisonStacks','此 tick 明確有效毒層數',false,0,undefined,'1')}{select('stackStateConfirmed','明確確認目標當前毒層',flags)}{numeric('poisonBasis','獨立假設毒傷基準（非已核實際公式）')}{select('basisConfirmed','明確確認使用此獨立基準',flags)}</>}
    {choice==='revive'&&radiusInputs()}
    {choice==='hurt'&&<>{hpInputs()}{numeric('hpLoss','已確認 HP 損失')}{numeric('damageBeforeEffect','效果前來傷')}{select('confirmedHit','明確事件已命中',flags)}{select('confirmedHurt','明確受傷',flags)}{select('eligible','明確符合事件資格',flags)}{[4996,4525].includes(canonical)&&radiusInputs()}
@@ -278,6 +301,10 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    {canonical===4367&&result.runner==='executed'&&<p>距離倍率獨立顯示；獵鷹只計唯一明示候選（含當前 HP），未填完整候選不猜最高 HP 目標。</p>}
    {canonical===4592&&result.runner==='executed'&&<p>只顯示明示命中計數與四咬觸發機會，未明示個別咬擊不生成傷害或時序。</p>}
    {[4526,4529,4582,4242,4407,4698,27298,27360].includes(canonical)&&result.runner==='executed'&&<p>計數及幾何皆由使用者指定；僅單一明示目標與獨立基準，不推定全場命中或自動回饋計數。</p>}
+   {[4419,4508].includes(canonical)&&result.runner==='executed'&&<p>僅明示授盾／生成，以及自行明示連結的破盾／一次螫擊；未確認後事件不生傷害，重疊或到期未知保留。</p>}
+   {canonical===4392&&result.runner==='executed'&&<p>單一明示中心目標炮擊假設，不自動選最近目標或推定其他爆發目標／射速。</p>}
+   {[4591,27225,27306,300145].includes(canonical)&&result.runner==='executed'&&<p>只參考明示時刻、單一目標與獨立基準或前三秒輸入。詛咒預算非已實際傷害。</p>}
+   {canonical===4674&&result.runner==='executed'&&<p>每次沿用明示魅惑前狀態與 roll；不自動進行目標AI或攻擊。</p>}
    {canonical===4995&&result.runner==='executed'&&<p>未填分支不抽取隨機結果；下次主攻選項僅顯示待消耗條件，不生成主攻事件。</p>}
    {result.runner==='executed'&&(result.rows.length===0?<p>本次沒有可判定的參考列；未知不是零傷害。</p>:<ul>{result.rows.slice(0,30).map(r=><li key={r.ordinal}><strong>{fmt(r.time)} 秒 · {statuses[r.status]}</strong><br/><RowDetail detail={r.detail}/></li>)}</ul>)}
    {result.rows.length>30&&<p>顯示前 30 個參考結果；共 {result.rows.length} 筆，均不加總至 DPS。</p>}

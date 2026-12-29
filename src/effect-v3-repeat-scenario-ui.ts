@@ -17,13 +17,15 @@ import {replayReactiveBatch,EFFECT_REACTIVE_SCHEMA,type ReactiveEvent,type React
 import {simulateEffectV3BoundlessStatus,EFFECT_V3_BOUNDLESS_STATUS_SCHEMA,type BoundlessStatusEvent,type BoundlessStatusTrace} from './effect-v3-boundless-status-batch.ts';
 import {replayEffectHitExtra,EFFECT_HIT_EXTRA_SCHEMA,type HitExtraEvent,type HitExtraTrace} from './effect-v3-hit-extra.ts';
 import {simulateEffectV3BoundlessThird,EFFECT_V3_BOUNDLESS_THIRD_SCHEMA,type BoundlessThirdEvent,type BoundlessThirdTrace} from './effect-v3-boundless-third.ts';
+import {simulateTimedEffectsV3,type TimedEffectEvent,type TimedEffectRow} from './effect-v3-timed.ts';
+import {simulateExtraTimedEffectsV3,type ExtraTimedEvent,type ExtraTimedRow} from './effect-v3-extra-timed.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209,4367,4526,4529,4582,4592,4242,4407,4698,27298,27360] as const;
-export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit';
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209,4367,4526,4529,4582,4592,4242,4407,4698,27298,27360,4392,4419,4508,4591,27225,27306,300145,300148,4674] as const;
+export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit'|'grant-break'|'spawn-sting';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
- choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number;hitDelay?:number};
+ choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number;hitDelay?:number;linkedDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
- rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace|ReactiveTrace|BoundlessStatusTrace|HitExtraTrace|BoundlessThirdTrace)[];unresolved:readonly string[];note:string};
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace|ReactiveTrace|BoundlessStatusTrace|HitExtraTrace|BoundlessThirdTrace|TimedEffectRow|ExtraTimedRow)[];unresolved:readonly string[];note:string};
 export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
 const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
@@ -38,6 +40,7 @@ const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4123:['move-hit','move'],4399:['hit'],4685:['kill'],4687:['move','movement-state'],27310:['interval'],27329:['interval'],27304:['hit'],
  4354:['dodge'],4690:['hurt'],27209:['hit','poison-tick'],
  4367:['hit'],4526:['hit'],4529:['hit'],4582:['hit'],4592:['hit'],4242:['hurt'],4407:['kill'],4698:['hit'],27298:['hit'],27360:['hit'],
+ 4392:['turret-shot'],4419:['shield-grant','grant-break'],4508:['bee-spawn','spawn-sting'],4591:['cone-cast'],27225:['time-rift-cast'],27306:['holy-ray'],300145:['hex-apply'],300148:['hit'],4674:['hit'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -60,6 +63,14 @@ export function buildRepeatReferencePlan(input:RepeatPlanInput){
   series=[
    {id:'move',schedule:input.schedule,template:{kind:'move',fields:{continuousSeconds:fields.continuousSeconds,moveSpeedBonus:fields.moveSpeedBonus,tigerReady:fields.tigerReady,tigerQualified:fields.tigerQualified}}},
    {id:'hit',schedule:shift(input.schedule,input.hitDelay),template:{kind:'hit',fields:{targetId:fields.targetId,eligibleForTiger:fields.eligibleForTiger,damageBeforeEffect:fields.damageBeforeEffect,basisFor:fields.basisFor,splashDamageBasis:fields.splashDamageBasis,geometryFor:fields.geometryFor,splashTargets:fields.splashTargets}}},
+  ];
+ }else if(input.choice==='grant-break'||input.choice==='spawn-sting'){
+  const shield=input.choice==='grant-break';
+  if(canonical!==(shield?4419:4508)||input.linkedDelay===undefined||input.linkedDelay<=0)throw Error('Explicit linked positive delay and exact card required');
+  const parent=shield?'grant':'spawn',child=shield?'break':'sting';
+  series=[
+   {id:parent,schedule:input.schedule,template:{kind:shield?'shield-grant':'bee-spawn',fields:{eligible:fields.eligible,maxHp:fields.maxHp}}},
+   {id:child,schedule:shift(input.schedule,input.linkedDelay),template:{kind:shield?'shield-break':'bee-sting',fields:{...fields,eligible:fields.linkedConfirmed,linkedSeriesId:parent}}},
   ];
  }else series=[{id:'manual',schedule:input.schedule,template:{kind:input.choice,fields}}];
  const plan=buildExplicitReferenceScenario({schema:EXPLICIT_SCENARIO_SCHEMA,mode:input.mode,actor:input.actor,duration:input.duration,series});
@@ -127,6 +138,14 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
  if(projection.batch==='boundlessThird'){
   const result=simulateEffectV3BoundlessThird({schema:EFFECT_V3_BOUNDLESS_THIRD_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly BoundlessThirdEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示命中參考；獨立基準非已核實戰公式，不加入 DPS。'};
+ }
+ if(projection.batch==='timed'){
+  const result=simulateTimedEffectsV3({schema:EFFECT_V3_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly TimedEffectEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張逐次明示事件參考；無自動產生後續命中、召喚或治療。'};
+ }
+ if(projection.batch==='timedExtra'){
+  const result=simulateExtraTimedEffectsV3({schema:EFFECT_V3_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly ExtraTimedEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張逐次明示事件參考；不自動轉換任何預算為傷害tick。'};
  }
  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
 }
