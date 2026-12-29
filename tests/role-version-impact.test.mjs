@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {CURRENT_MODEL} from '../src/equipment-comparison.ts';
-import {roleDifficultyReferences,compareRoleBaseGear} from '../src/role-version-impact.ts';
+import {roleDifficultyReferences,compareRoleBaseGear,roleSourceReferences} from '../src/role-version-impact.ts';
+import {catalogCardVariants} from '../src/card-ranking.ts';
+import {cardOptions} from '../src/card-loadout.ts';
+import {cardParameterCoverage} from '../src/card-parameter-version.ts';
 import {equipmentVersions,PREVIEW_MODEL} from '../src/equipment-comparison.ts';
 import {stageRuleSnapshot} from '../src/version-management.ts';
 import {equipmentBaseGs} from '../src/equipment-gs.ts';
@@ -56,4 +59,32 @@ test('explicit difficulty coefficients re-use base formulas without affecting cu
  assert.equal(compareRoleBaseGear({...ref,quality:null},items,stages,registry,CURRENT_MODEL,snapshot.id),null);
  const old=roleDifficultyReferences({gearLoadout:{'head-top':gear}},items,stages,known,'fixture:old')[0];
  assert.equal(compareRoleBaseGear(old,items,stages,registry,CURRENT_MODEL,snapshot.id),null);
+});
+
+test('saved role source references follow exact class, card variants, registration level and shared versus alternate weapon selections',()=>{
+ const cards=catalogCardVariants(catalog.cards,catalog.lapRules);
+ const outsider=cardOptions(cards,catalog.lapRules,'merchant').find(o=>!cardParameterCoverage.includes(o.card.id%catalog.lapRules.cardStep)).key;
+ const draft={job:'merchant',selected:{'accessory-left:0':'4430:0:6','head-top:0':outsider,'main:0':'34004985:0','main:1':'unknown:0'},weaponPlans:{active:1,stored:[
+  {selected:{'accessory-left:0':'4978:0:6','main:0':'4978:0:6'}},null,null,{selected:{'off:weapon:0':'4430:0:6'}}]}};
+ const original=JSON.stringify(draft);
+ const result=roleSourceReferences(draft,cards,catalog.lapRules,CURRENT_MODEL);
+ assert.equal(result.jobId,'merchant');
+ const es=result.jobRows.find(row=>row.label==='ES');
+ assert.deepEqual([es.left,es.right],[1.74,2.15]);
+ assert.deepEqual(result.shared.map(row=>row.key),['4430:0:6',outsider]);
+ assert.ok(result.shared[0].rows.every(row=>row.delta===0));
+ assert.equal(result.shared[1].rows,null);
+ assert.match(result.shared[1].reason,/未經來源表核對/);
+ assert.deepEqual(result.plans.map(p=>[p.active,p.configured,p.refs.map(row=>row.key)]),[
+  [false,true,['4978:0:6']],[true,true,['34004985:0','unknown:0']],[false,false,[]],[false,true,['4430:0:6']]]);
+ assert.equal(result.plans[0].refs[0].parameterId,4978,'hero identity must not be reduced to base effect ID');
+ const changed=result.plans[1].refs[0];
+ assert.equal(changed.cardId,34004985);assert.equal(changed.parameterId,4985);assert.equal(changed.level,17);
+ assert.deepEqual(changed.rows.find(row=>row.field==='boss'),{field:'boss',before:2,after:2.6,delta:2.6-2});
+ assert.equal(result.plans[1].refs[1].rows,null);
+ assert.equal(result.plans[1].refs[1].cardId,null);
+ assert.equal(JSON.stringify(draft),original,'no role mutation');
+ const older=roleSourceReferences(draft,cards,catalog.lapRules,'fixture:older-rule');
+ assert.equal(older.jobRows,null);
+ assert.ok([...older.shared,...older.plans.flatMap(p=>p.refs)].every(row=>row.rows===null&&row.cardId===null&&row.level===null));
 });

@@ -118,7 +118,8 @@ await withPreview({},async(browser,base)=>{
    await page.evaluate(()=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
     const draft={...value.draft,job:'guillotine_cross',statPlan:{mode:'current',rebirths:0,budget:0,base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},planned:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},other:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},reference:{},panel:{}},recordedSkillLevels:{guillotine_cross:{rolling_cutter:7}},dummyPreferences:{schema:1,targetCount:'4',targetsHit:'',spread:'1',duration:'30',gap:'',hurtGap:'',level:'1',mode:'raid',boss:true,signature:false,jerrySignature:'',burnCrit:false,ranking:'all'},gearLoadout:{'head-top':{itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:0,affixes:[]}}};
-    value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]},'fixture-legacy':{id:'fixture-legacy',name:'合成未支援版本',rulesVersionId:'fixture:older-rules',draft,snapshots:[]}}};
+    const sourceDraft={...draft,job:'merchant',gearLoadout:{},selected:{'accessory-left:0':'4430:0:6','main:0':'34004985:0','main:1':'unknown:0'},weaponPlans:{active:0,stored:[null,{off:'shield',extra:{},selected:{'main:0':'4978:0:6'},locked:{}},null,null]}};
+    value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-source':{id:'fixture-source',name:'合成來源角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft:sourceDraft,snapshots:[]},'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]},'fixture-legacy':{id:'fixture-legacy',name:'合成未支援版本',rulesVersionId:'fixture:older-rules',draft,snapshots:[]}}};
     localStorage.setItem(key,JSON.stringify(value));
    });
    const fixtureLoadout=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
@@ -145,7 +146,7 @@ await withPreview({},async(browser,base)=>{
    const baseTable=baseGear.getByRole('table',{name:'裝備基礎GS及屬性差異',exact:true});
    await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
    assert.equal(await baseTable.count(),0);
-   await roleImpact.getByText('同配置四武器方案 GS 差異',{exact:true}).click();
+   await roleImpact.getByText(/合成難度角色：有已追蹤的難度相依變更/).locator('..').getByText('同配置四武器方案 GS 差異',{exact:true}).click();
    const roleGs=roleImpact.getByRole('region',{name:'同配置角色GS版本試算',exact:true});
    const roleCalc=roleGs.getByRole('button',{name:'試算同配置四方案 GS',exact:true});
    const roleTable=roleGs.getByRole('table',{name:'同配置四方案GS差異',exact:true});
@@ -183,6 +184,27 @@ await withPreview({},async(browser,base)=>{
    await roleCalc.click();await roleTable.waitFor();assert.equal(await roleTable.locator('[data-role-model-delta]').count(),0);
    await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
    console.log('PASS role base and configured GS version model '+width+'px: exact item and quality, unknown/malformed candidates blocked, no role write');
+   const sourceSummary=roleImpact.getByText(/合成來源角色：無已追蹤的難度相依/);
+   await sourceSummary.click();
+   const sourceRole=sourceSummary.locator('..');
+   await sourceRole.getByText('保存角色職業與卡片來源差異',{exact:true}).click();
+   const roleSources=sourceRole.getByRole('region',{name:'保存角色職業與卡片來源差異',exact:true});
+   const roleJob=roleSources.getByRole('table',{name:'保存職業倍率來源差異',exact:true});
+   await roleJob.waitFor();
+   assert.match(await roleJob.getByRole('row').filter({has:page.getByRole('rowheader',{name:'ES',exact:true})}).innerText(),/1.74.*2.15/s);
+   await roleSources.getByText(/main:0 · .*死神.*有參數差異/).click();
+   const cardTable=roleSources.getByRole('table',{name:'卡片 34004985:0 來源差異',exact:true});
+   await cardTable.waitFor();
+   assert.match(await cardTable.getByRole('row').filter({hasText:'boss'}).innerText(),/2.*2.6/);
+   assert.match(await roleSources.innerText(),/確切卡片 ID #34004985.*參數表 ID #4985.*登錄階 17/s);
+   assert.match(await roleSources.innerText(),/共享卡片選擇（只列一次）/);
+   assert.equal(await roleSources.getByText(/accessory-left:0 · .*伊夫利特/).count(),1);
+   assert.match(await roleSources.innerText(),/武器方案 2.*英雄・法老王/s);
+   assert.match(await roleSources.innerText(),/main:1.*確切卡片版本無法唯一核對/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   console.log('PASS saved role source refs '+width+'px: exact card stage and job table, shared/alternate plans, unknown, no writes');
+
 
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);

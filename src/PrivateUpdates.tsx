@@ -1,5 +1,5 @@
 import {exportManagement,previewManagementBackup} from './management-backup';
-import {useState} from 'react';
+import {useMemo,useState} from 'react';
 import {useTalentCatalog} from './useTalentCatalog';
 import {JobBalanceComparison} from './JobBalanceComparison';
 import {CardParameterComparison} from './CardParameterComparison';
@@ -10,7 +10,7 @@ import {resolveRule} from './version-core';
 import {affectedConsumers,stageRuleSnapshot,versionImpact,privateUpdateStorageKey,readManagement,comparisonKeys,previewCandidate,appendCandidate,saveManagement} from './version-management';
 import type {Card,Equipment,LapRules,Stage} from './types';
 import {compareRoleGs,type RoleVersionDraft} from './role-version-gs';
-import {roleDifficultyReferences,compareRoleBaseGear} from './role-version-impact';
+import {roleDifficultyReferences,compareRoleBaseGear,roleSourceReferences} from './role-version-impact';
 import type {VersionRegistry} from './version-core';
 import {compareDifficultyCoefficients} from './difficulty-rule-comparison';
 
@@ -66,6 +66,38 @@ function RoleGsModel({draft,version,rules,items,stages,cards,registry,from,to}:{
   </section>}
  </details>;
 }
+
+function RoleSourceImpact({draft,version,cards,rules}:{draft:RoleVersionDraft;version:string;cards:Card[];rules:LapRules}){
+ const [open,setOpen]=useState(false);
+ const result=useMemo(()=>open?roleSourceReferences(draft,cards,rules,version):null,[open,draft,cards,rules,version]);
+ const number=(n:number|null)=>n===null?'未登錄／待核':n.toLocaleString('zh-TW',{maximumSignificantDigits:8});
+ function cardRows(refs:ReturnType<typeof roleSourceReferences>['shared']){
+  return refs.length?<ul>{refs.map(ref=><li key={ref.slot}>
+   <details style={{overflowWrap:'anywhere'}}><summary>{ref.slot} · {ref.name} · {ref.version??'版本待核'}：{ref.rows?
+    ref.rows.some(row=>row.delta===null)?'部分參數待核':ref.rows.some(row=>row.delta!==0)?'有參數差異':'已核登錄數值相同':ref.reason}</summary>
+    <p>保存卡片版本鍵：{ref.key}。{ref.cardId!==null&&<>確切卡片 ID #{ref.cardId} · 參數表 ID #{ref.parameterId} · 登錄階 {ref.level}。</>}</p>
+    {ref.rows?<div className="equipment-comparison-scroll"><table aria-label={'卡片 '+ref.key+' 來源差異'}><thead><tr><th>參數鍵</th><th>專案基礎</th><th>12/29 HANS</th><th>差值</th></tr></thead>
+     <tbody>{ref.rows.map(row=><tr key={row.field}><th scope="row">{row.field}</th><td>{number(row.before)}</td><td>{number(row.after)}</td><td>{row.delta===null?'不可比較':number(row.delta)}</td></tr>)}</tbody>
+    </table></div>:<p>{ref.reason}；不補代數值。</p>}
+   </details>
+  </li>)}</ul>:<p>無保存卡片選擇。</p>;
+ }
+ return <details onToggle={e=>setOpen(e.currentTarget.open)}>
+  <summary>保存角色職業與卡片來源差異</summary>
+  {result&&<section aria-label="保存角色職業與卡片來源差異">
+   <p>獨立於上方管理 A/B 版本：僅比較已核對的專案基礎表與 12/29 HANS 公開來源。以保存模擬角色及精確卡片版本鍵查表；不代表實際穿戴、已學技能、遊戲傷害或 Jerry 實裝，不修改配裝、庫存或版本。</p>
+   <h4>保存職業：{result.jobName}（{result.jobId}）</h4>
+   {result.jobRows?<><p>只列此職業登錄的倍率鍵，不判定實際學習、條件或觸發。</p>
+    <div className="equipment-comparison-scroll"><table aria-label="保存職業倍率來源差異"><thead><tr><th>登錄鍵</th><th>舊來源</th><th>12/29 HANS</th><th>差值</th></tr></thead>
+    <tbody>{result.jobRows.map(row=><tr key={row.key}><th scope="row">{row.label}</th><td>{number(row.left)} {row.oldSource&&<small>（{row.oldSource}）</small>}</td><td>{number(row.right)}</td><td>{row.delta===null?'不可比較':number(row.delta)}</td></tr>)}</tbody></table></div></>:<p>保存角色規則或職業待核，未套用現行來源表。</p>}
+   <h4>共享卡片選擇（只列一次）</h4>{cardRows(result.shared)}
+   {result.plans.map(plan=><div key={plan.plan}><h4>武器方案 {plan.plan+1}{plan.active?'（保存時使用）':''}</h4>
+    {plan.configured?cardRows(plan.refs):<p>未設定武器方案。</p>}
+   </div>)}
+  </section>}
+ </details>;
+}
+
 
 export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;cards:Card[]}){
  const [stored,setStored]=useState(load),[text,setText]=useState(''),[message,setMessage]=useState('');
@@ -197,6 +229,7 @@ export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:
      const evidenceOnly=tracked.filter(ref=>ref.key&&comparison.evidence.includes(ref.key)&&!comparison.values.includes(ref.key));
      return <details key={profile.id} style={{overflowWrap:'anywhere'}}><summary>{profile.name}：{profile.version!==CURRENT_MODEL?'角色保存規則未接入，所有引用待核':changed.length?'有已追蹤的難度相依變更':tracked.length?'已追蹤難度相依未變':'無已追蹤的難度相依'}；其餘影響待核</summary>
       <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源／顯示變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
+      <RoleSourceImpact draft={profile.draft} version={profile.version} cards={cards} rules={rules}/>
       {profile.version===CURRENT_MODEL&&<RoleGsModel draft={profile.draft} version={profile.version} rules={rules} items={items} stages={stages} cards={cards} registry={candidateRegistry} from={from} to={to}/>}
       <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}{ref.status==='tracked'&&<RoleBaseComparison entry={ref} items={items} stages={stages} registry={candidateRegistry} from={from} to={to}/>}</li>)}</ul>
      </details>;
