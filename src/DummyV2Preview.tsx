@@ -5,6 +5,7 @@ import type {CardOption} from './card-loadout';
 import type {V2Scene} from './dummy-v2-scene';
 import {dummyCardAbility,previewDummyV2} from './dummy-v2-engine';
 import {sourceNames} from './dummy-v2-labels';
+import {dummyModelEvidence} from './dummy-model-evidence';
 
 const fields={
  playerHp:'角色固定血量 %',primaryHp:'主目標固定血量 %',playerMaxHp:'角色最大 HP',
@@ -55,6 +56,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
   <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
   <p>暴擊率 {base.crit}% · 暴擊倍率 ×{base.critMultiplier} · 持續傷害加成 {base.dotBonus}% · HP 加成 {base.hpBonus}% · 燃燒暴擊 {base.burnCrit?'開':'關'} · 參考招牌 ×{reference}</p>
   <p>{base.direct.basis==='measured-input-estimate'?'手填單次暴擊 '+base.direct.measuredCrit+'，不再套用招牌及首領倍率。':'配裝推估，技能加成 '+base.skillBonus+'%。'}已裝備 {cards.length} 張卡，已建模特效 {abilities.length} 張。</p>
+  {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
   {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}
   <p>下列條件只供 v2 使用，請依已知數值填寫。無受擊請將間隔與傷害填 0，未套用 Jerry 招牌請填 1。{panelHp!==undefined&&'面板估計最大 HP 為 '+panelHp+'。'}</p>

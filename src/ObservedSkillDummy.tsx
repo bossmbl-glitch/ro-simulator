@@ -5,6 +5,7 @@ import type {SkillCatalog} from './skills';
 import {localizedSkillName} from './skills';
 import {observedSkillOptions,runObservedSkill,type ObservedScene,type ObservedComparison} from './observed-skill-dummy';
 import {sourceNames} from './dummy-v2-labels';
+import {dummyModelEvidence} from './dummy-model-evidence';
 import type {RecordedSkillLevels} from './recorded-skill-levels';
 
 type Field=Exclude<keyof ObservedScene,'primaryBoss'|'burnCrit'>;
@@ -62,6 +63,7 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
    <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
   </select></label>
   {comparison==='card-parameters'&&<p>只比較已核對的既有卡片數值與 HANS 公開 12/29 參數；兩欄使用相同參考 v2 行為及實測直傷、間隔和條件。不推定 Jerry 新規則或實戰 DPS。</p>}
+ {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。僅識別，未代入命中傷害。</p>}
   <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
   <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>

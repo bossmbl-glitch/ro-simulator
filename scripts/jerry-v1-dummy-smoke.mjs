@@ -144,6 +144,19 @@ await withPreview({},async(browser,base)=>{
    const amounts=()=>dummy.locator('[data-damage]').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('data-damage'))));
    const all=await amounts();assert.ok(all.length>=2&&all.every(n=>Number.isFinite(n)&&n>0));
    await dummy.getByText('查看試算依據',{exact:true}).click();assert.deepEqual(await amounts(),all);
+   // Evidence note follows the exact trial identity without modifying a save.
+   const evidence=dummy.getByText(/伏擊（4678）：歷史圖鑑/);
+   assert.equal(await evidence.count(),0);
+   await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('傘蜥王');
+   await trial.selectOption('4678');
+   await evidence.waitFor();
+   assert.match(await evidence.innerText(),/未受到傷害.*並非要求站立不動.*實際判定仍待核/);
+   assert.equal(await saveDps.isEnabled(),false);
+   await trial.selectOption('');
+   await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('');
+   assert.equal(await evidence.count(),0);
+   assert.deepEqual(await amounts(),all);
+   assert.deepEqual(await snapshots(),before);
    await dummy.getByRole('combobox',{name:/^排名依據/}).selectOption('primary');
    const primary=await amounts();assert.ok(primary.every((n,i)=>n>0&&n<=all[i]));
    await dummy.getByRole('combobox',{name:/^排名依據/}).selectOption('all');assert.deepEqual(await amounts(),all);

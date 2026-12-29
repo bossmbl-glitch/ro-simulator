@@ -14,6 +14,7 @@ import {parseObservedDps} from './observed-dps';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
+import {dummyModelEvidence} from './dummy-model-evidence';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
@@ -378,6 +379,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      <p className="loadout-effects">{measuredHit>0?'實測暴擊已包含該次天賦、裝備與目標修正。本場每個目標套同一命中基準。':'配裝估算使用技能等級、近戰威力、傷害加成、職業、天賦、裝備、雙重溢出和選定的首領及招牌係數。主目標以外一律當一般怪。'}</p>
      <p className="loadout-effects">小怪以相同半徑圍繞主目標，依距離處理彈跳及濺射。每波從主目標起依序計算命中，木樁不死亡，燃燒只計入時間內的跳傷。</p>
      <p className="loadout-effects">伏擊列包含直傷額外增量與濺射。重複同卡以最高階特效試算。這一版使用固定命中節奏，尚未納入套裝聯動、怪物死亡補位、副本階段或額外減傷。</p>
+     {dummyModelEvidence(trialCards.flatMap(card=>card?[card.card.id%cardStep]:[])).map(note=><p className="loadout-effects" key={note}>{note}</p>)}
     </details>
    </div>
   </div>
