@@ -1,6 +1,6 @@
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
-import {readManagement,previewCandidate,stageRuleSnapshot,type ManagementData} from './version-management.ts';
+import {readManagement,versionImpact,rawVersionImpact,comparisonKeys,stageRuleSnapshot,type ManagementData} from './version-management.ts';
 
 const format='jerry-management-backup-v1';
 type Registry=VersionRegistry<unknown>;
@@ -21,11 +21,17 @@ function validate(data:ManagementData,base:Registry){
   assertKey(row.id);
   if(ids.has(row.id))throw Error('歷史編號重複。');
   ids.add(row.id);
-  const {impact}=previewCandidate(registry,row.from,snapshot);
+  if(!Object.hasOwn(registry.snapshots,row.from))throw Error('候選基準版本不存在。');
+  registry=stageRuleSnapshot(registry,snapshot);
+  const keys=comparisonKeys(registry);
+  const impact=versionImpact(registry,row.from,snapshot.id,keys);
   const expected={id:row.id,kind:'game-rules',at:row.at,title:'候選快照 '+snapshot.id,from:row.from,to:snapshot.id,
    valueKeys:impact.values,evidenceKeys:impact.evidence};
-  if(canonicalJson(row)!==canonicalJson(expected))throw Error('候選與歷史差異不一致。');
-  registry=stageRuleSnapshot(registry,snapshot);
+  if(canonicalJson(row)!==canonicalJson(expected)){
+   // Older rows counted name/suffix edits as value changes. Require an exact full legacy row.
+   const legacy=rawVersionImpact(registry,row.from,snapshot.id,keys);
+   if(canonicalJson(row)!==canonicalJson({...expected,valueKeys:legacy.values}))throw Error('候選與歷史差異不一致。');
+  }
  }
 }
 

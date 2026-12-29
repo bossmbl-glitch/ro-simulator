@@ -108,6 +108,29 @@ await withPreview({},async(browser,base)=>{
    await refs.locator('[data-skill-job="mage"]').waitFor();
    assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   // A valid imported editor can differ from its unsupported active profile.
+   const original=await page.evaluate(characters=>{
+    const key='ro-simulator:card-loadout:v1',v=JSON.parse(localStorage.getItem(key));
+    v.characters=characters;
+    const profile=v.characters.profiles[v.characters.activeId];
+    profile.rulesVersionId='fixture:old';profile.draft.job='warlock';v.draft.job='mage';
+    localStorage.setItem(key,JSON.stringify(v));
+    return v.characters;
+   },backup.data.characters);
+   await page.reload({waitUntil:'networkidle'});
+   await profiles.getByText(/只能查閱/).waitFor();
+   for(const name of ['新增模擬角色','儲存角色設定','保存角色快照'])
+    assert.ok(await profiles.getByRole('button',{name,exact:true}).isDisabled());
+   const readRoles=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters);
+   page.once('dialog',dialog=>dialog.dismiss());
+   await roleSelect.selectOption('');
+   assert.equal(await roleSelect.inputValue(),original.activeId);
+   assert.deepEqual(await readRoles(),original);
+   page.once('dialog',dialog=>dialog.accept());
+   await roleSelect.selectOption('');
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.activeId===null);
+   assert.deepEqual(await readRoles(),{...original,activeId:null});
+   assert.ok(await profiles.getByRole('button',{name:'新增模擬角色'}).isEnabled());
    assert.deepEqual(errors,[]);console.log('PASS characters '+width+'px: profiles, snapshots, reload, v1 backup, unchanged bag');
   }finally{await context.close();}
  }

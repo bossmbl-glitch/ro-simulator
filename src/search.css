@@ -146,3 +146,9 @@
 
 .stage-run-length{font-weight:400;color:#6b8478}
 .stage-boss-time{display:inline-block;margin-right:2px;font-variant-numeric:tabular-nums;font-weight:600;color:#5f8a76}
+
+/* Keep the first equipment result visible above the mobile nav even with the folded favorites. */
+@media(max-width:760px){
+ .search-panel:has(+.equipment-favorites:not([open])){gap:.45rem;margin-bottom:8px}
+ .equipment-favorites:not([open]){margin-bottom:4px;padding-block:9px}
+}

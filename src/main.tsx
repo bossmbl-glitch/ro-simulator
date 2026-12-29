@@ -212,6 +212,22 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
  return s.stageRefs.some(ref=>ref.verified&&(!stageId||ref.stageId===stageId)&&
   (filter==='bossDrop'?ref.boss:filter==='monsterDrop'?!ref.boss:filter==='event'&&stages.get(ref.stageId)?.season));
 }
+/** Older Chromium can ignore scroll-margin on a stage heading within an
+ * overflow-hidden card. Preserve the normal anchor/focus flow and correct only
+ * a heading actually hidden by the sticky site header. */
+function scrollStageHeading(heading:HTMLElement|null,focus=false){
+ if(!heading)return;
+ heading.scrollIntoView({block:'start',behavior:'instant'});
+ if(focus)heading.focus({preventScroll:true});
+ const header=document.querySelector('header.topbar');
+ const top=heading.getBoundingClientRect().top;
+ const headerBottom=header?.getBoundingClientRect().bottom??0;
+ if(top<headerBottom){
+  const margin=Number.parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
+  const offset=Math.max(headerBottom+8,margin);
+  window.scrollTo({top:Math.max(0,window.scrollY+top-offset),behavior:'instant'});
+ }
+}
 const CARD_DESKTOP='(min-width: 1024px)';
 const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
 const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-pressure','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0332','#v02831','#v02827','#v02824','#v0282','#v0280','#world-boss-lost-dragon'];
@@ -341,8 +357,7 @@ function App(){
    requestAnimationFrame(()=>{
     const heading=document.getElementById(headingId);
     if(alreadySelected&&heading?.getAttribute('aria-expanded')==='false')heading.click();
-    heading?.scrollIntoView({block:'start'});
-    heading?.focus({preventScroll:true});
+    scrollStageHeading(heading,true);
    });
    return;
   }
@@ -935,7 +950,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
  useEffect(()=>{
   if(!focusedStage)return;
   setExpanded(prev=>new Set([...prev,focusedStage]));
-  const frame=requestAnimationFrame(()=>document.getElementById('stage-heading-'+focusedStage)?.scrollIntoView({block:'start'}));
+  const frame=requestAnimationFrame(()=>scrollStageHeading(document.getElementById('stage-heading-'+focusedStage)));
   return ()=>cancelAnimationFrame(frame);
  },[focusedStage]);
  useEffect(()=>{if(initialKind==='card')setLocalCardSlot(slot);else{setLocalSlot(slot);setLocalJob(job)}},[slot,job,initialKind]);

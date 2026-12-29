@@ -18,10 +18,10 @@ type AscensionRow = {
  copies:{slotId:string;current:CardOption;goal:SlotAscensionGoal}[];limited:number;
 };
 
-export function previewLoadoutAscension(
+/** Shared exact target selection, independent of available inventory. */
+export function resolveAscensionSelection(
  slots:FitSlot[],
  versions:ReadonlyMap<string,CardOption>,
- stock:Record<string,number>,
  recipes:CostRecipe[],
  goal:number,
  goalsByCard?:AscensionTargets['byCard'],
@@ -43,6 +43,18 @@ export function previewLoadoutAscension(
   }
   return current;
  });
+ return {targets,proposed};
+}
+export function previewLoadoutAscension(
+ slots:FitSlot[],
+ versions:ReadonlyMap<string,CardOption>,
+ stock:Record<string,number>,
+ recipes:CostRecipe[],
+ goal:number,
+ goalsByCard?:AscensionTargets['byCard'],
+ goalsBySlot?:AscensionTargets['bySlot'],
+) {
+ const {targets,proposed}=resolveAscensionSelection(slots,versions,recipes,goal,goalsByCard,goalsBySlot);
  const rows = new Map<number,AscensionRow>();
  let unknownDelta = false;
  slots.forEach(({current},index)=>{

@@ -96,3 +96,25 @@ test('compare both models in one scope without filling absent event groups or ad
  const row=compareDiagnosticScope(oneSided,'main').rows.find(g=>g.source==='reflect');
  assert.equal(row.jerry,undefined);assert.equal(row.delta,null);assert.equal(row.reference.damage,60);
 });
+
+import {excludedEffects,sourceStatus} from '../src/dummy-v2-status.ts';
+import {OPENING_SKILL,PORING_ABILITY_TEXT} from '../src/v0220.ts';
+
+test('live report separates missing sources, positive events and unknown trigger outcomes',()=>{
+ const scene=fixture(['reflect','pillar']);
+ const hit=previewDummyV2(scene,controls);
+ const quiet=previewDummyV2({...scene,hurtGap:0,incomingDamage:0},{...controls,hurtGap:'0',incomingDamage:'0'});
+ for(const model of ['jerry','reference']){
+  const run=hit[model];
+  assert.match(sourceStatus(run,'reflect',String),/正傷害 [1-9]/);
+  assert.equal(sourceStatus(quiet[model],'reflect',String),'無正傷害事件，觸發原因未知');
+  assert.equal(sourceStatus(run,'ifrit',String),'未配置');
+  assert.notEqual(sourceStatus(run,'pillarBurn',String),'未配置');
+ }
+});
+test('only registered opening choice is support, preserving any additional unknown special',()=>{
+ const id=OPENING_SKILL.cardId;
+ assert.deepEqual(excludedEffects(id,[PORING_ABILITY_TEXT]),{support:true,unknown:false});
+ assert.deepEqual(excludedEffects(id,[PORING_ABILITY_TEXT,'?']),{support:true,unknown:true});
+ assert.deepEqual(excludedEffects(0,[PORING_ABILITY_TEXT]),{support:false,unknown:true});
+});

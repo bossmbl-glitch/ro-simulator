@@ -58,7 +58,7 @@ await withPreview({},async(browser,base)=>{
   const restore=cloud.getByRole('status').filter({hasText:'已載入雲端存檔'});
   const noToken=()=>page.evaluate(token=>Object.values(localStorage).every(value=>!value.includes(token)),token);
   async function selectJob(id){await job.selectOption(id);await page.waitForFunction(({key,id})=>JSON.parse(localStorage.getItem(key)).draft.job===id,{key,id});}
-  return {page,cloud,job,state,open,signIn,save,saved,restore,noToken,selectJob,errors,holdWrite(g){nextWrite=g}};
+  return {page,cloud,job,state,open,signIn,save,saved,restore,noToken,selectJob,errors,holdRead(g){mediaGate=g},holdWrite(g){nextWrite=g}};
  }
  try{
   const a=await device();
@@ -104,13 +104,24 @@ await withPreview({},async(browser,base)=>{
   await race.cloud.getByRole('button',{name:'載入雲端存檔',exact:true}).click();
   await race.cloud.getByRole('button',{name:'載入雲端存檔',exact:true}).waitFor();
   assert.deepEqual(await race.state(),raceBefore);
+  const first=gate(),manualDevice=await device({mediaGate:first});
+  await manualDevice.open();await manualDevice.signIn();await first.started.promise;
+  await manualDevice.selectJob('mage');first.released.resolve();
+  await manualDevice.cloud.getByRole('status').filter({hasText:'已找到雲端存檔'}).waitFor();
+  // A job-only edit can still qualify as pristine. A pending manual restore must not discard it.
+  const manual=gate();manualDevice.holdRead(manual);
+  await manualDevice.cloud.getByRole('button',{name:'載入雲端存檔',exact:true}).click();
+  await manual.started.promise;await manualDevice.selectJob('warlock');
+  const edited=await manualDevice.state();manual.released.resolve();
+  await manualDevice.cloud.getByRole('status').filter({hasText:'下載期間本機資料已變更'}).waitFor();
+  assert.deepEqual(await manualDevice.state(),edited);assert.equal(await manualDevice.job.inputValue(),'warlock');
   // The same validated backup reader refuses tampered journal history instead of overwriting pristine local state.
   const broken=await device({invalid:true});const beforeBroken=await broken.state();
   await broken.open();await broken.signIn();
   await broken.cloud.getByRole('status').filter({hasText:'這份雲端存檔不符合目前的配裝格式'}).waitFor();
   assert.deepEqual(await broken.state(),beforeBroken);
   assert.equal(files.length,3);
-  for(const d of [a,fresh,race,broken]){assert.ok(await d.noToken());assert.deepEqual(d.errors,[]);}
+  for(const d of [a,fresh,race,manualDevice,broken]){assert.ok(await d.noToken());assert.deepEqual(d.errors,[]);}
   console.log('PASS Google Drive mock races: frozen uploads, new-device restore, journal and role snapshot, in-flight local edit blocks auto restore, explicit cancel, corrupt receipt rejected, token not persisted');
  }finally{for(const c of devices)await c.close();}
 });
