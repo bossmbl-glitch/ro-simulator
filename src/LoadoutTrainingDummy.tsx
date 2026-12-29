@@ -11,6 +11,8 @@ import {createDummyCache} from './dummy-cache';
 import {singleCardDpsDelta,withoutOneSocket} from './dummy-single-card';
 import {CURRENT_MODEL} from './equipment-comparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
+import {parseObservedDps} from './observed-dps';
+import {ObservedDpsComparison} from './ObservedDpsComparison';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
 import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
@@ -73,6 +75,7 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const [ranking,setRanking]=useState<'all'|'primary'>('all');
  const [showPreview,setShowPreview]=useState(false);
  const [captureNotice,setCaptureNotice]=useState('');
+ const [observation,setObservation]=useState<{key:string;all:string;primary:string;confirmed:boolean}|null>(null);
  const [removedSocket,setRemovedSocket]=useState('');
  const [counterfactual,setCounterfactual]=useState<{key:string;jerry:ReturnType<typeof singleCardDpsDelta>;reference:ReturnType<typeof singleCardDpsDelta>}|null>(null);
  const [counterError,setCounterError]=useState('');
@@ -141,6 +144,20 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
  const sorted=next?[...sources].sort((a,b)=>next[b][field]-next[a][field]):sources;
  const total=(report:NonNullable<typeof next>,key:'damage'|'primary')=>dummySources.reduce((sum,source)=>sum+report[source][key],0);
  const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})).report:undefined;
+ // A measurement belongs to the current encounter and role. Never transfer it
+ // across a trial, changed configuration, or different character/weapon.
+ const observationKey=previousRun&&nextRun&&!trialId&&previewProfile!==null?JSON.stringify([previewProfile,weaponKey,job,cardStep,
+  duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,jerrySignature,burnCrit,measured,
+  previousRun.scenario,oldSignature,newSignature,unmodeled.map(card=>card.key)]):'';
+ useEffect(()=>{setObservation(prior=>prior?.key===observationKey?prior:null);},[observationKey]);
+ const observed=observation?.key===observationKey?observation:null;
+ const parsedObserved=parseObservedDps(observed?.all??'',observed?.primary??'');
+ const observationBlocked=parsedObserved===undefined||parsedObserved!==null&&!observed?.confirmed;
+ function updateObservation(field:'all'|'primary',value:string){
+  if(!observationKey)return;
+  setObservation({...{key:observationKey,all:observed?.all??'',primary:observed?.primary??'',confirmed:false},[field]:value});
+ }
+
  // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
  // Measured direct hits contain the original card's effect and cannot isolate its removal.
  const countersAllowed=previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
@@ -271,18 +288,32 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
      </table>
      <p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
      <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p>
-     <button type="button" className="loadout-primary" disabled={!saveSnapshot||!!trialId} onClick={()=>{
-      if(!saveSnapshot||trialId||!previousRun||!nextRun)return;
+     {!!observationKey&&<details className="dummy-detail"><summary>實測 DPS 與模型誤差</summary>
+      <section aria-label="實測DPS登記">
+       <p className="loadout-effects">選填遊戲內同一角色、配裝、目標及時間的全場／主目標 DPS；不是單次暴擊，也不改變模擬公式。改變場景或角色後須重新輸入，空白未記錄。</p>
+       <div className="loadout-fields dummy-fields">
+        <DummyField label="手填實測全場 DPS" value={observed?.all??''} onChange={v=>updateObservation('all',v)} min={0} max={1e30} placeholder="未記錄"/>
+        <DummyField label="手填實測主目標 DPS" value={observed?.primary??''} onChange={v=>updateObservation('primary',v)} min={0} max={1e30} placeholder="未記錄"/>
+       </div>
+       {parsedObserved===undefined&&<p role="alert">實測須為有限非負數；如果兩項都填，全場不能小於主目標。請修正後才能保存。</p>}
+       <label className="dummy-check"><input type="checkbox" disabled={!parsedObserved} checked={!!observed?.confirmed&&!!parsedObserved}
+        onChange={event=>{if(observed&&parsedObserved)setObservation({...observed,confirmed:event.target.checked});}}/>我已核對實測為目前角色、配裝與場景</label>
+       {parsedObserved&&observed?.confirmed&&<ObservedDpsComparison observed={parsedObserved} jerry={{allDps:total(previous,'damage')/seconds,primaryDps:total(previous,'primary')/seconds}} reference={{allDps:total(next,'damage')/seconds,primaryDps:total(next,'primary')/seconds}}/>}
+      </section>
+     </details>}
+     <button type="button" className="loadout-primary" disabled={!saveSnapshot||!!trialId||observationBlocked} onClick={()=>{
+      if(!saveSnapshot||trialId||!previousRun||!nextRun||observationBlocked)return;
       try{
        const frozen=createRecordedDummyDps({
         modelId:CURRENT_MODEL,job,level:skillLevel,mode,boss,measuredCrit:measuredHit>0?measuredHit:null,
         signatureEnabled:signature,jerrySignature:oldSignature,referenceSignature:newSignature,burnCrit,skillBonus,
         unmodeledCards:unmodeled.map(card=>card.key),
+        ...(parsedObserved&&observed?.confirmed?{observedDps:parsedObserved}:{}),
        },freezeDummyRun(previousRun.scenario,previousRun.report),freezeDummyRun(nextRun.scenario,nextRun.report));
        setCaptureNotice(saveSnapshot(frozen)?'上次木樁結果與場景已保存；變更條件後需重新保存。':'無法保存快照；原歷史與配置未變。');
       }catch{setCaptureNotice('本次木樁資料無法完整凍結，未保存。');}
      }}>保存本次木樁至角色歷史</button>
-     <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），不動卡冊。'}</p>
+     <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），以及已確認的選填實測紀錄；不動卡冊。'}</p>
      {captureNotice&&<p role="status">{captureNotice}</p>}
 
      {baseline&&<p className="dummy-metrics">參考版試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}

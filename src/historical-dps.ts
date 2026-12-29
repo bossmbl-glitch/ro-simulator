@@ -1,3 +1,4 @@
+import {isObservedDps,type ObservedDps} from './observed-dps.ts';
 import {dummyV2Engine} from './dummy-v2-report.ts';
 import {isDummyV2Pair,type freezeDummyV2Pair} from './dummy-v2-scene.ts';
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
@@ -16,6 +17,7 @@ export type RecordedDummyDps=Readonly<{
  job:string;skill:'rolling_cutter';level:number;mode:'raid'|'expedition';boss:boolean;
  measuredCrit:number|null;signatureEnabled:boolean;jerrySignature:number;referenceSignature:number;burnCrit:boolean;skillBonus:number;
  unmodeledCards:readonly string[];
+ observedDps?:ObservedDps;
  jerry:FrozenDummyRun;reference:FrozenDummyRun;
 }>;
 type Pair=ReturnType<typeof freezeDummyV2Pair>;
@@ -53,7 +55,7 @@ export function isHistoricalDps(value:unknown):value is HistoricalDps{
  if(value.status!=='recorded-model')return false;
  const v=value as unknown as RecordedDummyDps;
  try{assertKey(v.modelId);assertKey(v.job);canonicalJson(v);}catch{return false;}
- if(v.engine!=='rolling-cutter-dummy-v1'||v.skill!=='rolling_cutter'||!integer(v.level,1,30)||
+ if((v.observedDps!==undefined&&!isObservedDps(v.observedDps))||v.engine!=='rolling-cutter-dummy-v1'||v.skill!=='rolling_cutter'||!integer(v.level,1,30)||
   (v.mode!=='raid'&&v.mode!=='expedition')||typeof v.boss!=='boolean'||typeof v.signatureEnabled!=='boolean'||typeof v.burnCrit!=='boolean'||
   !between(v.jerrySignature,1,100)||!finite(v.referenceSignature)||v.referenceSignature<=0||!finite(v.skillBonus)||
   !Array.isArray(v.unmodeledCards)||!v.unmodeledCards.every(card=>typeof card==='string'&&card.length>0)||

@@ -18,15 +18,31 @@ await withPreview({},async(browser,base)=>{
    await profiles.getByLabel('角色名稱',{exact:true}).fill('木樁歷史測試');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    assert.equal(await saveDps.isEnabled(),true);
+   const initialRaw=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await dummy.getByText('實測 DPS 與模型誤差',{exact:true}).click({timeout:3000});
+   const observed=dummy.getByRole('region',{name:'實測DPS登記',exact:true});
+   const actualAll=observed.getByRole('spinbutton',{name:'手填實測全場 DPS',exact:true});
+   const actualMain=observed.getByRole('spinbutton',{name:'手填實測主目標 DPS',exact:true});
+   const confirmObserved=observed.getByRole('checkbox',{name:'我已核對實測為目前角色、配裝與場景',exact:true});
+   await actualAll.fill('125');await actualMain.fill('500');
+   assert.equal(await confirmObserved.isEnabled(),false);assert.equal(await saveDps.isEnabled(),false);
+   await actualAll.fill('500');await actualMain.fill('125');
+   assert.equal(await saveDps.isEnabled(),false);await confirmObserved.check();
+   assert.equal(await saveDps.isEnabled(),true);
+   assert.match(await observed.innerText(),/估算 − 手填實測/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),initialRaw);
    await saveDps.click();
    await dummy.getByText(/上次木樁結果與場景已保存/).waitFor();
    const snapshots=()=>page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1'));return d.characters.profiles[d.characters.activeId].snapshots;});
    const frozen=(await snapshots())[0].result.dps;
    assert.equal(frozen.status,'recorded-model');assert.equal(frozen.basis,'measured-input-estimate');
    assert.equal(frozen.measuredCrit,100);assert.equal(frozen.jerry.inputs.duration,30);assert.equal(frozen.jerry.hits.length,4);
+   assert.deepEqual(frozen.observedDps,{all:500,primary:125});
    assert.ok(frozen.jerry.allDps>0&&frozen.jerry.primaryDps<=frozen.jerry.allDps);
    const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});await trial.selectOption({index:1});
    assert.equal(await saveDps.isEnabled(),false);await trial.selectOption('');
+   await dummy.getByText('實測 DPS 與模型誤差',{exact:true}).click();
+   assert.equal(await actualAll.inputValue(),'');assert.equal(await actualMain.inputValue(),'');
    assert.equal(await saveDps.isEnabled(),true);
    assert.equal((await snapshots()).length,1);
 
@@ -35,7 +51,9 @@ await withPreview({},async(browser,base)=>{
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
    assert.equal(await preview.count(),0);
    const before=await snapshots();
+   await actualAll.fill('800');await confirmObserved.check();
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
+   assert.equal(await actualAll.inputValue(),'');assert.equal(await confirmObserved.isChecked(),false);
    await toggle.click();
    const calculate=preview.getByRole('button',{name:'計算 v2 預覽',exact:true});
    const confirm=preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'});
@@ -134,6 +152,14 @@ await withPreview({},async(browser,base)=>{
    await profiles.getByRole('button',{name:'保存角色快照',exact:true}).click();
    const ordinary=(await snapshots())[1].result.dps;
    assert.equal(ordinary.status,'not-recorded','ordinary GS snapshot must not reuse stale DPS');
+   await profiles.getByText('歷史快照（2）',{exact:true}).click();
+   const archived=profiles.getByRole('region',{name:'手填實測 DPS 與模型差異',exact:true});
+   assert.match(await archived.innerText(),/全場.*500/s);assert.match(await archived.innerText(),/主目標.*125/s);
+   assert.equal((await snapshots())[0].result.dps.observedDps.all,500);
+   await page.reload({waitUntil:'networkidle'});await profiles.getByText('歷史快照（2）',{exact:true}).click();
+   assert.match(await archived.innerText(),/全場.*500/s);assert.match(await archived.innerText(),/主目標.*125/s);
+   assert.deepEqual((await snapshots())[0].result.dps,frozen);
+
 
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
    assert.doesNotMatch(await dummy.innerText(),/HANS|漢斯/);

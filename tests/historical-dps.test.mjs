@@ -1,3 +1,4 @@
+import {parseObservedDps,observedDpsDifference,isObservedDps} from '../src/observed-dps.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {simulateTrainingDummy} from '../src/loadout-training-dummy.ts';
@@ -32,4 +33,31 @@ test('incompatible paired scenes, wrong totals, unsupported unknown or wrong mod
  const saved=snapshotSimulationProfile(w,'a','good','2026-12-28T00:00:00Z',{ok:true},{...gs,dps});
  assert.ok(isSimulationWorkspace(JSON.parse(JSON.stringify(saved)),x=>!!x?.ok));
  assert.equal(saved.profiles.a.snapshots[0].result.dps.jerry.allDps,dps.jerry.allDps);
+});
+
+
+test('recorded observation is separate, optional and validated; only frozen estimates are compared',()=>{
+ const dps=record();
+ assert.equal(parseObservedDps('',''),null);
+ assert.deepEqual(parseObservedDps('0',' '),{all:0,primary:null});
+ assert.deepEqual(parseObservedDps('','2.5e3'),{all:null,primary:2500});
+ assert.deepEqual(parseObservedDps('500','125'),{all:500,primary:125});
+ for(const [a,b] of [['1','2'],['-1',''],['Infinity',''],['NaN',''],['1e31',''],['0x10','']])assert.equal(parseObservedDps(a,b),undefined);
+ for(const v of [null,{all:null,primary:null},{all:5,primary:6},{all:-1,primary:null},{all:1,primary:0,extra:1}])assert.equal(isObservedDps(v),false);
+ assert.deepEqual(observedDpsDifference(120,100),{delta:20,relativePct:20});
+ assert.deepEqual(observedDpsDifference(80,100),{delta:-20,relativePct:-20});
+ assert.deepEqual(observedDpsDifference(100,0),{delta:100,relativePct:null});
+ assert.equal(observedDpsDifference(1e30,Number.MIN_VALUE).relativePct,null);
+ const observed=createRecordedDummyDps({...meta,observedDps:{all:500,primary:125}},dps.jerry,dps.reference);
+ assert.equal(observed.basis,dps.basis);assert.equal(observed.jerry.allDps,dps.jerry.allDps);
+ assert.ok(isHistoricalDps(JSON.parse(JSON.stringify(observed))));
+ assert.equal(isHistoricalDps({...observed,observedDps:{all:2,primary:3}}),false);
+ assert.equal(isHistoricalDps(dps),true);
+ assert.throws(()=>createRecordedDummyDps({...meta,observedDps:{all:1,primary:2}},dps.jerry,dps.reference),/Invalid historical/);
+ const gs=createSimulationSnapshotResult(123,1,10,0,false,false);
+ const w=saveSimulationProfile(createSimulationWorkspace(),'a','A',meta.modelId,{ok:true});
+ const saved=snapshotSimulationProfile(w,'a','measurement','2026-12-28T00:00:00Z',{ok:true},{...gs,dps:observed});
+ const restored=JSON.parse(JSON.stringify(saved));
+ assert.ok(isSimulationWorkspace(restored,x=>!!x?.ok));
+ assert.deepEqual(restored.profiles.a.snapshots[0].result.dps.observedDps,{all:500,primary:125});
 });
