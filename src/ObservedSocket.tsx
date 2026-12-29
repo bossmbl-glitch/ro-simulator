@@ -33,7 +33,7 @@ export function ObservedSocket({journal,options,onCommit}:{journal:ManualInvento
  }
  return <details><summary>登記已完成的單孔插卸</summary>
   <section aria-label="單孔插卸觀察">
-   <p>只登記遊戲中已完成、同一角色且總持有不變的單孔操作。請填入實際看到的前後張數。換卡、損耗或跨角色移轉暫不支援。</p>
+   <p>只登記遊戲中已完成、同一角色且總持有不變的單孔操作。請填入實際看到的前後張數。換卡請用批次登記。損耗或跨角色移轉暫不支援。</p>
    <div className="loadout-fields">
     <label>已完成操作<select value={remove?'remove':'insert'} onChange={e=>{reset();setRemove(e.target.value==='remove');}}>
      <option value="insert">空孔插入一張</option><option value="remove">卸下一張並已收到</option>
