@@ -5,7 +5,7 @@ import {cooldownSeconds} from './combat-calculators';
 import type {projectedPanel} from './loadout-attributes';
 import type {CardOption,FitSlot} from './card-loadout';
 import {dummyCardAbility,dummySources,type DummySource,type DummyScenario} from './loadout-training-dummy';
-import {createRecordedDummyDps,freezeDummyRun,type RecordedDummyDps} from './historical-dps';
+import {createRecordedDummyDps,freezeDummyRun,type RecordedModelDps} from './historical-dps';
 import {createDummyCache} from './dummy-cache';
 import {singleCardDpsDelta,withoutOneSocket} from './dummy-single-card';
 import {CURRENT_MODEL} from './equipment-comparison';
@@ -29,7 +29,7 @@ type Props = {
  ascensionInputKey:string;
  ascensionPlan:()=>{cards:(CardOption|null)[];cost:ReturnType<typeof ascensionEfficiency>};
  savedPreferences?:DummyPreferences;savePreferences?:(prefs:DummyPreferences)=>boolean;
- saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
+ selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;
 };
 
 const labels:Record<DummySource,string> = {
@@ -58,7 +58,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
+export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
  const [targetCount,setTargetCount]=useState(savedPreferences?.targetCount??defaultDummyPreferences.targetCount);
  const [targetsHit,setTargetsHit]=useState(savedPreferences?.targetsHit??defaultDummyPreferences.targetsHit);
  const [spread,setSpread]=useState(savedPreferences?.spread??defaultDummyPreferences.spread);
@@ -260,7 +260,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    <summary>其他職業／技能：實測命中模型</summary>
    {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job]])}
-     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel}/></Suspense>)}
+     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot}/></Suspense>)}
   </details>
   <p className="loadout-effects">迴旋斬原模型 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
   <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
@@ -449,8 +449,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    {showPreview&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>載入 v2 模型…</p>}>
-     <Preview key={JSON.stringify([previewProfile,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
-      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature}/>
+     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
+      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot}/>
     </Suspense>)}
   </details>
  </section>;

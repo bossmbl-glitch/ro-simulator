@@ -7,6 +7,10 @@ import {observedSkillOptions,runObservedSkill,type ObservedScene,type ObservedCo
 import {sourceNames} from './dummy-v2-labels';
 import {dummyModelEvidence} from './dummy-model-evidence';
 import type {RecordedSkillLevels} from './recorded-skill-levels';
+import {wrapObservedSkillHistory} from './observed-skill-history';
+import type {RecordedModelDps} from './historical-dps';
+import {parseObservedDps} from './observed-dps';
+import {ObservedDpsComparison} from './ObservedDpsComparison';
 
 type Field=Exclude<keyof ObservedScene,'primaryBoss'|'burnCrit'>;
 const labels:Record<Field,string>={
@@ -18,7 +22,7 @@ const labels:Record<Field,string>={
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{job:string;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>}){
+export default function ObservedSkillDummy({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot}:{job:string;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean}){
  const [catalog,setCatalog]=useState<SkillCatalog|null>(null),[catalogError,setCatalogError]=useState(false);
  useEffect(()=>{
   const signal=new AbortController();
@@ -36,14 +40,19 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
  });
  const [primaryBoss,setBoss]=useState(false),[burnCrit,setBurnCrit]=useState(false),[confirmed,setConfirmed]=useState(false);
  const [result,setResult]=useState<ReturnType<typeof runObservedSkill>|null>(null),[error,setError]=useState('');
+ const [actualAll,setActualAll]=useState(''),[actualPrimary,setActualPrimary]=useState('');
+ const [actualConfirmed,setActualConfirmed]=useState(false),[captureNotice,setCaptureNotice]=useState('');
+ function clearObservation(){setActualAll('');setActualPrimary('');setActualConfirmed(false);setCaptureNotice('')}
+ const observedDps=parseObservedDps(actualAll,actualPrimary);
+ const observationBlocked=observedDps===undefined||observedDps!==null&&!actualConfirmed;
  const skills=catalog?observedSkillOptions(catalog,job):[];
  const selected=skills.find(s=>s.id===skill),level=records[job]?.[skill];
- function invalidate(){setConfirmed(false);setResult(null);setError('')}
+ function invalidate(){setConfirmed(false);setResult(null);setError('');clearObservation()}
  const other=Number(values.targetsHit)>1;
  const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
  const missing=required.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
-  setResult(null);setError('');
+  setResult(null);setError('');clearObservation();
   if(!catalog||!selected||!confirmed||missing.length)return;
   const numbers=Object.fromEntries(required.map(k=>[k,Number(values[k])])) as Record<Field,number>;
   if(!other){numbers.otherNormal=0;numbers.otherCritical=0;}
@@ -55,7 +64,7 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
  if(catalogError)return <p role="alert">技能圖鑑載入失敗，無法核對職業技能。</p>;
  if(!catalog)return <p role="status">讀取目前職業技能圖鑑…</p>;
  return <section aria-label="其他技能實測命中模型" style={{overflowWrap:'anywhere'}}>
-  <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型比較兩組規則。這不是該技能的自動傷害公式；不推算實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。只讀，不保存、不扣卡冊。</p>
+  <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型比較兩組規則。這不是該技能的自動傷害公式；不推算實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
   <label>實測技能<select aria-label="實測技能" value={skill} onChange={e=>{setSkill(e.target.value);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}>
     <option value="">請選擇此職業圖鑑技能</option>{skills.map(s=><option key={s.id} value={s.id}>{localizedSkillName(s)}（{s.id}）</option>)}
    </select></label>
@@ -74,7 +83,7 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
    <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={e=>{setBurnCrit(e.target.checked);invalidate()}}/>燃燒採用已填暴擊倍率（模型選項）</label>
   </details>
   {missing.length>0&&<p>待填：{missing.map(k=>labels[k]).join('、')}</p>}
-  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setError('')}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
+  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
   {error&&<p role="alert">{error}</p>}
   {result&&<div role="status">
@@ -83,6 +92,27 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
     <p>主目標 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.primaryDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.primaryDps)}</p>
     {result.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{result.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
     {result.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{result.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
+    <details><summary>實測 DPS 與模型誤差（固定命中）</summary>
+     <p>可選填同一角色、技能、配裝及場景的實測全場／主目標 DPS，只用於比較，不代入傷害公式。</p>
+     <div className="loadout-fields dummy-fields">
+      <label>固定命中手填實測全場 DPS<input type="number" min="0" max="1e30" step="any" value={actualAll} onChange={e=>{setActualAll(e.target.value);setActualConfirmed(false);setCaptureNotice('')}}/></label>
+      <label>固定命中手填實測主目標 DPS<input type="number" min="0" max="1e30" step="any" value={actualPrimary} onChange={e=>{setActualPrimary(e.target.value);setActualConfirmed(false);setCaptureNotice('')}}/></label>
+     </div>
+     {observedDps===undefined&&<p role="alert">請確認有限非負數，主目標不能大於全場。</p>}
+     <label className="dummy-check"><input type="checkbox" disabled={!observedDps} checked={!!observedDps&&actualConfirmed}
+      onChange={e=>{setActualConfirmed(e.target.checked);setCaptureNotice('')}}/>已核對手填實測 DPS 屬於現在的固定命中場景</label>
+     {observedDps&&actualConfirmed&&<ObservedDpsComparison observed={observedDps} jerry={result.old} reference={result.reference}
+      jerryLabel={result.comparison==='rules'?'舊模型':'基礎參數'} referenceLabel={result.comparison==='rules'?'參考模型':'HANS 12/29 參數'}/>}
+    </details>
+    <button type="button" className="loadout-primary" disabled={!saveSnapshot||observationBlocked} onClick={()=>{
+     if(!saveSnapshot||observationBlocked||!selected)return;
+     try{
+      const frozen=wrapObservedSkillHistory(result,{job,selected:slotKeys,recordedSkillLevels:records},localizedSkillName(selected),observedDps??undefined);
+      setCaptureNotice(saveSnapshot(frozen)?'固定命中場景與結果已保存至角色歷史。':'無法保存固定命中歷史；原資料不變。');
+     }catch{setCaptureNotice('固定命中場景與當前角色／配裝無法核對，未保存。')}
+    }}>保存固定命中歷史</button>
+    {!saveSnapshot&&<p>請先新增或選擇現行規則的模擬角色。</p>}
+    {captureNotice&&<p role="status">{captureNotice}</p>}
     <details open><summary>技能與特效事件明細</summary>
      <table className="dummy-report"><thead><tr><th>來源</th><th>{result.comparison==='rules'?'舊模型':'基礎參數'}全場／主目標</th><th>{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'}全場／主目標</th></tr></thead><tbody>
       {(Object.keys(result.old.report) as (keyof typeof sourceNames)[]).map(k=>{

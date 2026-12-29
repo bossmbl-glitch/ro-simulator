@@ -1,7 +1,7 @@
 import type {CardOption} from './card-loadout.ts';
 import type {SkillCatalog} from './skills.ts';
 import {jobSkillReference} from './job-skill-reference.ts';
-import {dummyCardAbility,simulateTrainingDummy,type DummyScenario,type DummySource} from './dummy-v2-engine.ts';
+import {dummyCardAbility,simulateTrainingDummy,type DummySource} from './dummy-v2-engine.ts';
 import {dummyV2Engine,dummyV2Sources,isDummyV2ReportSummary} from './dummy-v2-report.ts';
 import {excludedEffects} from './dummy-v2-status.ts';
 import {createDamageLedger,type DamageEvent,type EffectOutcome} from './damage-event-ledger.ts';
@@ -10,10 +10,9 @@ import {compareCardParameters} from './card-parameter-version.ts';
 import {hitMultiplierFormula,observedDirectFormula,uncapturedFormulaReason} from './dummy-v2-event-formula.ts';
 export type ObservedComparison='rules'|'card-parameters';
 
-export type ObservedScene=Omit<DummyScenario,'direct'|'abilities'|'catalogIds'|'newer'|'burnMultiplier'>&{
- primaryNormal:number;primaryCritical:number;otherNormal:number;otherCritical:number;burnCrit:boolean;
-};
-const range=(n:number,min:number,max:number)=>typeof n==='number'&&Number.isFinite(n)&&n>=min&&n<=max;
+export type {ObservedScene} from './observed-skill-scene.ts';
+import {isObservedScene,type ObservedScene} from './observed-skill-scene.ts';
+import {immutableJson} from './version-core.ts';
 export function observedSkillOptions(catalog:SkillCatalog,job:string){
  const groups=jobSkillReference(catalog,job);
  return groups?.flatMap(group=>group.entries.flatMap(entry=>entry.skill&&!entry.skill.tags.includes('passive')?[entry.skill]:[]))??[];
@@ -23,19 +22,7 @@ export function observedSkillOptions(catalog:SkillCatalog,job:string){
 export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,s:ObservedScene,cards:readonly CardOption[],cardStep:number,confirmed:boolean,comparison:ObservedComparison='rules'){
  if(comparison!=='rules'&&comparison!=='card-parameters')throw Error('Unknown comparison');
  if(confirmed!==true||!catalog.source?.sha256||!observedSkillOptions(catalog,job).some(skill=>skill.id===skillId))throw Error('Unconfirmed or unregistered skill');
- if(!Number.isSafeInteger(cardStep)||cardStep<=0||!range(s.duration,1,120)||!range(s.gap,.1,120)||
-  !Number.isInteger(s.targetCount)||!range(s.targetCount,1,12)||!Number.isInteger(s.targetsHit)||!range(s.targetsHit,1,s.targetCount)||
-  !range(s.radius,0,60)||!range(s.hurtGap,0,120)||!range(s.incomingDamage,0,1e30)||
-  (s.hurtGap===0?s.incomingDamage!==0:s.incomingDamage<=0)||!range(s.playerHp,0,100)||!range(s.primaryHp,0,100)||
-  !range(s.playerMaxHp,Number.MIN_VALUE,1e30)||!range(s.crit,0,2000)||!range(s.critMultiplier,Number.MIN_VALUE,1e6)||
-  !range(s.dotBonus,-100,1e6)||!range(s.hpBonus,0,1e6)||!range(s.rawGearCardFlee,-1e6,1e6)||
-  ![s.primaryNormal,s.primaryCritical,s.otherNormal,s.otherCritical].every(n=>range(n,0,1e30))||
-  typeof s.primaryBoss!=='boolean'||typeof s.burnCrit!=='boolean')throw Error('Incomplete measured scene');
- // No impossible fabricated observed hits. A 0% crit chance may have zero crit value,
- // and a guaranteed critical may have zero normal value. Others are explicitly entered.
- if((s.crit<100&&s.primaryNormal<=0)||(s.crit>0&&s.primaryCritical<=0)||
-  (s.targetsHit>1&&((s.crit<100&&s.otherNormal<=0)||(s.crit>0&&s.otherCritical<=0))))
-  throw Error('Missing observed damage');
+ if(!Number.isSafeInteger(cardStep)||cardStep<=0||!isObservedScene(s))throw Error('Incomplete measured scene');
  const resolved=cards.map(card=>({card,id:card.card.id%cardStep,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(r=>r.ability?[r.ability]:[]);
  const omitted=resolved.filter(r=>r.card.special.length&&!r.ability).map(r=>({id:r.card.key,name:r.card.name,...excludedEffects(r.id,r.card.special)}));
@@ -83,7 +70,7 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
    if(row.unknown)outcomes.push({effectId:'unmodeled:'+row.id,status:'unsupported',reason:'Card effect is not modeled'});
    if(row.support)outcomes.push({effectId:'support:'+row.id,status:'support-only',reason:'Card support action is not simulated as damage'});
   }
-  return {report,allDps,primaryDps,ledger:createDamageLedger(versionId,s.duration,'target:0',events,outcomes)};
+  return {report,allDps,primaryDps,versionId,newer,abilities:immutableJson(active),ledger:createDamageLedger(versionId,s.duration,'target:0',events,outcomes)};
  }
- return {job,skillId,sourceSha:catalog.source.sha256,comparison,omitted,old:run(comparison==='card-parameters',abilities,false),reference:run(true,latest,true)};
+ return {job,skillId,sourceSha:catalog.source.sha256,modelId:CURRENT_MODEL,comparison,scene:immutableJson(s),cardStep,cardKeys:cards.map(c=>c.key),catalogIds:resolved.map(r=>r.id),omitted,old:run(comparison==='card-parameters',abilities,false),reference:run(true,latest,true)};
 }

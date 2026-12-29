@@ -1,6 +1,7 @@
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {sourceNames} from './dummy-v2-labels';
 import {historyView} from './historical-dps.ts';
+import {observedSkillEngine,type RecordedObservedDps} from './observed-skill-history.ts';
 import {dummyV2Engine,dummyV2Sources} from './dummy-v2-report.ts';
 import {useState} from 'react';
 import {saveSimulationProfile,captureSimulationDraft,selectSimulationProfile,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
@@ -8,15 +9,38 @@ import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-wo
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import {frozenSkillLevelRows,type RecordedSkillLevels} from './recorded-skill-levels';
 
+function HistoricalObservedResult({dps}:{dps:RecordedObservedDps}){
+ const a=dps.comparison==='rules'?'舊模型':'基礎參數',b=dps.comparison==='rules'?'參考模型':'HANS 12/29 參數';
+ const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+ const s=dps.scene;
+ return <section aria-label="歷史固定命中模型">
+  <p style={{overflowWrap:'anywhere'}}>原模型：{dps.modelId} · {dps.engine} · 技能 {dps.skillName}（{dps.job}/{dps.skill}）</p>
+  <p>角色當時手填技能等級：{dps.level===null?'未記錄':dps.level}（未代入公式）。固定命中模型推估，非遊戲實測 DPS。</p>
+  <p>全場 DPS：{a} {format(dps.old.allDps)}／{b} {format(dps.reference.allDps)}</p>
+  <p>主目標 DPS：{a} {format(dps.old.primaryDps)}／{b} {format(dps.reference.primaryDps)}</p>
+  {dps.observedDps&&<ObservedDpsComparison observed={dps.observedDps} jerry={dps.old} reference={dps.reference} jerryLabel={a} referenceLabel={b}/>}
+  {dps.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{dps.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
+  {dps.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{dps.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
+  <details><summary>查看凍結固定命中場景與結果</summary>
+   <p>{s.duration} 秒，{s.targetCount} 目標／每波 {s.targetsHit} 命中，間隔 {s.gap} 秒，小怪距離 {s.radius} 公尺，主目標 {s.primaryBoss?'首領':'一般怪'}。</p>
+   <p>主目標普通／暴擊 {format(s.primaryNormal)}／{format(s.primaryCritical)}；其他目標普通／暴擊 {s.targetsHit>1?format(s.otherNormal)+'／'+format(s.otherCritical):'不適用'}。</p>
+   <p>暴擊率 {s.crit}% · 爆傷 ×{s.critMultiplier} · 持續傷害加成 {s.dotBonus}% · HP 加成 {s.hpBonus}% · 受擊間隔 {s.hurtGap} 秒／傷害 {s.incomingDamage} · 角色血量 {s.playerHp}%／主目標血量 {s.primaryHp}% · 最大 HP {s.playerMaxHp} · 原始迴避 {s.rawGearCardFlee}% · 燃燒暴擊 {s.burnCrit?'開':'關'}。</p>
+   <p style={{overflowWrap:'anywhere'}}>當時技能資料識別 {dps.sourceSha}；模型版本 {dps.old.versionId}／{dps.reference.versionId}。</p>
+   <ul>{dummyV2Sources.filter(k=>dps.old.report[k].hits||dps.reference.report[k].hits).map(k=><li key={k}>{k==='direct'?dps.skillName:sourceNames[k]}：{format(dps.old.report[k].damage)}／{format(dps.reference.report[k].damage)}</li>)}</ul>
+   <p>保存當時輸入、已用卡片模型參數及報告；不以現行圖鑑或公式重算。</p>
+  </details>
+ </section>;
+}
 function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
  const gs=result?.gs;
  if(!gs)return <p className="tier-note">當時 GS：未記錄；DPS：未記錄（舊快照）。</p>;
- const dps=result?.dps.status==='recorded-model'?historyView(result.dps):undefined;
+ const observed=result?.dps.status==='recorded-model'&&result.dps.engine===observedSkillEngine?result.dps:undefined;
+ const dps=result?.dps.status==='recorded-model'&&result.dps.engine!==observedSkillEngine?historyView(result.dps):undefined;
  const partial=gs.scoredEquipment<gs.availableEquipment||gs.unknownCardGs||gs.partialGear;
  return <div className="tier-note">
   <p>當時 GS：{gs.value===null?'未確認':gs.value.toLocaleString('zh-TW')+'（'+(partial?'已知小計／模型估算，非完整實測':'模型估算，非實測')+'）'}；裝備已計入 {gs.scoredEquipment}／{gs.availableEquipment} 個可用部位；已知卡片 {gs.knownCards} 張。</p>
   {(gs.unknownCardGs||gs.partialGear)&&<p>{gs.unknownCardGs?'部分卡片 GS 待確認。':''}{gs.partialGear?'部分裝備／詞綴待確認。':''}</p>}
-  {dps?<>
+  {observed?<HistoricalObservedResult dps={observed}/>:dps?<>
    <p style={{overflowWrap:'anywhere'}}>原模型：{dps.modelId} · {dps.engine}</p>
    <p>DPS：{dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
    <p>全場 DPS：Jerry 舊版 {dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
