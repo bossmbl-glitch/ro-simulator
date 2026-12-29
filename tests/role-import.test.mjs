@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseRoleImport,prepareRoleImportWorkspace,roleImportDuplicates,roleImportFormat} from '../src/role-import.ts';
+import {createSimulationWorkspace,saveSimulationProfile,snapshotSimulationProfile} from '../src/simulation-workspace.ts';
+const validDraft=d=>!!d&&d.job==='synthetic_job'&&d.lap===1;
+const draft={off:'shield',extra:{},selected:{'main:0':'10:0:1'},locked:{},lap:1,job:'synthetic_job',settings:{mode:'damage',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:2,baseline:'',baselineCardGs:null,target:''},minimums:[],preserve:[]};
+const entry=(name='Synthetic',d=draft)=>({format:roleImportFormat,name,draft:d});
+const parse=(v)=>parseRoleImport(JSON.stringify(v),validDraft);
+test('strict role import accepts only one safe draft and exact name, never backup or inventory',()=>{
+ assert.deepEqual(parse(entry('  Synthetic  ')),entry());
+ assert.throws(()=>parse({...entry(),owned:{}}),/額外欄位/);
+ assert.throws(()=>parse({format:'ro-card-loadout-v1',data:{draft}}),/格式/);
+ assert.throws(()=>parse(entry(' ',draft)),/名稱/);
+ assert.throws(()=>parse(entry('A', {...draft,job:'unknown'})),/無效/);
+ assert.throws(()=>parse(entry('A',{...draft,characters:{}})),/無效/);
+ assert.throws(()=>parse(entry('A',{...draft,settings:{...draft.settings,dpsResult:{}}})),/無效/);
+ assert.throws(()=>parse(entry('A',{...draft,gearLoadout:{main:{itemId:1,actualGs:{final:10,unknown:1}}}})),/無效/);
+ assert.throws(()=>parseRoleImport('{"format":"ro-card-loadout-role-v1","name":"a","draft":{"__proto__":{}}}',validDraft),/安全/);
+ assert.throws(()=>parseRoleImport('x'.repeat(1_000_001),validDraft),/大小/);
+});
+test('complete scheme must have empty active stored slot and strict nested fields',()=>{
+ const scheme={...draft,weaponPlans:{scope:'full-v1',active:0,stored:[null,draft,null,null]}};
+ assert.deepEqual(parse(entry('A',scheme)).draft,scheme);
+ assert.throws(()=>parse(entry('A',{...scheme,weaponPlans:{...scheme.weaponPlans,stored:[draft,draft,null,null]}})),/無效/);
+ assert.throws(()=>parse(entry('A',{...scheme,weaponPlans:{...scheme.weaponPlans,stored:[null,{...draft,owned:{}},null,null]}})),/無效/);
+});
+test('only a new profile is added, outgoing editor captured and history/other roles preserved',()=>{
+ let workspace=saveSimulationProfile(createSimulationWorkspace(),'a','Existing','current',draft);
+ workspace=snapshotSimulationProfile(workspace,'a','snapshot','2026-01-01T00:00:00Z',draft);
+ workspace=saveSimulationProfile(workspace,'b','Other','current',draft);
+ const original=structuredClone(workspace);
+ const outgoing={...draft,selected:{'main:1':'10:0:1'}};
+ const next=prepareRoleImportWorkspace(workspace,outgoing,parse(entry('Other')),'new','current');
+ assert.equal(next.activeId,'new');assert.equal(Object.keys(next.profiles).length,3);
+ assert.deepEqual(next.profiles.a,original.profiles.a);
+ assert.deepEqual(next.profiles.b.draft,outgoing);
+ assert.deepEqual(next.profiles.new.snapshots,[]);
+ assert.deepEqual(workspace,original);
+ assert.ok(roleImportDuplicates(workspace,parse(entry('Other'))).includes('Other'));
+ assert.throws(()=>prepareRoleImportWorkspace(workspace,outgoing,parse(entry()),'b','current'),/衝突/);
+ assert.throws(()=>prepareRoleImportWorkspace(workspace,outgoing,parse(entry()),'new','archived'),/歷史/);
+ const unassigned=prepareRoleImportWorkspace(createSimulationWorkspace(),outgoing,parse(entry()),'new','current');
+ assert.deepEqual(unassigned.unassignedDraft,outgoing);
+});

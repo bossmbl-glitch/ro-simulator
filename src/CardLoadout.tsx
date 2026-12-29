@@ -7,6 +7,7 @@ import {MultiRoleDemand} from './MultiRoleDemand';
 import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory,changedManualCounts} from './manual-inventory.ts';
 import type {ManualInventoryJournal} from './manual-inventory.ts';
 import {SimulationProfiles} from './SimulationProfiles';
+import {parseRoleImport,prepareRoleImportWorkspace,roleImportDuplicates,roleImportFormat} from './role-import.ts';
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
 import {loadoutWriteBaseline,requireLoadoutBaseline,StaleLoadoutError} from './loadout-write-baseline';
@@ -477,6 +478,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [pickerLap,setPickerLap] = useState(initial?.lap ?? lap);
  const [saves,setSaves] = useState<(Save|null)[]>(() => Array.from({length:4},(_,i) => stored.saves?.[i] ?? null));
  const [backupCode,setBackupCode] = useState('');
+ const [roleImportCode,setRoleImportCode]=useState('');
+ const [roleImportStatus,setRoleImportStatus]=useState('');
+ const roleImportFileRequest=useRef(0);
  const [backupStatus,setBackupStatus] = useState('');
  const backupField = useRef<HTMLTextAreaElement>(null);
  const [saveIndex,setSaveIndex] = useState(0);
@@ -1131,6 +1135,64 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    backupField.current?.select();
    setBackupStatus('存檔碼已產生，請手動複製。');
   }
+ }
+ async function loadRoleImportFile(file:File|undefined) {
+  if(!file)return;
+  const request=++roleImportFileRequest.current;
+  setRoleImportCode('');setRoleImportStatus('讀取角色 JSON 檔案中…');
+  if(!/\.json$/i.test(file.name)||file.size>1_000_000){
+   setRoleImportStatus('請選擇 1 MB 以下的 .json 角色檔案，未讀入。');return;
+  }
+  try{
+   const code=(await file.text()).replace(/^\uFEFF/,'');
+   if(request!==roleImportFileRequest.current)return;
+   if(!code.trim())throw Error('empty');
+   setRoleImportCode(code);setRoleImportStatus('已讀入角色檔；尚未新增，請核對內容並確認。');
+  }catch{if(request===roleImportFileRequest.current)setRoleImportStatus('無法讀取角色 JSON，未新增角色。');}
+ }
+ function importRole() {
+  if(readError||archivedActive||externalConflict||!inventoryJournal||favoritesState.error){
+   setRoleImportStatus('本機資料尚待修復或已被其他分頁更新，未新增角色。');return;
+  }
+  try{
+   assertEditorCurrent();
+   const entry=parseRoleImport(roleImportCode,(value):value is Draft=>validDraftForRules(value,rules));
+   const partTypes=new Map<string,string>(parts.filter(([id])=>id!=='off').map(([id,,type])=>[id,type]));
+   partTypes.set('off:weapon','weapon');partTypes.set('off:shield','shield');
+   function exactReferences(plan:WeaponPlan,roleJob:string,scheme?:Scheme){
+    const versions=new Map(cardOptions(cards,rules,roleJob).map(option=>[option.key,option]));
+    const validSocket=(key:string)=>{
+     const match=/^(.+):(\d+)$/.exec(key);if(!match)return false;
+     const type=partTypes.get(match[1]),index=Number(match[2]);
+     return !!type&&Number.isSafeInteger(index)&&index>=0&&index<(match[1]==='main'?socketCaps.twoHand:type==='weapon'?socketCaps.oneHand:type==='shield'?socketCaps.shield:socketCaps.other);
+    };
+    const validSelection=(values:Equipped|undefined)=>Object.entries(values??{}).every(([key,version])=>{
+     if(!validSocket(key)||typeof version!=='string')return false;
+     return versions.get(version)?.card.equipSlot===partTypes.get(key.slice(0,key.lastIndexOf(':')));
+    });
+    return validSelection(plan.selected)&&validSelection(plan.required)&&validSelection(scheme?.settings.baselineCards)&&
+     Object.keys(plan.locked).every(validSocket)&&Object.keys(plan.extra).every(k=>partTypes.has(k))&&
+     Object.keys(plan.equipmentGs??{}).every(k=>partTypes.has(k))&&
+     Object.entries(plan.gearLoadout??{}).every(([key,gear])=>{const item=gearItems.get(gear.itemId);
+      return !!item&&gearFitsSlot(item,key,roleJob,false,false)&&loadoutGearVersions(item,stages).some(v=>gearVersionKey(v)===gear.version);})&&
+     (scheme?.preserve??[]).every(key=>versions.has(key));
+   }
+   const incoming=entry.draft;
+   if(!exactReferences(incoming,incoming.job,incoming)||incoming.weaponPlans?.stored.some(plan=>plan&&!exactReferences(plan,incoming.weaponPlans?.scope==='full-v1'?plan.job:incoming.job,incoming.weaponPlans?.scope==='full-v1'?plan:undefined)))
+    throw Error('角色資料含未知卡片版本、孔位或裝備版本，未新增角色。');
+   // Guard the live editor and complete known backup fields; importing a role
+   // must never repair, replace or silently discard damaged existing state.
+   const current=JSON.parse(JSON.stringify({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,gearFavorites:readFavoriteEnvelope(localStorage).favorites}));
+   if(!isBackup(current,rules))throw Error('目前資料未通過完整核對，未新增角色。');
+   const duplicates=roleImportDuplicates(characters,entry);
+   const ambiguity=duplicates.length?'\n已有同名或相同草稿的角色：'+duplicates.join('、')+'。本次將另增新識別，不覆蓋。':'';
+   if(!window.confirm('新增並切換到「'+entry.name+'」？前一角色草稿將保留，其他角色、歷史、配裝存檔、卡冊、庫存歷史、價格和收藏均不變。'+ambiguity)){
+    setRoleImportStatus('已取消，未寫入任何角色。');return;
+   }
+   const next=prepareRoleImportWorkspace(characters,draft,entry,crypto.randomUUID(),CURRENT_MODEL);
+   if(!commitProfileWorkspace(next,entry.draft)){setRoleImportStatus('無法保存新增角色，原角色與庫存不變。請先排除存檔問題。');return;}
+   setRoleImportCode('');setRoleImportStatus('已新增並選取角色；原角色、歷史、卡冊、價格與收藏未覆蓋。');
+  }catch(error){setRoleImportStatus(error instanceof Error?error.message:'角色格式無效，未新增角色。');}
  }
  function importBackup() {
   let parsed:unknown;
@@ -1894,6 +1956,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
 
   <div id="loadout-role-manager">
   <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
+  <details className="loadout-section" aria-label="新增角色匯入">
+   <summary>新增角色匯入（不覆蓋存檔）</summary>
+   <p>只接受 <code>{roleImportFormat}</code> 角色 JSON，新增獨立模擬角色；不匯入或扣除真實卡冊、價格、庫存歷史、收藏或其他角色。完整備份帶入仍在頁尾。</p>
+   <label className="loadout-backup">選擇角色 JSON 檔案（1 MB 以下）<input type="file" aria-label="選擇角色 JSON 檔案" accept=".json,application/json"
+    disabled={!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';void loadRoleImportFile(file);}}/></label>
+   <label className="loadout-backup">角色匯入碼<textarea aria-label="角色匯入碼" rows={4} value={roleImportCode}
+    onChange={event=>{roleImportFileRequest.current++;setRoleImportCode(event.target.value);setRoleImportStatus('');}} placeholder="貼上單一角色 JSON"/></label>
+   <button type="button" className="loadout-primary" disabled={!roleImportCode.trim()||!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onClick={importRole}>新增並選取角色</button>
+   {roleImportStatus&&<p role="status">{roleImportStatus}</p>}
+  </details>
 </div>
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
