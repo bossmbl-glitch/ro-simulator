@@ -18,6 +18,32 @@ await withPreview({},async(browser,base)=>{
    await select.selectOption({label:'A'});await profiles.getByText('歷史快照（1）',{exact:true}).click();
    page.once('dialog',d=>d.accept());await profiles.getByRole('button',{name:/^還原 /}).first().click();assert.equal(await job.inputValue(),'swordsman');
    await select.selectOption({label:'B'});await select.selectOption({label:'A'});assert.equal(await job.inputValue(),'swordsman');
+   // Explicit profile operations must be confirmed by durable persistence before
+   // claiming success or switching the editor. Synthetic browser quota only.
+   const roleName=profiles.getByLabel('角色名稱',{exact:true});
+   const rawBeforeProfileFailure=await page.evaluate(k=>localStorage.getItem(k),key);
+   const activeBeforeFailure=await select.inputValue(),optionCount=await select.locator('option').count();
+   await page.evaluate(k=>{const original=Storage.prototype.setItem;window.restoreStorage=()=>Storage.prototype.setItem=original;Storage.prototype.setItem=function(name,value){if(name===k)throw new DOMException('quota','QuotaExceededError');return original.call(this,name,value);};},key);
+   await roleName.fill('待保存角色');
+   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   assert.equal(await select.locator('option').count(),optionCount);
+   assert.equal(await select.inputValue(),activeBeforeFailure);assert.equal(await roleName.inputValue(),'待保存角色');
+   await profiles.getByText('無法保存新角色；原角色與草稿未變。',{exact:true}).waitFor({timeout:3000});
+   await profiles.getByRole('button',{name:'儲存角色設定',exact:true}).click();
+   assert.equal(await select.locator('option:checked').innerText(),'A');assert.equal(await roleName.inputValue(),'待保存角色');
+   await profiles.getByText('無法保存角色設定；原角色與草稿未變。',{exact:true}).waitFor({timeout:3000});
+   await select.selectOption({label:'B'});
+   assert.equal(await select.inputValue(),activeBeforeFailure);assert.equal(await job.inputValue(),'swordsman');
+   await profiles.getByText('無法保存角色切換；原角色與草稿未變。',{exact:true}).waitFor({timeout:3000});
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),rawBeforeProfileFailure);
+   await page.evaluate(()=>window.restoreStorage());
+   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   assert.equal(await select.locator('option:checked').innerText(),'待保存角色');
+   await roleName.fill('已保存角色');await profiles.getByRole('button',{name:'儲存角色設定',exact:true}).click();
+   assert.equal(await select.locator('option:checked').innerText(),'已保存角色');
+   await select.selectOption({label:'B'});assert.equal(await job.inputValue(),'archer');
+   await select.selectOption({label:'A'});assert.equal(await job.inputValue(),'swordsman');
+   assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).characters.profiles[JSON.parse(localStorage.getItem(k)).characters.activeId].name,key),'A');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('   ');assert.equal(await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).isEnabled(),false);
    await page.getByRole('button',{name:'產生代碼',exact:true}).click();const legacy=JSON.parse(await page.getByLabel('存檔碼',{exact:true}).inputValue());delete legacy.data.characters;
    const before=await page.evaluate(k=>localStorage.getItem(k),key);
