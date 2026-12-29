@@ -12,6 +12,7 @@ await withPreview({},async(browser,base)=>{
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('測試法師');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const original=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    await openDummyDetails(page.getByText('其他職業／技能：實測命中模型',{exact:true}));
    const region=page.getByRole('region',{name:'其他技能實測命中模型',exact:true});

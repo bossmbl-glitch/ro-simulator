@@ -19,6 +19,8 @@ await withPreview({},async(browser,base)=>{
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('木樁歷史測試');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await dummyCompare(dummy);
+   await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    assert.equal(await saveDps.isEnabled(),true);
    const initialRaw=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    await dummy.getByText('實測 DPS 與模型誤差',{exact:true}).click({timeout:3000});
@@ -261,6 +263,7 @@ async function checkMixedTrace(browser,base,width){
   const profiles=page.locator('.simulation-profiles');
   await profiles.getByLabel('角色名稱',{exact:true}).fill('合成特效追溯驗收');
   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+  await dummyCompare(dummy);
   for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','6'],
    ['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','1']]){
    await dummy.getByLabel(label,{exact:true}).fill(value);

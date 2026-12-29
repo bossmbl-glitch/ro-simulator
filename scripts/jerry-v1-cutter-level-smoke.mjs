@@ -19,7 +19,7 @@ await withPreview({},async(browser,base)=>{
     await profiles.getByLabel('角色名稱',{exact:true}).fill(name);
     await button('新增模擬角色').click();
    };
-   await add('甲');assert.match(await source.innerText(),/角色未記錄/);
+   await add('甲');await dummyCompare(dummy);assert.match(await source.innerText(),/角色未記錄/);
    const edit=async value=>{
     await button('角色狀態').click();
     const input=page.locator('[data-skill-id="rolling_cutter"] input');
