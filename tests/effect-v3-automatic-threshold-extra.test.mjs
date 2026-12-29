@@ -61,8 +61,8 @@ test('partial stream, short stream, and duplicates fail closed; pair/S11 does no
 });
 
 test('current-only 16 routes; original fixed observed adapter still 5, actual observed totals unchanged',()=>{
- assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.equal(EFFECT_V3_CURRENT_AUTO_IDS.length,16);
- assert.equal(new Set(EFFECT_V3_CURRENT_AUTO_IDS).size,16);
+ assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.deepEqual(EFFECT_V3_CURRENT_AUTO_IDS.slice(10,16),EFFECT_V3_AUTO_EXTRA_IDS);
+ assert.equal(new Set(EFFECT_V3_CURRENT_AUTO_IDS).size,EFFECT_V3_CURRENT_AUTO_IDS.length);
  for(const id of EFFECT_V3_AUTO_EXTRA_IDS){
   assert.ok(EFFECT_V3_CURRENT_AUTO_IDS.includes(id));assert.equal(classifyAutomaticEffect(id).status,'automatic-partial');
   assert.equal(classifyAutomaticEffect(id,1e6,'fixed-observed').status,'manual-required');

@@ -11,10 +11,11 @@ import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
 import {immutableJson} from './version-core.ts';
 import {EFFECT_V3_AUTO_MORE_IDS,automaticMoreReference,type AutomaticMoreDetail} from './effect-v3-automatic-more.ts';
 import {EFFECT_V3_AUTO_EXTRA_IDS,automaticExtraReference,type AutomaticExtraDetail} from './effect-v3-automatic-threshold-extra.ts';
+import {EFFECT_V3_AUTO_STATIC_EXTRA_IDS,automaticStaticExtraReference,exactTurretCopies,type AutomaticStaticExtraDetail} from './effect-v3-automatic-static-extra.ts';
 
 export const EFFECT_V3_AUTO_SCHEMA='jerry-effect-automatic-reference-v3.1' as const;
 export const EFFECT_V3_AUTO_IDS=[4988,4134,4357,4472,4458] as const;
-export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS,...EFFECT_V3_AUTO_EXTRA_IDS] as const;
+export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS,...EFFECT_V3_AUTO_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_EXTRA_IDS] as const;
 const autoIds=EFFECT_V3_CURRENT_AUTO_IDS as readonly number[];
 /** The frozen V2 scene retains only modulo registration IDs for unmodeled cards,
  * not their exact versions. Caller must bind the original live capture's exact
@@ -34,7 +35,8 @@ type Detail=
  | {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;scope:'one modeled direct contribution per actual V2 target-hit evaluation';candidateEffectOnly:true}
  | {kind:'counter-next-hit';mechanic:'rock slam';directCount:number;threshold:number;armedBy:string;conditional:true;candidateEffectOnly:true}
  | AutomaticMoreDetail
- | AutomaticExtraDetail;
+ | AutomaticExtraDetail
+ | AutomaticStaticExtraDetail;
 type ReferenceRow=Readonly<{
  card:EffectV3Card;time:number;sourceEventId:string|null;status:'modeled'|'conditional-reference'|'excluded'|'unknown';
  detail:Detail;
@@ -87,7 +89,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4516:['successful dodge','RNG','explicit targets and basis','set eligibility'],
  4525:['actual positive hurt','RNG/cooldown','nonboss targets'],
  4672:['confirmed dodge/decoy state','hit copy or expiry context','damage basis'],
- 4392:['explicit timed spawn/active construct','target and damage base','phase'],
+ 4392:['exact same-rank copies and S2 cap context','normal-attack/haste basis','actual turret shot, targets and phase'],
  4419:['explicit timed shield creation','confirmed shield break','targets / basis'],
  4508:['explicit timed summon','confirmed attack/cadence','targets / basis'],
  4591:['explicit timed opportunity','current target and damage base','repeat RNG'],
@@ -107,7 +109,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4683:['actual positive hurt','HP/penalty/state','damage basis'],
  4684:['confirmed kills','transform/weakness state','actual basic hit and splash'],
  4685:['confirmed kill/RNG','actual summon and owner HP cost','linked tick / average hit'],
- 4686:['confirmed kill','actual summon/effect status','owner cost/target/basis'],
+ 4686:['S8 cost scope and actual skill cooldown/identity','confirmed kill/actual explosion','target and damage basis'],
  4687:['movement path/distance','effective stat coefficient','trail ticks/targets','owner cost'],
  4688:['actual counted hit','HP/healing recipient','shield/penalty state'],
  4143:['confirmed low-HP check/positive loss','ready state','explicit heal ticks'],
@@ -117,7 +119,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4983:['successful dodge','ready state','actual HP for capped heal'],
  27025:['confirmed kill and RNG','live summon identities','actual attacks','damage base'],
  27125:['positive hurt and RNG','ready state','max HP ownership/target geometry'],
- 27209:['target-specific active poison state','confirmed tick','damage basis'],
+ 27209:['actual target-specific active poison state/expiry and count eligibility','confirmed tick','damage basis'],
  27224:['confirmed hurt/ready/shield state','actual break source','damage base/targets'],
  27298:['actual eligible hit counter','armor points','confirmed hit basis'],
  27304:['confirmed active window/target','DPS basis/stat unit','key state'],
@@ -125,6 +127,8 @@ const specific:Readonly<Record<number,readonly string[]>>={
  27310:['actual timed window/target','DPS base/stat unit','key state'],
  27328:['actual window opportunity','target and exact before-effect basis'],
  27329:['actual timed window/target','DPS base/stat unit','key state'],
+ 4590:['actual target-specific nightmare prestate/expiry','living target and nonboss eligibility','S10/S11 interaction and amp/control state'],
+ 4674:['actual living/nonboss target and active charm capacity','S2 interaction','eligible hit and independent roll'],
  27360:['eligible hit, ready and RNG','effect origin/targets/base','pair applicability'],
  300009:['exact cast/target','DPS basis/stat unit','duration/cadence/key effect'],
  300019:['observed timer opportunity','forward geometry/target selection','basis/pair applicability'],
@@ -219,9 +223,12 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
  for(const id of EFFECT_V3_CURRENT_AUTO_IDS){
   const group=groups.get(id)??[];
   if(!group.length)continue;
-  if(group.length>1&&(id!==4988||new Set(group.map(c=>c.params.secs)).size!==1)){for(const c of group)emit(c,0,null,'unknown',{kind:'note',reason:'Duplicate source versions and stacking/priority unresolved.'});continue;}
+  if(group.length>1&&!(id===4392&&exactTurretCopies(group))&&(id!==4988||new Set(group.map(c=>c.params.secs)).size!==1)){for(const c of group)emit(c,0,null,'unknown',{kind:'note',reason:'Duplicate source versions and stacking/priority unresolved.'});continue;}
   const c=group.slice().sort((a,b)=>(b.params.secs??0)-(a.params.secs??0)||b.level-a.level||a.slotId.localeCompare(b.slotId))[0];
-  if(EFFECT_V3_AUTO_EXTRA_IDS.some(x=>x===id)){
+  if(EFFECT_V3_AUTO_STATIC_EXTRA_IDS.some(x=>x===id)){
+   for(const reference of automaticStaticExtraReference({source:c,group,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
+   if(id===4392)for(const other of group)if(other!==c)emit(other,0,null,'modeled',{kind:'note',reason:'Same exact turret rank copy represented in the single grouped capacity declaration; no separate damage.'});
+  }else if(EFFECT_V3_AUTO_EXTRA_IDS.some(x=>x===id)){
    for(const reference of automaticExtraReference({source:c,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
   }else if(EFFECT_V3_AUTO_MORE_IDS.some(x=>x===id)){
    for(const reference of automaticMoreReference({source:c,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);

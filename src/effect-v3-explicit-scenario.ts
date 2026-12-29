@@ -42,14 +42,14 @@ export type CommonAssumptions={
  skillId?:string;selectedSkillId?:string;learnedSkillIds?:readonly string[];offeredSkillIds?:readonly string[];
  countsForNineLives?:boolean;canDouble?:boolean;countsForDrain?:boolean;countsForJudgment?:boolean;eligibleForTiger?:boolean;
  fromEcho?:boolean;tigerReady?:boolean;tigerQualified?:boolean;ownerStationary?:boolean;stationaryCostApplies?:boolean;
- confirmedSelection?:boolean;extraPick?:boolean;extraPicksAlreadyConsumed?:number;
+ graceSelected?:boolean;confirmedSelection?:boolean;extraPick?:boolean;extraPicksAlreadyConsumed?:number;
  ragePoints?:number;confirmedRage?:boolean;roleJobId?:string;rebirth?:number;
  openingMode?:'expedition'|'raid'|'world-boss'|'tower'|'pvp'|'guild-war'|'battlefield'|'unknown';
  entryKind?:'first'|'reconnect'|'tower-continuation'|'unknown';regenSource?:'natural'|'movement'|'other';
  intervalSource?:number;intervalChoice?:'damage'|'heal'|'next-main';
  averageHit?:number;hitDamage?:number;damageBeforeEffect?:number;skillDamageBeforeEffect?:number;maxHp?:number;hpBefore?:number;
  confirmedHpLoss?:number;hpAtCheck?:number;hpAtExecuteCheck?:number;maxTargetHp?:number;
- cooldownBeforeEffect?:number;cooldownBeforePenalty?:number;amountBeforePenalty?:number;
+ cooldownBeforeEffect?:number;cooldownBeforePenalty?:number;sharedCooldownRemaining?:number;amountBeforePenalty?:number;
  damageBasis?:number;basisFor?:number;chainBaseDamage?:number;splashDamageBasis?:number;
  referenceDpsBasis?:number;formulaMoveSpeedOperand?:number;formulaHpOperand?:number;
  continuousSeconds?:number;distanceSinceLastTrail?:number;moveSpeedBonus?:number;
@@ -87,8 +87,8 @@ export type ExplicitProjection={schema:typeof EXPLICIT_SCENARIO_SCHEMA;canonical
 const modes:readonly EffectV3Mode[]=['ordinary','pvp','guild-war','battlefield','world-boss'];
 const actors:readonly Actor[]=['player','mercenary'];
 const kinds:readonly CommonEventKind[]=['kill','revive','cast','basic-hit','hit','hurt','dodge','interval','move','main-attack','double-cast','health-check','fatal','movement-state','regen','rage-start','entry','opening-choice'];
-const numFields=['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','averageHit','hitDamage','damageBeforeEffect','skillDamageBeforeEffect','maxHp','hpBefore','confirmedHpLoss','hpAtCheck','hpAtExecuteCheck','maxTargetHp','cooldownBeforeEffect','cooldownBeforePenalty','amountBeforePenalty','damageBasis','basisFor','chainBaseDamage','splashDamageBasis','referenceDpsBasis','formulaMoveSpeedOperand','formulaHpOperand','continuousSeconds','distanceSinceLastTrail','moveSpeedBonus','distance','armor','geometryFor'] as const;
-const boolFields=['targetAlive','eligible','confirmedHit','confirmedHurt','successful','confirmedTrap','confirmedCheck','fatalCheckConfirmed','healthCheckConfirmed','fatalConfirmed','countsForNineLives','canDouble','countsForDrain','countsForJudgment','eligibleForTiger','fromEcho','tigerReady','tigerQualified','ownerStationary','stationaryCostApplies','confirmedSelection','extraPick','confirmedRage','frozenBefore','frozenAtDeath'] as const;
+const numFields=['extraPicksAlreadyConsumed','ragePoints','rebirth','intervalSource','averageHit','hitDamage','damageBeforeEffect','skillDamageBeforeEffect','maxHp','hpBefore','confirmedHpLoss','hpAtCheck','hpAtExecuteCheck','maxTargetHp','cooldownBeforeEffect','cooldownBeforePenalty','sharedCooldownRemaining','amountBeforePenalty','damageBasis','basisFor','chainBaseDamage','splashDamageBasis','referenceDpsBasis','formulaMoveSpeedOperand','formulaHpOperand','continuousSeconds','distanceSinceLastTrail','moveSpeedBonus','distance','armor','geometryFor'] as const;
+const boolFields=['targetAlive','eligible','confirmedHit','confirmedHurt','successful','confirmedTrap','confirmedCheck','fatalCheckConfirmed','healthCheckConfirmed','fatalConfirmed','countsForNineLives','canDouble','countsForDrain','countsForJudgment','eligibleForTiger','fromEcho','tigerReady','tigerQualified','ownerStationary','stationaryCostApplies','graceSelected','confirmedSelection','extraPick','confirmedRage','frozenBefore','frozenAtDeath'] as const;
 const stringFields=['targetId','skillId','selectedSkillId','roleJobId','attackerId'] as const;
 const arrayFields=['learnedSkillIds','offeredSkillIds','explicitTargetIds'] as const;
 const geometryFields=['radiusTargets','chainTargets','splashTargets'] as const;
@@ -370,7 +370,7 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(canonical===300148&&kind==='hit')return {...m,kind:'tidal-hit',confirmedHit:f.confirmedHit,counterBefore:counter,targets};
    break;
   case 'boundlessSecondary':
-   if(canonical===27308&&(kind==='hurt'||kind==='fatal'))return {...m,kind:'last-grace-hurt',hpBefore:f.hpBefore,damageBeforeEffect:f.damageBeforeEffect};
+   if(canonical===27308&&(kind==='hurt'||kind==='fatal'))return f.fatalConfirmed!==true?'Explicit confirmed fatal check required; no inferred lethal event.':{...m,kind:'last-grace-hurt',hpBefore:f.hpBefore,damageBeforeEffect:f.damageBeforeEffect,sharedCooldownRemaining:f.sharedCooldownRemaining,graceSelected:f.graceSelected};
    if(canonical===27310&&interval)return {...m,kind:'prayer-light',target:exactTarget,dps:f.referenceDpsBasis,...commonHp};
    if(canonical===27329&&interval)return {...m,kind:'army-dead',target:exactTarget,dps:f.referenceDpsBasis};
    // Explicit interval is a window opportunity, not an automatic subsequent hit.

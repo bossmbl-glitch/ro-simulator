@@ -5,7 +5,7 @@ import type {AutomaticPreviewCard} from './effect-v3-automatic-preview';
 export type AutomaticPreviewCapture={cards:readonly AutomaticPreviewCard[];read:()=>readonly AutomaticReferenceResult[]};
 const statusLabels={'modeled':'參考數值','conditional-reference':'條件參考','excluded':'不符合','unknown':'待核對'};
 const coverageLabels={'automatic-partial':'可自動呈現部分條件','manual-required':'須補事件／操作數','already-v2':'已由 v2 分列','unsupported':'數值待查'};
-const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊',4367:'鷹眼／獵鷹',300272:'墮天審判',300148:'潮汐召喚',4305:'怒爆',4318:'冰凍',27298:'岩甲重擊',4526:'深淵潮湧',4582:'狂笑震地',4592:'死亡翻滾',4698:'鑽頭',4529:'蠻牛衝撞'};
+const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊',4367:'鷹眼／獵鷹',300272:'墮天審判',300148:'潮汐召喚',4305:'怒爆',4318:'冰凍',27298:'岩甲重擊',4526:'深淵潮湧',4582:'狂笑震地',4592:'死亡翻滾',4698:'鑽頭',4529:'蠻牛衝撞',4392:'監視哨',4590:'夢魘標記',27209:'女王之針',4674:'女僕長的命令',27360:'煉獄鐮刃',4686:'假寶箱代價'};
 const missing:Readonly<Record<number,string>>={
  4988:'實際受擊、無敵與其他保護的優先順序尚未核對。',
  4134:'缺少真正普攻、機率抽樣、連鎖目標、當擊傷害與回血前血量。',
@@ -23,6 +23,12 @@ const missing:Readonly<Record<number,string>>={
  4592:'缺少實戰合格計數、冷卻、實際四次咬擊及個別傷害基準；套裝重複及計數回饋未知。',
  4698:'缺少實戰合格計數、前方穿透路徑、實際目標及獨立傷害基準。',
  4529:'缺少實戰命中資格、首次冷卻相位、機率抽樣、衝撞中心及實際傷害基準。',
+ 4392:'缺少實際普攻傷害、急速、砲台發射頻率、最近目標與爆炸命中；S2狀態仍須核對。',
+ 4590:'缺少實際活目標、標記既有層數／期限、非首領資格與S10/S11交互；不觸發沉睡或增傷。',
+ 27209:'缺少實際毒層、每層期限／刷新及每秒傷害基礎；不產生毒傷。',
+ 4674:'缺少非首領活目標、既有魅惑容量、S2交互及獨立抽樣；不推定魅惑。',
+ 27360:'缺少實戰合格命中、冷卻、抽樣、傷害基準／目標及搭檔適用性。',
+ 4686:'缺少實際技能施放／冷卻、S8代價調整及擊殺／爆炸證據；不改技能頻率。',
 };
 const precision=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:3});
 function explain(row:AutomaticReferenceResult['rows'][number]){
@@ -34,8 +40,11 @@ function explain(row:AutomaticReferenceResult['rows'][number]){
   case 'counter-threshold':return `第 ${d.directCount} 筆模型直擊達到 ${d.threshold} 的條件式計數。不是已觸發特效或額外傷害。`;
   case 'counter-next-hit':return `第 ${d.directCount} 筆模型直擊為首次門檻後下一擊候選。門檻來源 ${d.armedBy}；不計增傷。`;
   case 'first-counter-candidate':return `第 ${d.directCount} 筆模型直擊是首次 ${d.threshold} 擊門檻候選（${d.thresholdSource==='exact-set-registry'?'精確魔弓搭檔':d.thresholdSource==='display-crosschecked'?'圖鑑文字與登錄交叉核對':'登錄階級'}）。${d.relatedPartner?' 搭檔 '+d.relatedPartner.catalogId+' Lv.'+d.relatedPartner.level+' '+d.relatedPartner.slotId+'。':''} 不是已觸發特效，不推算下一輪或 DPS。`;
-  case 'roll-required-candidate':return `首筆機率條件候選：圖鑑機率 ${precision(d.chance*100)}%，目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）。須核對合格命中及實際 roll，${d.mechanic==='freeze'?'非首領資格與先前冰凍狀態':'冷卻狀態'}仍未知；未抽樣、未觸發、未計傷害。`;
-  case 'note':return d.reason.includes('Duplicate')?'有重複卡片，選擇優先序或疊加未知。':d.reason.includes('Incomplete')?'正傷害直擊記錄不完整，不推算計數。':d.reason.includes('identical registered')?'同效果且持續時間相同，不疊加第二次。':d.reason.includes('Exact Magic Bow partner')?'魔弓搭檔為英雄／重複版本或資格未知；不選基礎或套裝門檻。':d.reason.includes('All captured target-hit')?'本次直擊僅首領主目標，不推定冰凍抽樣機會。':d.reason.includes('does not reach')?'本次完整模型直擊未達首次條件門檻，未推定實戰觸發。':d.reason.includes('threshold unavailable')?'卡片計數門檻未知。':missing[row.card.canonicalId]??'缺少精確事件或條件，未自動計算。';
+  case 'roll-required-candidate':return `首筆機率條件候選：圖鑑機率 ${precision(d.chance*100)}%，目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）。須核對合格命中及實際 roll，${d.mechanic==='freeze'?'非首領資格與先前冰凍狀態':d.mechanic==='charm'?'非首領活目標及魅惑容量':'冷卻狀態'}仍未知；未抽樣、未觸發、未計傷害。`;
+  case 'target-count-candidate':return `目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）首次 ${d.targetDirectCount} 筆模型直擊發生於 ${precision(d.elapsedSeconds)} 秒內，低於登錄 ${precision(d.registeredDuration)} 秒期限。僅為條件式層數上限／門檻候選；未確認實際層數、刷新、控場或傷害。`;
+  case 'static-turret-reference':return `登錄每張常駐 ${d.perCard} 座，同階級 ${d.copies} 張，一般模式上限 ${d.registeredOrdinaryCap} 座、每座每秒最多顯示 ${d.visualLimitPerSecond} 發。${d.baseCount===null?' S2或版本條件未知，不選實際台數。':' 基礎宣告台數 '+d.baseCount+'；不是已觀測砲台。'} 不產生發射或DPS。`;
+  case 'static-penalty-reference':return `登錄基礎技能冷卻代價 +${precision(d.registeredFraction*100)}%。${d.baseOnlyFraction===null?' S8代價調整未知，不選有效值。':' 目前不足S8門檻，只列基礎代價。'} 不改技能冷卻、施放或DPS。`;
+  case 'note':return d.reason.includes('Duplicate')?'有重複卡片，選擇優先序或疊加未知。':d.reason.includes('Incomplete')?'正傷害直擊記錄不完整，不推算計數。':d.reason.includes('identical registered')?'同效果且持續時間相同，不疊加第二次。':d.reason.includes('Exact Magic Bow partner')?'魔弓搭檔為英雄／重複版本或資格未知；不選基礎或套裝門檻。':d.reason.includes('All captured target-hit')?'本次直擊僅首領主目標，不推定冰凍抽樣機會。':d.reason.includes('does not reach')?'本次完整模型直擊未達首次條件門檻，未推定實戰觸發。':d.reason.includes('Same exact turret rank')?'同階級副本已包含在單一宣告台數，不重複計算。':d.reason.includes('S2 charm')?'S2魅惑容量或成員條件未知，不選抽樣候選。':d.reason.includes('No first target-specific')?'本次沒有落在登錄期限內的首次目標別計數，不推定刷新或狀態。':d.reason.includes('threshold unavailable')?'卡片計數門檻未知。':missing[row.card.canonicalId]??'缺少精確事件或條件，未自動計算。';
  }
 }
 function modelName(r:AutomaticReferenceResult){return r.model==='jerry'?'Jerry 現行模型':'HANS 先行參考模型'}

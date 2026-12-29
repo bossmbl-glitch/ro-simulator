@@ -22,7 +22,7 @@ export type ObservedAutomaticInput=Readonly<{
  selected:Readonly<Record<string,string>>;cardStep:number;confirmed:boolean;
  comparison?:ObservedComparison;
 }>;
-type Detail=Exclude<AutomaticReferenceResult['rows'][number]['detail'],{kind:'counter-threshold'|'first-counter-candidate'|'roll-required-candidate'}>|
+type Detail=Exclude<AutomaticReferenceResult['rows'][number]['detail'],{kind:'counter-threshold'|'first-counter-candidate'|'roll-required-candidate'|'target-count-candidate'|'static-turret-reference'|'static-penalty-reference'}>|
  {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;
  scope:'one modeled fixed-observed target-hit evaluation';candidateEffectOnly:true};
 type Row=Omit<AutomaticReferenceResult['rows'][number],'detail'>&{detail:Detail};

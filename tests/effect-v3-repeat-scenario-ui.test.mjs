@@ -193,3 +193,61 @@ test('explicit kill corpse damage requires independent basis and never infers re
  assert.equal(r(4607,'kill',{...fields,damageBasis:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
  assert.ok(r(4607,'kill',{...fields,cause:'corpse4607'}).rows.every(x=>x.status==='unknown'));
 });
+test('kill opportunities never create offering, lava, ants or pickup/attack events',()=>{
+ const offering=r(4376,'kill',{targetKind:'elite',cause:'ordinary'});
+ assert.equal(offering.rows.filter(x=>x.detail.kind==='spawn-opportunity').length,2);
+ assert.equal(r(4376,'kill',{targetKind:'normal',cause:'ordinary'}).rows.filter(x=>x.detail.kind==='spawn-opportunity').length,0);
+ for(const id of [4669,4681]){
+  const fields={targetKind:'normal',cause:'ordinary',rollByCard:{[id]:0}};
+  const out=r(id,'kill',fields);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='spawn-opportunity').length,2);
+  assert.ok(out.rows.every(x=>x.detail.kind!=='damage'&&x.detail.kind!=='entity'));
+  assert.equal(out.projection.events.filter(x=>x.kind==='spawn').length,0);
+  assert.ok(r(id,'kill',{...fields,rollByCard:undefined}).rows.every(x=>x.status==='unknown'));
+  assert.ok(r(id,'kill',{...fields,cause:id===4669?'lava4669':'ant4681'}).rows.every(x=>x.status==='unknown'));
+ }
+});
+test('bull explicit kill threshold does not create transform, snake reflect requires actual hit and caller basis',()=>{
+ const bull=r(4684,'kill',{targetKind:'normal',cause:'ordinary'},{kind:'count',firstAt:1,count:21,every:1});
+ assert.equal(bull.rows.filter(x=>x.detail.kind==='counter'&&x.detail.thresholdMet).length,1);
+ assert.ok(bull.rows.some(x=>x.status==='eligible'));
+ assert.ok(bull.rows.some(x=>x.status==='unknown'));
+ assert.equal(bull.projection.events.filter(x=>x.kind==='transform').length,0);
+ const fields={confirmedHit:true,attackerId:'attacker',attackerKind:'normal',basisFor:4683,damageBasis:100};
+ const snake=r(4683,'hurt',fields);
+ assert.equal(snake.rows.filter(x=>x.detail.kind==='target-damage').length,2);
+ assert.equal(r(4683,'hurt',{...fields,damageBasis:undefined}).rows.filter(x=>x.detail.kind==='target-damage').length,0);
+ assert.equal(r(4683,'hurt',{...fields,confirmedHit:false}).rows.filter(x=>x.detail.kind==='target-damage').length,0);
+});
+test('display formula rate isolated and exact target context, no ticks or total inferred',()=>{
+ const trap={confirmedTrap:true,targetId:'a',targetKind:'normal',referenceDpsBasis:100,formulaMoveSpeedOperand:1};
+ const out=r(300244,'move',trap);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='display-rate'&&x.detail.referenceRate!==undefined).length,2);
+ assert.equal(r(300244,'move',{...trap,confirmedTrap:false}).rows.filter(x=>x.detail.kind==='display-rate').length,0);
+ assert.ok(r(300244,'move',{...trap,formulaMoveSpeedOperand:undefined}).rows.every(x=>x.status==='eligible'));
+ const lava={confirmedHurt:true,explicitTargetIds:['a','b'],referenceDpsBasis:100,formulaHpOperand:1};
+ const out2=r(300249,'hurt',lava);
+ assert.equal(out2.rows.filter(x=>x.detail.kind==='display-rate'&&x.detail.aggregation==='unresolved').length,2);
+ assert.ok(r(300249,'hurt',{...lava,confirmedHurt:undefined}).rows.every(x=>x.status==='unknown'));
+ assert.equal(out2.projection.addedDamage,null);
+});
+test('valkyrie only explicit windows and shared fatal grace exact cooldown/selected protection',()=>{
+ const valk=r(27328,'interval',{intervalSource:27328,eligible:true},{kind:'count',firstAt:15,count:2,every:15},{duration:40});
+ assert.equal(valk.rows.filter(x=>x.detail.kind==='modifier').length,2);
+ assert.equal(r(27328,'interval',{intervalSource:27328}).runner,'preview-only');
+ const grace={fatalConfirmed:true,graceSelected:true,sharedCooldownRemaining:0,hpBefore:20,damageBeforeEffect:30};
+ const out=r(27308,'fatal',grace);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='survival').length,1);
+ assert.equal(r(27308,'fatal',{...grace,sharedCooldownRemaining:5}).rows.filter(x=>x.detail.kind==='survival').length,0);
+ assert.ok(r(27308,'fatal',{...grace,graceSelected:undefined}).rows.every(x=>x.status==='unknown'));
+ assert.equal(r(27308,'fatal',{...grace,fatalConfirmed:undefined}).runner,'preview-only');
+});
+test('undying only confirmed fatal and ready window, never generate healing or expiry',()=>{
+ const fields={fatalConfirmed:true,eligible:true,hpBefore:20,maxHp:100,damageBeforeEffect:30,readyByCard:{4692:true}};
+ const out=r(4692,'fatal',fields);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='state').length,1);
+ assert.ok(out.rows.some(x=>x.status==='unknown'));
+ assert.ok(r(4692,'fatal',{...fields,readyByCard:undefined}).rows.every(x=>x.status==='unknown'));
+ assert.equal(r(4692,'fatal',{...fields,fatalConfirmed:false}).rows.filter(x=>x.detail.kind==='state').length,0);
+ assert.equal(out.projection.events.filter(x=>x.kind==='undying-expire'||x.kind==='lifesteal-hit').length,0);
+});

@@ -205,6 +205,36 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('獨立假設屍爆傷害基準').fill('100');result=await clickResult(panel);
    assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);assert.equal(await result.getByText(/參考回復/).count(),2);
 
+   ({panel}=await open(4376));await config(panel,'kill');await panel.getByLabel(/^目標類型/).selectOption('elite');
+   result=await clickResult(panel);assert.match(await result.innerText(),/生成機會（非實際生成）：祭品/);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   for(const id of [4669,4681]){
+    ({panel}=await open(id));await config(panel,'kill');await panel.getByLabel(/^目標類型/).selectOption('normal');
+    await panel.getByLabel('明確擊殺來源').selectOption('ordinary');await panel.getByLabel('指定隨機值').fill('0');
+    result=await clickResult(panel);assert.match(await result.innerText(),/生成機會（非實際生成）/);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   }
+   ({panel}=await open(4684));await config(panel,'kill','22','1','1','30');await panel.getByLabel(/^目標類型/).selectOption('normal');
+   await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
+   result=await clickResult(panel);assert.match(await result.innerText(),/明確計數/);assert.match(await result.innerText(),/已達條件/);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(4683));await config(panel,'hurt');
+   await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('明確攻擊者 ID').fill('attacker');
+   await panel.getByLabel('攻擊者類型').selectOption('normal');await panel.getByLabel('獨立假設反射傷害基準').fill('100');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：attacker/).count(),2);
+   ({panel}=await open(300244));await config(panel,'move');
+   await panel.getByLabel('明確已觸發陷阱').selectOption('yes');await panel.getByLabel('明確陷阱目標 ID').fill('trap-target');await panel.getByLabel('陷阱目標類型').selectOption('normal');
+   await panel.getByLabel('獨立假設顯示公式 DPS 基準').fill('100');await panel.getByLabel('明確移速公式操作數').fill('1');
+   result=await clickResult(panel);assert.equal(await result.getByText(/顯示公式比率參考/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(300249));await config(panel,'hurt');await panel.getByLabel(/^明確受傷/).selectOption('yes');await panel.getByLabel('明確目標 ID（逗號分隔').fill('a,b');
+   await panel.getByLabel('獨立假設顯示公式 DPS 基準').fill('100');await panel.getByLabel('明確 HP 公式操作數').fill('1');
+   result=await clickResult(panel);assert.equal(await result.getByText(/顯示公式比率參考/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(27328));await config(panel,'interval','2','15','15','40');await panel.getByLabel('明確符合定時機會').selectOption('yes');
+   result=await clickResult(panel);assert.match(await result.innerText(),/掉落／尋寶參考/);assert.equal(await result.getByText(/倍率參考/).count(),2);
+   ({panel}=await open(27308));await config(panel,'fatal');await panel.getByLabel('判定前 HP').fill('20');await panel.getByLabel('最大 HP').fill('100');await panel.getByLabel('效果前來傷').fill('30');
+   await panel.getByLabel('明確致死判定').selectOption('yes');await panel.getByLabel('明確選定此保命效果').selectOption('yes');await panel.getByLabel('與4996共用剩餘冷卻').fill('0');
+   result=await clickResult(panel);assert.equal(await result.getByText(/保留 HP 1/).count(),1);
+   ({panel}=await open(4692));await config(panel,'fatal');await panel.getByLabel('判定前 HP').fill('20');await panel.getByLabel('最大 HP').fill('100');await panel.getByLabel('效果前來傷').fill('30');
+   await panel.getByLabel('明確致死判定').selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');await ready(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/狀態參考：不死窗口/).count(),1);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+
    ({panel}=await open(27209));await config(panel,'hit');
    await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('poison-target');
    await panel.getByLabel(/^目標類型/).selectOption('normal');
@@ -213,7 +243,7 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
    assert.deepEqual(errors,[]);
-   console.log('PASS 34 repeat handlers + generic preview / '+width+'px');
+   console.log('PASS 44 repeat handlers + generic preview / '+width+'px');
   }finally{await context.close();}
  }
 });
