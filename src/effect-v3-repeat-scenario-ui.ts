@@ -15,13 +15,15 @@ import {simulateBoundlessSecondaryV3,type BoundlessSecondaryEvent,type Boundless
 import {replayFinalReactive,EFFECT_FINAL_REACTIVE_SCHEMA,type FinalReactiveEvent,type FinalReactiveTrace} from './effect-v3-final-reactive.ts';
 import {replayReactiveBatch,EFFECT_REACTIVE_SCHEMA,type ReactiveEvent,type ReactiveTrace} from './effect-v3-reactive-batch.ts';
 import {simulateEffectV3BoundlessStatus,EFFECT_V3_BOUNDLESS_STATUS_SCHEMA,type BoundlessStatusEvent,type BoundlessStatusTrace} from './effect-v3-boundless-status-batch.ts';
+import {replayEffectHitExtra,EFFECT_HIT_EXTRA_SCHEMA,type HitExtraEvent,type HitExtraTrace} from './effect-v3-hit-extra.ts';
+import {simulateEffectV3BoundlessThird,EFFECT_V3_BOUNDLESS_THIRD_SCHEMA,type BoundlessThirdEvent,type BoundlessThirdTrace} from './effect-v3-boundless-third.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209] as const;
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209,4367,4526,4529,4582,4592,4242,4407,4698,27298,27360] as const;
 export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
  choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number;hitDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
- rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace|ReactiveTrace|BoundlessStatusTrace)[];unresolved:readonly string[];note:string};
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace|ReactiveTrace|BoundlessStatusTrace|HitExtraTrace|BoundlessThirdTrace)[];unresolved:readonly string[];note:string};
 export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
 const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
@@ -35,6 +37,7 @@ const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  27328:['interval'],27308:['fatal'],4692:['fatal'],
  4123:['move-hit','move'],4399:['hit'],4685:['kill'],4687:['move','movement-state'],27310:['interval'],27329:['interval'],27304:['hit'],
  4354:['dodge'],4690:['hurt'],27209:['hit','poison-tick'],
+ 4367:['hit'],4526:['hit'],4529:['hit'],4582:['hit'],4592:['hit'],4242:['hurt'],4407:['kill'],4698:['hit'],27298:['hit'],27360:['hit'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -116,6 +119,14 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
  if(projection.batch==='boundlessStatus'){
   const result=simulateEffectV3BoundlessStatus({schema:EFFECT_V3_BOUNDLESS_STATUS_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly BoundlessStatusEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示狀態/傷害參考；不自動演進毒層、生成 tick 或加總 DPS。'};
+ }
+ if(projection.batch==='hitExtra'){
+  const result=replayEffectHitExtra({schema:EFFECT_HIT_EXTRA_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly HitExtraEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示命中參考；未生成額外命中或後續咬擊。'};
+ }
+ if(projection.batch==='boundlessThird'){
+  const result=simulateEffectV3BoundlessThird({schema:EFFECT_V3_BOUNDLESS_THIRD_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly BoundlessThirdEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示命中參考；獨立基準非已核實戰公式，不加入 DPS。'};
  }
  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
 }

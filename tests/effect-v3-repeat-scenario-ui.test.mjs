@@ -35,7 +35,7 @@ test('4144 only first explicit revival, 4403 exact cooldown context, 4131 no gue
  assert.ok(unknown.rows.every(row=>row.status==='unknown'));
 });
 test('unsupported common choice/batch remains only projection preview; missing fields stay omissions',()=>{
- const out=r(27298,'hit',{targetId:'target',targetKind:'normal',eligible:true});
+ const out=r(300148,'hit',{targetId:'target',targetKind:'normal',eligible:true});
  assert.equal(out.runner,'preview-only');assert.equal(out.rows.length,0);assert.ok(out.projection.events.length>1);
  const v2=r(4430,'kill',{targetKind:'normal'});assert.equal(v2.runner,'preview-only');assert.equal(v2.projection.batch,null);
  const missing=r(4145,'cast');assert.equal(missing.runner,'preview-only');assert.equal(missing.projection.events.length,1);assert.ok(missing.projection.omissions.length>0);
@@ -303,4 +303,56 @@ test('poison hit and tick each require explicit target stack and confirmed basis
  assert.equal(r(27209,'poison-tick',{...tickFields,basisConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
  assert.equal(r(27209,'poison-tick',tickFields,{kind:'count',firstAt:1,count:2,every:.5}).rows.filter(x=>x.detail.kind==='damage').length,1);
  assert.equal(tick.projection.addedDamage,null);
+});
+test('falcon distance and unique explicit candidate HP, no highest-HP inference from unknown target list',()=>{
+ const fields={eligible:true,targetId:'main',targetKind:'normal',distance:3,damageBeforeEffect:100,averageHit:100,counterBeforeByCard:{4367:7},geometryFor:4367,radiusTargets:[target],falconTargetHp:100};
+ const out=r(4367,'hit',fields);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='modifier').length,2);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ const noHp=r(4367,'hit',{...fields,falconTargetHp:undefined});
+ assert.equal(noHp.rows.filter(x=>x.detail.kind==='damage').length,0);assert.ok(noHp.rows.some(x=>x.status==='unknown'));
+ const ambiguous=r(4367,'hit',{...fields,radiusTargets:[target,{...target,id:'other'}]});
+ assert.equal(ambiguous.rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+test('abyssal, rampage and quake only explicit center/target/basis; haste/control separate',()=>{
+ const common={targetId:'main',eligible:true,areaCenterId:'center',basisConfirmed:true,damageBasis:100};
+ for(const [id,count] of [[4526,9],[4582,7]]){
+  const fields={...common,counterBeforeByCard:{[id]:count},basisFor:id,geometryFor:id,radiusTargets:[target]};
+  assert.equal(r(id,'hit',fields).rows.filter(x=>x.detail.kind==='damage').length,2);
+  assert.equal(r(id,'hit',{...fields,basisConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,'hit',{...fields,areaCenterId:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ }
+ const ramp={...common,readyByCard:{4529:true},rollByCard:{4529:0},basisFor:4529,geometryFor:4529,radiusTargets:[target]};
+ assert.equal(r(4529,'hit',ramp).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4529,'hit',{...ramp,rollByCard:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const quake=r(4582,'hit',{...common,counterBeforeByCard:{4582:7},basisFor:4582,geometryFor:4582,radiusTargets:[target]});
+ assert.equal(quake.rows.filter(x=>x.detail.kind==='control').length,2);assert.equal(quake.rows.filter(x=>x.detail.additiveRate!==undefined).length,1);
+});
+test('death roll explicit threshold and readiness produces only a pending bite opportunity',()=>{
+ const fields={targetId:'main',eligible:true,counterBeforeByCard:{4592:5},readyByCard:{4592:true}};
+ const out=r(4592,'hit',fields);
+ assert.ok(out.rows.some(x=>x.status==='eligible'));assert.ok(out.rows.some(x=>x.status==='unknown'));
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(out.projection.events.filter(x=>x.kind==='bite').length,0);
+ assert.equal(r(4592,'hit',{...fields,readyByCard:undefined}).rows.filter(x=>x.status==='eligible').length,0);
+});
+test('reactive recoil and judgment require explicit counts, actual event qualification, center and range',()=>{
+ const recoil={eligible:true,confirmedHurt:true,counterBeforeByCard:{4242:9},armor:10,averageHit:100,areaCenterId:'center',geometryFor:4242,radiusTargets:[target]};
+ assert.equal(r(4242,'hurt',recoil).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4242,'hurt',{...recoil,confirmedHurt:undefined}).runner,'preview-only');
+ assert.equal(r(4242,'hurt',{...recoil,armor:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const judgment={eligible:true,targetKind:'normal',cause:'ordinary',counterBeforeByCard:{4407:24},averageHit:100,areaCenterId:'center',geometryFor:4407,radiusTargets:[target]};
+ assert.equal(r(4407,'kill',judgment).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4407,'kill',{...judgment,areaCenterId:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+test('drill forward path, armor triggering-hit basis and scythe origin independently confirmed',()=>{
+ const drill={eligible:true,targetId:'main',counterBeforeByCard:{4698:19},areaCenterId:'origin',pathConfirmed:true,forwardTargetConfirmed:true,basisFor:4698,basisConfirmed:true,damageBasis:100,geometryFor:4698,radiusTargets:[target]};
+ assert.equal(r(4698,'hit',drill).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4698,'hit',{...drill,pathConfirmed:false}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const armor={targetId:'main',confirmedHit:true,counterBeforeByCard:{27298:9},armor:100,basisConfirmed:true,damageBeforeEffect:100};
+ assert.equal(r(27298,'hit',armor).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(27298,'hit',{...armor,basisConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const scythe={confirmedHit:true,readyByCard:{27360:true},rollByCard:{27360:0},originConfirmed:true,basisFor:27360,damageBasis:100,basisConfirmed:true,geometryFor:27360,radiusTargets:[target]};
+ assert.equal(r(27360,'hit',scythe).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(27360,'hit',{...scythe,originConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
 });
