@@ -1,3 +1,4 @@
+import {ExplicitTargetReferencePanel} from './ExplicitTargetReferencePanel';
 import IndependentAdditionPanel from './IndependentAdditionPanel';
 import {useMemo,useState,type ReactNode} from 'react';
 import type {CardOption} from './card-loadout';
@@ -53,6 +54,7 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
    </details>}
    {(referenced||documentedIds.has(c.base))&&renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
    <EffectV3RepeatScenarioPanel key={card.key} card={card} cardStep={cardStep}/>
+   <ExplicitTargetReferencePanel key={card.key+':targets'} card={card} equipped={equippedSlots}/>
    {effect&&isExact&&runs.length>0?<div className="dummy-effect-result">
     {runs.map(run=>{
      const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
