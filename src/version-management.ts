@@ -1,8 +1,9 @@
+import {difficultyDisplayOnly} from './difficulty-rule-comparison.ts';
 import {canonicalJson,createVersionRegistry,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry,RuleSnapshot} from './version-core.ts';
 
-/** Evidence changes refresh disclosure without invalidating numeric consumers. */
-export function versionImpact<T>(registry:VersionRegistry<T>,left:string,right:string,keys:readonly string[]){
+/** Original v1 comparison retained for strict backup replay. */
+export function rawVersionImpact<T>(registry:VersionRegistry<T>,left:string,right:string,keys:readonly string[]){
  const values:string[]=[],evidence:string[]=[];
  for(const key of new Set(keys)){
   const a=resolveRule(registry,left,key),b=resolveRule(registry,right,key);
@@ -12,6 +13,16 @@ export function versionImpact<T>(registry:VersionRegistry<T>,left:string,right:s
   if(canonicalJson(disclosure(a))!==canonicalJson(disclosure(b)))evidence.push(key);
  }
  return immutableJson({values,evidence});
+}
+
+export function versionImpact<T>(registry:VersionRegistry<T>,left:string,right:string,keys:readonly string[]){
+ const raw=rawVersionImpact(registry,left,right,keys);
+ const values=raw.values.filter(key=>{
+  if(!key.startsWith('difficulty:'))return true;
+  const a=resolveRule(registry,left,key),b=resolveRule(registry,right,key);
+  return a.status!=='known'||b.status!=='known'||!difficultyDisplayOnly(key,a.value,b.value);
+ });
+ return immutableJson({values,evidence:raw.evidence});
 }
 
 /** Staging never changes the Jerry pointer and never accesses inventory or profiles. */
