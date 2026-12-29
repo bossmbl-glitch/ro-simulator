@@ -6,6 +6,8 @@ import {dummyV2Engine,dummyV2Sources,isDummyV2ReportSummary} from './dummy-v2-re
 import {excludedEffects} from './dummy-v2-status.ts';
 import {createDamageLedger,type DamageEvent,type EffectOutcome} from './damage-event-ledger.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
+import {compareCardParameters} from './card-parameter-version.ts';
+export type ObservedComparison='rules'|'card-parameters';
 
 export type ObservedScene=Omit<DummyScenario,'direct'|'abilities'|'catalogIds'|'newer'|'burnMultiplier'>&{
  primaryNormal:number;primaryCritical:number;otherNormal:number;otherCritical:number;burnCrit:boolean;
@@ -17,7 +19,8 @@ export function observedSkillOptions(catalog:SkillCatalog,job:string){
 }
 /** Fixed observed direct inputs only. Does NOT infer learned skills, skill eligibility,
  * hit cadence, normal-vs-critical damage, signatures, or any real game rule. */
-export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,s:ObservedScene,cards:readonly CardOption[],cardStep:number,confirmed:boolean){
+export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,s:ObservedScene,cards:readonly CardOption[],cardStep:number,confirmed:boolean,comparison:ObservedComparison='rules'){
+ if(comparison!=='rules'&&comparison!=='card-parameters')throw Error('Unknown comparison');
  if(confirmed!==true||!catalog.source?.sha256||!observedSkillOptions(catalog,job).some(skill=>skill.id===skillId))throw Error('Unconfirmed or unregistered skill');
  if(!Number.isSafeInteger(cardStep)||cardStep<=0||!range(s.duration,1,120)||!range(s.gap,.1,120)||
   !Number.isInteger(s.targetCount)||!range(s.targetCount,1,12)||!Number.isInteger(s.targetsHit)||!range(s.targetsHit,1,s.targetCount)||
@@ -37,12 +40,23 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
  const omitted=resolved.filter(r=>r.card.special.length&&!r.ability).map(r=>({id:r.card.key,name:r.card.name,...excludedEffects(r.id,r.card.special)}));
  const {primaryNormal,primaryCritical,otherNormal,otherCritical,burnCrit,...conditions}=s;
  const direct=(target:number,critical:boolean)=>target===0?(critical?primaryCritical:primaryNormal):(critical?otherCritical:otherNormal);
- function run(newer:boolean){
-  const versionId='observed-skill-v2:'+CURRENT_MODEL+':'+(newer?'reference':'jerry');
+ // In the parameter comparison, hold the modeled trigger/refresh behavior
+ // constant. Only replace explicitly SHA-audited numeric rows, never default
+ // an unverified value or infer actual game semantics.
+ const latest=comparison==='card-parameters'?resolved.flatMap(r=>{
+  if(!r.ability)return [];
+  const rows=compareCardParameters(r.id,r.ability.level);
+  if(!rows||rows.length!==Object.keys(r.ability.params).length||
+   rows.some(row=>row.before!==r.ability!.params[row.field]||row.after===null))throw Error('Unverified card parameter version');
+  return [{...r.ability,params:Object.fromEntries(rows.map(row=>[row.field,row.after!]))}];
+ }):abilities;
+ function run(newer:boolean,active:typeof abilities,reference:boolean){
+  const versionId=comparison==='rules'?'observed-skill-v2:'+CURRENT_MODEL+':'+(newer?'reference':'jerry'):
+   'observed-skill-v2:card-parameters:'+(reference?'hans-public-20261229':'project-baseline');
   const events:DamageEvent[]=[];
   const evidence={reference:'Explicit observed direct inputs / existing v2 card effect model',sourceVersion:versionId,confidence:'estimated' as const,
-   scope:'Fixed observed hit values and deterministic modeled events, not observed game DPS'};
-  const report=simulateTrainingDummy({...conditions,abilities,catalogIds:resolved.map(r=>r.id),burnMultiplier:burnCrit?s.critMultiplier:1,newer,direct},
+   scope:comparison==='rules'?'Fixed observed hit values and deterministic modeled events, not observed game DPS':'Fixed observed hits and identical modeled v2 mechanisms; only audited card parameter values differ, not game DPS'};
+  const report=simulateTrainingDummy({...conditions,abilities:active,catalogIds:resolved.map(r=>r.id),burnMultiplier:burnCrit?s.critMultiplier:1,newer,direct},
    (source,target,amount,time)=>{
     if(events.length>=20000)throw Error('Observed event limit exceeded');
     events.push({id:'event:'+events.length,versionId,time,targetId:'target:'+target,skillId,effectId:source==='direct'?null:source,
@@ -55,7 +69,7 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
   events.forEach(event=>{const line=sums.get((event.effectId??'direct') as DummySource)!;line.all+=event.amount!;if(event.targetId==='target:0')line.primary+=event.amount!;line.hits++;});
   for(const [id,line] of sums)if(line.all!==report[id].damage||line.primary!==report[id].primary||line.hits!==report[id].hits)throw Error('Incomplete observed trace');
   const outcomes:EffectOutcome[]=[];
-  for(const id of dummyV2Sources){if(id==='direct'||!abilities.some(a=>a.effect===(id==='pillarBurn'?'pillar':id)))continue;
+  for(const id of dummyV2Sources){if(id==='direct'||!active.some(a=>a.effect===(id==='pillarBurn'?'pillar':id)))continue;
    outcomes.push({effectId:id,status:report[id].hits?'triggered':'unknown',reason:report[id].hits?'Positive modeled contribution':'No positive contribution; actual trigger condition unverified'});
   }
   for(const row of new Map(omitted.map(r=>[r.id,r])).values()){
@@ -64,5 +78,5 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
   }
   return {report,allDps,primaryDps,ledger:createDamageLedger(versionId,s.duration,'target:0',events,outcomes)};
  }
- return {job,skillId,sourceSha:catalog.source.sha256,omitted,old:run(false),reference:run(true)};
+ return {job,skillId,sourceSha:catalog.source.sha256,comparison,omitted,old:run(comparison==='card-parameters',abilities,false),reference:run(true,latest,true)};
 }

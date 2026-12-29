@@ -3,7 +3,7 @@ import type {CardOption} from './card-loadout';
 import type {projectedPanel} from './loadout-attributes';
 import type {SkillCatalog} from './skills';
 import {localizedSkillName} from './skills';
-import {observedSkillOptions,runObservedSkill,type ObservedScene} from './observed-skill-dummy';
+import {observedSkillOptions,runObservedSkill,type ObservedScene,type ObservedComparison} from './observed-skill-dummy';
 import {sourceNames} from './dummy-v2-labels';
 import type {RecordedSkillLevels} from './recorded-skill-levels';
 
@@ -27,6 +27,7 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
   return ()=>signal.abort();
  },[]);
  const [skill,setSkill]=useState('');
+ const [comparison,setComparison]=useState<ObservedComparison>('rules');
  const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
   duration:'30',gap:'',targetCount:'1',targetsHit:'1',radius:'0',crit:String(panel.crit),critMultiplier:String(panel.critMult),
   dotBonus:String(panel.dot),hpBonus:String(Math.max(0,panel.hpBonus-panel.vitHpBonus)),hurtGap:'',incomingDamage:'',
@@ -45,7 +46,7 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
   if(!catalog||!selected||!confirmed||missing.length)return;
   const numbers=Object.fromEntries(required.map(k=>[k,Number(values[k])])) as Record<Field,number>;
   if(!other){numbers.otherNormal=0;numbers.otherCritical=0;}
-  try{setResult(runObservedSkill(catalog,job,skill,{...numbers,primaryBoss,burnCrit},cards,cardStep,confirmed))}
+  try{setResult(runObservedSkill(catalog,job,skill,{...numbers,primaryBoss,burnCrit},cards,cardStep,confirmed,comparison))}
   catch(e){setError(e instanceof Error&&e.message==='Observed event limit exceeded'?'事件超過 20,000 筆，請縮短時間或降低頻率。':'資料、傷害或情境無法核對；請檢查必填、命中數、傷害及受擊條件。')}
  }
  function input(k:Field){return <label key={k}>{labels[k]}<input type="number" step="any" inputMode="decimal" value={values[k]}
@@ -57,6 +58,10 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
   <label>實測技能<select aria-label="實測技能" value={skill} onChange={e=>{setSkill(e.target.value);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}>
     <option value="">請選擇此職業圖鑑技能</option>{skills.map(s=><option key={s.id} value={s.id}>{localizedSkillName(s)}（{s.id}）</option>)}
    </select></label>
+  <label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
+   <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
+  </select></label>
+  {comparison==='card-parameters'&&<p>只比較已核對的既有卡片數值與 HANS 公開 12/29 參數；兩欄使用相同參考 v2 行為及實測直傷、間隔和條件。不推定 Jerry 新規則或實戰 DPS。</p>}
   {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。僅識別，未代入命中傷害。</p>}
   <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
   <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>
@@ -72,12 +77,12 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel}:{j
   {error&&<p role="alert">{error}</p>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>
-    <p>全場 DPS：舊模型 {format(result.old.allDps)}／參考模型 {format(result.reference.allDps)}</p>
-    <p>主目標 DPS：舊模型 {format(result.old.primaryDps)}／參考模型 {format(result.reference.primaryDps)}</p>
+    <p>全場 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.allDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.allDps)}</p>
+    <p>主目標 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.primaryDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.primaryDps)}</p>
     {result.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{result.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
     {result.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{result.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
     <details open><summary>技能與特效事件明細</summary>
-     <table className="dummy-report"><thead><tr><th>來源</th><th>舊模型全場／主目標</th><th>參考模型全場／主目標</th></tr></thead><tbody>
+     <table className="dummy-report"><thead><tr><th>來源</th><th>{result.comparison==='rules'?'舊模型':'基礎參數'}全場／主目標</th><th>{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'}全場／主目標</th></tr></thead><tbody>
       {(Object.keys(result.old.report) as (keyof typeof sourceNames)[]).map(k=>{
        const a=result.old.report[k],b=result.reference.report[k],configured=k==='direct'||result.old.ledger.effects.some(e=>e.effectId===k);
        const label=k==='direct'?localizedSkillName(selected!):k==='ambush'?'伏擊':k==='firework'?'爆竹':sourceNames[k];

@@ -32,6 +32,11 @@ await withPreview({},async(browser,base)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    await field('主目標普通單次直傷').fill('50');assert.equal(await calculate.isEnabled(),false);
    assert.equal(await region.getByText(/全場 DPS：/).count(),0);
+   await region.getByRole('combobox',{name:'實測模型比較方式',exact:true}).selectOption('card-parameters');
+   assert.equal(await calculate.isEnabled(),false);
+   await confirmation.check();await calculate.click();
+   await region.getByText(/全場 DPS：基礎參數 160／HANS 12\/29 參數 160/).waitFor();
+   assert.match(await region.innerText(),/相同參考 v2 行為/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
    assert.deepEqual(errors,[]);
    console.log('PASS observed skill '+width);
