@@ -292,7 +292,7 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(canonical===4131&&kind==='cast')return !skill?missingSkill:{...m,kind,actor,skillId:skill,countsForNineLives:f.countsForNineLives,canDouble:f.canDouble,nineLivesCounterBefore:counter};
    if((canonical===4134||canonical===4980)&&kind==='basic-hit')return {...m,kind,actor,rolls:rollMap,hitDamage:f.hitDamage,
     chainTargets:chain,learnedSkillIds:f.learnedSkillIds,selectedSkillId:f.selectedSkillId,skillDamageBeforeEffect:f.skillDamageBeforeEffect,...commonHp};
-   if(canonical===4638&&kind==='double-cast')return !skill?missingSkill:{...m,kind,actor,skillId:skill,roll,skillDamageBeforeEffect:f.skillDamageBeforeEffect,fromEcho:f.fromEcho};
+   if(canonical===4638&&kind==='double-cast')return !skill?missingSkill:f.fromEcho===undefined?'Explicit echo-origin classification required; absent is not false.':{...m,kind,actor,skillId:skill,roll,skillDamageBeforeEffect:f.skillDamageBeforeEffect,fromEcho:f.fromEcho};
    if((canonical===4137||canonical===4146)&&kind==='kill')return !tid||!tk?missingTarget:{...m,kind,actor,targetId:tid,targetKind:tk,roll,averageHit:f.averageHit,chainTargets:chain,...commonHp};
    if(canonical===4123&&kind==='move')return {...m,kind,actor,continuousSeconds:f.continuousSeconds,moveSpeedBonus:f.moveSpeedBonus,tigerReady:f.tigerReady,tigerQualified:f.tigerQualified};
    if(canonical===4123&&kind==='hit')return !tid?missingTarget:{...m,kind,actor,targetId:tid,eligibleForTiger:f.eligibleForTiger,damageBeforeEffect:f.damageBeforeEffect,splashDamageBasis:splashBasis,targets:splash??targets};

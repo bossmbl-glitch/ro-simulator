@@ -121,6 +121,49 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('獨立假設震擊傷害基準').fill('100');result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：radius-target/);
    await panel.getByLabel('獨立假設震擊傷害基準').fill('');result=await clickResult(panel);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
 
+   async function chainTarget(p){
+    await p.getByLabel('明確第一個連鎖目標 ID').fill('chain-target');
+    await p.getByLabel('連鎖目標類型').selectOption('normal');
+    await p.getByLabel('連鎖跳躍距離（公尺）').fill('1');
+    await p.getByLabel('連鎖目標是否存活').selectOption('yes');
+   }
+   async function learned(p){
+    await p.getByLabel('明確已學技能 ID').fill('skill');
+    await p.getByLabel('明確已選定技能 ID').fill('skill');
+    await p.getByLabel('技能效果前傷害').fill('100');
+    await p.getByLabel('明確隨機值').fill('0');
+   }
+   ({panel}=await open(4134));await config(panel,'basic-hit');
+   await panel.getByLabel('效果前命中傷害').fill('100');await panel.getByLabel('明確隨機值').fill('0');
+   await panel.getByLabel('判定前 HP').fill('50');await panel.getByLabel('最大 HP').fill('100');await chainTarget(panel);
+   result=await clickResult(panel);assert.match(await result.innerText(),/已含於卡片面板的吸血率/);assert.equal(await result.getByText(/單次參考傷害：chain-target/).count(),2);
+   ({panel}=await open(4980));await config(panel,'basic-hit');await learned(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/技能參考：skill/).count(),2);
+   ({panel}=await open(4638));await config(panel,'double-cast');
+   await panel.getByLabel('明確技能 ID').fill('skill');await panel.getByLabel('技能效果前傷害').fill('100');await panel.getByLabel('明確隨機值').fill('0');
+   result=await clickResult(panel);assert.match(await result.innerText(),/僅投影預覽/);
+   await panel.getByLabel('此次雙重施放是否由回聲引起').selectOption('no');result=await clickResult(panel);assert.equal(await result.getByText(/技能參考：skill/).count(),2);
+   ({panel}=await open(4137));await config(panel,'kill');await panel.getByLabel(/^目標類型/).selectOption('elite');
+   result=await clickResult(panel);assert.equal(await result.getByText(/倍率參考/).count(),2);
+   ({panel}=await open(4146));await config(panel,'kill');await panel.getByLabel(/^目標類型/).selectOption('normal');await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
+   await panel.getByLabel('指定隨機值').fill('0');await panel.getByLabel('平均單次命中').fill('100');await chainTarget(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：chain-target/).count(),2);
+   ({panel}=await open(4991));await config(panel,'basic-hit');await learned(panel);await chainTarget(panel);await panel.getByLabel('獨立假設連鎖傷害基準').fill('100');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：chain-target/).count(),2);
+   ({panel}=await open(300199));await config(panel,'interval','2','12','12','30');await radius(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/目標控制：radius-target/).count(),2);assert.equal(await result.getByText(/目標 radius-target 受傷倍率/).count(),2);
+   ({panel}=await open(300272));await config(panel,'hit','15','1','1');await hit(panel);await radius(panel);
+   await panel.getByLabel('此次命中明確納入審判計數').selectOption('yes');await panel.getByLabel('獨立假設審判主目標基準').fill('100');await panel.getByLabel('獨立假設審判濺射基準').fill('50');
+   result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：scenario-target/);assert.match(await result.innerText(),/單次參考傷害：radius-target/);
+   ({panel}=await open(4686));await config(panel,'cast');
+   await panel.getByLabel('明確施放技能 ID').fill('skill');await panel.getByLabel('效果前剩餘冷卻（秒）').fill('10');
+   result=await clickResult(panel);assert.match(await result.innerText(),/主人代價：技能冷卻/);assert.match(await result.innerText(),/參考變動量/);
+   ({panel}=await open(4688));await config(panel,'regen');
+   await panel.getByLabel('明確回復來源').selectOption('natural');await panel.getByLabel('效果前回復量').fill('100');
+   result=await clickResult(panel);assert.match(await result.innerText(),/主人代價：自然／移動回復/);assert.match(await result.innerText(),/參考變動量/);
+   await config(panel,'hit','12','1','1');await panel.getByLabel('判定前 HP').fill('50');await panel.getByLabel('最大 HP').fill('100');
+   await panel.getByLabel('此次命中明確納入吸血計數').selectOption('yes');result=await clickResult(panel);assert.match(await result.innerText(),/主人護盾/);
+
    ({panel}=await open(27209));await config(panel,'hit');
    await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('poison-target');
    await panel.getByLabel(/^目標類型/).selectOption('normal');
@@ -129,7 +172,7 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
    assert.deepEqual(errors,[]);
-   console.log('PASS 14 repeat handlers + generic preview / '+width+'px');
+   console.log('PASS 24 repeat handlers + generic preview / '+width+'px');
   }finally{await context.close();}
  }
 });

@@ -86,3 +86,53 @@ test('rock executes once on next hit, shock uses only independent explicit basis
  assert.ok(noBasis.rows.some(x=>x.status==='eligible'));
  assert.equal(shock.projection.addedDamage,null);
 });
+test('bat and ant require explicit ordered target; plunder only explicit elite/boss kill',()=>{
+ const bat=r(4134,'basic-hit',{rollByCard:{4134:0},hitDamage:100,geometryFor:4134,chainTargets:[target],hpBefore:50,maxHp:100});
+ assert.equal(bat.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(bat.rows.filter(x=>x.detail.kind==='survival').length,2);
+ assert.ok(bat.rows.some(x=>x.detail.kind==='passive-rate'&&x.detail.alreadyInCardPanel));
+ const missing=r(4134,'basic-hit',{rollByCard:{4134:0},hitDamage:100});assert.ok(missing.rows.some(x=>x.status==='unknown'));assert.equal(missing.rows.filter(x=>x.detail.kind==='damage').length,0);
+ const ant=r(4146,'kill',{targetKind:'normal',cause:'ordinary',rollByCard:{4146:0},averageHit:100,geometryFor:4146,chainTargets:[target]});
+ assert.equal(ant.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4146,'kill',{targetKind:'normal',rollByCard:{4146:0},averageHit:100}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(4137,'kill',{targetKind:'boss'}).rows.filter(x=>x.detail.kind==='modifier').length,2);
+ assert.ok(r(4137,'kill',{targetKind:'normal'}).rows.every(x=>x.status==='excluded'));
+});
+test('learned skill replay and echo require explicit selection, RNG and origin; no generated casts',()=>{
+ const fields={rollByCard:{4980:0},learnedSkillIds:['skill'],selectedSkillId:'skill',skillDamageBeforeEffect:100};
+ const doll=r(4980,'basic-hit',fields);
+ assert.equal(doll.rows.filter(x=>x.detail.kind==='proc-skill').length,2);
+ assert.equal(r(4980,'basic-hit',{...fields,learnedSkillIds:['other']}).rows.filter(x=>x.detail.kind==='proc-skill').length,0);
+ const echo=r(4638,'double-cast',{skillId:'skill',fromEcho:false,rollByCard:{4638:0},skillDamageBeforeEffect:100});
+ assert.equal(echo.rows.filter(x=>x.detail.kind==='proc-skill').length,2);
+ assert.equal(r(4638,'double-cast',{skillId:'skill',rollByCard:{4638:0}}).runner,'preview-only');
+ assert.ok(r(4638,'double-cast',{skillId:'skill',fromEcho:true,rollByCard:{4638:0}}).rows.every(x=>x.status==='unknown'));
+ const demon=r(4991,'basic-hit',{...fields,rollByCard:{4991:0},geometryFor:4991,chainTargets:[target],basisFor:4991,chainBaseDamage:100});
+ assert.equal(demon.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(demon.rows.filter(x=>x.detail.kind==='modifier').length,2);
+ assert.equal(demon.projection.events.filter(x=>x.kind==='cast').length,0);
+});
+test('web timer and judgment explicit basis; non-DPS rows not summed',()=>{
+ const web=r(300199,'interval',{intervalSource:300199,geometryFor:300199,radiusTargets:[target]},{kind:'count',firstAt:12,every:12,count:2});
+ assert.equal(web.rows.filter(x=>x.detail.kind==='target-control').length,2);
+ assert.equal(web.rows.filter(x=>x.detail.kind==='target-modifier').length,2);
+ assert.ok(r(300199,'interval',{intervalSource:300199},{kind:'once',at:12}).rows.every(x=>x.status==='unknown'));
+ const fields={targetId:'enemy',countsForJudgment:true,basisFor:300272,damageBasis:100,splashDamageBasis:50,geometryFor:300272,splashTargets:[target]};
+ const schedule={kind:'count',firstAt:1,count:12,every:1};
+ const judgment=r(300272,'hit',fields,schedule);
+ assert.equal(judgment.rows.filter(x=>x.detail.kind==='target-damage').length,1);
+ assert.equal(judgment.rows.filter(x=>x.detail.kind==='damage').length,1);
+ assert.equal(r(300272,'hit',{...fields,damageBasis:undefined,splashDamageBasis:undefined},schedule).rows.filter(x=>['damage','target-damage'].includes(x.detail.kind)).length,0);
+ assert.equal(judgment.projection.addedDamage,null);
+});
+test('S8 single-card owner costs and drain reference, no set or actual recovery inferred',()=>{
+ const cooldown=r(4686,'cast',{skillId:'skill',cooldownBeforePenalty:10});
+ assert.deepEqual(cooldown.rows.filter(x=>x.detail.kind==='penalty'&&x.detail.effectiveAmount!==undefined).map(x=>x.detail.effectiveAmount),[.8,.8]);
+ const regen=r(4688,'regen',{regenSource:'natural',amountBeforePenalty:100});
+ assert.deepEqual(regen.rows.filter(x=>x.detail.kind==='penalty'&&x.detail.effectiveAmount!==undefined).map(x=>x.detail.effectiveAmount),[50,50]);
+ assert.ok(r(4688,'regen',{regenSource:'other',amountBeforePenalty:100}).rows.some(x=>x.status==='excluded'));
+ const hit=r(4688,'hit',{countsForDrain:true,maxHp:100,hpBefore:50},{kind:'count',firstAt:1,every:1,count:8});
+ assert.equal(hit.rows.filter(x=>x.detail.kind==='shield').length,1);
+ assert.equal(hit.rows.filter(x=>x.detail.kind==='survival').length,1);
+ assert.equal(r(4688,'hit',{maxHp:100,hpBefore:50},{kind:'count',firstAt:1,every:1,count:8}).rows.filter(x=>x.detail.kind==='shield').length,0);
+});

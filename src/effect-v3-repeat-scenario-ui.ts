@@ -6,18 +6,22 @@ import {buildExplicitReferenceScenario,projectExplicitScenarioForEffect,EXPLICIT
 import {simulateEffectV3,EFFECT_V3_SCHEMA,type EffectV3CardInput,type EffectV3Mode,type EffectV3Event,type EffectV3TraceRow} from './effect-v3-event-contract.ts';
 import {simulateEffectV3CastBatch,EFFECT_V3_CAST_SCHEMA,type CastBatchEvent,type CastBatchTraceRow} from './effect-v3-cast-batch.ts';
 import {replayEffectHitBatch,EFFECT_HIT_SCHEMA,type EffectHitEvent,type EffectHitTraceRow} from './effect-v3-hit-batch.ts';
+import {simulateEffectV3FinalBatch,EFFECT_V3_FINAL_SCHEMA,type FinalBatchEvent,type FinalTraceRow} from './effect-v3-final-batch.ts';
+import {simulateEffectV3InsanityBatch,EFFECT_V3_INSANITY_SCHEMA,type InsanityEvent,type InsanityTraceRow} from './effect-v3-insanity-batch.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472] as const;
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688] as const;
 export type RepeatChoice=CommonEventKind|'ready-cast';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
  choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
- rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow)[];unresolved:readonly string[];note:string};
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow)[];unresolved:readonly string[];note:string};
 export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
 const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
  4988:['hurt'],4996:['hurt'],4994:['kill'],4995:['interval'],4363:['hurt'],
  4305:['hit'],4318:['hit','kill'],4458:['hit'],4472:['hit'],
+ 4134:['basic-hit'],4980:['basic-hit'],4638:['double-cast'],4137:['kill'],4146:['kill'],4991:['basic-hit'],
+ 300199:['interval'],300272:['hit'],4686:['cast'],4688:['hit','regen'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -54,9 +58,17 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
   const result=replayEffectHitBatch({schema:EFFECT_HIT_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly EffectHitEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'已執行單張隔離參考；未改變角色或戰報。'};
  }
- if(projection.batch==='cast'&&projection.canonicalId===4131){
+ if(projection.batch==='cast'){
   const result=simulateEffectV3CastBatch({schema:EFFECT_V3_CAST_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly CastBatchEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'已執行單張隔離參考；未改變角色或戰報。'};
+ }
+ if(projection.batch==='final'){
+  const result=simulateEffectV3FinalBatch({schema:EFFECT_V3_FINAL_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly FinalBatchEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'已執行單張隔離參考；未改變角色或戰報。'};
+ }
+ if(projection.batch==='insanity'){
+  const result=simulateEffectV3InsanityBatch({schema:EFFECT_V3_INSANITY_SCHEMA,mode:projection.mode,cards:[{...card,equippedBy:input.actor}],cardStep,setPolicy:'external',events:projection.events as readonly InsanityEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張情境（不含套裝），主人代價非傷害；未改變角色或戰報。'};
  }
  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
 }

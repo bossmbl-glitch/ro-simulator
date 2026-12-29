@@ -36,6 +36,13 @@ function RowDetail({detail}:{detail:object}){
   case 'damage':case 'target-damage':return <>單次參考傷害：{String(d.targetId??'未知目標')}，{fmt(d.base)} × {fmt(d.multiplier)} = <strong>{fmt(d.amount)}</strong>{d.baseKind==='independent-observed-base'?'（獨立假設基準；非已核傷害公式）':''}（不加總）</>;
   case 'cooldown':return <>冷卻：{String(d.skillId??'未指定技能')}，參考縮減 <strong>{fmt(d.requestedSeconds)}</strong> 秒；依輸入可套用 {fmt(d.appliedSeconds)} 秒{d.factor!==undefined?'，剩餘倍率 '+fmt(d.factor):''}</>;
   case 'survival':return <>存活／治療：{d.mechanic==='immunity'?'免疫':d.mechanic==='heal'?'治療':d.mechanic==='mitigation'?'減傷':'保命'}{d.duration!==undefined?' '+fmt(d.duration)+' 秒':''}{d.until!==undefined?'（至 '+fmt(d.until)+' 秒）':''}{d.requestedHp!==undefined?' · 參考回復 '+fmt(d.requestedHp):''}{d.retainedHp!==undefined?' · 保留 HP '+fmt(d.retainedHp):''}{d.appliedHp!==undefined?' · 依輸入可回復 '+fmt(d.appliedHp):''}{d.candidatePreventedDamage!==undefined?' · 參考可能阻擋 '+fmt(d.candidatePreventedDamage):''}{d.rate!==undefined?' · 比率 '+fmt(Number(d.rate)*100)+'%':''}（非傷害）</>;
+  case 'counter':return <>明確計數 {fmt(d.before)} → {fmt(d.after)}／門檻 {fmt(d.required)}{d.thresholdMet===true?'（已達條件）':''}（不生成額外事件）</>;
+  case 'passive-rate':return <>已含於卡片面板的吸血率 {fmt(Number(d.rate)*100)}%，每秒上限 {fmt(Number(d.capRatePerSecond)*100)}%（不重複計算）</>;
+  case 'proc-skill':return <>技能參考：{String(d.skillId)} × {fmt(d.factor)}{d.resultDamage!==undefined?'，獨立輸入 '+fmt(d.sourceDamage)+' → '+fmt(d.resultDamage):''}（不生成實戰施法或併入 DPS）</>;
+  case 'target-control':return <>目標控制：{String(d.targetId)} · 緩速 {fmt(Number(d.rate)*100)}% · {fmt(d.duration)} 秒（非傷害）</>;
+  case 'target-modifier':return <>目標 {String(d.targetId)} 受傷倍率 ×{fmt(d.factor)} · {fmt(d.duration)} 秒（不自動作用於其他傷害）</>;
+  case 'penalty':return <>主人代價：{d.stat==='skill-cooldown'?'技能冷卻':d.stat==='natural-movement-regen'?'自然／移動回復':String(d.stat)} ×{fmt(d.factor)}{d.effectiveAmount!==undefined?' · 參考變動量 '+fmt(d.effectiveAmount):''}（非傷害；單卡不含套裝）</>;
+  case 'shield':return <>主人護盾：{fmt(d.requestedHp)} HP（非傷害）</>;
   case 'count':return <>命中計數 {fmt(d.count)}／{fmt(d.threshold)}{d.armed===true?'（下一次符合條件的命中已就緒）':''}（不生成額外事件）</>;
   case 'control':return <>控制：{String(d.targetId??'未知目標')} · {d.mechanic==='freeze'?'冰凍':d.mechanic==='stun'?'暈眩':String(d.mechanic)} {fmt(d.duration)} 秒（非傷害）</>;
   case 'modifier':return <>倍率參考 ×<strong>{fmt(d.factor)}</strong>{d.stacks!==undefined?' · '+fmt(d.stacks)+' 層':''}{d.duration!==undefined?' · '+fmt(d.duration)+' 秒':''}{d.resultDamage!==undefined?' · 明確基準 '+fmt(d.base)+' → '+fmt(d.resultDamage):''}（不推定額外命中）</>;
@@ -66,6 +73,7 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
  const targetInputs=()=> <>{string('targetId','命中／擊殺目標 ID（擊殺可留空）')}{select('targetKind','目標類型',types)}</>;
  const hpInputs=()=> <>{numeric('hpBefore','判定前 HP')}{numeric('maxHp','最大 HP',false,1)}</>;
  const radiusInputs=()=> <>{numeric('averageHit','平均單次命中（選填）')}{string('radiusId','範圍候選目標 ID（選填）')}{select('radiusKind','範圍目標類型',types)}{numeric('radiusDistance','實際假設距離（公尺）')}{select('radiusAlive','範圍目標是否存活',flags)}</>;
+ const chainInputs=()=> <>{string('radiusId','明確第一個連鎖目標 ID（選填）')}{select('radiusKind','連鎖目標類型',types)}{numeric('radiusDistance','連鎖跳躍距離（公尺）')}{select('radiusAlive','連鎖目標是否存活',flags)}</>;
  const explicitRadius=():EffectV3Target[]|undefined=>{
   if(!text('radiusId')&&!text('radiusKind')&&number('radiusDistance')===undefined&&flag('radiusAlive')===undefined)return undefined;
   const id=text('radiusId'),kind=targetKind('radiusKind'),distance=number('radiusDistance'),alive=flag('radiusAlive');
@@ -82,18 +90,21 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    // blank never becomes 0, true, assumed cooldown or random roll.
    let context:CommonAssumptions={};
    if(choice==='ready-cast'||choice==='cast'){
-    context={skillId:text('skillId'),cooldownBeforeEffect:number('cooldown'),countsForNineLives:flag('countsForNineLives'),canDouble:flag('canDouble')};
+    context={skillId:text('skillId'),cooldownBeforeEffect:number('cooldown'),cooldownBeforePenalty:number('cooldown'),countsForNineLives:flag('countsForNineLives'),canDouble:flag('canDouble')};
    }else if(choice==='kill'){
     const kind=targetKind('targetKind'),cause=text('cause'),skill=text('cooldownSkill'),cd=number('cooldown');
     if((!!skill)!==(cd!==undefined))throw Error('Incomplete cooldown');
     const targets=explicitRadius();
     context={targetId:text('targetId'),targetKind:kind,cause:cause==='ordinary'||cause==='execute4357'||cause==='firecracker4994'||cause==='unknown'?cause:undefined,
-     ...(skill&&cd!==undefined?{cooldowns:{[skill]:cd}}:{}),averageHit:number('averageHit'),frozenAtDeath:flag('frozenAtDeath'),...(targets?{geometryFor:canonical,radiusTargets:targets}:{}),
+     ...(skill&&cd!==undefined?{cooldowns:{[skill]:cd}}:{}),averageHit:number('averageHit'),frozenAtDeath:flag('frozenAtDeath'),...(targets?{geometryFor:canonical,radiusTargets:targets,chainTargets:canonical===4146?targets:undefined}:{}),
      ...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}})};
    }else if(choice==='hit'){
     context={targetId:text('targetId'),targetKind:targetKind('targetKind'),hpAtExecuteCheck:number('hpBefore'),maxTargetHp:number('maxHp'),eligible:flag('eligible'),damageBeforeEffect:number('damageBeforeEffect'),armor:number('armor'),frozenBefore:flag('frozenBefore'),
      averageHit:number('averageHit'),...(explicitRadius()?{geometryFor:canonical,radiusTargets:explicitRadius()}:{}),
-     ...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}}),...(number('shockBasis')===undefined?{}:{basisFor:canonical,damageBasis:number('shockBasis')})};
+     ...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}}),...(number('shockBasis')===undefined?{}:{basisFor:canonical,damageBasis:number('shockBasis')}),
+     countsForJudgment:flag('countsForJudgment'),countsForDrain:flag('countsForDrain'),
+     ...(canonical===4688?{hpBefore:number('hpBefore'),maxHp:number('maxHp')}:{}),
+     ...(canonical===300272?{basisFor:canonical,damageBasis:number('judgmentBasis'),splashDamageBasis:number('splashBasis'),...(explicitRadius()?{geometryFor:canonical,splashTargets:explicitRadius()}: {})}:{})};
    }else if(choice==='revive'){
     const targets=explicitRadius();context={averageHit:number('averageHit'),...(targets?{geometryFor:canonical,radiusTargets:targets}:{})};
    }else if(choice==='hurt'){
@@ -104,10 +115,12 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    }else if(choice==='basic-hit'||choice==='double-cast'){
     const learned=text('learnedSkillIds');
     context={skillId:text('skillId'),selectedSkillId:text('selectedSkillId'),learnedSkillIds:learned?learned.split(',').map(x=>x.trim()).filter(Boolean):undefined,
-     hitDamage:number('damageBeforeEffect'),skillDamageBeforeEffect:number('skillDamage'),...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}})};
+     hitDamage:number('damageBeforeEffect'),skillDamageBeforeEffect:number('skillDamage'),fromEcho:flag('fromEcho'),
+     hpBefore:number('hpBefore'),maxHp:number('maxHp'),...(explicitRadius()?{geometryFor:canonical,chainTargets:explicitRadius()}:{}),
+     ...(number('chainBasis')===undefined?{}:{basisFor:canonical,chainBaseDamage:number('chainBasis')}),...(number('roll')===undefined?{}:{rollByCard:{[canonical]:number('roll')!}})};
    }else if(choice==='interval'){
     const branch=text('intervalChoice');context={intervalSource:canonical,intervalChoice:branch==='damage'||branch==='heal'||branch==='next-main'?branch:undefined,
-     hpBefore:number('hpBefore'),maxHp:number('maxHp'),eligible:flag('eligible')};
+     hpBefore:number('hpBefore'),maxHp:number('maxHp'),eligible:flag('eligible'),...(explicitRadius()?{geometryFor:canonical,radiusTargets:explicitRadius()}: {})};
    }else if(choice==='move'){
     context={continuousSeconds:number('continuousSeconds'),distanceSinceLastTrail:number('distanceSinceLastTrail'),moveSpeedBonus:number('moveSpeedBonus'),
      tigerReady:flag('ready'),tigerQualified:flag('eligible')};
@@ -146,18 +159,23 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    {choice==='kill'&&<>{targetInputs()}{select('cause','明確擊殺來源',[['ordinary','一般擊殺'],['execute4357','明確斬殺擊殺'],['firecracker4994','爆竹擊殺'],['unknown','未知']])}
     {canonical===4403&&<>{string('cooldownSkill','剩餘冷卻的技能 ID（選填）')}{numeric('cooldown','該技能剩餘冷卻（秒）')}</>}
     {canonical===4318&&select('frozenAtDeath','擊殺時明確已冰凍',flags)}
-    {canonical!==4403&&canonical!==4357&&<>{radiusInputs()}{numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}</>}</>}
+    {canonical!==4403&&canonical!==4357&&canonical!==4137&&<>{canonical===4146?<>{numeric('averageHit','平均單次命中（選填）')}{chainInputs()}</>:radiusInputs()}{numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}</>}</>}
    {choice==='hit'&&<>{targetInputs()}{hpInputs()}{select('eligible','明確符合事件資格',flags)}{numeric('damageBeforeEffect','效果前傷害（選填）')}
     {canonical===4458&&numeric('armor','效果前護甲（非零合成尚待核）')}
     {canonical===4318&&select('frozenBefore','命中前已冰凍（不自動延續）',flags)}
     {[4305,4318].includes(canonical)&&numeric('roll','指定隨機值 [0,1)',false,0,.999999999)}
     {[4305,4472].includes(canonical)&&radiusInputs()}
-    {canonical===4472&&numeric('shockBasis','獨立假設震擊傷害基準（非已核實際公式）')}</>}
+    {canonical===4472&&numeric('shockBasis','獨立假設震擊傷害基準（非已核實際公式）')}
+    {canonical===300272&&<>{select('countsForJudgment','此次命中明確納入審判計數',flags)}{numeric('judgmentBasis','獨立假設審判主目標基準')}{numeric('splashBasis','獨立假設審判濺射基準')}{radiusInputs()}</>}
+    {canonical===4688&&select('countsForDrain','此次命中明確納入吸血計數',flags)}</>}
    {choice==='revive'&&radiusInputs()}
    {choice==='hurt'&&<>{hpInputs()}{numeric('hpLoss','已確認 HP 損失')}{numeric('damageBeforeEffect','效果前來傷')}{select('confirmedHit','明確事件已命中',flags)}{select('confirmedHurt','明確受傷',flags)}{select('eligible','明確符合事件資格',flags)}{canonical===4996&&radiusInputs()}</>}
    {choice==='dodge'&&<>{hpInputs()}{select('successful','明確成功閃避',flags)}{select('eligible','明確符合事件資格',flags)}{select('ready','明確冷卻就緒',flags)}</>}
-   {(choice==='basic-hit'||choice==='double-cast')&&<>{string('skillId','明確技能 ID')}{string('learnedSkillIds','明確已學技能 ID（逗號分隔）')}{string('selectedSkillId','明確已選定技能 ID')}{numeric('damageBeforeEffect','效果前命中傷害')}{numeric('skillDamage','技能效果前傷害')}{numeric('roll','明確隨機值 [0,1)',false,0,.999999999)}</>}
-   {choice==='interval'&&<>{hpInputs()}{select('intervalChoice','若有隨機分支，明確結果',[['damage','暫時增傷'],['heal','治療'],['next-main','下次主攻倍率']])}{select('eligible','明確符合定時機會',flags)}</>}
+   {(choice==='basic-hit'||choice==='double-cast')&&<>{string('skillId','明確技能 ID')}{string('learnedSkillIds','明確已學技能 ID（逗號分隔）')}{string('selectedSkillId','明確已選定技能 ID')}{numeric('damageBeforeEffect','效果前命中傷害')}{numeric('skillDamage','技能效果前傷害')}{numeric('roll','明確隨機值 [0,1)',false,0,.999999999)}
+    {canonical===4638&&select('fromEcho','此次雙重施放是否由回聲引起',flags)}
+    {[4134,4991].includes(canonical)&&<>{hpInputs()}{chainInputs()}</>}
+    {canonical===4991&&numeric('chainBasis','獨立假設連鎖傷害基準')}</>}
+   {choice==='interval'&&<>{hpInputs()}{select('intervalChoice','若有隨機分支，明確結果',[['damage','暫時增傷'],['heal','治療'],['next-main','下次主攻倍率']])}{select('eligible','明確符合定時機會',flags)}{canonical===300199&&radiusInputs()}</>}
    {choice==='move'&&<>{numeric('continuousSeconds','持續移動時間（秒）')}{numeric('distanceSinceLastTrail','移動距離（公尺）')}{numeric('moveSpeedBonus','明確移速操作數')}{select('ready','明確冷卻就緒',flags)}{select('eligible','明確符合移動條件',flags)}</>}
    {choice==='main-attack'&&numeric('damageBeforeEffect','主攻效果前傷害')}
    {choice==='health-check'&&<>{hpInputs()}{select('confirmedHit','明確血量檢查',flags)}</>}
@@ -182,6 +200,8 @@ export function EffectV3RepeatScenarioPanel({card,cardStep}:Props){
    {result.unresolved.length>0&&<p role="status">卡片精確階級未核對，未以其他版本代替。</p>}
    {canonical===4988&&result.runner==='executed'&&<p>只有進場免疫與窗口內的明確受擊有參考列；窗口外不額外計算。</p>}
    {canonical===4363&&result.runner==='executed'&&<p>僅參考受傷與減傷窗口，不自動生成治療 tick。</p>}
+   {[4134,4146,4991].includes(canonical)&&result.runner==='executed'&&<p>僅輸入一個明確連鎖目標；不生成後續跳躍或實際施法。</p>}
+   {[4686,4688].includes(canonical)&&result.runner==='executed'&&<p>單卡隔離主人代價，未套 S8 組合或回寫冷卻／血量。傭兵的主人代價不轉換為傭兵數值。</p>}
    {canonical===4995&&result.runner==='executed'&&<p>未填分支不抽取隨機結果；下次主攻選項僅顯示待消耗條件，不生成主攻事件。</p>}
    {result.runner==='executed'&&(result.rows.length===0?<p>本次沒有可判定的參考列；未知不是零傷害。</p>:<ul>{result.rows.slice(0,30).map(r=><li key={r.ordinal}><strong>{fmt(r.time)} 秒 · {statuses[r.status]}</strong><br/><RowDetail detail={r.detail}/></li>)}</ul>)}
    {result.rows.length>30&&<p>顯示前 30 個參考結果；共 {result.rows.length} 筆，均不加總至 DPS。</p>}
