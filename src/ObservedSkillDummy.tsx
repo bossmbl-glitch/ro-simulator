@@ -1,9 +1,9 @@
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import type {CardOption} from './card-loadout';
 import type {projectedPanel} from './loadout-attributes';
 import type {SkillCatalog} from './skills';
 import {localizedSkillName} from './skills';
-import {observedSkillOptions,runObservedSkill,runObservedSkillRun,type ObservedScene,type ObservedComparison} from './observed-skill-dummy';
+import {runObservedSkill,runObservedSkillRun,type ObservedScene,type ObservedComparison} from './observed-skill-dummy';
 import {sourceNames} from './dummy-v2-labels';
 import {dummyModelEvidence} from './dummy-model-evidence';
 import type {RecordedSkillLevels} from './recorded-skill-levels';
@@ -14,6 +14,7 @@ import {ObservedDpsComparison} from './ObservedDpsComparison';
 import type {DummyModelMode} from './dummy-v2-adapter';
 import type {CoverageCapture} from './DummyEffectCatalog';
 import {DummyBattleReport} from './DummyBattleReport';
+import {learningLabel,selectableDummySkills,type SkillLinkRow} from './current-dummy-skill';
 
 type Field=Exclude<keyof ObservedScene,'primaryBoss'|'burnCrit'>;
 const labels:Record<Field,string>={
@@ -25,16 +26,8 @@ const labels:Record<Field,string>={
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-export default function ObservedSkillDummy({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage}:{job:string;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void}){
- const [catalog,setCatalog]=useState<SkillCatalog|null>(null),[catalogError,setCatalogError]=useState(false);
- useEffect(()=>{
-  const signal=new AbortController();
-  fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:signal.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Skills unavailable');return r.json()})
-   .then((data:SkillCatalog)=>{if(data.server!=='hans'||data.schemaVersion!==1||!Array.isArray(data.jobs)||!Array.isArray(data.skills)||!data.source?.sha256)throw Error('Invalid skill registry');setCatalog(data)})
-   .catch(e=>{if(e.name!=='AbortError')setCatalogError(true)});
-  return ()=>signal.abort();
- },[]);
- const [skill,setSkill]=useState('');
+export default function ObservedSkillDummy({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,onSkill}:{job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void}){
+ const skill=selectedSkill;
  const [comparison,setComparison]=useState<ObservedComparison>('rules');
  const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
   duration:'30',gap:'',targetCount:'1',targetsHit:'1',radius:'0',crit:String(panel.crit),critMultiplier:String(panel.critMult),
@@ -49,8 +42,8 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel,sel
  function clearObservation(){setActualAll('');setActualPrimary('');setActualConfirmed(false);setCaptureNotice('')}
  const observedDps=parseObservedDps(actualAll,actualPrimary);
  const observationBlocked=observedDps===undefined||observedDps!==null&&!actualConfirmed;
- const skills=catalog?observedSkillOptions(catalog,job):[];
- const selected=skills.find(s=>s.id===skill),level=records[job]?.[skill];
+ const skills=selectableDummySkills(skillRows);
+ const linked=skills.find(s=>s.id===skill),selected=linked&&!linked.blocked?linked.skill:null,level=records[job]?.[skill];
  function invalidate(){setConfirmed(false);setResult(null);setSingle(null);onCoverage(null);setError('');clearObservation()}
  const other=Number(values.targetsHit)>1;
  const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
@@ -77,15 +70,16 @@ export default function ObservedSkillDummy({job,records,cards,cardStep,panel,sel
  if(catalogError)return <p role="alert">技能圖鑑載入失敗，無法核對職業技能。</p>;
  if(!catalog)return <p role="status">讀取目前職業技能圖鑑…</p>;
  return <section aria-label="其他技能實測命中模型" style={{overflowWrap:'anywhere'}}>
-  <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型，僅計算所選版本；同條件雙側才作比較。這不是該技能的自動傷害公式；不推算實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
-  <label>實測技能<select aria-label="實測技能" value={skill} onChange={e=>{setSkill(e.target.value);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}>
-    <option value="">請選擇此職業圖鑑技能</option>{skills.map(s=><option key={s.id} value={s.id}>{localizedSkillName(s)}（{s.id}）</option>)}
+  <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型，僅計算所選版本；同條件雙側才作比較。這不是該技能的自動傷害公式；已選天賦僅為模擬配點；不推算遊戲實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
+  <label>實測技能<select aria-label="實測技能" value={skill} onChange={e=>{onSkill(e.target.value);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}>
+    <option value="">請選擇此職業圖鑑技能</option>{skills.map(s=><option key={s.id} value={s.id} disabled={s.blocked}>{localizedSkillName(s.skill!)}（{s.id}） · {learningLabel(s)}</option>)}
    </select></label>
   <label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
    <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
   </select></label>
   {comparison==='card-parameters'&&<p>只比較已核對的既有卡片數值與 HANS 公開 12/29 參數；兩欄使用相同參考 v2 行為及實測直傷、間隔和條件。不推定 Jerry 新規則或實戰 DPS。</p>}
  {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
+  {linked?.blocked&&<p role="status">目前角色未學或記錄矛盾，不提供此技能傷害。</p>}
   {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。僅識別，未代入命中傷害。</p>}
   <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
   <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>

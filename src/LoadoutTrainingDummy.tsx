@@ -21,6 +21,12 @@ import {EffectV3ReferencePanel} from './EffectV3ReferencePanel';
 import {DummyBattleReport} from './DummyBattleReport';
 import {excludedEffects} from './dummy-v2-status';
 import './dummy-acceptance.css';
+import type {TalentCatalog} from './talents';
+import type {SkillCatalog} from './skills';
+import type {loadoutTalentEffects} from './loadout-talents';
+import type {GearSkillBonus} from './job-skill-bonuses';
+import {currentDummySkills} from './current-dummy-skill';
+import {CurrentDummySkill} from './CurrentDummySkill';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
@@ -30,7 +36,7 @@ const ObservedSkill=lazy(()=>import('./ObservedSkillDummy'));
 const cachedDummy=createDummyCache();
 type Props = {
  records:RecordedSkillLevels; previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
- weaponKey:string;
+ weaponKey:string; talentCatalog:TalentCatalog|null;packedTalent:string;talentEffects:ReturnType<typeof loadoutTalentEffects>;gearSkillDamage:GearSkillBonus[];talentError:string;
  compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
  panelFor:(cards:(CardOption|null)[])=>Panel;
  ascensionInputKey:string;
@@ -65,10 +71,22 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
+export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences,talentCatalog,packedTalent,talentEffects,gearSkillDamage,talentError}:Props) {
  const tabs=[['report','傷害戰報'],['effects','卡片特效'],['trial','試用卡片']] as const;
  type Tab=typeof tabs[number][0];
  const [tab,setTab]=useState<Tab>('report');
+ const [chosenSkill,setChosenSkill]=useState(job==='guillotine_cross'?'rolling_cutter':'');
+ const [skillCatalog,setSkillCatalog]=useState<SkillCatalog|null>(null),[skillCatalogError,setSkillCatalogError]=useState(false);
+ useEffect(()=>{
+  const controller=new AbortController();
+  fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:controller.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Skills unavailable');return r.json()})
+   .then((data:SkillCatalog)=>{if(data.server!=='hans'||data.schemaVersion!==1||!Array.isArray(data.jobs)||!Array.isArray(data.skills)||!data.source?.sha256)throw Error('Invalid skill registry');setSkillCatalog(data)})
+   .catch(e=>{if(e.name!=='AbortError')setSkillCatalogError(true)});
+  return ()=>controller.abort();
+ },[]);
+ const skillLinkage=useMemo(()=>skillCatalog?currentDummySkills(skillCatalog,job,talentCatalog,packedTalent,records[job]??{},gearSkillDamage,talentEffects):null,[skillCatalog,job,talentCatalog,packedTalent,records,gearSkillDamage,talentEffects]);
+ const chosenRow=skillLinkage?.rows.find(r=>r.id===chosenSkill);
+ const isCutter=job==='guillotine_cross'&&chosenSkill==='rolling_cutter';
  const [modelMode,setModelMode]=useState<DummyModelMode>('jerry');
  const [coverage,setCoverage]=useState<{key:string;capture:CoverageCapture}|null>(null);
  const [traceError,setTraceError]=useState('');
@@ -146,7 +164,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const skillLevel=Number(level);
  const validLevel=Number.isInteger(skillLevel)&&skillLevel>=1&&skillLevel<=30;
  const measuredHit=numberIn(measured,0,0,1e30);
- const directAvailable=validLevel&&job==='guillotine_cross'&&previewProfile!==null;
+ const directAvailable=validLevel&&isCutter&&previewProfile!==null&&!!chosenRow&&!chosenRow.blocked&&(!packedTalent||!!talentCatalog&&!skillLinkage?.problem);
  const raid=mode==='raid';
  const referenceSignature=(raid?rollingSignature?.raid:rollingSignature?.expedition)??1;
  const newSignature=signature?referenceSignature:1;
@@ -271,9 +289,13 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   radius:activeRun.scenario.radius,primaryBoss:boss,
  }:null;
  const transientSelection=trial?{key:trial.key,name:trial.name,...(replacementSlot?.current?{replacement:{slotId:replacementSlot.id,cardKey:replacementSlot.current.key}}:{})}:null;
- const coverageKey=JSON.stringify([weaponKey,previewProfile,job,modelMode,trialId,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
+ const coverageKey=JSON.stringify([weaponKey,previewProfile,job,chosenSkill,modelMode,trialId,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
  const currentCoverage=coverage?.key===coverageKey?coverage.capture:null;
  function captureCoverage(capture:CoverageCapture|null){setCoverage(capture?{key:coverageKey,capture}:null);setTraceError('')}
+ function selectSkill(id:string){
+  setChosenSkill(id);setShowObservedSkill(id!=='rolling_cutter'||job!=='guillotine_cross');
+  setMeasured('');setObservation(null);setTrialId('');captureCoverage(null);setCaptureNotice('');
+ }
  function traceCoverage(){
   if(!currentCoverage?.trace)return;
   try{captureCoverage({runs:currentCoverage.trace()});}
@@ -303,7 +325,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    </select></label>
   </header>
   <p className="loadout-effects">選擇單側只計算該模型，雙側比較才運算兩組。來源、卡片完整機制與實測未知均明示，不拿其他職業倍率填補。</p>
-  {job==='guillotine_cross'&&<>  <p className="loadout-effects">目前角色迴旋斬模型 · 讀取武器方案、角色數值、天賦與插卡；模型推估非實戰。</p>
+  {skillCatalogError?<p role="alert">技能圖鑑載入失敗，暫停角色技能模型。</p>:!skillLinkage?<p role="status">正在核對角色技能…</p>:<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={isCutter}/>}
+  {isCutter&&<>  <p className="loadout-effects">目前角色迴旋斬模型 · 讀取武器方案、角色數值、天賦與插卡；模型推估非實戰。</p>
   <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
   <div className="dummy-box dummy-scene-card">
     <h3>戰鬥環境</h3>
@@ -350,16 +373,16 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     }}>{label}</button>)}
   </nav>
   <section role="tabpanel" aria-labelledby="dummy-tab-report" id="dummy-panel-report" hidden={tab!=='report'}>
-   {job!=='guillotine_cross'&&<p>此職業不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
+   {!isCutter&&<p>此職業／技能不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
   <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
    <summary>其他職業／技能：實測命中模型</summary>
    {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
-    <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],modelMode])}
-     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
+    <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],chosenSkill,modelMode])}
+     job={job} records={records} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={isCutter?'':chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
   </details>
 
-   {job==='guillotine_cross'&&<>
-    {trialId?<p>正在試用卡片。請在「試用卡片」頁籤查看試用結果，或停用後看目前配裝。</p>:v2Panel}
+   {isCutter&&<>
+    {chosenRow?.blocked?<p role="status">此技能目前未學或記錄矛盾；請修正角色天賦／等級，或改選其他技能。</p>:trialId?<p>正在試用卡片。請在「試用卡片」頁籤查看試用結果，或停用後看目前配裝。</p>:v2Panel}
     <details className="dummy-box dummy-detail" open={legacyOpen} onToggle={e=>setLegacyOpen(e.currentTarget.open)}><summary>舊版相容戰報／保存與比較工具</summary>
    <div className="dummy-box">
     <h3>舊版 5 類特效模型（相容功能）</h3>
@@ -476,7 +499,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    </>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
-   {tab==='effects'&&<><DummyEffectCatalog options={options} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props}/>}/>
+   {tab==='effects'&&<><DummyEffectCatalog options={options} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
@@ -500,8 +523,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      {replacementSlots.map(slot=><option key={slot.id} value={slot.id}>替換 {slot.current?.name}（{slot.id}）</option>)}
     </select></label>}
 
-    {job!=='guillotine_cross'&&<p>其他職業的實測基準只屬原配裝，不會套用至試卡後的傷害；請依實際新配裝重新觀測。</p>}
-    {job==='guillotine_cross'&&trialId&&v2Panel}
+    {!isCutter&&<p>其他職業／技能的實測基準只屬原配裝，不會套用至試卡後的傷害；請依實際新配裝重新觀測。</p>}
+    {isCutter&&trialId&&v2Panel}
    </div>
   </section>
  </section>;

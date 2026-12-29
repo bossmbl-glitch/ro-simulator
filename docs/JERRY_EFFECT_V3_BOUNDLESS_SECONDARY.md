@@ -1,0 +1,19 @@
+# JERRY Effect V3 — Boundless secondary reference
+
+Candidate baseline `0f709aa` (RC2). Module `src/effect-v3-boundless-secondary.ts`, tests `tests/effect-v3-boundless-secondary.test.mjs`. This is separate from V2; no simulator settings, DPS or live site changed.
+
+Source: exact level (1–22) in existing `src/data/hans-card-abilities.json` and `src/data/hans-mvp-descriptions.json`, description V0.33.2, SHA-256 `27aa7566704aeff20275b122a2f9d0717e7362f79e9f7bb942c927b4bc036196`, plus frozen numeric reference hash from existing resolver. Runtime verification remains false. Exact catalog ID and registry ID retained; no interpolation. Numeric rank coefficients missing from structure are parsed from exact localized display text using anchored pattern; these are explicitly **display-rounded** not full precision. Radius/interval for Prayer/Army are registered mechanic metadata, not extrapolated from descriptions. The module is an explicit event replay/reference and not a combined combat engine.
+
+| ID | Mechanic | Supported explicit reference | Intentionally unresolved |
+|---|---|---|---|
+| 27304 | 守護者之鑰 | Confirmed previously hit live target; explicit DPS and penetration ratio → DPS × 0.1 × (1 + penetration × exact displayed coefficient) | No default initial target, hit reset, tick rate, extra key effect, or conversion to total damage |
+| 27308 | 最後的恩典 | Explicit pre-hit HP > 1, lethal damage, selected grace and shared CD=0 → retain 1HP, candidate prevention = damage − (HP−1), block subsequent modeled activation for 120s | Shared external state (4996 or gear) and priority must be supplied; no HP=1 trigger assumed, no automatic death/revive/reset |
+| 27310 | 祈願聖光 | Explicit live target in registered 12m range, DPS, actual HP/max HP → DPS × 2 × (1 + HP ratio × exact displayed coefficient), ≥10s between accepted reference events | No assumed first tick, additional key effects or damage-tick conversion |
+| 27328 | 英靈交替 | Explicit activation ≥15s between events, 6s window; pre-effect primary damage ×(1+dmg), distinct explicit splash base ×splash against supplied live other targets ≤2m from primary; treasure +5% separate | 300272 pair has registered setMult=1.3 but scope not disclosed. Window/hits with pair present unknown; no invented splash base, endpoint, auto ticks |
+| 27329 | 亡者軍勢 | Explicit nearest-confirmed live target within registered 8m, DPS, haste ratio → DPS ×0.1 ×(1+haste ratio × exact displayed coefficient) | No cadence generated from abbreviated sec-mode metadata, no target inference, extra key effect or conversion to damage ticks |
+
+Guardian, Prayer and Army require `keyEffectActive:false`; unspecified is unknown, not treated as inactive. Their row kind and formula unit are `dps-reference` and must not be aggregated as damage or actual DPS totals. The Valkyrie hit row is `modifier` (not an extra hit); only the separate splash rows have kind `damage`. Caller must provide independently measured splash base and center-relative target list. Last Grace row is survival, not damage, and does not automatically emit Undying Heart's frost nova. Duplicate placements and nonordinary coefficients are unknown; reward modifiers do not claim combat application. No private player fixtures.
+
+Dispatch: schema `EFFECT_V3_SCHEMA`, `simulateBoundlessSecondaryV3(scenario)`, IDs `EFFECT_V3_BOUNDLESS_SECONDARY_IDS`. Caller filters recognized explicit event kinds, keeps ordered unique IDs and starting time zero; no generated events. Original timestamps and eventIds stay in each row. For reports use `parameterSource` flag; preserve `runtimeVerified:false` and `numericReference`/description provenance. Formula values are independent references and not additive with V2 or other V3 effects.
+
+Verification: six focused synthetic tests (all five positive/negative, all 110 exact ranks, malformed HP, unavailable ranks, duplicate and restricted mode), typecheck passed. No in-game verification.

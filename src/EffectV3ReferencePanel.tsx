@@ -1,5 +1,12 @@
 import {useState} from 'react';
+import type {SkillCatalog} from './skills';
+import type {SkillLinkRow} from './current-dummy-skill';
+import {EffectV3FinalPanel,hasFinalReference} from './EffectV3FinalPanel';
+import {resolveFinalBatchCard} from './effect-v3-final-batch';
 import {EffectV3ExtraPanel,hasExtraEffectReference} from './EffectV3ExtraPanel';
+import {EffectV3MorePanel,hasMoreEffectReference} from './EffectV3MorePanel';
+import {EffectV3ReactivePanel,hasReactiveEffectReference} from './EffectV3ReactivePanel';
+import {EffectV3InsanityPanel,hasInsanityEffectReference} from './EffectV3InsanityPanel';
 import type {CardOption} from './card-loadout';
 import type {V2Report} from './dummy-v2-scene';
 import type {DamageLedger} from './damage-event-ledger';
@@ -7,7 +14,7 @@ type CoverageRun={key:'jerry'|'reference';label:string;report:V2Report;primaryBo
 import {cardAbilityLevel} from './raid-difficulties';
 import {EFFECT_V3_SCHEMA,resolveEffectV3Card,simulateEffectV3,type EffectV3CardInput,type EffectV3Event,type EffectV3Mode,type EffectV3Target,type EffectV3TraceRow} from './effect-v3-event-contract';
 
-type Props={card:CardOption;cardStep:number;equipped:readonly {slotId:string;card:CardOption}[];runs:readonly CoverageRun[]};
+type Props={card:CardOption;cardStep:number;equipped:readonly {slotId:string;card:CardOption}[];runs:readonly CoverageRun[];roleJobId?:string;skillCatalog?:SkillCatalog|null;learningRows?:readonly SkillLinkRow[]};
 type Choice='start'|'hit'|'kill'|'revive'|'hurt'|'cast'|'interval'|'basic-hit';
 const starts=():EffectV3Event=>({id:'explicit-start',kind:'start',time:0,evidence:'scenario'});
 const level=(card:CardOption)=>cardAbilityLevel(card.card.raidVariant?7:card.lap??6,card.card.raidDifficulty,card.plus,!!card.card.raidVariant);
@@ -170,21 +177,29 @@ function ScenarioForm({id,choices,cards,slots,cardStep,scope}:{id:number;choices
   </div><button type="button" onClick={calculate}>計算明確條件</button>{result&&<Results result={result}/>}
  </details>;
 }
-export function EffectV3ReferencePanel({card,cardStep,equipped,runs}:Props){
+export function EffectV3ReferencePanel({card,cardStep,equipped,runs,roleJobId,skillCatalog,learningRows}:Props){
  const matching=equipped.filter(s=>s.card.key===card.key);
- const registered=resolveEffectV3Card(input(matching[0]?.slotId??'reference-only',card),cardStep);
+ const selectedInput=input(matching[0]?.slotId??'reference-only',card);
+ const registered=resolveEffectV3Card(selectedInput,cardStep)??(selectedInput.catalogId===4001?resolveFinalBatchCard(selectedInput,cardStep):null);
  const [results,setResults]=useState<Result[]>([]);
  const key=JSON.stringify([card.key,cardStep,equipped.map(s=>[s.slotId,s.card.key]),runs.map(r=>[r.key,r.ledger?.versionId,r.ledger?.duration,r.ledger?.events.length,r.primaryBoss])]);
  // Component key on the caller is preferred; this gate also prevents stale displayed rows.
  const [resultKey,setResultKey]=useState('');
  const [resultLedgers,setResultLedgers]=useState<readonly (DamageLedger|undefined)[]>([]);
  if(!registered)return <p>v3 核心參考：此精確版本／階級無法核對，不能代入其他卡。</p>;
+ if(hasFinalReference(registered.canonicalId)){
+  const cards=matching.length?equipped.map(s=>input(s.slotId,s.card)):[input('reference-only',card)];
+  const selected=new Set(matching.length?matching.map(s=>s.slotId):['reference-only']);
+  const scope=matching.length?'目前精確配置':'單張隔離參考（此版本未實插，不含套裝）';
+  return <EffectV3FinalPanel key={key} registered={registered} cards={cards} selected={selected} cardStep={cardStep} scope={scope} isEquipped={!!matching.length} runs={runs} roleJobId={roleJobId} skillCatalog={skillCatalog} learningRows={learningRows}/>;
+ }
  if(registered.support!=='implemented'){
-  if(hasExtraEffectReference(registered.canonicalId)){
+  if(hasExtraEffectReference(registered.canonicalId)||hasMoreEffectReference(registered.canonicalId)||hasReactiveEffectReference(registered.canonicalId)||hasInsanityEffectReference(registered.canonicalId)){
    const cards=matching.length?equipped.map(s=>input(s.slotId,s.card)):[input('reference-only',card)];
    const selected=new Set(matching.length?matching.map(s=>s.slotId):['reference-only']);
    const scope=matching.length?'目前精確配置':'單張隔離參考（此版本未實插，不含套裝）';
-   return <EffectV3ExtraPanel key={key} registered={registered} cards={cards} selected={selected} cardStep={cardStep} scope={scope} isEquipped={!!matching.length} runs={runs}/>;
+   const Component=hasExtraEffectReference(registered.canonicalId)?EffectV3ExtraPanel:hasMoreEffectReference(registered.canonicalId)?EffectV3MorePanel:hasReactiveEffectReference(registered.canonicalId)?EffectV3ReactivePanel:EffectV3InsanityPanel;
+   return <Component key={key} registered={registered} cards={cards} selected={selected} cardStep={cardStep} scope={scope} isEquipped={!!matching.length} runs={runs}/>;
   }
   return <p>v3 事件參考：此卡已登記，但目前沒有可核對的參考處理，未計算。</p>;
  }

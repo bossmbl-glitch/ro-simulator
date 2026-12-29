@@ -7,19 +7,11 @@ import type {V2Report} from './dummy-v2-scene';
 import type {DamageLedger} from './damage-event-ledger';
 import {resolveJerrySets} from './jerry-set-model';
 import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
-import {EFFECT_V3_IMPLEMENTED} from './effect-v3-event-contract';
-import {EFFECT_HIT_IDS} from './effect-v3-hit-batch';
-import {EFFECT_V3_CAST_IMPLEMENTED} from './effect-v3-cast-batch';
-import {EFFECT_V3_TIMED_IDS} from './effect-v3-timed';
-import {EFFECT_V3_EXTRA_TIMED_IDS} from './effect-v3-extra-timed';
-
-import {EFFECT_DODGE_IDS} from './effect-v3-dodge-batch';
-
-import {EFFECT_V3_KILL_IMPLEMENTED} from './effect-v3-kill-batch';
-import {EFFECT_HIT_EXTRA_IDS} from './effect-v3-hit-extra';
-
-const referenceUiIds=new Set<number>([...EFFECT_V3_IMPLEMENTED,...EFFECT_HIT_IDS,...EFFECT_V3_CAST_IMPLEMENTED,...EFFECT_V3_TIMED_IDS,...EFFECT_V3_EXTRA_TIMED_IDS,...EFFECT_DODGE_IDS]);
-const referenceIds=new Set<number>([...referenceUiIds,...EFFECT_DODGE_IDS,...EFFECT_V3_KILL_IMPLEMENTED,...EFFECT_HIT_EXTRA_IDS]);
+import {EVENT_REFERENCE_IDS,DOCUMENTED_ONLY_IDS} from './effect-v3-coverage-registry';
+import {v2CoverageEvidence} from './effect-v2-coverage-limitations';
+const referenceUiIds=new Set<number>(EVENT_REFERENCE_IDS);
+const referenceIds=new Set<number>(EVENT_REFERENCE_IDS);
+const documentedIds=new Set<number>(DOCUMENTED_ONLY_IDS);
 
 export type CoverageRun={key:'jerry'|'reference';label:string;report:V2Report;primaryBoss:boolean;ledger?:DamageLedger};
 export type CoverageCapture={runs:CoverageRun[];trace?:()=>CoverageRun[]};
@@ -37,8 +29,9 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
  const effect=c.model;
  const referenced=referenceIds.has(c.base),referenceUi=referenceUiIds.has(c.base);
  const isExact=current.some(x=>x.key===card.key);
+ const evidence=effect?v2CoverageEvidence(c.id,c.level):undefined;
  return <details className="dummy-effect-entry" data-card-id={c.id} data-coverage={c.status}>
-  <summary><span>{group.defaultCard.card.name} <small>#{group.id} {current.length?'· 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">{effect?statuses[c.status]:referenced?referenceUi?'事件參考介面':'事件參考核心／待接介面':statuses[c.status]}</span></summary>
+  <summary><span>{group.defaultCard.card.name} <small>#{group.id} {current.length?'· 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">{effect?statuses[c.status]:referenced?referenceUi?'事件參考介面':'事件參考核心／待接介面':documentedIds.has(c.base)?'規則文字／數值待核':statuses[c.status]}</span></summary>
   <div className="dummy-effect-body">
    <label>效果版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
    <p><strong>觸發類型：</strong>{c.trigger} · 效果階級 {c.level}</p>
@@ -47,7 +40,15 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
    {c.params&&<details><summary>已收錄參數（圖鑑原值，不代表實測）</summary><dl className="dummy-effect-params">
     {Object.entries(c.params).map(([key,val])=><div key={key}><dt>{paramLabels[key]??key} <small>{key}</small></dt><dd>{typeof val==='number'?num(val):String(val)}</dd></div>)}
    </dl></details>}
-   {renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
+   {evidence&&<details className="dummy-detail" data-v2-coverage-evidence={c.base}>
+    <summary>目前共用模型怎麼算／尚待驗證</summary>
+    <p><strong>目前：</strong>{evidence.finding.modeled}</p>
+    <p><strong>新舊模型：</strong>{evidence.finding.branches}</p>
+    <p><strong>尚待核對：</strong></p><ul>{evidence.finding.limits.map(v=><li key={v}>{v}</li>)}</ul>
+    <p><strong>需要的遊戲輸入：</strong>{evidence.finding.missingInputs.join('、')}</p>
+    <p>來源：專案已登錄卡文與凍結 V2 模型，未驗證實際 Jerry 戰報。未知不等於零傷害。</p>
+   </details>}
+   {(referenced||documentedIds.has(c.base))&&renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
    {effect&&isExact&&runs.length>0?<div className="dummy-effect-result">
     {runs.map(run=>{
      const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
@@ -95,7 +96,7 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
    <div><strong>{modeledCount}</strong><span>共用 DPS 基底（部分接入）</span></div>
    <div><strong>{referenceBases.size}</strong><span>獨立事件參考核心基底（部分條件）</span></div>
    <div><strong>{referenceUiBases.size}</strong><span>其中已接參考介面基底</span></div>
-   <div><strong>{baseCount-knownBases.size}</strong><span>尚無上述模型基底（含輔助）</span></div>
+   <div><strong>{baseCount-knownBases.size}</strong><span>僅規則文字／數值待核</span></div>
   </div>
   <p>依實際模型登記計數，共用 DPS 與獨立事件參考可能重疊；獨立事件參考不計入戰報 DPS。按已裝備優先排序；可搜尋全部圖鑑特效與精確版本。圖鑑有文字或參數不等於已完成遊戲公式；未建模、未觸發、輔助與傷害分開。</p>
   <div className="loadout-fields dummy-fields">
