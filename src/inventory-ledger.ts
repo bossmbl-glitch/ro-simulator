@@ -1,3 +1,4 @@
+import {checkSocket,type ObservedSocket} from './observed-socket.ts';
 import {assertKey,canonicalJson,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
 import {isObservedCraft,type ObservedCraft} from './observed-craft.ts';
@@ -15,6 +16,7 @@ export type InventoryOperation =
  | {kind:'unequip';socketId:string;ownerId:string}
  | {kind:'craft';recipeKey:string;quantity:number}
  | {kind:'reconcile';bag:Counts;occupied:Occupied;confirmed?:true}
+ | ObservedSocket
  | ObservedCraft;
 export type InventoryRequest = Readonly<{
  id:string;at:string;operations:readonly InventoryOperation[];acceptUnknownFees?:boolean;
@@ -129,6 +131,14 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     for(const [key,n] of Object.entries(op.counts)){
      if(op.kind==='income')adjust(key,n);else {resources.add('bag:'+key);bag[key]=n;}
     }
+   }else if(op.kind==='observe-socket'){
+    if(request.operations.length!==1)throw Error('A socket observation must be separate');
+    const card=checkSocket(state,op);
+    resources.add('socket:'+op.socketId);
+    resources.add('reconciliation:required');
+    adjust(card,op.bagAfter-op.bagBefore);
+    if(op.after===null)delete occupied[op.socketId];
+    else occupied[op.socketId]={ownerId:op.ownerId,cardKey:card};
    }else if(op.kind==='observe-craft'){
     if(!isObservedCraft(op))throw Error('Invalid user-observed craft');
     // This is a confirmed observation of bag changes, not an execution of a

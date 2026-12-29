@@ -1,3 +1,5 @@
+import {ObservedSocket} from './ObservedSocket';
+import {unknownPhysical} from './observed-socket';
 import {useState} from 'react';
 import {actualCardTotals,type InventoryLedger,type InventoryPreview} from './inventory-ledger';
 import {physicalObservation} from './physical-inventory';
@@ -18,6 +20,7 @@ function Summary({state,options}:{state:InventoryLedger;options:Options}){
 
 export function PhysicalInventory({journal,options,onCommit}:{journal:ManualInventoryJournal;options:Options;onCommit:(next:ManualInventoryJournal)=>void}){
  const {state}=journal;
+ const unknown=unknownPhysical(state,options);
  const [text,setText]=useState(''),[message,setMessage]=useState('');
  const [checked,setChecked]=useState<InventoryLedger>();
  const [preview,setPreview]=useState<InventoryPreview>();
@@ -61,8 +64,10 @@ export function PhysicalInventory({journal,options,onCommit}:{journal:ManualInve
     </>}
     {message&&<p role="alert">{message}</p>}
    </>:<>
-    <p>已登記初次對帳，實體占用依當時記錄。尚未追蹤後續插卸。可在庫存異動歷史撤銷無相依交易的對帳。</p>
+    <p>僅含已登記的實體占用。可在庫存異動歷史撤銷無相依交易的對帳。</p>
     <Summary state={state} options={options}/>
+    {unknown.length?<p role="alert">原始版本待查，保留歷史並暫停插卸：{unknown.join('、')}</p>:
+     <ObservedSocket journal={journal} options={options} onCommit={onCommit}/>}
    </>}
   </section>
  </details>;
