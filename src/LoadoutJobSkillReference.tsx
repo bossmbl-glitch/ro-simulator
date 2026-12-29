@@ -1,13 +1,15 @@
 import {useEffect,useMemo,useState} from 'react';
 import {jobSkillReference,referenceSkillFields,unmatchedSkillIds,roleTalentSkillLinks} from './job-skill-reference';
 import {useTalentCatalog} from './useTalentCatalog';
+import {hansSkillComponent} from './hans-skill-components';
 import {formatValue} from './card-loadout';
 import {skillBonusRows,type GearSkillBonus} from './job-skill-bonuses';
 import type {loadoutTalentEffects} from './loadout-talents';
 import {localizedSkillName,RANK_LABELS,SKILL_TAGS,type SkillCatalog} from './skills';
 
-function SkillReferenceFields({id,skill,version}:{id:string;skill:SkillCatalog['skills'][number];version:unknown}){
+function SkillReferenceFields({id,skill,version,catalogSha,level}:{id:string;skill:SkillCatalog['skills'][number];version:unknown;catalogSha:unknown;level:number|undefined}){
  const fields=referenceSkillFields(id,skill,version);
+ const latest=hansSkillComponent(id,catalogSha,level);
  return <details><summary>圖鑑基礎資料（唯讀）</summary>
   <dl className="loadout-status-breakdown" data-skill-reference-fields>
    <div><dt>圖鑑來源版</dt><dd>{fields.version??'待核'}</dd></div>
@@ -15,6 +17,18 @@ function SkillReferenceFields({id,skill,version}:{id:string;skill:SkillCatalog['
    <div><dt>圖鑑冷卻</dt><dd>{fields.cooldown===null?'待核':fields.cooldown+' 秒'}</dd></div>
    <div><dt>升級描述</dt><dd>{fields.upgradeDescription??'待核'}</dd></div>
   </dl><small>圖鑑基礎值不代表目前已學等級、實戰傷害或實際冷卻。</small>
+  <section aria-label="HANS公開技能參數快照">
+   <h4>12/29 HANS 公開來源（獨立參考）</h4>
+   {!latest?<p>技能圖鑑版本與已審核資料不符，待重新核對。</p>:<>
+    <p className="loadout-effects">靜態來源 SHA {latest.source.sha256.slice(0,12)}…，版號未核定；不是 Jerry 平衡版本。係數只是一段登錄公式，不是實際技能總傷、冷卻、合法等級或 DPS。</p>
+    <dl className="loadout-status-breakdown">
+     <div><dt>登錄基礎冷卻</dt><dd>{latest.cooldown===null?'待核':latest.cooldown+' 秒'}</dd></div>
+     <div><dt>單一已核公式基礎參數</dt><dd>{latest.component?.base??'待核'}</dd></div>
+     <div><dt>每級基礎參數增幅</dt><dd>{latest.component?formatValue(latest.component.levelGrowth*100)+'%':'待核'}</dd></div>
+     <div><dt>手填等級代入基礎參數</dt><dd data-hans-component-value>{latest.value===null?'待核／需正整數記錄':formatValue(latest.value)}</dd></div>
+    </dl><small>使用基礎參數 ×（1＋每級增幅 ×（手填等級−1））；其他傷害、命中、職業、天賦、裝備、卡片及條件均未套入。</small>
+   </>}
+  </section>
  </details>;
 }
 
@@ -68,7 +82,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
        <ul>{row.selectedPaths.map(path=><li key={path.nodeId} data-talent-skill-path={path.nodeId}>{path.label} · {path.rank} 點 · {path.summary}</li>)}</ul>
       </details>)}
       <label style={{display:'inline-flex',alignItems:'center',gap:4,flexWrap:'wrap',marginInlineStart:8}}>手填等級 <input aria-label={'手填等級 '+localizedSkillName(skill)} style={{width:74,maxWidth:'100%'}} type="number" inputMode="numeric" min={0} step={1} placeholder="未記錄" value={Object.hasOwn(levels,id)?levels[id]:''} onChange={event=>{if(!event.currentTarget.validity.badInput)onLevel(id,event.currentTarget.value)}}/></label>
-       <SkillReferenceFields id={id} skill={skill} version={catalog.source.version}/>
+       <SkillReferenceFields id={id} skill={skill} version={catalog.source.version} catalogSha={catalog.source.sha256} level={levels[id]}/>
       </>:<span>{id} · 資料缺失待確認</span>}
       {skill&&bonuses.get(id)&&<details>
        <summary>已計專屬增傷 {formatValue(bonuses.get(id)!.value)}%</summary>

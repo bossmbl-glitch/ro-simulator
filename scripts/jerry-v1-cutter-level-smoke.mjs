@@ -24,6 +24,11 @@ await withPreview({},async(browser,base)=>{
     const input=page.locator('[data-skill-id="rolling_cutter"] input');
     if(!await input.isVisible())await page.getByText('目前職業技能與被動參照',{exact:true}).click();
     await input.fill(value);
+    const skillRow=page.locator('[data-skill-id="rolling_cutter"]');
+    const section=skillRow.getByRole('region',{name:'HANS公開技能參數快照'});
+    if(!await section.isVisible())await skillRow.getByText('圖鑑基礎資料（唯讀）',{exact:true}).click();
+    const scalar=section.locator('[data-hans-component-value]');await scalar.waitFor();
+    assert.equal(await scalar.innerText(),Number(value)>0?Number((31*(1+.2*(Number(value)-1))).toFixed(2)).toString():'待核／需正整數記錄');
     await button('傷害木樁').click();
    };
    await edit('0');assert.match(await source.innerText(),/角色記錄為 0/);
