@@ -206,7 +206,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   if(!solstice)return 0;
   return Math.min(wolf?solstice.setMax:solstice.max,progress(time,solstice.every)*(wolf?solstice.setPer:solstice.per));
  }
- function modify(target:number,time:number,hit:number) {
+ function modify(target:number,time:number,hit:number,parentOrdinal?:number) {
   const memory=state[target],isBoss=s.primaryBoss&&target===0;
   const factors:Partial<Record<DummyEffect,number>>={
    burningKnight:knight&&burning(target,time)?knight.burn:0,
@@ -224,7 +224,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   for(const [effect,bonus] of Object.entries(factors)) {
    if(!bonus)continue;
    const extra=hit*bonus;
-   recordGroup(effect as DummyEffect,[target],extra);
+   recordGroup(effect as DummyEffect,[target],extra,{parentOrdinal,calculation:{kind:'conditional-increment',hit,multiplier:bonus}});
    hit+=extra;
   }
   return hit;

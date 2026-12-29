@@ -18,17 +18,44 @@ function capturedFormula(versionId:string,formulaKey:string,amount:number,eviden
 }
 
 export function hitMultiplierFormula(versionId:string,source:DummySource,amount:number,calculation?:DamageCalculation):FormulaResult|null {
- if(calculation?.kind!=='hit-multiplier'||!['thunder','pharaoh','burrow','phantom','energyLink','frostBite'].includes(source))return null;
+ if(!calculation||calculation.kind==='direct')return null;
+ const kind=calculation.kind;
+ const formulaKey='dummy-v2:'+source+':'+kind;
+ const rounding='No explicit rounding; use the recorded model contribution.';
+ if(kind==='ambush-increment'){
+  if(source!=='ambush')return null;
+  const {before,multiplier}=calculation;
+  return capturedFormula(versionId,formulaKey,amount,{
+   reference:'dummy-v2-engine.ts:simulateTrainingDummy ambush increment',sourceVersion:versionId,confidence:'estimated',
+   scope:'Exact operands in the modeled main-hit increment; real game formula unverified.',
+  },{
+   domain:'damage',expression:'({before} * {multiplier}) - {before}',substituted:`(${before} * ${multiplier}) - ${before}`,
+   inputs:{before,multiplier},inputUnits:{before:'damage',multiplier:'multiplier'},rounding,
+   assumptions:['The before value includes preceding model modifiers. Only the additional damage is recorded, not the whole modified hit. The causal parent is not necessarily the entire before operand.'],
+  });
+ }
+ let reference:string;
+ let assumptions:string[];
+ if(kind==='hit-multiplier'){
+  if(!['thunder','pharaoh','burrow','phantom','energyLink','frostBite'].includes(source))return null;
+  reference='dummy-v2-triggers.ts:hit';
+  assumptions=['The hit includes prior model modifiers. The causal parent is not necessarily the entire hit operand.'];
+ }else if(kind==='conditional-increment'){
+  if(!['burningKnight','samurai','highHp','lowHp','demonBlood','execute','curse','nightmare','overload','frostBite','solstice'].includes(source))return null;
+  reference='dummy-v2-triggers.ts:modify';
+  assumptions=['The hit is the value before this specific conditional modifier, including previous modifiers. Only the increment is recorded. The causal parent is not necessarily the entire hit operand.'];
+ }else if(kind==='ambush-splash'){
+  if(source!=='ambush')return null;
+  reference='dummy-v2-engine.ts:simulateTrainingDummy ambush splash';
+  assumptions=['The hit is the modified hit after ambush. This records the other-target splash only, not a second copy of the directly hit target damage. The causal parent is not necessarily the entire hit operand.'];
+ }else return null;
  const {hit,multiplier}=calculation;
- const formulaKey='dummy-v2:'+source+':hit-multiplier';
  return capturedFormula(versionId,formulaKey,amount,{
-  reference:'dummy-v2-triggers.ts:hit',sourceVersion:versionId,confidence:'estimated',
+  reference,sourceVersion:versionId,confidence:'estimated',
   scope:'Exact operands in the modeled hit contribution; real game formula unverified.',
  },{
   domain:'damage',expression:'{hit} * {multiplier}',substituted:`${hit} * ${multiplier}`,
-  inputs:{hit,multiplier},inputUnits:{hit:'damage',multiplier:'multiplier'},
-  rounding:'No explicit rounding; use the recorded model contribution.',
-  assumptions:['The hit includes prior model modifiers. The causal parent is not necessarily the entire hit operand.'],
+  inputs:{hit,multiplier},inputUnits:{hit:'damage',multiplier:'multiplier'},rounding,assumptions,
  });
 }
 
