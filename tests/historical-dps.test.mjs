@@ -2,7 +2,7 @@ import {parseObservedDps,observedDpsDifference,isObservedDps} from '../src/obser
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {simulateTrainingDummy} from '../src/loadout-training-dummy.ts';
-import {freezeDummyRun,createRecordedDummyDps,isHistoricalDps} from '../src/historical-dps.ts';
+import {matchesHistory,freezeDummyRun,createRecordedDummyDps,isHistoricalDps} from '../src/historical-dps.ts';
 import {createSimulationSnapshotResult,createSimulationWorkspace,saveSimulationProfile,snapshotSimulationProfile,isSimulationWorkspace} from '../src/simulation-workspace.ts';
 const scenario={duration:10,gap:2,targetCount:3,targetsHit:2,radius:1,hurtGap:0,crit:20,critMultiplier:2,dotBonus:0,hpBonus:0,burnMultiplier:1,abilities:[],newer:false,direct:(target,critical)=>(target===0?100:50)*(critical?2:1)};
 const meta={modelId:'model-fixture',job:'guillotine_cross',level:1,mode:'raid',boss:true,measuredCrit:null,signatureEnabled:false,jerrySignature:1,referenceSignature:1,burnCrit:false,skillBonus:0,unmodeledCards:[]};
@@ -60,4 +60,14 @@ test('recorded observation is separate, optional and validated; only frozen esti
  const restored=JSON.parse(JSON.stringify(saved));
  assert.ok(isSimulationWorkspace(restored,x=>!!x?.ok));
  assert.deepEqual(restored.profiles.a.snapshots[0].result.dps.observedDps,{all:500,primary:125});
+});
+test('legacy level provenance stays absent, recorded snapshots must match their own draft',()=>{
+ const legacy=record(),dps={...legacy,levelSource:'recorded'};
+ assert.ok(isHistoricalDps(legacy));assert.equal(legacy.levelSource,undefined);
+ assert.equal(isHistoricalDps({...legacy,levelSource:'guess'}),false);
+ const draft={job:meta.job,recordedSkillLevels:{guillotine_cross:{rolling_cutter:1}}};
+ assert.ok(matchesHistory(dps,meta.modelId,draft));
+ draft.recordedSkillLevels.guillotine_cross.rolling_cutter=0;
+ assert.equal(matchesHistory(dps,meta.modelId,draft),false);
+ assert.ok(matchesHistory({...legacy,levelSource:'manual'},meta.modelId,draft));
 });

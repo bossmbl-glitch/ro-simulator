@@ -22,6 +22,7 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
    <p>全場 DPS：Jerry 舊版 {dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
    <p>主目標 DPS：Jerry 舊版 {dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
    {dps.engine==='rolling-cutter-dummy-v1'&&dps.observedDps&&<ObservedDpsComparison observed={dps.observedDps} jerry={dps.jerry} reference={dps.reference}/>}
+   <p>等級來源：{'levelSource' in dps&&dps.levelSource?(dps.levelSource==='recorded'?'角色手填記錄':'獨立手動試算'):'未記錄'}{dps.basis==='measured-input-estimate'&&'（手填暴擊未套用等級倍率）'}</p>
    <p>迴旋斬 Lv.{dps.level} · {dps.mode==='raid'?'團本':'一般遠征'} · {dps.jerry.inputs.duration} 秒 · {dps.jerry.inputs.targetCount} 目標／每波 {dps.jerry.inputs.targetsHit} 命中。</p>
    {!!dps.unmodeledCards.length&&<p>{dps.unmodeledCards.length} 種特效未納入模型。</p>}
    <details><summary>查看凍結的木樁場景與每目標輸入</summary>
@@ -46,7 +47,7 @@ function HistoricalSkillLevels({levels}:{levels?:RecordedSkillLevels}){
  const rows=frozenSkillLevelRows(levels);
  return <div className="tier-note" data-history-skill-levels>
   {!rows.length?<p>當時手填技能等級：未記錄（不是 0）。</p>:<details><summary>當時手填技能等級（{rows.length} 筆）</summary>
-   <p>只讀當時保存的職業與技能 ID；不是實際已學、已啟用或模型計算等級。不用現在的技能圖鑑回算。</p>
+   <p>只讀當時保存的職業與技能 ID；不判定已學或已啟用，木樁採用等級見當時戰報。不用現在的技能圖鑑回算。</p>
    <ul style={{overflowWrap:'anywhere'}}>{rows.map(({jobId,skillId,level})=><li key={jobId+':'+skillId} data-history-job={jobId} data-history-skill={skillId}>職業 {jobId} · 技能 {skillId} · Lv.{level}</li>)}</ul>
   </details>}
  </div>;
