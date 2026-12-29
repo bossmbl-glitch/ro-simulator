@@ -1,3 +1,4 @@
+import IndependentAdditionPanel from './IndependentAdditionPanel';
 import {useMemo,useState,type ReactNode} from 'react';
 import type {CardOption} from './card-loadout';
 import {cardCoverage,effectGroups,setCoverage,type EffectGroup} from './dummy-card-coverage';
@@ -111,6 +112,7 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
   <p>符合 {shown.length} 個 ID；目前顯示 {Math.min(limit,shown.length)} 個。</p>
   {shown.slice(0,limit).map(({group})=><CardDetail key={group.id} group={group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference}/>)}
   {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length-limit}）</button>}
+  <IndependentAdditionPanel options={options} equipped={equipped} cardStep={cardStep}/>
   <h3>卡片套裝（{sets.length} 組）</h3>
   <p>件數以圖鑑獨立成員／配對計數，非實際角色占用。列出套裝條件不代表已納入傷害；27 組已有成員門檻與至少部分參考規則；未完整建模的機制仍未知。</p>
   {exactSets.error&&<p role="alert">目前配裝有卡片版本或配置孔位無法完整核對，所有套裝門檻與效果未知；不採用替代版本。</p>}
