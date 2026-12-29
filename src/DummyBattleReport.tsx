@@ -1,11 +1,21 @@
-import {useState} from 'react';
-type ReportLine={damage:number;primary:number;hits:number;activations:number};
-type Run={key:string;label:string;report:Record<string,ReportLine>;allDps:number;primaryDps:number};
+import {Fragment,useId,useState} from 'react';
+import type {DamageLedger} from './damage-event-ledger';
+import type {ReportSourceRun as Run} from './dummy-report-source-evidence';
+import {DummyReportSourceEvidence} from './DummyReportSourceEvidence';
 type Props={skill:string;runs:readonly Run[];sourceLabels:Readonly<Record<string,string>>;configured:readonly string[];
- unsupported?:readonly string[];support?:readonly string[];scope?:'all'|'primary';onScope?:(scope:'all'|'primary')=>void;tableLabel?:string};
+ unsupported?:readonly string[];support?:readonly string[];scope?:'all'|'primary';onScope?:(scope:'all'|'primary')=>void;tableLabel?:string;readLedger?:(key:string)=>DamageLedger};
 const format=(n:number)=>n!==0&&Math.abs(n)<.005?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupported=[],support=[],scope,onScope,tableLabel='模型傷害排名'}:Props){
+export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupported=[],support=[],scope,onScope,tableLabel='模型傷害排名',readLedger}:Props){
  const [localScope,setLocalScope]=useState<'all'|'primary'>('all'),[group,setGroup]=useState<'detail'|'skill'|'effect'>('detail');
+ const evidenceId=useId();
+ const [expanded,setExpanded]=useState<{key:string;reports:readonly Run['report'][];ledgers:Readonly<Record<string,DamageLedger|undefined>>}|null>(null);
+ const validExpanded=expanded&&expanded.reports.length===runs.length&&runs.every((run,i)=>run.report===expanded.reports[i])?expanded:null;
+ function toggle(key:string){
+  if(validExpanded?.key===key){setExpanded(null);return;}
+  const ledgers:Record<string,DamageLedger|undefined>={};
+  for(const run of runs){try{ledgers[run.key]=run.ledger??readLedger?.(run.key);}catch{ledgers[run.key]=undefined;}}
+  setExpanded({key,reports:runs.map(run=>run.report),ledgers});
+ }
  const selectedScope=scope??localScope,field=selectedScope==='all'?'damage':'primary';
  if(!runs.length)return null;
  const ids=[...new Set(['direct',...configured])].filter(id=>runs.some(run=>run.report[id]));
@@ -19,15 +29,19 @@ export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupporte
   <div className="dummy-dps-banner">{runs.map(run=><div key={run.key}><strong>{run.label}</strong><div><span>全場 DPS</span><b>{format(run.allDps)}</b></div><div><span>主要目標 DPS</span><b>{format(run.primaryDps)}</b></div></div>)}</div>
   {(unsupported.length>0||support.length>0)&&<p>以上為已建模傷害小計，不是完整遊戲實測 DPS；未知與輔助不加入排名。</p>}
   <div className="loadout-fields dummy-fields">
-   <label>排名分組<select value={group} onChange={e=>setGroup(e.target.value as typeof group)}><option value="detail">詳細（技能 × 特效）</option><option value="skill">技能</option><option value="effect">特效</option></select></label>
+   <label>排名分組<select value={group} onChange={e=>{setGroup(e.target.value as typeof group);setExpanded(null);}}><option value="detail">詳細（技能 × 特效）</option><option value="skill">技能</option><option value="effect">特效</option></select></label>
    <label>排名依據<select value={selectedScope} onChange={e=>{const next=e.target.value==='primary'?'primary':'all';if(onScope)onScope(next);else setLocalScope(next);}}><option value="all">全場</option><option value="primary">主要目標</option></select></label>
   </div>
   <table className="dummy-report dummy-wide-report" aria-label={tableLabel}>
    <thead><tr><th scope="col">排名</th><th scope="col">{group==='skill'?'技能':group==='effect'?'特效':'技能與特效'}</th>{runs.map(run=><th scope="col" key={run.key}>{run.label}</th>)}</tr></thead>
-   <tbody>{rows.map((row,index)=><tr key={row.id}><td>{index+1}</td><th scope="row">{row.label}</th>
+   <tbody>{rows.map((row,index)=>{
+    const open=validExpanded?.key===row.id,id=evidenceId+'-'+row.id;
+    return <Fragment key={row.id}><tr onClick={()=>toggle(row.id)} style={{cursor:'pointer'}}><td>{index+1}</td><th scope="row">
+     <button type="button" aria-expanded={open} aria-controls={open?id:undefined} onClick={e=>{e.stopPropagation();toggle(row.id);}} style={{textAlign:'left',maxWidth:'100%',overflowWrap:'anywhere',whiteSpace:'normal'}}>{row.label}<small>{open?'收合來源證據':'查看公式／事件'}</small></button></th>
     {runs.map(run=><td key={run.key} data-damage={value(run,row.sources)}>{format(value(run,row.sources))}
      <small>{row.sources.reduce((n,k)=>n+(run.report[k]?.activations??0),0)} 次觸發 · {row.sources.reduce((n,k)=>n+(run.report[k]?.hits??0),0)} 次傷害{selectedScope==='primary'?'（次數為來源全場紀錄）':''}</small></td>)}
-   </tr>)}</tbody>
+   </tr>{open&&<tr id={id} data-report-source={row.id}><td colSpan={runs.length+2} style={{textAlign:'left'}}><DummyReportSourceEvidence runs={runs} sources={row.sources} scope={selectedScope} sourceLabels={sourceLabels} readLedgers={validExpanded!.ledgers}/></td></tr>}</Fragment>;
+   })}</tbody>
   </table>
   {!rows.length&&<p>本範圍沒有正傷害事件。</p>}
   {omitted.length>0&&<section className="dummy-separated-effects" aria-label="本場未觸發與無正傷害"><h4>本場未觸發／無正傷害（不排名）</h4>

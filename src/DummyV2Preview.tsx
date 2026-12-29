@@ -11,6 +11,7 @@ import type {V2Scene,V2Run} from './dummy-v2-scene';
 import type {DummyModelMode} from './dummy-v2-adapter';
 import {traceDummyV2Run} from './dummy-v2-trace';
 import {canonicalJson} from './version-core';
+import type {DamageLedger} from './damage-event-ledger';
 import type {CoverageRun,CoverageCapture} from './DummyEffectCatalog';
 import {DummyBattleReport} from './DummyBattleReport';
 import {dummyCardAbility,previewDummyV2,previewDummyV2Run} from './dummy-v2-engine';
@@ -39,11 +40,12 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
  const [generation,setGeneration]=useState(0);
  const [pair,setPair]=useState<ReturnType<typeof previewDummyV2>>();
  const [single,setSingle]=useState<V2Run>();
+ const [reportLedger,setReportLedger]=useState<((key:string)=>DamageLedger)|undefined>();
  const [automaticCapture,setAutomaticCapture]=useState<AutomaticPreviewCapture|null>(null);
  const [automaticError,setAutomaticError]=useState('');
  const [automaticStamp,setAutomaticStamp]=useState('');
  const liveStamp=canonicalJson([base,values,modelMode,cardStep,measured,slots.map(slot=>[slot.id,slot.current?.key??null,selected[slot.id]??null])]);
- function clearAutomatic(){setAutomaticCapture(null);setAutomaticError('');setAutomaticStamp('')}
+ function clearAutomatic(){setReportLedger(undefined);setAutomaticCapture(null);setAutomaticError('');setAutomaticStamp('')}
  const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
  const excluded=resolved.filter(({card,ability})=>card.special.length&&!ability)
@@ -87,6 +89,11 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
     if(canonicalJson(traced.run)!==canonicalJson(run))throw Error('Different preview');
     tracedRuns.set(key,traced);return traced;
    }
+   setReportLedger(()=> (key:string)=>{
+    const match=runs.find(r=>r.key===key);
+    if(!match)throw Error('Unknown preview source');
+    return traceFor(match.key,match.run).ledger;
+   });
    onCoverage({runs:coverage,trace:()=>runs.map(({key,label,run})=>({
     key,label,report:run.report,primaryBoss:run.scene.primaryBoss,ledger:traceFor(key,run).ledger,
    }))});
@@ -122,7 +129,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
    onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>計算 v2 預覽</button>
   {error&&<p role="alert">{error}</p>}
-  {(pair||single)&&<DummyBattleReport skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
+  {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
    [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
    configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="v2 模型傷害排名"/>}
   {single&&<div role="status"><p>v2 模型推估（非遊戲實測 DPS） · {single.engine} · {modelMode==='jerry'?'Jerry':'HANS 先行參考'}</p><p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p></div>}

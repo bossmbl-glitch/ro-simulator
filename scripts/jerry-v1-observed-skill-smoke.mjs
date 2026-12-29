@@ -34,6 +34,14 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await auto.innerText(),/槽位、卡片版本或模型事件未能核對/);
    assert.match(await region.getByText(/主目標 DPS：/).innerText(),/100／參考模型 100/);
    assert.match(await region.getByRole('table').innerText(),/火箭術/);
+   const source=region.getByRole('table').getByRole('button',{name:/^火箭術\s*(?:查看公式／事件|收合來源證據)$/});
+   await source.focus();await source.press('Space');
+   const drill=region.locator('[data-report-source="direct"]');
+   assert.match(await drill.innerText(),/公式代入/);
+   await drill.getByText('操作數與來源',{exact:true}).first().click();
+   assert.match(await drill.innerText(),/observed-skill-v2:direct-selected-input/);
+   await source.click();assert.equal(await drill.count(),0);
+
    const save=region.getByRole('button',{name:'保存固定命中歷史',exact:true});
    assert.equal(await save.isEnabled(),true);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
