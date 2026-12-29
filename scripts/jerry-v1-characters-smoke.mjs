@@ -20,6 +20,13 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await refs.locator('[data-skill-job]').count(),1);
    assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
    assert.match(await refs.innerText(),/不是已學技能清單/);
+   const firebolt=refs.locator('[data-skill-id="firebolt"]');
+   await firebolt.getByText('圖鑑基礎資料（唯讀）',{exact:true}).click({timeout:3000});
+   const fireboltData=firebolt.locator('[data-skill-reference-fields]');
+   assert.match(await fireboltData.innerText(),/圖鑑來源版\s+0\.28\.31/);
+   assert.match(await fireboltData.innerText(),/圖鑑基傷\s+待核/);
+   assert.match(await fireboltData.innerText(),/圖鑑冷卻\s+1\.3 秒/);
+   assert.match(await fireboltData.innerText(),/升級描述\s+待核/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),beforeReference);
    await job.selectOption('warlock');
    await refs.locator('[data-skill-job="warlock"]').waitFor();
@@ -100,6 +107,13 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('button',{name:'角色狀態',exact:true}).click();
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
    const comet=refs.locator('[data-skill-id="comet"]');
+   const rawBeforeReferenceFields=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await comet.getByText('圖鑑基礎資料（唯讀）',{exact:true}).click();
+   const cometData=comet.locator('[data-skill-reference-fields]');
+   assert.match(await cometData.innerText(),/圖鑑基傷\s+391/);
+   assert.match(await cometData.innerText(),/圖鑑冷卻\s+30 秒/);
+   assert.match(await cometData.innerText(),/升級描述\s+\+20% 傷害/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),rawBeforeReferenceFields);
    await comet.getByText('已計專屬增傷 12%',{exact:true}).click();
    assert.match(await comet.innerText(),/羽毛貝雷帽/);
    const stats=page.getByRole('region',{name:'技能傷害（天賦、裝備詞綴）',exact:true});
@@ -107,6 +121,10 @@ await withPreview({},async(browser,base)=>{
    await job.selectOption('mage');
    await refs.locator('[data-skill-job="mage"]').waitFor();
    assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
+   const unmatched=refs.getByRole('region',{name:'目前職業未匹配專屬加成',exact:true});
+   await unmatched.waitFor();assert.match(await unmatched.innerText(),/comet.*12%/s);
+   assert.match(await unmatched.innerText(),/羽毛貝雷帽/);
+   assert.match(await unmatched.innerText(),/不代表適用、已學或單招 DPS/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    // A valid imported editor can differ from its unsupported active profile.
    const original=await page.evaluate(characters=>{

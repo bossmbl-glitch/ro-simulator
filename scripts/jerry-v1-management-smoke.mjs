@@ -128,6 +128,27 @@ await withPreview({},async(browser,base)=>{
 
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
+   // Missing storage differs from a present but empty corrupt record. The
+   // health page must report invalid and allow recovery of the exact raw bytes.
+   const health=page.locator('section.loadout-section').filter({has:page.getByRole('heading',{name:'本機資料健康',exact:true})});
+   const healthKey='ro-simulator:card-loadout:v1';
+   await page.evaluate(k=>localStorage.setItem(k,''),healthKey);
+   await health.getByRole('button',{name:'重新檢查',exact:true}).click();
+   assert.match(await health.getByRole('status').innerText(),/存檔或交易歷史無效/);
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),healthKey),'');
+   const recoveryPromise=page.waitForEvent('download');
+   await health.getByRole('button',{name:'匯出本機原始資料',exact:true}).click();
+   const recovery=await recoveryPromise;const chunks=[];for await(const part of await recovery.createReadStream())chunks.push(part);
+   assert.equal(JSON.parse(Buffer.concat(chunks).toString()).loadout,'');
+   await page.evaluate(k=>localStorage.removeItem(k),healthKey);
+   await health.getByRole('button',{name:'重新檢查',exact:true}).click();
+   assert.match(await health.getByRole('status').innerText(),/尚無角色存檔/);
+   await page.evaluate(k=>localStorage.setItem(k,JSON.stringify({gearFavorites:[]})),healthKey);
+   await health.getByRole('button',{name:'重新檢查',exact:true}).click();
+   assert.match(await health.getByRole('status').innerText(),/尚無角色存檔/);
+   await page.evaluate(([k,v])=>localStorage.setItem(k,v),[healthKey,fixtureLoadout]);
+   await health.getByRole('button',{name:'重新檢查',exact:true}).click();
+   assert.match(await health.getByRole('status').innerText(),/既有存檔格式通過檢查/);
    // Structural JSON can still contain a mismatched candidate/history sequence.
    // Lock writes and preserve raw bytes rather than successfully appending to it.
    const damaged=await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.history.pop();const raw=JSON.stringify(data);localStorage.setItem(k,raw);return raw;},key);

@@ -178,13 +178,15 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
    }
    extras.critical(target,time,hit);
    if(!firework)continue;
-   if(time<splashQueue.ready-EPSILON) {
-    if(s.newer)reserve(splashQueue,time,hit);
-    continue;
-   }
    const neighbors=chain(target,firework.range,firework.bounce);
    const boost=s.newer?1+rawCrit*firework.xK:1;
    if(neighbors.length) {
+    // Catalog specifies separate bounce and solo cooldowns. Retain the two
+    // existing queue types in v2; concurrent accumulation semantics remain unverified.
+    if(time<splashQueue.ready-EPSILON) {
+     if(s.newer)reserve(splashQueue,time,hit);
+     continue;
+    }
     const damage=fireBoost(splashQueue,time,hit,boost)*firework.mult;
     splashQueue.ready=time+firework.cd;
     splashQueue.value=0;

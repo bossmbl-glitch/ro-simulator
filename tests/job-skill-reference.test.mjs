@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
-import {jobSkillReference} from '../src/job-skill-reference.ts';
+import {jobSkillReference,referenceSkillFields,unmatchedSkillIds} from '../src/job-skill-reference.ts';
 const catalog=JSON.parse(readFileSync(new URL('../public/data/skills.json',import.meta.url),'utf8'));
 
 test('current job skill references include only registered ancestors, never future or sibling jobs',()=>{
@@ -30,4 +30,18 @@ test('incomplete registry preserves unknown skill ID and refuses broken career a
  assert.equal(jobSkillReference(copy,'mage'),null);
  mage.base='missing';
  assert.equal(jobSkillReference(copy,'mage'),null);
+});
+
+
+test('reference fields preserve explicit zero and do not use absent, mismatched or invalid values',()=>{
+ const fixture={id:'fixture',baseDamage:0,cooldown:0,upgradeDescription:'test only'};
+ assert.deepEqual(referenceSkillFields('fixture',fixture,'v1'),{version:'v1',baseDamage:0,cooldown:0,upgradeDescription:'test only'});
+ const absent={version:null,baseDamage:null,cooldown:null,upgradeDescription:null};
+ assert.deepEqual(referenceSkillFields('other',fixture,'v1'),absent);
+ assert.deepEqual(referenceSkillFields('fixture',fixture,undefined),absent);
+ assert.deepEqual(referenceSkillFields('fixture',null,'v1'),absent);
+ assert.deepEqual(referenceSkillFields('fixture',{...fixture,baseDamage:Infinity,cooldown:-1,upgradeDescription:' '},'v1'),{...absent,version:'v1'});
+ assert.deepEqual(referenceSkillFields('fixture',{...fixture,baseDamage:null,cooldown:null,upgradeDescription:null},'v1'),{...absent,version:'v1'});
+ const groups=jobSkillReference(catalog,'mage');
+ assert.deepEqual(unmatchedSkillIds(groups,['firebolt','comet','unknown']),['comet','unknown']);
 });
