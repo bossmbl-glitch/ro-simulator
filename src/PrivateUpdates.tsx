@@ -5,7 +5,8 @@ import {isFavoritesOnly} from './gear-favorites';
 import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
 import {resolveRule} from './version-core';
 import {affectedConsumers,stageRuleSnapshot,versionImpact,privateUpdateStorageKey,readManagement,comparisonKeys,previewCandidate,appendCandidate,saveManagement} from './version-management';
-import type {Equipment,LapRules,Stage} from './types';
+import type {Card,Equipment,LapRules,Stage} from './types';
+import {compareRoleGs,type RoleVersionDraft} from './role-version-gs';
 import {roleDifficultyReferences,compareRoleBaseGear} from './role-version-impact';
 import type {VersionRegistry} from './version-core';
 import {compareDifficultyCoefficients} from './difficulty-rule-comparison';
@@ -33,7 +34,25 @@ function RoleBaseComparison({entry,items,stages,registry,from,to}:{entry:ReturnT
  </details>;
 }
 
-export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>}){
+function RoleGsModel({draft,version,rules,items,stages,cards,registry,from,to}:{draft:RoleVersionDraft;version:string;rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;cards:Card[];registry:VersionRegistry<unknown>;from:string;to:string}){
+ const [open,setOpen]=useState(false);
+ const [result,setResult]=useState<{key:string;rows:ReturnType<typeof compareRoleGs>|null}|null>(null);
+ const key=open?JSON.stringify([from,to,registry.snapshots[from],registry.snapshots[to],draft]):'';
+ const rows=result?.key===key?result.rows:undefined;
+ return <details onToggle={e=>{setOpen(e.currentTarget.open);if(!e.currentTarget.open)setResult(null);}}>
+  <summary>同配置四武器方案 GS 差異</summary>
+  {open&&<section aria-label="同配置角色GS版本試算">
+   <p>這是固定當前模型其餘規則，只代入兩版整件／額外難度係數的 GS 敏感度。精煉、升星、已選詞綴、卡片及武器握法沿用共用計算；手填詞綴固定、不帶入實測 GS 覆寫。不代表完整遊戲版本角色總 GS 或 DPS，也不變更配裝。未配裝部位只列模型小計。</p>
+   <button type="button" onClick={()=>{try{setResult({key,rows:compareRoleGs(draft,version,cards,rules,items,stages,registry,from,to)});}catch{setResult({key,rows:null});}}}>試算同配置四方案 GS</button>
+   {rows===null?<p role="alert">版本或模型輸入無法核對。</p>:rows&&<div className="equipment-comparison-scroll"><table aria-label="同配置四方案GS差異"><thead><tr><th scope="col">方案</th><th scope="col">A 模型 GS</th><th scope="col">B 模型 GS</th><th scope="col">差值</th></tr></thead>
+    <tbody>{rows.map(row=><tr key={row.plan}><th scope="row">方案 {row.plan+1}</th>{row.status==='modeled'?<>
+     <td>{row.a.toLocaleString('zh-TW')}</td><td>{row.b.toLocaleString('zh-TW')}</td><td data-role-model-delta={row.delta}>{row.delta>0?'+':''}{row.delta.toLocaleString('zh-TW')}<small> · 裝備 {row.knownGear}/{row.slots}{row.partial?'（小計）':''}{row.manual?'；含固定手填／不使用實測覆寫':''}</small></td></>:<td colSpan={3}>{row.reason}</td>}</tr>)}</tbody>
+   </table></div>}
+  </section>}
+ </details>;
+}
+
+export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;cards:Card[]}){
  const [stored,setStored]=useState(load),[text,setText]=useState(''),[message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [health,setHealth]=useState(()=>inspect());
@@ -67,12 +86,12 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
  const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:trackedKeys}],comparison.values);
  function inspect(){
   try{
-   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(raw===null)return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
-   const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
+   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(raw===null)return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;draft:RoleVersionDraft;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
+   const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;draft:RoleVersionDraft;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
    const valid=isBackup(data,rules);
-   return {valid,empty:false,profiles:valid?Object.values(data.characters?.profiles??{}).map(profile=>({id:profile.id,name:profile.name,version:profile.rulesVersionId,
+   return {valid,empty:false,profiles:valid?Object.values(data.characters?.profiles??{}).map(profile=>({id:profile.id,name:profile.name,version:profile.rulesVersionId,draft:profile.draft,
     refs:roleDifficultyReferences(profile.draft,items,stages,new Set(Object.keys(equipmentVersions.snapshots[CURRENT_MODEL].entries)),profile.rulesVersionId)})):[],history:valid?data.inventoryJournal?.state.history.length??0:0,legacy:valid&&!data.inventoryJournal};
-  }catch{return {valid:false,empty:false,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};}
+  }catch{return {valid:false,empty:false,profiles:[] as {id:string;name:string;version:string;draft:RoleVersionDraft;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};}
  }
  async function confirmCandidate(){
   if(busy||stored.error||!candidate||candidate.from!==from||candidate.snapshot.id!==to)return;
@@ -161,6 +180,7 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
      const evidenceOnly=tracked.filter(ref=>ref.key&&comparison.evidence.includes(ref.key)&&!comparison.values.includes(ref.key));
      return <details key={profile.id} style={{overflowWrap:'anywhere'}}><summary>{profile.name}：{profile.version!==CURRENT_MODEL?'角色保存規則未接入，所有引用待核':changed.length?'有已追蹤的難度相依變更':tracked.length?'已追蹤難度相依未變':'無已追蹤的難度相依'}；其餘影響待核</summary>
       <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源／顯示變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
+      {profile.version===CURRENT_MODEL&&<RoleGsModel draft={profile.draft} version={profile.version} rules={rules} items={items} stages={stages} cards={cards} registry={candidateRegistry} from={from} to={to}/>}
       <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}{ref.status==='tracked'&&<RoleBaseComparison entry={ref} items={items} stages={stages} registry={candidateRegistry} from={from} to={to}/>}</li>)}</ul>
      </details>;
     })}
