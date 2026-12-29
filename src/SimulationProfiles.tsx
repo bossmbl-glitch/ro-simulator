@@ -2,7 +2,7 @@ import {sourceNames} from './dummy-v2-labels';
 import {historyView} from './historical-dps.ts';
 import {dummyV2Engine,dummyV2Sources} from './dummy-v2-report.ts';
 import {useState} from 'react';
-import {saveSimulationProfile,captureSimulationDraft,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
+import {saveSimulationProfile,captureSimulationDraft,selectSimulationProfile,switchSimulationDraft,snapshotSimulationProfile} from './simulation-workspace.ts';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import {frozenSkillLevelRows,type RecordedSkillLevels} from './recorded-skill-levels';
@@ -54,9 +54,18 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
  // Use the existing v1 JSON representation, which omits empty optional socket fields.
  const copy=(value:T):T=>JSON.parse(JSON.stringify(value));
  const active=workspace.activeId?workspace.profiles[workspace.activeId]:undefined;
+ const readOnly=!!active&&active.rulesVersionId!==CURRENT_MODEL;
  function select(id:string){
   const profile=workspace.profiles[id];
   if(profile&&profile.rulesVersionId!==CURRENT_MODEL){setMessage('此規則版本尚未接入，未以現行公式替代。');return;}
+  if(readOnly){
+   if(!window.confirm('此角色版本尚未接入。切換不會保存目前編輯內容至舊版角色，請先匯出存檔碼。仍要切換？'))return;
+   const next=selectSimulationProfile(workspace,id||null);
+   onChange(next);
+   onLoad(copy(profile?.draft??next.unassignedDraft??draft));
+   setName('');setMessage('已切換，舊版角色與歷史快照未變。');
+   return;
+  }
   const next=switchSimulationDraft(workspace,id||null,copy(draft));onChange(next.workspace);onLoad(copy(next.draft));
   setMessage('已切換模擬角色，卡冊不變。');
  }
@@ -66,10 +75,10 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
   <p className="tier-note">職業、裝備、素質與天賦沿用下方現有面板。木樁僅使用已支援模型／實測輸入；其他技能與條件被動尚未接入者仍待查。</p>
   <div className="loadout-fields"><label>模擬角色<select aria-label="模擬角色" value={workspace.activeId??''} onChange={e=>select(e.target.value)}><option value="">目前工作區（未另存）</option>{Object.values(workspace.profiles).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>角色名稱<input aria-label="角色名稱" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label></div>
   {!currentResult&&<p role="alert">模型結果無法核對，暫停保存與還原歷史快照。</p>}
-  {active&&active.rulesVersionId!==CURRENT_MODEL&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。</p>}
+  {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。</p>}
   <div className="loadout-summary-actions">
-   <button type="button" disabled={!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();onChange(saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft)));setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
-   <button type="button" disabled={!active||!!name&&!name.trim()} onClick={()=>{if(active){onChange(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)));setMessage('已儲存角色設定。');}}}>儲存角色設定</button>
+   <button type="button" disabled={readOnly||!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();onChange(saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft)));setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
+   <button type="button" disabled={!active||readOnly||!!name&&!name.trim()} onClick={()=>{if(active){onChange(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)));setMessage('已儲存角色設定。');}}}>儲存角色設定</button>
    <button type="button" disabled={!active||snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL} onClick={()=>{if(active){
     const next=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
     setMessage(onCommitSnapshot(next)?'已保存配裝快照與當時模型 GS，未記入實際庫存。':'無法保存快照；原紀錄與配裝未變。');
