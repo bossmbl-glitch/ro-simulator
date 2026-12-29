@@ -14,8 +14,8 @@ export function createManualInventory(bag:Counts):ManualInventoryJournal{
  const state=createInventoryLedger(bag,{},true);
  return immutableJson({format:'ro-manual-inventory-v1',origin:state,state});
 }
-function manualRequest(request:InventoryRequest):void {
- if('operations' in request&&request.operations.some(op=>op.kind!=='income'&&op.kind!=='set-bag'))throw Error('Gameplay transfer rules not verified');
+function manualRequest(request:InventoryRequest,versionId=MANUAL_CONTRACT):void {
+ if('operations' in request&&request.operations.some(op=>op.kind!=='income'&&op.kind!=='set-bag'&&(op.kind!=='observe-craft'||versionId!==MANUAL_CONTRACT)))throw Error('Gameplay transfer rules not verified');
 }
 export function previewManualInventory(journal:ManualInventoryJournal,request:InventoryRequest){
  manualRequest(request);return previewInventory(journal.state,request,registry,MANUAL_CONTRACT);

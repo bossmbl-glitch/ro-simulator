@@ -164,3 +164,32 @@ test('pre-fix v1 empty, same-count and undo-of-undo receipts replay only as froz
  assert.ok(isManualInventory(changed,{A:42,B:6}));
  assert.equal(JSON.stringify(journal),raw);
 });
+
+test('user-observed single-step craft records actual bag deltas atomically, not a gameplay recipe or income',async()=>{
+ const {summarizeIncome}=await import('../src/income-statistics.ts');
+ const original=createManualInventory({'4678:0:6':23,'4678:1':2,B:8});
+ const observed={id:'observed-1',at:request.at,operations:[{kind:'observe-craft',sourceKey:'4678:0:6',outputKey:'4678:1',consumed:5,produced:1,fee:null,confirmed:true}]};
+ const preview=previewManualInventory(original,observed);
+ assert.deepEqual(original.state.bag,{'4678:0:6':23,'4678:1':2,B:8});
+ assert.deepEqual(preview.changes,[{resource:'bag',key:'4678:0:6',before:23,after:18},{resource:'bag',key:'4678:1',before:2,after:3}]);
+ const next=commitManualInventory(original,preview);
+ assert.deepEqual(next.state.bag,{'4678:0:6':18,'4678:1':3,B:8});
+ assert.equal(next.state.reconciliationRequired,true);assert.deepEqual(next.state.occupied,{});
+ assert.equal(next.state.history[0].resources.length,2);assert.ok(isManualInventory(next,next.state.bag));
+ assert.deepEqual(commitManualInventory(next,preview),next);
+ assert.equal(summarizeIncome(next.state.history,'day').totalCards,0);
+ const unrelated=commitManualInventory(next,previewManualInventory(next,{id:'unrelated',at:request.at,operations:[{kind:'income',counts:{B:1}}]}));
+ const undone=commitManualInventory(unrelated,previewManualInventory(unrelated,{id:'undo',at:request.at,undo:'observed-1'}));
+ assert.deepEqual(undone.state.bag,{'4678:0:6':23,'4678:1':2,B:9});assert.ok(isManualInventory(undone,undone.state.bag));
+ const dependent=commitManualInventory(next,previewManualInventory(next,{id:'dependent',at:request.at,operations:[{kind:'income',counts:{'4678:1':1}}]}));
+ assert.throws(()=>previewManualInventory(dependent,{id:'blocked-undo',at:request.at,undo:'observed-1'}),/Dependent/);
+ for(const patch of [{consumed:24},{produced:6},{sourceKey:'4678:0:5'},{outputKey:'4679:1'},{outputKey:'4678:2'},{fee:-1},{confirmed:false},{produced:0}]){
+  assert.throws(()=>previewManualInventory(original,{...observed,operations:[{...observed.operations[0],...patch}]}),/Count|Invalid user-observed/);
+ }
+ assert.throws(()=>previewManualInventory(original,{...observed,operations:[...observed.operations,{kind:'income',counts:{B:1}}]}),/separate/);
+ assert.throws(()=>previewManualInventory(original,{...observed,operations:[{kind:'craft',recipeKey:'unverified',quantity:1}]}),/not verified/);
+ const tampered=JSON.parse(JSON.stringify(next));const legacy='jerry:legacy-baseline-d744708';
+ tampered.state.history[0].versionId=legacy;
+ tampered.state.history[0].signature=tampered.state.history[0].signature.replace(MANUAL_CONTRACT,legacy);
+ assert.equal(isManualInventory(tampered,tampered.state.bag),false);
+});

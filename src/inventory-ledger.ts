@@ -1,5 +1,6 @@
 import {assertKey,canonicalJson,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
+import {isObservedCraft,type ObservedCraft} from './observed-craft.ts';
 
 export type Counts=Readonly<Record<string,number>>;
 export type Occupancy=Readonly<{ownerId:string;cardKey:string}>;
@@ -13,7 +14,8 @@ export type InventoryOperation =
  | {kind:'equip';socketId:string;ownerId:string;cardKey:string}
  | {kind:'unequip';socketId:string;ownerId:string}
  | {kind:'craft';recipeKey:string;quantity:number}
- | {kind:'reconcile';bag:Counts;occupied:Occupied};
+ | {kind:'reconcile';bag:Counts;occupied:Occupied}
+ | ObservedCraft;
 export type InventoryRequest = Readonly<{
  id:string;at:string;operations:readonly InventoryOperation[];acceptUnknownFees?:boolean;
 }> | Readonly<{id:string;at:string;undo:string}>;
@@ -119,6 +121,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
   }
  }else{
   if(!request.operations.length)throw Error('Empty transaction');
+  if(request.operations.some(op=>op.kind==='observe-craft')&&request.operations.length!==1)throw Error('Observed craft must be a separate transaction');
   for(const op of request.operations){
    if(op.kind==='income'||op.kind==='set-bag'){
     if(!replaying&&op.kind==='income'&&!Object.keys(op.counts).length)throw Error('Empty income');
@@ -126,6 +129,11 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     for(const [key,n] of Object.entries(op.counts)){
      if(op.kind==='income')adjust(key,n);else {resources.add('bag:'+key);bag[key]=n;}
     }
+   }else if(op.kind==='observe-craft'){
+    if(!isObservedCraft(op))throw Error('Invalid user-observed craft');
+    // This is a confirmed observation of bag changes, not an execution of a
+    // gameplay craft rule or a reconciliation of physical equipment.
+    adjust(op.sourceKey,-op.consumed);adjust(op.outputKey,op.produced);
    }else if(op.kind==='reconcile'){
     if(!reconciliationRequired)throw Error('Already reconciled');
     checkCounts(op.bag);checkOccupied(op.occupied);
@@ -195,13 +203,13 @@ export function isUndoReceipt(row:Receipt):boolean{
 }
 
 /** Read-only compatibility check. Never return a replay preview or accept it for commit. */
-export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest)=>void):boolean{
+export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest,versionId:string)=>void):boolean{
  try{
   let state=origin;
   for(const receipt of stored.history){
    const {versionId,request}=JSON.parse(receipt.signature) as {versionId:string;request:InventoryRequest};
    if(!Object.hasOwn(registry.snapshots,versionId))return false;
-   validate(request);
+   validate(request,versionId);
    const preview=derivePreview(state,request,registry,versionId,true);
    if(preview.duplicate)return false;
    state=preview.after;
