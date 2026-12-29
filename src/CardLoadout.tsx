@@ -381,6 +381,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [readError,setReadError]=useState(stored.readError??'');
  const initial = stored.draft;
  const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
+ const archivedActive=!!characters.activeId&&characters.profiles[characters.activeId]?.rulesVersionId!==CURRENT_MODEL;
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
  const [equipmentGs,setEquipmentGs] = useState<Record<string,EquipmentGs>>(initial?.equipmentGs ?? {});
@@ -499,12 +500,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
-  if(readError)return;
+  if(readError||archivedActive)return;
   try {
    persistEditor({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,recordedSkillLevels,dummyPreferences,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,recordedSkillLevels,dummyPreferences,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError,archivedActive]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -1006,7 +1007,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   setNotice('已載入 '+save.name);
  }
  function commitProfileWorkspace(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
-  if(readError)return false;
+  // An unsupported active role may only leave history via an explicit switch.
+  if(readError||archivedActive&&(!restored||next.activeId===characters.activeId))return false;
   try{persistEditor({draft:restored??draft,saves,owned,raidRecipes,cardPrices,characters:next,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
   catch{setStorageError(true);return false;}
   setStorageError(false);setCharacters(next);
@@ -1125,6 +1127,22 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    history.replaceState(history.state,'',location.pathname+location.search);
   }
  }
+ // An imported backup can still have an unsupported active role. Rendering
+ // the ordinary editor here would expose present-model draft/slot/stock
+ // writes despite the role's historical-only label. Keep the original saved
+ // workspace intact until the user explicitly selects another workspace.
+ if(archivedActive)return <section className="loadout" aria-label="模擬插卡">
+  {readError&&<p role="alert">{readError}</p>}
+  {externalConflict&&<p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。請先匯出存檔碼，再重新載入。</p>}
+  <SimulationProfiles workspace={characters} draft={draft} snapshotBlocked={true} onCommitWorkspace={commitProfileWorkspace}/>
+  <section className="loadout-section" aria-label="配裝存檔碼">
+   <h2>配裝存檔碼</h2>
+   <p className="loadout-effects">舊版角色可匯出備份，不會自動保存、帶入、修改配裝存檔或扣除卡冊；切換至現行角色或未另存工作區後才可編輯。</p>
+   <button type="button" onClick={()=>void copyBackup()}>產生代碼</button>
+   <label className="loadout-backup">存檔碼<textarea aria-label="存檔碼" ref={backupField} rows={4} value={backupCode} readOnly/></label>
+   {backupStatus&&<p role="status">{backupStatus}</p>}
+  </section>
+ </section>;
  if (showInventory) {
   const inventoryImport = inventoryLink ? readInventoryLink(inventoryLink) : null;
   const importedCounts = inventoryImport?.entries;
