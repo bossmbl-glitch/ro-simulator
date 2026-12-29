@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {automaticEffectReference,classifyAutomaticEffect,EFFECT_V3_AUTO_IDS,EFFECT_V3_CURRENT_AUTO_IDS} from '../src/effect-v3-automatic-reference.ts';
-import {EFFECT_V3_AUTO_STATIC_EXTRA_IDS} from '../src/effect-v3-automatic-static-extra.ts';
+import {EFFECT_V3_AUTO_STATIC_EXTRA_IDS,EFFECT_V3_AUTO_STATIC_COST_IDS} from '../src/effect-v3-automatic-static-extra.ts';
 import {traceDummyV2} from '../src/dummy-v2-trace.ts';
 import {cardAbilities} from '../src/card-combat-score.ts';
 import {canonicalJson} from '../src/version-core.ts';
@@ -70,17 +70,45 @@ test('same rank turret group base count once, mixed rank and S2/S8 effect unknow
  assert.equal(rows(zero,4686,'static-penalty-reference')[0].detail.registeredFraction,.08);
  for(const id of [4590,27209,4674,27360])assert.ok(zero.rows.filter(r=>r.card.canonicalId===id).every(r=>r.status==='unknown'&&r.detail.kind==='note'));
 });
-test('current-only 22 routes; actual observed model/old five preserved, unsafe conditions manual',()=>{
- assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.equal(EFFECT_V3_CURRENT_AUTO_IDS.length,22);assert.equal(new Set(EFFECT_V3_CURRENT_AUTO_IDS).size,22);
+test('current-only 22 prior routes; actual observed model/old five preserved, unsafe conditions manual',()=>{
+ assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.deepEqual(EFFECT_V3_CURRENT_AUTO_IDS.slice(16,22),EFFECT_V3_AUTO_STATIC_EXTRA_IDS);assert.equal(new Set(EFFECT_V3_CURRENT_AUTO_IDS).size,EFFECT_V3_CURRENT_AUTO_IDS.length);
  for(const id of EFFECT_V3_AUTO_STATIC_EXTRA_IDS){assert.equal(classifyAutomaticEffect(id).status,'automatic-partial');assert.equal(classifyAutomaticEffect(id,1e6,'fixed-observed').status,'manual-required');}
- for(const id of [4354,4688,27304,4145,4001])assert.notEqual(classifyAutomaticEffect(id).status,'automatic-partial');
- const ids=[...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,4988,4472],options=cardOptions(catalog.cards.filter(c=>ids.includes(c.id)),catalog.lapRules,'mage');
+ for(const id of [4354,27304,4145,4001])assert.notEqual(classifyAutomaticEffect(id).status,'automatic-partial');
+ const ids=[...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS,4988,4472],options=cardOptions(catalog.cards.filter(c=>ids.includes(c.id)),catalog.lapRules,'mage');
  const slots=ids.map(id=>({slotId:'slot-'+id,card:options.find(c=>c.card.id===id&&c.lap===1&&c.plus===0)}));
  const selected=Object.fromEntries(slots.map(s=>[s.slotId,s.card.key]));
  const scene={duration:6,gap:.5,targetCount:3,targetsHit:2,radius:1,hurtGap:0,incomingDamage:0,playerHp:100,primaryHp:1,primaryBoss:true,playerMaxHp:500,rawGearCardFlee:0,crit:100,critMultiplier:2,dotBonus:0,hpBonus:0,burnCrit:false,primaryNormal:40,primaryCritical:100,otherNormal:20,otherCritical:60};
  const input={binding:'same-current-capture-selection',catalog:skills,job:'mage',skillId:'firebolt',scene,slots,selected,cardStep:catalog.lapRules.cardStep,confirmed:true};
  const observed=runObservedSkillWithAutomaticReference(input,'jerry');
  assert.deepEqual(observed.value,runObservedSkillRun('jerry',skills,input.job,input.skillId,scene,slots.map(s=>s.card),input.cardStep,true));
- const ref=observed.references[0];for(const id of EFFECT_V3_AUTO_STATIC_EXTRA_IDS){assert.equal(ref.classification.find(x=>x.catalogId===id).status,'manual-required');assert.equal(ref.rows.filter(x=>x.card.canonicalId===id).length,0);}
+ const ref=observed.references[0];for(const id of [...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS]){assert.equal(ref.classification.find(x=>x.catalogId===id).status,'manual-required');assert.equal(ref.rows.filter(x=>x.card.canonicalId===id).length,0);}
  assert.equal(rows(ref,4988,'opening-immunity').length,1);assert.equal(rows(ref,4472,'counter-threshold').length,2);
+});
+
+test('two additional ongoing owner costs only, independent from hurt/regen/count and frozen observed',()=>{
+ const ids=EFFECT_V3_AUTO_STATIC_COST_IDS, pair=ids.map(id=>c(id));
+ assert.deepEqual(EFFECT_V3_CURRENT_AUTO_IDS.slice(22),ids);
+ const {t,input}=fixture(pair),before=canonicalJson(t);
+ for(const model of ['jerry','reference']){
+  const r=automaticEffectReference(input(model));
+  for(const [id,mechanic,fraction] of [[4683,'incoming-damage',.06],[4688,'natural-movement-regen',.5]]){
+   const cost=rows(r,id,'static-penalty-reference');
+   assert.equal(cost.length,1);assert.equal(cost[0].sourceEventId,null);
+   assert.deepEqual(cost[0].detail,{kind:'static-penalty-reference',mechanic,registeredFraction:fraction,baseOnlyFraction:fraction,nonDps:true});
+   assert.equal(classifyAutomaticEffect(id).status,'automatic-partial');
+   assert.equal(classifyAutomaticEffect(id,1e6,'fixed-observed').status,'manual-required');
+  }
+  assert.ok(r.rows.every(x=>['static-penalty-reference','note'].includes(x.detail.kind)));
+  assert.equal(r.addedDamage,null);assert.deepEqual(r.v2Totals,{allDps:t.pair[model].allDps,primaryDps:t.pair[model].primaryDps});
+ }
+ assert.equal(canonicalJson(t),before);
+ const s8=automaticEffectReference(fixture([...pair,c(4686)]).input());
+ for(const id of [4683,4688,4686]){
+  const cost=rows(s8,id,'static-penalty-reference')[0];assert.equal(cost.detail.baseOnlyFraction,null);assert.equal(cost.status,'unknown');
+ }
+ const duplicate=automaticEffectReference(fixture([c(4688,6,'a'),c(4688,6,'b')]).input());
+ assert.equal(rows(duplicate,4688,'static-penalty-reference').length,0);
+ const zero=automaticEffectReference(fixture(pair,{job:'guillotine_cross',direct:{basis:'model-input-estimate',baseBeforeSignature:0,bossFactor:1,overflow:0}}).input());
+ assert.equal(zero.directStream.status,'incomplete');assert.equal(rows(zero,4683,'static-penalty-reference')[0].detail.baseOnlyFraction,.06);
+ assert.equal(rows(zero,4688,'static-penalty-reference')[0].detail.baseOnlyFraction,.5);
 });

@@ -26,7 +26,7 @@ await withPreview({},async(browser,base)=>{
     await panel.getByLabel('事件角色').selectOption('player');
     await panel.getByLabel('情境總期間（秒）').fill(duration);
     await panel.getByLabel('事件時序').selectOption('count');
-    await panel.getByLabel(choice==='ready-cast'?'首次就緒時間（秒）':'首次事件時間（秒）').fill(first);
+    await panel.getByLabel(choice==='ready-cast'?'首次就緒時間（秒）':choice==='move-hit'?'首次移動確認時間（秒）':'首次事件時間（秒）').fill(first);
     await panel.getByLabel('重複次數').fill(count);
     await panel.getByLabel('每次間隔（秒）').fill(every);
    }
@@ -235,7 +235,39 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('明確致死判定').selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');await ready(panel);
    result=await clickResult(panel);assert.equal(await result.getByText(/狀態參考：不死窗口/).count(),1);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
 
-   ({panel}=await open(27209));await config(panel,'hit');
+   ({panel}=await open(4123));await config(panel,'move-hit','2','1','5','30');
+   await panel.getByLabel('每次明示移動後明示命中延遲').fill('1');await panel.getByLabel('持續移動時間').fill('2');await ready(panel);await panel.getByLabel('明確符合移動條件').selectOption('yes');
+   await panel.getByLabel('明確主命中目標 ID').fill('main');await panel.getByLabel('明確符合蓄力命中資格').selectOption('yes');await panel.getByLabel('明確效果前命中傷害').fill('100');
+   await panel.getByLabel('獨立假設濺射傷害基準').fill('100');await radius(panel);result=await clickResult(panel);
+   assert.equal(await result.getByText(/倍率參考/).count(),2);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(4399));await config(panel,'hit');await hit(panel);await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('明確命中來源').selectOption('ordinary');
+   result=await clickResult(panel);assert.equal(await result.getByText(/明確目標標記/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(4685));await config(panel,'kill');await panel.getByLabel(/^目標類型/).selectOption('normal');await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
+   await panel.getByLabel('指定隨機值').fill('0');result=await clickResult(panel);assert.match(await result.innerText(),/生成機會（非實際生成）/);
+   ({panel}=await open(4687));await config(panel,'move');await panel.getByLabel('移動距離（公尺）').fill('2');result=await clickResult(panel);assert.match(await result.innerText(),/生成機會（非實際生成）/);
+   await config(panel,'movement-state');await panel.getByLabel('主人明確站定').selectOption('yes');result=await clickResult(panel);assert.match(await result.innerText(),/主人代價/);
+   async function exactRef(p){
+    await p.getByLabel('明確參考目標 ID').fill('target-ref');await p.getByLabel('參考目標類型').selectOption('normal');
+    await p.getByLabel('明確目標距離').fill('1');await p.getByLabel('明確目標存活').selectOption('yes');await p.getByLabel('獨立假設顯示公式 DPS 基準').fill('100');
+    await p.getByLabel('是否明確有啟用鑰匙特效').selectOption('no');
+   }
+   ({panel}=await open(27304));await config(panel,'hit');await exactRef(panel);await panel.getByLabel('明確先前已命中該目標').selectOption('yes');await panel.getByLabel('明確穿透比率操作數').fill('1');
+   result=await clickResult(panel);assert.equal(await result.getByText(/顯示比率參考：target-ref/).count(),2);
+   ({panel}=await open(27310));await config(panel,'interval','2','10','10','30');await exactRef(panel);await panel.getByLabel('判定前 HP').fill('50');await panel.getByLabel('最大 HP').fill('100');
+   result=await clickResult(panel);assert.equal(await result.getByText(/顯示比率參考：target-ref/).count(),2);
+   ({panel}=await open(27329));await config(panel,'interval');await exactRef(panel);await panel.getByLabel('明確確認最近目標').selectOption('yes');await panel.getByLabel('明確急速比率操作數').fill('1');
+   result=await clickResult(panel);assert.equal(await result.getByText(/顯示比率參考：target-ref/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(4354));await config(panel,'dodge','2','1','6','30');await dodge(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/狀態參考：同步窗口/).count(),2);
+   ({panel}=await open(4690));await config(panel,'hurt');await panel.getByLabel(/^明確受傷/).selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');await ready(panel);await panel.getByLabel('明確每次受傷前計數').fill('14');
+   result=await clickResult(panel);assert.match(await result.innerText(),/明確計數/);assert.equal(await result.getByText(/狀態參考：憤怒窗口/).count(),1);
+   ({panel}=await open(27209));await config(panel,'hit');await hit(panel);await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('此次命中前明確毒層數').fill('2');await panel.getByLabel('明確確認目標當前毒層').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/明確目標毒層/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   await config(panel,'poison-tick');await panel.getByLabel('明確毒傷目標 ID').fill('poison-target');await panel.getByLabel('明確確認毒傷 tick').selectOption('yes');await panel.getByLabel('此 tick 明確有效毒層數').fill('2');
+   await panel.getByLabel('明確確認目標當前毒層').selectOption('yes');await panel.getByLabel('獨立假設毒傷基準').fill('100');await panel.getByLabel('明確確認使用此獨立基準').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：poison-target/).count(),2);
+
+   ({panel}=await open(27298));await config(panel,'hit');
    await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('poison-target');
    await panel.getByLabel(/^目標類型/).selectOption('normal');
    await panel.getByLabel('明確符合事件資格').selectOption('yes');
@@ -243,7 +275,7 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
    assert.deepEqual(errors,[]);
-   console.log('PASS 44 repeat handlers + generic preview / '+width+'px');
+   console.log('PASS 54 repeat handlers + generic preview / '+width+'px');
   }finally{await context.close();}
  }
 });

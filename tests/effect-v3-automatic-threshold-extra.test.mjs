@@ -67,7 +67,7 @@ test('current-only 16 routes; original fixed observed adapter still 5, actual ob
   assert.ok(EFFECT_V3_CURRENT_AUTO_IDS.includes(id));assert.equal(classifyAutomaticEffect(id).status,'automatic-partial');
   assert.equal(classifyAutomaticEffect(id,1e6,'fixed-observed').status,'manual-required');
  }
- assert.equal(classifyAutomaticEffect(4688).status,'manual-required');assert.equal(classifyAutomaticEffect(4354).status,'manual-required');
+ assert.equal(classifyAutomaticEffect(4688,1e6,'fixed-observed').status,'manual-required');assert.equal(classifyAutomaticEffect(4354).status,'manual-required');
  const ids=[...EFFECT_V3_AUTO_EXTRA_IDS,4988,4472];
  const options=cardOptions(catalog.cards.filter(c=>ids.includes(c.id)),catalog.lapRules,'mage');
  const slots=ids.map(id=>({slotId:'slot-'+id,card:options.find(c=>c.card.id===id&&c.lap===1&&c.plus===0)}));

@@ -35,7 +35,7 @@ test('4144 only first explicit revival, 4403 exact cooldown context, 4131 no gue
  assert.ok(unknown.rows.every(row=>row.status==='unknown'));
 });
 test('unsupported common choice/batch remains only projection preview; missing fields stay omissions',()=>{
- const out=r(27209,'hit',{targetId:'target',targetKind:'normal',eligible:true});
+ const out=r(27298,'hit',{targetId:'target',targetKind:'normal',eligible:true});
  assert.equal(out.runner,'preview-only');assert.equal(out.rows.length,0);assert.ok(out.projection.events.length>1);
  const v2=r(4430,'kill',{targetKind:'normal'});assert.equal(v2.runner,'preview-only');assert.equal(v2.projection.batch,null);
  const missing=r(4145,'cast');assert.equal(missing.runner,'preview-only');assert.equal(missing.projection.events.length,1);assert.ok(missing.projection.omissions.length>0);
@@ -250,4 +250,57 @@ test('undying only confirmed fatal and ready window, never generate healing or e
  assert.ok(r(4692,'fatal',{...fields,readyByCard:undefined}).rows.every(x=>x.status==='unknown'));
  assert.equal(r(4692,'fatal',{...fields,fatalConfirmed:false}).rows.filter(x=>x.detail.kind==='state').length,0);
  assert.equal(out.projection.events.filter(x=>x.kind==='undying-expire'||x.kind==='lifesteal-hit').length,0);
+});
+test('tiger paired movement / hit schedule is entirely explicit and no inferred extra attacks',()=>{
+ const input=repeat(4123,'move-hit',{continuousSeconds:2,tigerReady:true,tigerQualified:true,targetId:'enemy',eligibleForTiger:true,damageBeforeEffect:100,basisFor:4123,splashDamageBasis:100,geometryFor:4123,splashTargets:[target]},{kind:'count',firstAt:1,count:2,every:5},{hitDelay:1});
+ const out=runRepeatReference(input);
+ assert.deepEqual(out.projection.events.map(x=>[x.kind,x.time]),[['start',0],['move',1],['hit',2],['move',6],['hit',7]]);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='modifier').length,2);assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.throws(()=>runRepeatReference({...input,hitDelay:undefined}),/delay/);
+ assert.equal(r(4123,'move',{continuousSeconds:2,tigerReady:true,tigerQualified:true}).rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+test('explicit mark, servant opportunity and fox trail movement are not generated damage or entities',()=>{
+ const mark=r(4399,'hit',{targetId:'enemy',confirmedHit:true,cause:'ordinary'});
+ assert.equal(mark.rows.filter(x=>x.detail.kind==='mark').length,2);
+ assert.equal(r(4399,'hit',{targetId:'enemy',cause:'ordinary'}).runner,'preview-only');
+ const servant=r(4685,'kill',{targetKind:'normal',cause:'ordinary',rollByCard:{4685:0}});
+ assert.ok(servant.rows.some(x=>x.detail.kind==='spawn-opportunity'));
+ assert.ok(r(4685,'kill',{targetKind:'normal',cause:'ordinary'}).rows.some(x=>x.status==='unknown'));
+ const trail=r(4687,'move',{distanceSinceLastTrail:1.5});
+ assert.ok(trail.rows.some(x=>x.detail.kind==='spawn-opportunity'));
+ assert.ok(r(4687,'move',{}).rows.every(x=>x.status==='unknown'));
+ assert.equal(r(4687,'movement-state',{ownerStationary:true}).rows.filter(x=>x.detail.kind==='penalty').length,2);
+ for(const result of [mark,servant,trail])assert.ok(result.rows.every(x=>!['entity','damage','target-damage'].includes(x.detail.kind)));
+});
+test('three textual Boundless ratios require explicit key-off and selected target, never turn rates into ticks',()=>{
+ const common={targetId:'enemy',targetKind:'normal',targetAlive:true,distance:1,referenceDpsBasis:100,keyEffectActive:false};
+ const guard=r(27304,'hit',{...common,previousHitConfirmed:true,penetrationRatio:1});
+ const prayer=r(27310,'interval',{...common,intervalSource:27310,hpBefore:50,maxHp:100},{kind:'count',firstAt:10,count:2,every:10});
+ const army=r(27329,'interval',{...common,intervalSource:27329,nearestConfirmed:true,hasteRatio:1});
+ for(const result of [guard,prayer,army]){
+  assert.equal(result.rows.filter(x=>x.detail.kind==='dps-reference').length,2);
+  assert.equal(result.projection.addedDamage,null);
+ }
+ assert.ok(r(27304,'hit',{...common,previousHitConfirmed:true,penetrationRatio:1,keyEffectActive:undefined}).rows.every(x=>x.status==='unknown'));
+ assert.ok(r(27329,'interval',{...common,intervalSource:27329,nearestConfirmed:false,hasteRatio:1}).rows.every(x=>x.status==='excluded'));
+});
+test('twin window and anger window require explicit dodge/hurt and readiness/counter',()=>{
+ const twin=r(4354,'dodge',{successful:true,eligible:true,readyByCard:{4354:true}},{kind:'count',firstAt:1,count:2,every:6});
+ assert.equal(twin.rows.filter(x=>x.detail.kind==='state').length,2);
+ assert.equal(r(4354,'dodge',{eligible:true,readyByCard:{4354:true}}).runner,'preview-only');
+ const anger=r(4690,'hurt',{confirmedHurt:true,eligible:true,counterBeforeByCard:{4690:14},readyByCard:{4690:true}});
+ assert.equal(anger.rows.filter(x=>x.detail.kind==='state').length,1);
+ assert.ok(anger.rows.some(x=>x.status==='unknown'));
+ assert.equal(r(4690,'hurt',{eligible:true,counterBeforeByCard:{4690:14},readyByCard:{4690:true}}).runner,'preview-only');
+});
+test('poison hit and tick each require explicit target stack and confirmed basis; no generated ticks',()=>{
+ const hit=r(27209,'hit',{targetId:'enemy',confirmedHit:true,poisonStacks:2,stackStateConfirmed:true});
+ assert.deepEqual(hit.rows.filter(x=>x.detail.kind==='stack').map(x=>x.detail.after),[3,3]);
+ assert.equal(hit.rows.filter(x=>x.detail.kind==='damage').length,0);
+ const tickFields={targetId:'enemy',confirmedTick:true,poisonStacks:2,stackStateConfirmed:true,basisFor:27209,damageBasis:100,basisConfirmed:true};
+ const tick=r(27209,'poison-tick',tickFields);
+ assert.equal(tick.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(27209,'poison-tick',{...tickFields,basisConfirmed:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(27209,'poison-tick',tickFields,{kind:'count',firstAt:1,count:2,every:.5}).rows.filter(x=>x.detail.kind==='damage').length,1);
+ assert.equal(tick.projection.addedDamage,null);
 });

@@ -13,13 +13,15 @@ import {replayEffectDodgeBatch,EFFECT_DODGE_SCHEMA,type DodgeEffectEvent,type Do
 import {simulateEffectV3KillBatch,EFFECT_V3_KILL_SCHEMA,type KillBatchEvent,type KillBatchTraceRow} from './effect-v3-kill-batch.ts';
 import {simulateBoundlessSecondaryV3,type BoundlessSecondaryEvent,type BoundlessSecondaryRow} from './effect-v3-boundless-secondary.ts';
 import {replayFinalReactive,EFFECT_FINAL_REACTIVE_SCHEMA,type FinalReactiveEvent,type FinalReactiveTrace} from './effect-v3-final-reactive.ts';
+import {replayReactiveBatch,EFFECT_REACTIVE_SCHEMA,type ReactiveEvent,type ReactiveTrace} from './effect-v3-reactive-batch.ts';
+import {simulateEffectV3BoundlessStatus,EFFECT_V3_BOUNDLESS_STATUS_SCHEMA,type BoundlessStatusEvent,type BoundlessStatusTrace} from './effect-v3-boundless-status-batch.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692] as const;
-export type RepeatChoice=CommonEventKind|'ready-cast';
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209] as const;
+export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
- choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number};
+ choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number;hitDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
- rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace)[];unresolved:readonly string[];note:string};
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow|BoundlessSecondaryRow|FinalReactiveTrace|ReactiveTrace|BoundlessStatusTrace)[];unresolved:readonly string[];note:string};
 export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
 const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
@@ -31,6 +33,8 @@ const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4510:['dodge'],4516:['dodge'],4525:['hurt'],4672:['dodge'],4607:['kill'],
  4376:['kill'],4669:['kill'],4681:['kill'],4684:['kill'],4683:['hurt'],300244:['move'],300249:['hurt'],
  27328:['interval'],27308:['fatal'],4692:['fatal'],
+ 4123:['move-hit','move'],4399:['hit'],4685:['kill'],4687:['move','movement-state'],27310:['interval'],27329:['interval'],27304:['hit'],
+ 4354:['dodge'],4690:['hurt'],27209:['hit','poison-tick'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -47,6 +51,12 @@ export function buildRepeatReferencePlan(input:RepeatPlanInput){
   series=[
    {id:'ready',schedule:input.schedule,template:{kind:'interval',fields:{intervalSource:4145}}},
    {id:'cast',schedule:shift(input.schedule,input.castDelay),template:{kind:'cast',fields:{skillId:fields.skillId,cooldownBeforeEffect:fields.cooldownBeforeEffect}}},
+  ];
+ }else if(input.choice==='move-hit'){
+  if(canonical!==4123||input.hitDelay===undefined||input.hitDelay<=0)throw Error('Move/hit paired schedule requires exact card and positive explicit hit delay');
+  series=[
+   {id:'move',schedule:input.schedule,template:{kind:'move',fields:{continuousSeconds:fields.continuousSeconds,moveSpeedBonus:fields.moveSpeedBonus,tigerReady:fields.tigerReady,tigerQualified:fields.tigerQualified}}},
+   {id:'hit',schedule:shift(input.schedule,input.hitDelay),template:{kind:'hit',fields:{targetId:fields.targetId,eligibleForTiger:fields.eligibleForTiger,damageBeforeEffect:fields.damageBeforeEffect,basisFor:fields.basisFor,splashDamageBasis:fields.splashDamageBasis,geometryFor:fields.geometryFor,splashTargets:fields.splashTargets}}},
   ];
  }else series=[{id:'manual',schedule:input.schedule,template:{kind:input.choice,fields}}];
  const plan=buildExplicitReferenceScenario({schema:EXPLICIT_SCENARIO_SCHEMA,mode:input.mode,actor:input.actor,duration:input.duration,series});
@@ -98,6 +108,14 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
  if(projection.batch==='finalReactive'){
   const result=replayFinalReactive({schema:EFFECT_FINAL_REACTIVE_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly FinalReactiveEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示條件參考；未生成實際攻擊、治療或倒下事件。'};
+ }
+ if(projection.batch==='reactive'){
+  const result=replayReactiveBatch({schema:EFFECT_REACTIVE_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly ReactiveEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示參考；未生成後續複製傷害或回寫狀態。'};
+ }
+ if(projection.batch==='boundlessStatus'){
+  const result=simulateEffectV3BoundlessStatus({schema:EFFECT_V3_BOUNDLESS_STATUS_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly BoundlessStatusEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張明示狀態/傷害參考；不自動演進毒層、生成 tick 或加總 DPS。'};
  }
  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
 }

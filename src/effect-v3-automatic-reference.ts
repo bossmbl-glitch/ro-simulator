@@ -11,11 +11,11 @@ import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
 import {immutableJson} from './version-core.ts';
 import {EFFECT_V3_AUTO_MORE_IDS,automaticMoreReference,type AutomaticMoreDetail} from './effect-v3-automatic-more.ts';
 import {EFFECT_V3_AUTO_EXTRA_IDS,automaticExtraReference,type AutomaticExtraDetail} from './effect-v3-automatic-threshold-extra.ts';
-import {EFFECT_V3_AUTO_STATIC_EXTRA_IDS,automaticStaticExtraReference,exactTurretCopies,type AutomaticStaticExtraDetail} from './effect-v3-automatic-static-extra.ts';
+import {EFFECT_V3_AUTO_STATIC_EXTRA_IDS,EFFECT_V3_AUTO_STATIC_COST_IDS,automaticStaticExtraReference,exactTurretCopies,type AutomaticStaticExtraDetail} from './effect-v3-automatic-static-extra.ts';
 
 export const EFFECT_V3_AUTO_SCHEMA='jerry-effect-automatic-reference-v3.1' as const;
 export const EFFECT_V3_AUTO_IDS=[4988,4134,4357,4472,4458] as const;
-export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS,...EFFECT_V3_AUTO_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_EXTRA_IDS] as const;
+export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS,...EFFECT_V3_AUTO_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS] as const;
 const autoIds=EFFECT_V3_CURRENT_AUTO_IDS as readonly number[];
 /** The frozen V2 scene retains only modulo registration IDs for unmodeled cards,
  * not their exact versions. Caller must bind the original live capture's exact
@@ -106,12 +106,12 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4354:['confirmed reactive/cast condition','cooldown/proc eligibility','actual effect basis/targets'],
  4407:['confirmed kills','actual threshold and target mark/overlap','damage base/targets'],
  4698:['actual eligible-hit counter/phase','ordered forward piercing path/origin','selected live targets and damage basis'],
- 4683:['actual positive hurt','HP/penalty/state','damage basis'],
+ 4683:['S8 effective owner cost','actual positive hurt and attacker kind','protection priority and reflection damage basis'],
  4684:['confirmed kills','transform/weakness state','actual basic hit and splash'],
  4685:['confirmed kill/RNG','actual summon and owner HP cost','linked tick / average hit'],
  4686:['S8 cost scope and actual skill cooldown/identity','confirmed kill/actual explosion','target and damage basis'],
  4687:['movement path/distance','effective stat coefficient','trail ticks/targets','owner cost'],
- 4688:['actual counted hit','HP/healing recipient','shield/penalty state'],
+ 4688:['S8 effective owner cost','actual counted-hit eligibility and pre-count','actor/recipient HP and shield state','actual natural/movement regeneration only'],
  4143:['confirmed low-HP check/positive loss','ready state','explicit heal ticks'],
  4197:['confirmed lethal damage after mitigation','ready state','HP/protection priority'],
  4372:['confirmed low-HP check','ready state','max HP','effect origin/targets/average hit'],
@@ -225,7 +225,7 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
   if(!group.length)continue;
   if(group.length>1&&!(id===4392&&exactTurretCopies(group))&&(id!==4988||new Set(group.map(c=>c.params.secs)).size!==1)){for(const c of group)emit(c,0,null,'unknown',{kind:'note',reason:'Duplicate source versions and stacking/priority unresolved.'});continue;}
   const c=group.slice().sort((a,b)=>(b.params.secs??0)-(a.params.secs??0)||b.level-a.level||a.slotId.localeCompare(b.slotId))[0];
-  if(EFFECT_V3_AUTO_STATIC_EXTRA_IDS.some(x=>x===id)){
+  if([...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS].some(x=>x===id)){
    for(const reference of automaticStaticExtraReference({source:c,group,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
    if(id===4392)for(const other of group)if(other!==c)emit(other,0,null,'modeled',{kind:'note',reason:'Same exact turret rank copy represented in the single grouped capacity declaration; no separate damage.'});
   }else if(EFFECT_V3_AUTO_EXTRA_IDS.some(x=>x===id)){

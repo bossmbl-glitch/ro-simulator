@@ -7,12 +7,13 @@ import {HERO_BASE_CARD} from './card-abilities.ts';
 import sets from './data/hans-card-sets.json' with {type:'json'};
 
 export const EFFECT_V3_AUTO_STATIC_EXTRA_IDS=[4392,4590,27209,4674,27360,4686] as const;
+export const EFFECT_V3_AUTO_STATIC_COST_IDS=[4683,4688] as const;
 type TargetKind='primary-boss'|'primary-nonboss'|'unknown';
 type ExtraRoll=Omit<Extract<AutomaticMoreDetail,{kind:'roll-required-candidate'}>,'mechanic'>&{mechanic:'charm'|'scythe'};
 export type AutomaticStaticExtraDetail=ExtraRoll|
  {kind:'target-count-candidate';mechanic:'nightmare-mark'|'poison-cap';targetId:string;targetKind:TargetKind;threshold:number;targetDirectCount:number;firstDirectAt:number;elapsedSeconds:number;registeredDuration:number;conditional:true;candidateEffectOnly:true}|
  {kind:'static-turret-reference';copies:number;perCard:number;registeredOrdinaryCap:number;baseCount:number|null;visualLimitPerSecond:number;nonDps:true}|
- {kind:'static-penalty-reference';mechanic:'skill-cooldown';registeredFraction:number;baseOnlyFraction:number|null;nonDps:true}|
+ {kind:'static-penalty-reference';mechanic:'skill-cooldown'|'incoming-damage'|'natural-movement-regen';registeredFraction:number;baseOnlyFraction:number|null;nonDps:true}|
  {kind:'note';reason:string};
 type Row={time:number;sourceEventId:string|null;status:'modeled'|'conditional-reference'|'unknown';detail:AutomaticStaticExtraDetail};
 type Input=Readonly<{source:EffectV3Card;group:readonly EffectV3Card[];cards:readonly EffectV3CardInput[];cardStep:number;direct:readonly DamageEvent[];complete:boolean;mainTargetId:string;primaryBoss:boolean}>;
@@ -30,7 +31,7 @@ export function exactTurretCopies(group:readonly EffectV3Card[]):boolean {
 export function automaticStaticExtraReference({source,group,cards,cardStep,direct,complete,mainTargetId,primaryBoss}:Input):readonly Row[]{
  const id=source.canonicalId,p=source.params,rows:Row[]=[];
  const note=(reason:string)=>rows.push({time:0,sourceEventId:null,status:'unknown',detail:{kind:'note',reason}});
- if(!EFFECT_V3_AUTO_STATIC_EXTRA_IDS.some(x=>x===id))return rows;
+ if(![...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS].some(x=>x===id))return rows;
  if(source.catalogId!==id||source.registryId!==id){note('Exact ordinary registered card identity unavailable.');return rows;}
  if(id===4392){
   if(!exactTurretCopies(group)||!Number.isSafeInteger(p.maxN)||p.maxN<=0||!Number.isFinite(p.vis)||p.vis<=0||group.length<1){note('Exact same-rank turret count parameters unavailable.');return rows;}
@@ -41,11 +42,16 @@ export function automaticStaticExtraReference({source,group,cards,cardStep,direc
   note(uncertain?'S2 cap/overclock or exact membership ambiguity; base parameters shown, effective deployment count not selected.':'Declared count only. Actual normal attack rate, basic-hit basis, haste, nearest targets and merged display shots unresolved. No turret entity or shot emitted.');
   return rows;
  }
- if(id===4686){
-  if(!Number.isFinite(p.cCd)||p.cCd<0){note('Exact registered ongoing cooldown cost unavailable.');return rows;}
+ if(id===4686||id===4683||id===4688){
+  const mechanic=id===4686?'skill-cooldown':id===4683?'incoming-damage':'natural-movement-regen';
+  const fraction=id===4686?p.cCd:id===4683?p.cHurt:p.cRegen;
+  if(!Number.isFinite(fraction)||fraction<0||id===4688&&fraction>1){note('Exact registered ongoing owner cost unavailable.');return rows;}
   const s8=groupContext(cards,cardStep,'S8'),uncertain=s8.count>=3;
-  rows.push({time:0,sourceEventId:null,status:uncertain?'unknown':'modeled',detail:{kind:'static-penalty-reference',mechanic:'skill-cooldown',registeredFraction:p.cCd,baseOnlyFraction:uncertain?null:p.cCd,nonDps:true}});
-  note(uncertain?'S8 cost modification possible; only registered base penalty shown. No effective cooldown or HP replacement inferred.':'Base registered ongoing skill cooldown penalty, player slot. Actual skill cast identity, cooldown, overlap and proc timing unresolved. No actual cast or DPS change.');
+  rows.push({time:0,sourceEventId:null,status:uncertain?'unknown':'modeled',detail:{kind:'static-penalty-reference',mechanic,registeredFraction:fraction,baseOnlyFraction:uncertain?null:fraction,nonDps:true}});
+  note(uncertain?'S8 cost modification possible; only registered base penalty shown. No effective owner cost or HP replacement inferred.':
+   id===4683?'Base registered ongoing incoming-damage penalty, owner. Actual hurt, protection priority and reflection basis unresolved. No reflected or received damage computed.':
+   id===4688?'Base registered ongoing natural/movement regeneration penalty, owner; other healing excluded. Actual regen, eligible count, recipient HP and shield state unresolved. No HP or shield change.':
+   'Base registered ongoing skill cooldown penalty, player slot. Actual skill cast identity, cooldown, overlap and proc timing unresolved. No actual cast or DPS change.');
   return rows;
  }
  if(!complete){note('Incomplete positive direct stream; no per-target count or roll-candidate inferred.');return rows;}
