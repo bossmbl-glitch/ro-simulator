@@ -33,7 +33,7 @@ await withPreview({},async(browser,base)=>{
    }
    await confirm.check();await calculate.click();
    await preview.getByText(/v2 模型推估（非遊戲實測 DPS）/).waitFor();
-   await preview.getByText('v2 四武器方案／單卡移除比較',{exact:true}).click();
+   await preview.getByText('v2 四武器方案／單卡移除比較／升階效益',{exact:true}).click();
    const compare=preview.getByRole('region',{name:'v2 同場景方案及單卡比較',exact:true});
    await compare.getByRole('button',{name:'準備四個 v2 武器方案'}).click();
    await compare.getByRole('button',{name:'計算 v2 四方案'}).click();

@@ -462,7 +462,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     <Suspense fallback={<p>載入 v2 模型…</p>}>
      <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
       base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot}
-      compareConfig={trialId?undefined:{identity:weaponKey,cardStep,slots,skillBonus,compareWeapons,panelFor}}/>
+      compareConfig={trialId?undefined:{identity:JSON.stringify([weaponKey,ascensionInputKey]),cardStep,slots,skillBonus,compareWeapons,panelFor,ascensionPlan}}/>
     </Suspense>)}
   </details>
  </section>;

@@ -4,6 +4,7 @@ import type {CardOption,FitSlot} from './card-loadout.ts';
 import type {projectedPanel} from './loadout-attributes.ts';
 import {cutterDirect} from './rolling-cutter.ts';
 import {dummyCardAbility,previewDummyV2} from './dummy-v2-engine.ts';
+import type {ascensionEfficiency} from './ascension-efficiency.ts';
 import {isDummyV2Pair} from './dummy-v2-scene.ts';
 
 type Panel=ReturnType<typeof projectedPanel>;
@@ -13,6 +14,7 @@ export type V2CompareConfig={
  identity:string;cardStep:number;slots:FitSlot[];skillBonus:number;
  compareWeapons:()=> (V2Candidate|null)[];
  panelFor:(cards:(CardOption|null)[])=>Panel;
+ ascensionPlan?:()=>{cards:(CardOption|null)[];cost:ReturnType<typeof ascensionEfficiency>};
 };
 export type V2CandidateConditions={playerMaxHp?:string;rawGearCardFlee?:string};
 
@@ -64,3 +66,14 @@ export function evaluateV2Candidate(pair:V2Pair,candidate:V2Candidate,cardStep:n
 }
 
 export function v2ComparisonPartial(pair:V2Pair){return pair.jerry.scene.unmodeledCards.length>0;}
+
+/** Re-use the existing exact-slot ascension plan and its valuation. This
+ * helper never saves a candidate, consumes stock or expands recipes. */
+export function prepareV2Ascension(config:V2CompareConfig){
+ if(!config.ascensionPlan)throw Error('Ascension plan unavailable');
+ const {cards,cost}=config.ascensionPlan();
+ if(cards.length!==config.slots.length||
+  config.slots.filter((slot,i)=>(slot.current?.key??null)!==(cards[i]?.key??null)).length!==cost.changed)
+  throw Error('Ascension slot mismatch');
+ return {candidate:cost.changed?{cards,panel:config.panelFor(cards),skillBonus:config.skillBonus}:null,cost};
+}
