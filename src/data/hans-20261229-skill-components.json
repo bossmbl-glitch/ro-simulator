@@ -1,0 +1,1525 @@
+{
+  "schema": 1,
+  "source": {
+    "checkedAt": "2026-12-29T05:29:39.824Z",
+    "file": "soul_linker-DllBVIRO.hz79eb5811.js",
+    "url": "https://ro.hans-webgametw.com/build/soul_linker-DllBVIRO.hz79eb5811.js",
+    "sha256": "e89abb2669386aaf890bf938b48e77776df3c0eb8a6a1efbe51ffac76d110f67",
+    "mainSha256": "3bd9cc2d735a4b3c34f88e8fab955e0501a8f7761da0001f0c575f66f5cf36dc",
+    "manifestSha256": "055b6ec4d89b06ec194561f4e01314f71dd6d50fd0b52515e0f8ecf34ee0e050",
+    "version": null,
+    "catalogSha256": "111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c",
+    "policy": "Public HANS client static registration, exact SHA. Numeric component only; not verified JERRY rules, effective cooldown, hits, skill total damage, legal levels or DPS."
+  },
+  "counts": {
+    "identity": 246,
+    "baseComponents": 130,
+    "cooldowns": 243
+  },
+  "skills": {
+    "abracadabra": {
+      "cooldown": 14,
+      "component": null
+    },
+    "acid_demonstration": {
+      "cooldown": 8,
+      "component": {
+        "base": 61,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "acid_terror": {
+      "cooldown": 2.55,
+      "component": {
+        "base": 85,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "adoramus": {
+      "cooldown": 9,
+      "component": {
+        "base": 74,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "aimed_bolt": {
+      "cooldown": 6,
+      "component": {
+        "base": 184,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "aqua_benedicta": {
+      "cooldown": 14,
+      "component": {
+        "base": 8.1,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "arcane_shot": {
+      "cooldown": 2.6,
+      "component": {
+        "base": 19.8,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "arms_cannon": {
+      "cooldown": 7,
+      "component": {
+        "base": 81,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "arrow_rain": {
+      "cooldown": 3.2,
+      "component": {
+        "base": 12.5,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "arrow_repel": {
+      "cooldown": 3,
+      "component": {
+        "base": 60,
+        "levelGrowth": 0.25,
+        "matchingCalls": 1
+      }
+    },
+    "arrow_shower": {
+      "cooldown": 3.2,
+      "component": {
+        "base": 22,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "arrow_storm": {
+      "cooldown": 8,
+      "component": {
+        "base": 23,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "arrow_vulcan": {
+      "cooldown": 2.42,
+      "component": {
+        "base": 27,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "asura_strike": {
+      "cooldown": 4.9,
+      "component": {
+        "base": 347,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "auto_counter": {
+      "cooldown": 5,
+      "component": {
+        "base": 63,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "auto_guard": {
+      "cooldown": 26,
+      "component": null
+    },
+    "auto_shadow_spell": {
+      "cooldown": 22,
+      "component": null
+    },
+    "axe_boomerang": {
+      "cooldown": 7,
+      "component": {
+        "base": 51,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "axe_tornado": {
+      "cooldown": 8,
+      "component": {
+        "base": 17,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "back_stab": {
+      "cooldown": 6,
+      "component": null
+    },
+    "bash": {
+      "cooldown": 0.9,
+      "component": {
+        "base": 200,
+        "levelGrowth": 0.03,
+        "matchingCalls": 1
+      }
+    },
+    "beast_strafing": {
+      "cooldown": 5,
+      "component": {
+        "base": 75,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "benedictio": {
+      "cooldown": 8,
+      "component": {
+        "base": 161,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "blessing": {
+      "cooldown": 20,
+      "component": null
+    },
+    "blitz_beat": {
+      "cooldown": 2.69,
+      "component": null
+    },
+    "bowling_bash": {
+      "cooldown": 6,
+      "component": null
+    },
+    "brandish_spear": {
+      "cooldown": 8,
+      "component": {
+        "base": 87,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "call_homunculus": {
+      "cooldown": 26,
+      "component": null
+    },
+    "call_spirits": {
+      "cooldown": 14,
+      "component": {
+        "base": 54,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "caltrops": {
+      "cooldown": 9,
+      "component": {
+        "base": 6,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "cannon_spear": {
+      "cooldown": 6,
+      "component": {
+        "base": 66,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cart_cannon": {
+      "cooldown": 8,
+      "component": {
+        "base": 79,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cart_revolution": {
+      "cooldown": 11,
+      "component": {
+        "base": 81,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cart_rush": {
+      "cooldown": 9,
+      "component": null
+    },
+    "cart_tornado": {
+      "cooldown": 7,
+      "component": {
+        "base": 17,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "chain_combo": {
+      "cooldown": 1.81,
+      "component": {
+        "base": 33,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "charge_attack": {
+      "cooldown": 9,
+      "component": null
+    },
+    "chemical_protection": {
+      "cooldown": 26,
+      "component": null
+    },
+    "claymore_trap": {
+      "cooldown": 10,
+      "component": null
+    },
+    "cloaking": {
+      "cooldown": 18,
+      "component": null
+    },
+    "cluster_bomb": {
+      "cooldown": 10,
+      "component": {
+        "base": 92,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cold_slower": {
+      "cooldown": 13,
+      "component": null
+    },
+    "coldbolt": {
+      "cooldown": 1.6,
+      "component": null
+    },
+    "combo_finish": {
+      "cooldown": 9,
+      "component": {
+        "base": 146,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "comet": {
+      "cooldown": 30,
+      "component": {
+        "base": 391,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "concentration": {
+      "cooldown": 20,
+      "component": null
+    },
+    "counter_kick": {
+      "cooldown": null,
+      "component": {
+        "base": 63,
+        "levelGrowth": 0.25,
+        "matchingCalls": 1
+      }
+    },
+    "crazy_uproar": {
+      "cooldown": 14,
+      "component": null
+    },
+    "crimson_marker": {
+      "cooldown": 4,
+      "component": {
+        "base": 311,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "crimson_rock": {
+      "cooldown": 9,
+      "component": {
+        "base": 205,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cross_impact": {
+      "cooldown": 9,
+      "component": {
+        "base": 54,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cross_ripper_slasher": {
+      "cooldown": 7,
+      "component": {
+        "base": 71,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "cross_slash": {
+      "cooldown": 6,
+      "component": {
+        "base": 90,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "curse_explosion": {
+      "cooldown": 10,
+      "component": null
+    },
+    "dark_claw": {
+      "cooldown": 5.23,
+      "component": {
+        "base": 32,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "decrease_agi": {
+      "cooldown": 5,
+      "component": {
+        "base": 12.6,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "deluge": {
+      "cooldown": 20,
+      "component": null
+    },
+    "demonstration": {
+      "cooldown": 12,
+      "component": null
+    },
+    "demoralizing_shout": {
+      "cooldown": 6,
+      "component": {
+        "base": 8,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "desperado": {
+      "cooldown": 4.5,
+      "component": {
+        "base": 18.4,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "detecting": {
+      "cooldown": 15,
+      "component": null
+    },
+    "diamond_dust": {
+      "cooldown": 10,
+      "component": {
+        "base": 32,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "dissonance": {
+      "cooldown": 9,
+      "component": {
+        "base": 36,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "divest_weapon": {
+      "cooldown": 13,
+      "component": null
+    },
+    "double_strafe": {
+      "cooldown": 0.9,
+      "component": null
+    },
+    "dragon_breath": {
+      "cooldown": 9,
+      "component": null
+    },
+    "dragon_howling": {
+      "cooldown": 16,
+      "component": {
+        "base": 10,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "dragon_tail": {
+      "cooldown": 8,
+      "component": null
+    },
+    "drum_battlefield": {
+      "cooldown": 24,
+      "component": null
+    },
+    "earth_drive": {
+      "cooldown": 10,
+      "component": {
+        "base": 26,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "earth_spike": {
+      "cooldown": 6,
+      "component": null
+    },
+    "electric_shocker": {
+      "cooldown": 14,
+      "component": null
+    },
+    "elemental_spirit": {
+      "cooldown": 20,
+      "component": null
+    },
+    "enchant_poison": {
+      "cooldown": 20,
+      "component": null
+    },
+    "endure": {
+      "cooldown": 18,
+      "component": null
+    },
+    "enlarge_weight": {
+      "cooldown": 50,
+      "component": null
+    },
+    "envenom": {
+      "cooldown": 0.5,
+      "component": {
+        "base": 71.33333333333333,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "epiclesis": {
+      "cooldown": 20,
+      "component": null
+    },
+    "esma": {
+      "cooldown": 5,
+      "component": null
+    },
+    "espa": {
+      "cooldown": 6,
+      "component": {
+        "base": 200,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "estin": {
+      "cooldown": 6,
+      "component": {
+        "base": 90,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "estun": {
+      "cooldown": 6,
+      "component": {
+        "base": 79,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "eswhoo": {
+      "cooldown": 9,
+      "component": {
+        "base": 22,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "falling_star": {
+      "cooldown": 8,
+      "component": {
+        "base": 77,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "fan_of_knives": {
+      "cooldown": 5,
+      "component": {
+        "base": 32,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fatal_menace": {
+      "cooldown": 9,
+      "component": null
+    },
+    "fear_breeze": {
+      "cooldown": 22,
+      "component": null
+    },
+    "feint_bomb": {
+      "cooldown": 12,
+      "component": null
+    },
+    "finger_offensive": {
+      "cooldown": 2.82,
+      "component": {
+        "base": 64,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fire_arrow": {
+      "cooldown": 2.8,
+      "component": {
+        "base": 12.1,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fire_dance": {
+      "cooldown": 8,
+      "component": {
+        "base": 54,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fire_pillar": {
+      "cooldown": 9,
+      "component": {
+        "base": 78,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fire_walk": {
+      "cooldown": 10,
+      "component": null
+    },
+    "fire_wall": {
+      "cooldown": 5,
+      "component": null
+    },
+    "firebolt": {
+      "cooldown": 1.3,
+      "component": null
+    },
+    "flame_launcher": {
+      "cooldown": 8,
+      "component": null
+    },
+    "flaming_petals": {
+      "cooldown": 2.8,
+      "component": {
+        "base": 20,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "flash_kick": {
+      "cooldown": 8,
+      "component": null
+    },
+    "frigg_song": {
+      "cooldown": 26,
+      "component": null
+    },
+    "frost_diver": {
+      "cooldown": 2.4,
+      "component": null
+    },
+    "frost_misty": {
+      "cooldown": 14,
+      "component": null
+    },
+    "frost_nova": {
+      "cooldown": 12,
+      "component": {
+        "base": 64,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "full_moon_kick": {
+      "cooldown": 9,
+      "component": {
+        "base": 80,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "fury": {
+      "cooldown": 24,
+      "component": null
+    },
+    "genesis_ray": {
+      "cooldown": 12,
+      "component": {
+        "base": 21,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "giant_growth": {
+      "cooldown": 24,
+      "component": null
+    },
+    "graffiti": {
+      "cooldown": 14,
+      "component": null
+    },
+    "grand_cross": {
+      "cooldown": 12,
+      "component": {
+        "base": 98,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "gravity_control": {
+      "cooldown": 16,
+      "component": null
+    },
+    "great_echo": {
+      "cooldown": 10,
+      "component": {
+        "base": 11,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "greed": {
+      "cooldown": 16,
+      "component": {
+        "base": 76,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "grimtooth": {
+      "cooldown": 2.41,
+      "component": {
+        "base": 80,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "ground_drift": {
+      "cooldown": 3.2,
+      "component": {
+        "base": 34,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "hallucination_walk": {
+      "cooldown": 20,
+      "component": null
+    },
+    "hammer_of_god": {
+      "cooldown": 10,
+      "component": {
+        "base": 1200,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "heal": {
+      "cooldown": 5.5,
+      "component": null
+    },
+    "heavens_drive": {
+      "cooldown": 11,
+      "component": {
+        "base": 74,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "heel_drop": {
+      "cooldown": 2.6,
+      "component": {
+        "base": 180,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "hells_plant": {
+      "cooldown": 18,
+      "component": null
+    },
+    "hiding": {
+      "cooldown": 12,
+      "component": null
+    },
+    "highness_heal": {
+      "cooldown": 14,
+      "component": null
+    },
+    "hindsight": {
+      "cooldown": 22,
+      "component": null
+    },
+    "holy_cross": {
+      "cooldown": 2.2,
+      "component": {
+        "base": 66,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "holy_light": {
+      "cooldown": 2.5,
+      "component": null
+    },
+    "holy_smite": {
+      "cooldown": 5,
+      "component": {
+        "base": 340,
+        "levelGrowth": 0.3,
+        "matchingCalls": 1
+      }
+    },
+    "howling_mine": {
+      "cooldown": 9,
+      "component": {
+        "base": 83,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "howling_of_lion": {
+      "cooldown": 15,
+      "component": null
+    },
+    "hp_recovery": {
+      "cooldown": 15,
+      "component": null
+    },
+    "hundred_spear": {
+      "cooldown": 7,
+      "component": {
+        "base": 76,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "huuma": {
+      "cooldown": 3,
+      "component": {
+        "base": 37,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "ignition_break": {
+      "cooldown": 10,
+      "component": {
+        "base": 78,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "impositio": {
+      "cooldown": 24,
+      "component": null
+    },
+    "inspiration": {
+      "cooldown": 30,
+      "component": null
+    },
+    "intimidate": {
+      "cooldown": 8,
+      "component": {
+        "base": 253,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "jack_frost": {
+      "cooldown": 9,
+      "component": {
+        "base": 43,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "judex": {
+      "cooldown": 6,
+      "component": {
+        "base": 75,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "jupitel_thunder": {
+      "cooldown": 6,
+      "component": {
+        "base": 125,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "kaahi": {
+      "cooldown": 24,
+      "component": null
+    },
+    "kaizel": {
+      "cooldown": 60,
+      "component": null
+    },
+    "kaupe": {
+      "cooldown": 20,
+      "component": null
+    },
+    "knuckle_arrow": {
+      "cooldown": 5,
+      "component": {
+        "base": 204,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "kunai": {
+      "cooldown": 1.2,
+      "component": null
+    },
+    "kunai_explosion": {
+      "cooldown": 8,
+      "component": {
+        "base": 83,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "kunai_splash": {
+      "cooldown": 6,
+      "component": {
+        "base": 88,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "lauda_ramus": {
+      "cooldown": 24,
+      "component": null
+    },
+    "lightning": {
+      "cooldown": 2.2,
+      "component": null
+    },
+    "lightning_strike": {
+      "cooldown": 4,
+      "component": {
+        "base": 32,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "lokis_veil": {
+      "cooldown": 22,
+      "component": null
+    },
+    "lord_of_vermilion": {
+      "cooldown": 18,
+      "component": {
+        "base": 44,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "lullaby": {
+      "cooldown": 16,
+      "component": null
+    },
+    "magnificat": {
+      "cooldown": 28,
+      "component": null
+    },
+    "magnum": {
+      "cooldown": 4,
+      "component": {
+        "base": 36.4,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "magnus_exorcismus": {
+      "cooldown": 16,
+      "component": {
+        "base": 70,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "mammonite": {
+      "cooldown": 4.5,
+      "component": {
+        "base": 186,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "mandragora_howl": {
+      "cooldown": 16,
+      "component": null
+    },
+    "masquerade": {
+      "cooldown": 11,
+      "component": null
+    },
+    "metallic_sound": {
+      "cooldown": 6,
+      "component": {
+        "base": 170,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "meteor_storm": {
+      "cooldown": 14,
+      "component": {
+        "base": 186,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "napalm": {
+      "cooldown": 1.2,
+      "component": null
+    },
+    "neutral_barrier": {
+      "cooldown": 24,
+      "component": null
+    },
+    "new_moon_kick": {
+      "cooldown": 8,
+      "component": null
+    },
+    "nova_explosion": {
+      "cooldown": 12,
+      "component": null
+    },
+    "oratio": {
+      "cooldown": 12,
+      "component": null
+    },
+    "ore_discovery": {
+      "cooldown": 11,
+      "component": {
+        "base": 55,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "phantasmic_arrow": {
+      "cooldown": 9,
+      "component": {
+        "base": 102,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "pierce": {
+      "cooldown": 4.5,
+      "component": {
+        "base": 68,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "poison_bomb": {
+      "cooldown": 11.5,
+      "component": {
+        "base": 10,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "poison_smoke": {
+      "cooldown": 13,
+      "component": null
+    },
+    "potion_pitcher": {
+      "cooldown": 10,
+      "component": null
+    },
+    "prestige": {
+      "cooldown": 22,
+      "component": null
+    },
+    "prominence_kick": {
+      "cooldown": 8,
+      "component": {
+        "base": 108,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "provoke": {
+      "cooldown": 6,
+      "component": null
+    },
+    "psychic_wave": {
+      "cooldown": 12,
+      "component": {
+        "base": 14,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "raid": {
+      "cooldown": 9,
+      "component": {
+        "base": 228,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "raising_dragon": {
+      "cooldown": 26,
+      "component": null
+    },
+    "rampage_blaster": {
+      "cooldown": 10,
+      "component": {
+        "base": 103,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "rapid_shower": {
+      "cooldown": 1.6,
+      "component": {
+        "base": 10,
+        "levelGrowth": 0.1,
+        "matchingCalls": 1
+      }
+    },
+    "reproduce": {
+      "cooldown": 12,
+      "component": null
+    },
+    "retreat": {
+      "cooldown": 3,
+      "component": {
+        "base": 20,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "reverberation": {
+      "cooldown": 10,
+      "component": null
+    },
+    "rolling_cutter": {
+      "cooldown": 4,
+      "component": {
+        "base": 31,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "round_trip": {
+      "cooldown": 2.69,
+      "component": {
+        "base": 57,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "roundhouse": {
+      "cooldown": 1.8,
+      "component": {
+        "base": 29,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "rush_quake": {
+      "cooldown": 12,
+      "component": {
+        "base": 120,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "ruwach": {
+      "cooldown": null,
+      "component": null
+    },
+    "safety_wall": {
+      "cooldown": 18,
+      "component": null
+    },
+    "sanctuary": {
+      "cooldown": 20,
+      "component": null
+    },
+    "sand_attack": {
+      "cooldown": 2.4,
+      "component": {
+        "base": 14,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sandman": {
+      "cooldown": 14,
+      "component": null
+    },
+    "severe_rainstorm": {
+      "cooldown": 9,
+      "component": {
+        "base": 49,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "shadow_warrior": {
+      "cooldown": 9,
+      "component": null
+    },
+    "shadowstep": {
+      "cooldown": 14,
+      "component": null
+    },
+    "shield_bash": {
+      "cooldown": 10,
+      "component": {
+        "base": 52,
+        "levelGrowth": 0.25,
+        "matchingCalls": 1
+      }
+    },
+    "shield_boomerang": {
+      "cooldown": 6,
+      "component": {
+        "base": 66,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "shield_charge": {
+      "cooldown": 9,
+      "component": null
+    },
+    "shield_press": {
+      "cooldown": 7,
+      "component": {
+        "base": 483,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "shuriken": {
+      "cooldown": 0.8,
+      "component": null
+    },
+    "siegfried": {
+      "cooldown": 26,
+      "component": null
+    },
+    "sight": {
+      "cooldown": null,
+      "component": null
+    },
+    "signum_crucis": {
+      "cooldown": 15,
+      "component": {
+        "base": 9,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "silver_sniper": {
+      "cooldown": 16,
+      "component": null
+    },
+    "skynet_blow": {
+      "cooldown": 9,
+      "component": {
+        "base": 27,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sn_breakthrough": {
+      "cooldown": 12,
+      "component": {
+        "base": 300,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sn_limit_break": {
+      "cooldown": 40,
+      "component": null
+    },
+    "solar_burst": {
+      "cooldown": 9,
+      "component": {
+        "base": 72,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sonic_blow": {
+      "cooldown": 7,
+      "component": {
+        "base": 37,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "soul_collect": {
+      "cooldown": 22,
+      "component": null
+    },
+    "soul_curse": {
+      "cooldown": 14,
+      "component": null
+    },
+    "soul_explosion": {
+      "cooldown": 8,
+      "component": null
+    },
+    "soul_strike": {
+      "cooldown": 1.7,
+      "component": null
+    },
+    "spear_boomerang": {
+      "cooldown": 7,
+      "component": {
+        "base": 69,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "spear_quicken": {
+      "cooldown": 24,
+      "component": null
+    },
+    "spirit_charm": {
+      "cooldown": 20,
+      "component": null
+    },
+    "spore_explosion": {
+      "cooldown": 9,
+      "component": {
+        "base": 121,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "spread_attack": {
+      "cooldown": 1.8,
+      "component": {
+        "base": 26,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sprint": {
+      "cooldown": 12,
+      "component": null
+    },
+    "star_emperor_advent": {
+      "cooldown": 12,
+      "component": {
+        "base": 26,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "steal_coin": {
+      "cooldown": 5,
+      "component": {
+        "base": 160,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "storm_gust": {
+      "cooldown": 16,
+      "component": {
+        "base": 90,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "summon_flora": {
+      "cooldown": 16,
+      "component": null
+    },
+    "summon_spheres": {
+      "cooldown": 10,
+      "component": {
+        "base": 46,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "swirling_petal": {
+      "cooldown": 9,
+      "component": {
+        "base": 50,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "sword_dance": {
+      "cooldown": 9,
+      "component": null
+    },
+    "tetra_vortex": {
+      "cooldown": 10,
+      "component": {
+        "base": 51,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "throw_stone": {
+      "cooldown": 2.5,
+      "component": {
+        "base": 24,
+        "levelGrowth": 0.25,
+        "matchingCalls": 1
+      }
+    },
+    "thunderstorm": {
+      "cooldown": 5,
+      "component": null
+    },
+    "tiger_cannon": {
+      "cooldown": 10,
+      "component": {
+        "base": 740,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "tornado_kick": {
+      "cooldown": 2.2,
+      "component": {
+        "base": 31,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "tracking": {
+      "cooldown": 3.5,
+      "component": {
+        "base": 105,
+        "levelGrowth": 0.25,
+        "matchingCalls": 1
+      }
+    },
+    "triangle_shot": {
+      "cooldown": 5,
+      "component": {
+        "base": 146,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "triple_action": {
+      "cooldown": 1,
+      "component": null
+    },
+    "union": {
+      "cooldown": 40,
+      "component": null
+    },
+    "universe_stance": {
+      "cooldown": 24,
+      "component": null
+    },
+    "vacuum_extreme": {
+      "cooldown": 13,
+      "component": null
+    },
+    "varetyr_spear": {
+      "cooldown": 8,
+      "component": {
+        "base": 86,
+        "levelGrowth": 0.15,
+        "matchingCalls": 1
+      }
+    },
+    "vending": {
+      "cooldown": 18,
+      "component": null
+    },
+    "venom_dust": {
+      "cooldown": 12,
+      "component": null
+    },
+    "venom_knife": {
+      "cooldown": 1.94,
+      "component": {
+        "base": 62,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "volcano": {
+      "cooldown": 18,
+      "component": null
+    },
+    "vulcan_arm": {
+      "cooldown": 2.51,
+      "component": {
+        "base": 19,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "warg_strike": {
+      "cooldown": 9,
+      "component": null
+    },
+    "warmth_sun": {
+      "cooldown": 16,
+      "component": null
+    },
+    "weapon_perfection": {
+      "cooldown": 24,
+      "component": null
+    },
+    "wind_cutter": {
+      "cooldown": 4,
+      "component": {
+        "base": 32,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    },
+    "windmill_rush": {
+      "cooldown": 24,
+      "component": null
+    },
+    "zeny_rain": {
+      "cooldown": 9,
+      "component": {
+        "base": 8,
+        "levelGrowth": 0.2,
+        "matchingCalls": 1
+      }
+    }
+  }
+}
