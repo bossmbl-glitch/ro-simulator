@@ -53,6 +53,8 @@ await withPreview({},async(browser,base)=>{
    await preview.getByText(/v2 模型推估（非遊戲實測 DPS）/).waitFor();
    await preview.getByText('來源傷害（Jerry／參考）',{exact:true}).click();
    await preview.getByText(/^迴旋斬：/).waitFor();
+   assert.match(await preview.getByText(/^迴旋斬：/).innerText(),/正傷害 120 次）／.*正傷害 120 次）/);
+   await preview.getByText('燃燒・伊芙莉特：未配置／未配置',{exact:true}).waitFor();
    assert.equal(await preview.getByRole('button',{name:/保存/}).count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    const diagnostics=preview.getByRole('region',{name:'v2 傷害事件診斷',exact:true});

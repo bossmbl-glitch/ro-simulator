@@ -1,3 +1,4 @@
+import {excludedEffects,sourceStatus} from './dummy-v2-status';
 import {DummyV2Diagnostics} from './DummyV2Diagnostics';
 import {useState} from 'react';
 import type {CardOption} from './card-loadout';
@@ -24,7 +25,11 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
  const [pair,setPair]=useState<ReturnType<typeof previewDummyV2>>();
  const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
- const unmodeledCards=resolved.filter(({card,ability})=>card.special.length&&!ability).map(({card})=>card.name);
+ const excluded=resolved.filter(({card,ability})=>card.special.length&&!ability)
+  .map(({card})=>({name:card.name,...excludedEffects(card.card.id%cardStep,card.special)}));
+ const unmodeledCards=excluded.map(c=>c.name);
+ const unknown=excluded.filter(c=>c.unknown).map(c=>c.name);
+ const support=excluded.filter(c=>c.support).map(c=>c.name);
  const keys=Object.keys(fields) as Field[];
  const missing=keys.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
@@ -50,7 +55,8 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
   <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
   <p>暴擊率 {base.crit}% · 暴擊倍率 ×{base.critMultiplier} · 持續傷害加成 {base.dotBonus}% · HP 加成 {base.hpBonus}% · 燃燒暴擊 {base.burnCrit?'開':'關'} · 參考招牌 ×{reference}</p>
   <p>{base.direct.basis==='measured-input-estimate'?'手填單次暴擊 '+base.direct.measuredCrit+'，不再套用招牌及首領倍率。':'配裝推估，技能加成 '+base.skillBonus+'%。'}已裝備 {cards.length} 張卡，已建模特效 {abilities.length} 張。</p>
-  {!!unmodeledCards.length&&<p>未計入的特效：{unmodeledCards.join('、')}</p>}
+  {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
+  {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}
   <p>下列條件只供 v2 使用，請依已知數值填寫。無受擊請將間隔與傷害填 0，未套用 Jerry 招牌請填 1。{panelHp!==undefined&&'面板估計最大 HP 為 '+panelHp+'。'}</p>
   <div className="loadout-fields dummy-fields">
    {keys.map(k=><label key={k}>{fields[k]}<input required type="number" step="any" inputMode="decimal" value={values[k]}
@@ -67,7 +73,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
    <p>主目標 DPS：Jerry {format(pair.jerry.primaryDps)}／參考 {format(pair.reference.primaryDps)}</p>
    <details><summary>來源傷害（Jerry／參考）</summary>
     <ul>{(Object.keys(pair.jerry.report) as (keyof typeof sourceNames)[]).map(k=>
-     <li key={k}>{sourceNames[k]}：{format(pair.jerry.report[k].damage)}／{format(pair.reference.report[k].damage)}</li>)}</ul>
+     <li key={k}>{sourceNames[k]}：{sourceStatus(pair.jerry,k,format)}／{sourceStatus(pair.reference,k,format)}</li>)}</ul>
    </details>
   </div>}
   {pair&&<DummyV2Diagnostics key={generation} pair={pair} controls={{...values,trialId:'',measured}}/>}
