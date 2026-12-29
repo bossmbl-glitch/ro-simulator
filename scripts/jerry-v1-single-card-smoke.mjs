@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 await withPreview({},async(browser,base)=>{
@@ -15,7 +16,7 @@ await withPreview({},async(browser,base)=>{
     data.draft.ascensionTargets={defaultGoal:2,byCard:{}};data.cardPrices={...data.cardPrices,'4678:0:6':1000};
     localStorage.setItem(key,JSON.stringify(data));
    },key);
-   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
    const raw=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
    const before=await raw();
    await dummy.getByText('單卡移除效益（同場景模型）',{exact:true}).click();
@@ -35,9 +36,9 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await table.count(),0);assert.equal(await calculate.count(),0);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
    assert.equal(await table.count(),0);
-   await dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true}).selectOption({index:1});
+   await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await calculate.count(),0);assert.equal(await table.count(),0);
-   await dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true}).selectOption('');
+   await chooseDummyTrial(dummy,'');
    // Existing ascension plan is shared with this explicit, read-only efficiency comparison.
    await dummy.getByText('升階 GS／DPS／材料成本效益',{exact:true}).click();
    const upgrade=dummy.getByRole('region',{name:'升階效益試算',exact:true});
@@ -58,9 +59,9 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await upgradeTable.count(),0);assert.match(await upgradeResult.innerText(),/DPS 未知/);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
    assert.equal(await upgradeResult.count(),0);
-   await dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true}).selectOption({index:1});
+   await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await upgradeButton.count(),0);
-   await dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true}).selectOption('');
+   await chooseDummyTrial(dummy,'');
    assert.equal(await upgradeResult.count(),0);
    const after=await raw();
    assert.deepEqual(after.draft,before.draft);assert.deepEqual(after.owned,before.owned);

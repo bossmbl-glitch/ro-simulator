@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 
@@ -15,7 +16,7 @@ await withPreview({},async(browser,base)=>{
     data.draft.selected={...data.draft.selected,'accessory-left:0':'4430:0:6'};
     localStorage.setItem(key,JSON.stringify(data));
    },storageKey);
-   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('合成 v2 試卡');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
@@ -23,12 +24,14 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(k=>!!JSON.parse(localStorage.getItem(k)).characters.activeId,storageKey);
    const before=await raw();
    const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
-   await toggle.click();
+   await openDummyDetails(toggle);
    const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});
-   await trial.selectOption('4238');
+   await chooseDummyTrial(dummy,'4238');
    const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
    await compare.waitFor();
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true}).isEnabled(),false);
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    const selectVersion=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
    await selectVersion.selectOption('4238:0:5');
    await compare.getByText(/4238:0:5/).waitFor();
@@ -62,7 +65,7 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByText(/不能用原配裝實測值推測試用傷害/).waitFor();
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
    assert.equal(await result.count(),0);
-   await trial.selectOption('');await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).waitFor();
+   await chooseDummyTrial(dummy,'');await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).waitFor();
    assert.equal(await raw(),before,'transient trial must not write role, inventory or history');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);

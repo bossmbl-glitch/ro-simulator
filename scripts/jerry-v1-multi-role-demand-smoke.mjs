@@ -23,11 +23,11 @@ await withPreview({},async(browser,base)=>{
    },{key,journal,version:CURRENT_MODEL});
    await page.reload({waitUntil:'networkidle'});await page.getByRole('button',{name:'我的庫存',exact:true}).click();
    const before=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-   await page.getByText('跨模擬角色卡片需求與升階缺口',{exact:true}).click();
+   {const advanced=page.locator('.inventory-advanced-tools');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').first().click(); }await page.getByText('跨模擬角色卡片需求與升階缺口',{exact:true}).click();
    const region=page.getByRole('region',{name:'跨模擬角色需求',exact:true});
    const a=region.getByRole('combobox',{name:'需求方案 合成甲',exact:true}),b=region.getByRole('combobox',{name:'需求方案 合成乙',exact:true});
    const compute=region.getByRole('button',{name:'試算所選角色需求',exact:true});
-   assert.equal(await compute.isEnabled(),false);assert.equal(await a.locator('option[value="2"]').isDisabled(),true);
+   assert.equal(await compute.isEnabled(),false);assert.equal(await a.locator('option[value="2"]').isDisabled(),false);
    await a.selectOption('0');await b.selectOption('0');await compute.click();
    const demand=region.locator('[data-demand-key="4678:0:6"]'),target=region.locator('[data-demand-key="4678:1"]');
    await region.getByText(/各版本目前配置與升階目標/).click();
@@ -42,14 +42,14 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await demand.getAttribute('data-demand-current'),'2');
    assert.equal(await region.locator('[data-demand-key="4997:0:6"]').getAttribute('data-demand-gap'),'1');
    await region.getByText(/共享卡冊試算的升階材料缺口/).click();
-   assert.equal(await region.locator('[data-material-key="4997:0:6"]').getAttribute('data-material-missing'),'5');
+   assert.equal(await region.locator('[data-material-key="4997:0:6"]').getAttribute('data-material-missing'),'3');
    assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),before);
    // A structurally valid legacy import can carry a nonexistent dormant socket.
    // Do not silently turn an unknown slot into a definitive demand total.
    await page.evaluate(key=>{const d=JSON.parse(localStorage.getItem(key));d.characters.profiles.b.draft.selected['unknown:0']='4678:0:6';localStorage.setItem(key,JSON.stringify(d));},key);
    await page.reload({waitUntil:'networkidle'});await page.getByRole('button',{name:'我的庫存',exact:true}).click();
    const invalidBefore=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-   await page.getByText('跨模擬角色卡片需求與升階缺口',{exact:true}).click();
+   {const advanced=page.locator('.inventory-advanced-tools');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').first().click(); }await page.getByText('跨模擬角色卡片需求與升階缺口',{exact:true}).click();
    await b.selectOption('0');await compute.click();
    await region.getByRole('alert').getByText(/孔位無法核對/).waitFor();
    assert.equal(await demand.count(),0);

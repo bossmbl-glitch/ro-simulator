@@ -1,5 +1,27 @@
 [
   {
+    "date": "2026-12-29",
+    "title": "JERRY V1.0-rc.2｜第一輪驗收修正",
+    "items": [
+      {
+        "text": "統一暮色藍灰與暖色文字，卡片圖鑑改雙欄、關卡章節正序、管理入口清楚呈現",
+        "href": "?page=cards"
+      },
+      {
+        "text": "調整裝備解析與副本別西卜觀察版本，修正固定天賦被動、角色數值與精度",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "四套完整角色方案獨立、角色介面與庫存簡化；普通副本升階成本改採 Jerry 規則",
+        "href": "?page=card-loadout"
+      },
+      {
+        "text": "木樁改為三頁籤、精確公式展開；39 種既有傷害模型及 44 種獨立事件參考核心（35 種已接介面）、27 組套裝條件與部分事件試算，尚未完整併入總 DPS",
+        "href": "?page=card-loadout"
+      }
+    ]
+  },
+  {
     "date": "2026-12-24",
     "title": "卡片合成倍率說明",
     "items": [
@@ -115,19 +137,58 @@
     "date": "2026-12-20",
     "title": "第四、五章圖鑑與英雄壓力",
     "items": [
-      { "text": "裝備套裝介面調整", "href": "?page=sets" },
-      { "text": "介面調整，卡片套裝獨立分頁，精簡手機卡片頁與裝備詳情，裝備新增固定詞綴標示、主屬性快篩並合併掉落來源篩選", "href": "?page=items" },
-      { "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力", "href": "?page=cards&mode=sets" },
-      { "text": "更新監視者卡片砲台數量，補上 V0.28.32～V0.28.35 公告（七張卡改造成長已恢復）", "href": "?page=cards" },
-      { "text": "新增 42 件裝備與掉落來源", "href": "?page=items" },
-      { "text": "新增英雄壓力、大招與中王規則", "href": "?page=events#hero-pressure" },
-      { "text": "新增傭兵配點與技能說明", "href": "?page=combat&merc=1#newsys" },
-      { "text": "新增洗鍊礦石取得與使用方式", "href": "?page=combat#reforge" },
-      { "text": "更新遠征副本每日次數與擲骰規則", "href": "?page=stages&raid=all&rules=1" },
-      { "text": "補上主城、回購與公會規則", "href": "?page=events#v02831" },
-      { "text": "經驗值計算回到「遊戲機制 → 更多主題」", "href": "?page=combat#experience" },
-      { "text": "精煉與升星表標出每級數值倍率", "href": "?page=combat#refine" },
-      { "text": "詞條說明補上穿透、光環、遠程打擊與地面範圍的實際判定，技能頁可直接連過去", "href": "?page=combat#terms" }
+      {
+        "text": "裝備套裝介面調整",
+        "href": "?page=sets"
+      },
+      {
+        "text": "介面調整，卡片套裝獨立分頁，精簡手機卡片頁與裝備詳情，裝備新增固定詞綴標示、主屬性快篩並合併掉落來源篩選",
+        "href": "?page=items"
+      },
+      {
+        "text": "新增 48 張卡片與 8 組卡片套裝，更新英雄卡特殊效果與卡片戰力",
+        "href": "?page=cards&mode=sets"
+      },
+      {
+        "text": "更新監視者卡片砲台數量，補上 V0.28.32～V0.28.35 公告（七張卡改造成長已恢復）",
+        "href": "?page=cards"
+      },
+      {
+        "text": "新增 42 件裝備與掉落來源",
+        "href": "?page=items"
+      },
+      {
+        "text": "新增英雄壓力、大招與中王規則",
+        "href": "?page=events#hero-pressure"
+      },
+      {
+        "text": "新增傭兵配點與技能說明",
+        "href": "?page=combat&merc=1#newsys"
+      },
+      {
+        "text": "新增洗鍊礦石取得與使用方式",
+        "href": "?page=combat#reforge"
+      },
+      {
+        "text": "更新遠征副本每日次數與擲骰規則",
+        "href": "?page=stages&raid=all&rules=1"
+      },
+      {
+        "text": "補上主城、回購與公會規則",
+        "href": "?page=events#v02831"
+      },
+      {
+        "text": "經驗值計算回到「遊戲機制 → 更多主題」",
+        "href": "?page=combat#experience"
+      },
+      {
+        "text": "精煉與升星表標出每級數值倍率",
+        "href": "?page=combat#refine"
+      },
+      {
+        "text": "詞條說明補上穿透、光環、遠程打擊與地面範圍的實際判定，技能頁可直接連過去",
+        "href": "?page=combat#terms"
+      }
     ]
   },
   {

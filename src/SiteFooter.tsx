@@ -2,6 +2,7 @@ import {useEffect,useRef} from 'react';
 import {ChevronDown,ExternalLink} from 'lucide-react';
 import './site-footer.css';
 import updates from './data/wiki-updates.json';
+import {SITE_BUILD_VERSION,SITE_BUILD_STAGE} from './site-build-version';
 
 const updatedAt=import.meta.env.VITE_WIKI_UPDATED_AT as string;
 const updatedLabel=new Intl.DateTimeFormat('sv-SE',{
@@ -36,6 +37,7 @@ function WikiUpdates(){
  return <details className="wiki-updates" ref={ref}>
   <summary>更新紀錄 <ChevronDown size={14} aria-hidden="true"/></summary>
   <div className="wiki-updates-body">
+   <p className="wiki-updates-time">網站版本：<strong>{SITE_BUILD_VERSION}</strong> · {SITE_BUILD_STAGE}</p>
    <p className="wiki-updates-time">最後更新：<time dateTime={updatedAt}>{updatedLabel}</time>（台灣時間）</p>
    <p className="wiki-updates-description">本站功能、資料補充與修正紀錄，非遊戲官方更新公告。</p>
    <UpdateEntries entries={updates.slice(0,3)}/>
@@ -50,6 +52,7 @@ export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
  return <nav className="site-top-links" aria-label="網站工具">
   <div className="site-top-links-inner">
    <WikiUpdates/>
+   <a className="private-management-nav" href="?page=private-updates">私人更新管理</a>
    {feedbackHref&&<a href={feedbackHref} target="_blank" rel="noopener noreferrer">問題回報／功能許願</a>}
   </div>
  </nav>;
@@ -58,7 +61,7 @@ export function SiteTopLinks({feedbackHref}:{feedbackHref?:string}){
 export function SiteFooter({publicMode}:{publicMode:boolean}){
  return <footer className="site-footer" aria-label="網站聲明">
   <div className="site-footer-inner">
-   <p className="site-footer-lead">私人維基 · 免費 · 非官方</p>
+   <p className="site-footer-lead">私人維基 · 免費 · 非官方 · {SITE_BUILD_VERSION}</p>
    <p className="site-footer-intro">本站整理《RO 倖存者》的裝備、卡片、怪物、關卡與職業天賦資訊；本網站由玩家獨立製作，與伺服器營運團隊、遊戲開發者及權利人均無隸屬或合作關係。資料來源與適用版本分開標示。</p>
    <details className="site-footer-disclosure">
     <summary>資料來源與著作權聲明 <ChevronDown size={16} aria-hidden="true"/></summary>
@@ -70,7 +73,6 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
     </div>
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
-    <a href="?page=private-updates">私人更新管理</a>
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/bossmbl-glitch/ro-simulator" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>

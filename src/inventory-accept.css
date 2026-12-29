@@ -1,0 +1,20 @@
+/* Simplified inventory only; keep existing loadout and transaction styling. */
+.inventory-primary-actions{display:flex;flex-wrap:wrap;gap:6px}
+.inventory-primary-actions>button{min-height:38px;flex:1 0 auto}
+.inventory-count-note{font-size:.86rem;color:var(--wiki-muted);overflow-wrap:anywhere}
+.inventory-simple-table{table-layout:fixed}
+.inventory-simple-table th:first-child{width:39%}
+.inventory-simple-table th:not(:first-child){width:20.33%;text-align:end}
+.inventory-simple-table :is(th,td){overflow-wrap:anywhere;white-space:normal!important}
+.inventory-simple-table td:not(:first-child){text-align:end;font-variant-numeric:tabular-nums}
+.inventory-simple-table td[data-missing="true"]{color:var(--wiki-accent);font-weight:700}
+.inventory-simple-table td:nth-child(2)>strong,.inventory-simple-table td:nth-child(2)>small{display:block}
+.inventory-simple-table td:nth-child(2) .loadout-stock-edit{display:block;margin-inline-start:auto;max-width:100%;font-size:.74rem;line-height:1.2}
+.inventory-secondary-tools{display:grid;gap:6px;min-width:0}
+.inventory-advanced-tools>.loadout-section{margin-block:6px}
+@media(max-width:500px){
+ .inventory-primary-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .inventory-simple-table th:first-child{width:39%}
+ .inventory-simple-table th:not(:first-child){font-size:.76rem}
+ .inventory-simple-table td:nth-child(2) .loadout-stock-edit{padding-inline:3px}
+}

@@ -12,6 +12,19 @@ await withPreview({},async(browser,base)=>{
    const count=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned['4678:0:6']);
    await page.getByRole('button',{name:'我的庫存',exact:true}).click();
    const inventoryTable=page.locator('table.loadout-inventory');
+   assert.deepEqual(await inventoryTable.locator('thead th').allTextContents(),['卡片／版本','實際持有','本方案需要','缺少']);
+   const primary=page.getByRole('group',{name:'常用庫存功能',exact:true});
+   assert.deepEqual(await primary.getByRole('button').allTextContents(),['新增卡片','庫存紀錄','升階需求','庫存估值']);
+   assert.equal(await page.locator('.inventory-advanced-tools').getAttribute('open'),null);
+   await primary.getByRole('button',{name:'庫存紀錄'}).click();
+   assert.notEqual(await page.locator('.inventory-income').getAttribute('open'),null);
+   await page.locator('.inventory-income>summary').click();
+   await primary.getByRole('button',{name:'庫存估值'}).click();
+   assert.notEqual(await page.locator('.cardbook-valuation').getAttribute('open'),null);
+   await page.locator('.cardbook-valuation>summary').click();
+   await primary.getByRole('button',{name:'升階需求'}).click();
+   await page.getByRole('dialog',{name:'升階目標'}).waitFor();
+   await page.getByRole('dialog',{name:'升階目標'}).getByRole('button',{name:'關閉',exact:true}).click();
    const sameName=page.getByLabel('同名分組',{exact:true});
    await sameName.check();
    const group=inventoryTable.getByRole('button',{name:'傘蜥王卡片 · 2 個版本',exact:true});
@@ -69,7 +82,7 @@ await withPreview({},async(browser,base)=>{
    console.log('PASS observed craft '+width+'px: actual amounts, insufficient/cancel, quota retry, no simulation mutation, undo');
    // Real UI: an observed completed bag craft and one witnessed empty physical
    // socket placement are a single transaction, never a simulated card selection.
-   await page.getByText('實體卡片占用對帳',{exact:true}).click();
+   {const advanced=page.locator('.inventory-advanced-tools');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').first().click(); }await page.getByText('實體卡片占用對帳',{exact:true}).click();
    const physical=page.getByRole('region',{name:'實體卡片占用對帳',exact:true});
    await physical.getByRole('checkbox',{name:/已逐筆確認未插卡冊張數/}).check();
    await physical.getByRole('button',{name:'預覽實體對帳'}).click();
@@ -94,6 +107,10 @@ await withPreview({},async(browser,base)=>{
    assert.equal(ledger.history.length,originalCombined.inventoryJournal.state.history.length+1);
    assert.equal(JSON.parse(ledger.history.at(-1).signature).request.operations[0].kind,'observe-craft-socket');
    for(const key of ['draft','characters','saves'])assert.deepEqual(afterCombined[key],originalCombined[key]);
+   const physicalOnly=inventoryTable.locator('tr[data-inventory-key="4678:1"]');
+   assert.equal(await physicalOnly.getAttribute('data-inventory-holding'),'1');
+   assert.equal(await physicalOnly.getAttribute('data-inventory-demand'),'0');
+   assert.equal(await physicalOnly.getAttribute('data-inventory-shortage'),'0');
    assert.equal(await craftPreview.isEnabled(),false);
    await page.reload({waitUntil:'networkidle'});
    await page.getByRole('button',{name:'我的庫存',exact:true}).click();
@@ -112,7 +129,6 @@ await withPreview({},async(browser,base)=>{
    const back=page.getByRole('button',{name:'返回模擬插卡',exact:true});if(await back.count())await back.click();
    await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'裝備插卡',exact:true}).click();
    await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();
-   await page.getByRole('group',{name:'插卡孔位'}).getByRole('button').first().click();
    const picker=page.getByRole('dialog');
    await picker.getByRole('group',{name:'換卡來源'}).getByRole('button',{name:'我的庫存',exact:true}).click();
    await picker.getByRole('button',{name:/傘蜥王卡片/}).first().click();
@@ -135,8 +151,12 @@ await withPreview({},async(browser,base)=>{
    const actual=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned);
    assert.deepEqual(await actual(),{});
    const totals=page.getByLabel('庫存統計');
-   assert.match(await totals.innerText(),/模擬已插\s*1 張/);
-   assert.match(await totals.innerText(),/卡冊\s*0 張/);
+   assert.match(await totals.innerText(),/本方案需要\s*1 張/);
+   assert.match(await totals.innerText(),/實際持有（已記卡冊）\s*0 張/);
+   assert.match(await totals.innerText(),/缺少（暫估）\s*1 張/);
+   const referenceRow=page.locator('table.inventory-simple-table tr[data-inventory-demand="1"]');
+   assert.equal(await referenceRow.getAttribute('data-inventory-holding'),'0');
+   assert.equal(await referenceRow.getAttribute('data-inventory-shortage'),'1');
    await page.getByLabel('目前模擬方案升階試算缺口',{exact:true}).check();
    const missing=page.locator('table.loadout-inventory tr[data-inventory-key]').filter({hasText:'試算缺'});
    assert.ok(await missing.count()>0);
@@ -159,8 +179,9 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('button',{name:'反查模擬使用 '+lookupKey,exact:true}).click();
    const lookup=page.getByRole('dialog',{name:'模擬卡片使用反查'});
    await lookup.getByRole('heading',{name:'已保存模擬角色：反查合成角色',exact:true}).waitFor();
-   assert.match(await lookup.innerText(),/武器方案 2/);
-   assert.match(await lookup.innerText(),/共享裝備記錄/);
+   const savedRole=lookup.locator('section').filter({has:page.getByRole('heading',{name:'已保存模擬角色：反查合成角色',exact:true})});
+   assert.match(await savedRole.innerText(),/完整配裝方案 2：garment:0、main:0/);
+   assert.deepEqual(await savedRole.locator('li').allTextContents(),['完整配裝方案 1：garment:0','完整配裝方案 2：garment:0、main:0','完整配裝方案 3：garment:0','完整配裝方案 4：garment:0']);
    await lookup.getByRole('button',{name:'關閉',exact:true}).click();
    assert.deepEqual(await actual(),{});
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));

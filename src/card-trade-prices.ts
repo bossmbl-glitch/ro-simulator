@@ -7,7 +7,7 @@ import {canFuse, fusionTier, scaleFee, FUSION_RULES} from './card-fusion.ts';
 import {cardKey} from './card-loadout.ts';
 import type {CardOption} from './card-loadout.ts';
 import {loadoutRecipes} from './loadout-cost.ts';
-import type {LapRules} from './types';
+import type {LapRules,Stage} from './types';
 
 type ListingSource = {total:number;quantity?:number};
 type AuctionSnapshot = Readonly<Record<string,ListingSource & {average?:number}>>;
@@ -85,8 +85,8 @@ export function cardPriceTrend(key:string):'up'|'down'|undefined {
  return change > 0 ? 'up' : 'down';
 }
 
-function tradeRecipes(options:CardOption[],rules:LapRules) {
- const recipes = new Map(loadoutRecipes(options,rules).map(recipe => [recipe.output,recipe]));
+function tradeRecipes(options:CardOption[],rules:LapRules,stages?:ReadonlyMap<string,Stage>) {
+ const recipes = new Map(loadoutRecipes(options,rules,stages).map(recipe => [recipe.output,recipe]));
  for (const {card,key,lap} of options) {
   if (lap === null || lap <= 1 || !canFuse(card)) continue;
   const fee = FUSION_RULES.fees[lap-2];
@@ -97,8 +97,8 @@ function tradeRecipes(options:CardOption[],rules:LapRules) {
  return recipes;
 }
 
-export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
- const recipes = tradeRecipes(options,rules);
+export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES,stages?:ReadonlyMap<string,Stage>) {
+ const recipes = tradeRecipes(options,rules,stages);
  const estimates = new Map<string,{value:number;reference:string;steps:number}>();
  for (const [reference,average] of Object.entries(averages)) {
   let value = average;
@@ -116,8 +116,8 @@ export function estimateEarlierCardPrices(options:CardOption[],rules:LapRules,av
 }
 
 
-export function estimateLaterCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES) {
- const recipes = new Map([...tradeRecipes(options,rules).values()].map(recipe=>[recipe.source,recipe]));
+export function estimateLaterCardPrices(options:CardOption[],rules:LapRules,averages = TRADE_AVERAGES,stages?:ReadonlyMap<string,Stage>) {
+ const recipes = new Map([...tradeRecipes(options,rules,stages).values()].map(recipe=>[recipe.source,recipe]));
  const estimates = new Map<string,{value:number;reference:string;steps:number}>();
  for (const [reference,average] of Object.entries(averages)) {
   let value = average;

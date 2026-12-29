@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 await withPreview({},async(browser,base)=>{
@@ -18,11 +19,11 @@ await withPreview({},async(browser,base)=>{
     }}},null]};
     localStorage.setItem(key,JSON.stringify(data));
    },key);
-   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    await dummy.getByLabel('測試時間（秒）',{exact:true}).fill('6');
-   await dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}).click();
-   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
+   await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
+   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
    await preview.getByText(/已裝備 1 張卡，已建模特效 1 張/).waitFor();
    const raw=()=>page.evaluate(key=>localStorage.getItem(key),key);
    const before=await raw();
@@ -41,7 +42,7 @@ await withPreview({},async(browser,base)=>{
    const vals=await table.locator('tbody td').allTextContents();
    assert.deepEqual(vals.slice(0,4),vals.slice(4,8));
    assert.notDeepEqual(vals.slice(0,4),vals.slice(8,12));
-   assert.equal(vals[12],'未設定，傷害未知');
+   assert.deepEqual(vals.slice(12,16),vals.slice(0,4));
    await compare.getByRole('combobox',{name:'v2 移除孔位'}).selectOption('head-top:0');
    await compare.getByRole('button',{name:'準備 v2 單卡移除'}).click();
    await compare.getByRole('button',{name:'計算 v2 單卡移除差值'}).click();

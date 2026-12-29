@@ -149,8 +149,8 @@ assert.equal(webManifest.id,'./','Web manifest id mismatch');
 assert.equal(webManifest.start_url,'./','Web manifest start_url mismatch');
 assert.equal(webManifest.scope,'./','Web manifest scope mismatch');
 assert.equal(webManifest.display,'standalone','Web manifest must use standalone display');
-assert.equal(webManifest.background_color,'#121b1e','Web manifest background_color mismatch');
-assert.equal(webManifest.theme_color,'#151d21','Web manifest theme_color mismatch');
+assert.equal(webManifest.background_color,'#1b2530','Web manifest background_color mismatch');
+assert.equal(webManifest.theme_color,'#1b2530','Web manifest theme_color mismatch');
 assert.ok(webManifest.name&&webManifest.short_name,'Web manifest missing name or short_name');
 const expectedManifestIcons=[
  {src:'./icons/icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
@@ -181,7 +181,7 @@ for (const page of [html]) {
  assert.match(page,/<meta name="referrer" content="no-referrer">/);
  assert.match(page,/<link rel="manifest" href="\.\/manifest\.webmanifest"\s*\/?>/);
  assert.match(page,/<link rel="apple-touch-icon" sizes="180x180" href="\.\/icons\/apple-touch-icon\.png"\s*\/?>/);
- assert.match(page,/<meta name="theme-color" content="#151d21"\s*\/?>/);
+ assert.match(page,/<meta name="theme-color" content="#1b2530"\s*\/?>/);
 }
 assert.ok(!shipped.some(file=>/card-loadout-worker[^/]*\.js$/.test(file)),'Card loadout worker must ship inside the page bundle');
 const publicEntry=html.match(/<script[^>]+src="([^"]+\.js)"/)?.[1];

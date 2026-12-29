@@ -1,3 +1,4 @@
+import {SITE_BUILD_VERSION,SITE_BUILD_STAGE} from './site-build-version';
 import {exportManagement,previewManagementBackup} from './management-backup';
 import {useMemo,useState} from 'react';
 import {useTalentCatalog} from './useTalentCatalog';
@@ -197,6 +198,7 @@ export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:
   const url=URL.createObjectURL(new Blob([JSON.stringify(raw)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='jerry-local-recovery.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  return <div className="private-updates">
+  <section className="loadout-section" aria-label="網站驗收版本"><h2>網站版本紀錄</h2><p><strong>{SITE_BUILD_VERSION}</strong> · {SITE_BUILD_STAGE}。網站版本與遊戲規則版本分開，並不代表已發布正式版。完整變更請看網站頂列更新紀錄。</p></section>
   <p>管理資料只存在此瀏覽器，不會上傳。這個入口不是存取權限限制。正式版本切換仍須核准發布；候選快照不會改動實際庫存或歷史角色。</p>
   {stored.error&&<p role="alert">{stored.error}</p>}
   <section className="loadout-section"><h2>本機資料健康</h2><p role="status">{health.empty?'尚無角色存檔':health.valid?'既有存檔格式通過檢查':'存檔或交易歷史無效，請先備份並還原有效資料'}；{health.profiles.length} 個模擬角色；{health.history} 筆庫存歷史。</p>

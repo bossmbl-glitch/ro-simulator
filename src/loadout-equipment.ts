@@ -3,7 +3,7 @@ import type {Coefficients} from './difficulty-rule-comparison.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './equipment-gs.ts';
-import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearAffixMultiplier,gearRecord,isOneHandedGear,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
+import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearAffixMultiplier,equipmentHpStat,gearRecord,isOneHandedGear,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import gearSets from './data/hans-gear-sets.json' with {type:'json'};
 import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
@@ -32,12 +32,19 @@ export function readGearAffix(entry:string):{source:GearAffixSource;line:string}
 export const canRefineEquipment = (item:Equipment) =>
  !gearRecord(item)?.starter && ['weapon','shield','armor','head_top','garment','shoes'].includes(item.slot);
 
-// The player-provided Jerry panel confirms this item instance, without identifying its drop source.
-const JERRY_FEATHER_BERET:GearTierOption = {tier:10,raid:true,difficulty:5};
+// Reported Jerry item instances are selectable only in simulation. They are not
+// official HANS drop sources and must not enter the public acquisition catalog.
+const JERRY_OBSERVED_GEAR:Readonly<Record<number,GearTierOption>>={
+ 5170:{tier:10,raid:true,difficulty:5},2718:{tier:10,raid:false},
+};
+export function observedGearVersion(item:Equipment,version:GearTierOption){
+ const observed=JERRY_OBSERVED_GEAR[item.id];
+ return !!observed&&gearVersionKey(observed)===gearVersionKey(version);
+}
 export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
  const options = [...equipmentVersionOptions(item,stages),...equipmentEnhancedPreviews(item)];
- const observedKey = gearVersionKey(JERRY_FEATHER_BERET);
- if(item.id===5170&&!options.some(option=>gearVersionKey(option)===observedKey))options.push(JERRY_FEATHER_BERET);
+ const observed=JERRY_OBSERVED_GEAR[item.id];
+ if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
  return options;
 }
 
@@ -89,7 +96,7 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
  const refined=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier,affixes,legacyAffixes},coefficients?.multiplier) : null;
  const baseRule=base?.rules[job];
  const scoreRule=refined?.rules[job];
- const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier,coefficients?.multiplier) : []),
+ const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier,coefficients?.multiplier,true) : []),
   ...[...fixedEquipmentEffects(item,version,coefficients?.multiplier),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
  const observed = new Map<string,string>();
  for (const [key,label] of gearPanelStatFields) {
@@ -120,7 +127,7 @@ export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<str
  for (const line of effects.flat()) {
   const entry = /^(.+?) ([+-]\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(line.trim());
   if (!entry) continue;
-  const base = gearMetricKeys.get(entry[1].toLowerCase());
+  const base = equipmentHpStat(entry[1],entry[3])??gearMetricKeys.get(entry[1].toLowerCase());
   if (base===undefined) continue;
   const unit = base==='regen' ? ' HP/s' : entry[3] ?? '';
   const key = base+unit;

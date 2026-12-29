@@ -1,0 +1,122 @@
+import {useMemo,useState,type ReactNode} from 'react';
+import type {CardOption} from './card-loadout';
+import {cardCoverage,effectGroups,setCoverage,type EffectGroup} from './dummy-card-coverage';
+import {sourceNames} from './dummy-v2-labels';
+import {dummyV2Sources} from './dummy-v2-report';
+import type {V2Report} from './dummy-v2-scene';
+import type {DamageLedger} from './damage-event-ledger';
+import {resolveJerrySets} from './jerry-set-model';
+import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
+import {EFFECT_V3_IMPLEMENTED} from './effect-v3-event-contract';
+import {EFFECT_HIT_IDS} from './effect-v3-hit-batch';
+import {EFFECT_V3_CAST_IMPLEMENTED} from './effect-v3-cast-batch';
+import {EFFECT_V3_TIMED_IDS} from './effect-v3-timed';
+import {EFFECT_V3_EXTRA_TIMED_IDS} from './effect-v3-extra-timed';
+
+import {EFFECT_DODGE_IDS} from './effect-v3-dodge-batch';
+
+import {EFFECT_V3_KILL_IMPLEMENTED} from './effect-v3-kill-batch';
+import {EFFECT_HIT_EXTRA_IDS} from './effect-v3-hit-extra';
+
+const referenceUiIds=new Set<number>([...EFFECT_V3_IMPLEMENTED,...EFFECT_HIT_IDS,...EFFECT_V3_CAST_IMPLEMENTED,...EFFECT_V3_TIMED_IDS,...EFFECT_V3_EXTRA_TIMED_IDS,...EFFECT_DODGE_IDS]);
+const referenceIds=new Set<number>([...referenceUiIds,...EFFECT_DODGE_IDS,...EFFECT_V3_KILL_IMPLEMENTED,...EFFECT_HIT_EXTRA_IDS]);
+
+export type CoverageRun={key:'jerry'|'reference';label:string;report:V2Report;primaryBoss:boolean;ledger?:DamageLedger};
+export type CoverageCapture={runs:CoverageRun[];trace?:()=>CoverageRun[]};
+export type EquippedEffectSlot={slotId:string;card:CardOption};
+export type EffectReferenceProps={card:CardOption;cardStep:number;equipped:readonly EquippedEffectSlot[];runs:readonly CoverageRun[]};
+const statuses={'modeled-partial':'部分模型接入','missing':'未建模／待查','support':'輔助效果'};
+const paramLabels:Record<string,string>={chance:'觸發機率',cd:'冷卻（秒）',secs:'持續時間（秒）',every:'定時週期（秒）',
+ n:'計數條件',stacks:'層數條件',max:'上限',pct:'倍率參數',mult:'倍率',r:'範圍（公尺）',range:'距離（公尺）',bounce:'連鎖數'};
+const num=(n:number)=>n!==0&&Math.abs(n)<.005?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:3});
+function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderReference}:{group:EffectGroup;cardStep:number;equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
+ const current=equipped.filter(c=>c.card.id%cardStep===group.id);
+ const [version,setVersion]=useState(current[0]?.key??group.defaultCard.key);
+ const card=group.versions.find(c=>c.key===version)??group.defaultCard;
+ const c=cardCoverage(card,cardStep);
+ const effect=c.model;
+ const referenced=referenceIds.has(c.base),referenceUi=referenceUiIds.has(c.base);
+ const isExact=current.some(x=>x.key===card.key);
+ return <details className="dummy-effect-entry" data-card-id={c.id} data-coverage={c.status}>
+  <summary><span>{group.defaultCard.card.name} <small>#{group.id} {current.length?'· 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">{effect?statuses[c.status]:referenced?referenceUi?'事件參考介面':'事件參考核心／待接介面':statuses[c.status]}</span></summary>
+  <div className="dummy-effect-body">
+   <label>效果版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
+   <p><strong>觸發類型：</strong>{c.trigger} · 效果階級 {c.level}</p>
+   <ul>{card.special.map((text,i)=><li key={i}>{text}</li>)}</ul>
+   <p>{c.reason}</p>{referenced&&<p>{referenceUi?'基底卡種已有獨立事件參考入口；所選精確版本及事件條件仍由模型核對，不計入共用 DPS。':'基底卡種已有參考核心，仍待接介面與整體驗證；不計入共用 DPS。'}</p>}
+   {c.params&&<details><summary>已收錄參數（圖鑑原值，不代表實測）</summary><dl className="dummy-effect-params">
+    {Object.entries(c.params).map(([key,val])=><div key={key}><dt>{paramLabels[key]??key} <small>{key}</small></dt><dd>{typeof val==='number'?num(val):String(val)}</dd></div>)}
+   </dl></details>}
+   {renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
+   {effect&&isExact&&runs.length>0?<div className="dummy-effect-result">
+    {runs.map(run=>{
+     const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
+     return <div key={run.key}><h4>{run.label} · 目前配置同類特效合計（非單張個別貢獻）</h4>
+      {sources.map(source=>{
+       const line=run.report[source],events=run.ledger?.events.filter(e=>e.effectId===source)??[];
+       return <div key={source}><strong>{sourceNames[source]}</strong>
+        {line.hits>0?<p>正傷害 {num(line.damage)}／主目標 {num(line.primary)} · 觸發 {line.activations} 次 · 命中 {line.hits} 次</p>:
+          <p>本場沒有正傷害事件。{line.activations>0?'模型有觸發，但未記錄正傷害。':'未記錄正傷害觸發；未達條件／機率或模型限制的具體原因待核。'}</p>}
+        {events.length>0&&<details><summary>實際事件公式代入（{events.length} 筆，先列前 12 筆）</summary>
+         <ul>{events.slice(0,12).map(e=><li key={e.id}>{e.time}s · {e.targetId==='target:0'?'主目標':e.targetId} · {num(e.amount??0)} 傷害 · {e.formula?.trace?.substituted??'公式未捕獲，未知'}<br/>
+          {e.formula?.trace&&<small>操作數：{JSON.stringify(e.formula.trace.inputs)}</small>}<br/><small>父事件：{e.parentId??'未知／無唯一父事件'}</small></li>)}</ul>
+         {events.length>12&&<p>完整事件請使用戰報事件診斷；此處只提供快速查閱。</p>}</details>}
+       </div>;
+      })}
+     </div>;
+    })}
+    {onTrace&&runs.some(run=>!run.ledger)&&<button type="button" onClick={onTrace}>追蹤本次特效公式</button>}
+   </div>:<p>{!isExact?'不是目前實插的同版本卡片，沒有可歸屬本場的單卡觸發次數。':runs.length===0?'請先完成木樁試算，再查看本場模型觸發或未觸發狀態。':'此卡未接入模型，不計入排名與 DPS。'}</p>}
+  </div>
+ </details>;
+}
+export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference}:{options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
+ const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[limit,setLimit]=useState(35);
+ const groups=useMemo(()=>effectGroups(options,cardStep),[options,cardStep]);
+ const sets=useMemo(()=>setCoverage(equipped,cardStep),[equipped,cardStep]);
+ const exactSets=useMemo(()=>{try{return {memberships:resolveJerrySets(equipped,cardStep),error:false}}catch{return {memberships:[],error:true}}},[equipped,cardStep]);
+ const equippedIds=new Set(equipped.map(c=>c.card.id%cardStep));
+ const statusesAtDefault=groups.map(g=>({group:g,status:cardCoverage(g.defaultCard,cardStep).status}));
+ const baseCount=new Set(groups.map(g=>g.base)).size;
+ const modeledCount=new Set(statusesAtDefault.filter(g=>g.status==='modeled-partial').map(g=>g.group.base)).size;
+ const referenceBases=new Set(groups.filter(g=>referenceIds.has(g.base)).map(g=>g.base));
+ const referenceUiBases=new Set(groups.filter(g=>referenceUiIds.has(g.base)).map(g=>g.base));
+ const knownBases=new Set(statusesAtDefault.filter(g=>g.status==='modeled-partial'||referenceBases.has(g.group.base)).map(g=>g.group.base));
+ const q=search.trim().toLocaleLowerCase('zh-TW');
+ const shown=statusesAtDefault.filter(({group,status})=>(filter==='all'||filter==='equipped'&&equippedIds.has(group.id)||filter==='event-reference'&&referenceBases.has(group.base)||filter==='unmodeled'&&status==='missing'&&!knownBases.has(group.base)||filter===status)&&
+  (!q||String(group.id).includes(q)||group.versions.some(v=>(v.name+' '+v.special.join(' ')).toLocaleLowerCase('zh-TW').includes(q))));
+ shown.sort((a,b)=>Number(equippedIds.has(b.group.id))-Number(equippedIds.has(a.group.id)));
+ const name=(id:number)=>groups.find(g=>g.id===id)?.defaultCard.card.name??options.find(c=>c.card.id%cardStep===id)?.card.name??'#'+id;
+ return <section aria-label="完整卡片及套裝特效圖鑑">
+  <h3>卡片特效完整盤點</h3>
+  <div className="dummy-coverage-summary">
+   <div><strong>{groups.length}</strong><span>圖鑑特效卡 ID（含英雄）</span></div>
+   <div><strong>{baseCount}</strong><span>基底卡種</span></div>
+   <div><strong>{modeledCount}</strong><span>共用 DPS 基底（部分接入）</span></div>
+   <div><strong>{referenceBases.size}</strong><span>獨立事件參考核心基底（部分條件）</span></div>
+   <div><strong>{referenceUiBases.size}</strong><span>其中已接參考介面基底</span></div>
+   <div><strong>{baseCount-knownBases.size}</strong><span>尚無上述模型基底（含輔助）</span></div>
+  </div>
+  <p>依實際模型登記計數，共用 DPS 與獨立事件參考可能重疊；獨立事件參考不計入戰報 DPS。按已裝備優先排序；可搜尋全部圖鑑特效與精確版本。圖鑑有文字或參數不等於已完成遊戲公式；未建模、未觸發、輔助與傷害分開。</p>
+  <div className="loadout-fields dummy-fields">
+   <label>卡片特效搜尋<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(35)}} placeholder="卡名、ID、效果文字"/></label>
+   <label>模型涵蓋篩選<select value={filter} onChange={e=>{setFilter(e.target.value);setLimit(35)}}><option value="all">全部特效</option><option value="equipped">目前已裝備</option>
+    <option value="modeled-partial">部分模型接入</option><option value="event-reference">獨立事件參考</option><option value="unmodeled">未接入兩類模型</option><option value="missing">無共用 DPS 模型</option><option value="support">輔助效果</option></select></label>
+  </div>
+  <p>符合 {shown.length} 個 ID；目前顯示 {Math.min(limit,shown.length)} 個。</p>
+  {shown.slice(0,limit).map(({group})=><CardDetail key={group.id} group={group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference}/>)}
+  {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length-limit}）</button>}
+  <h3>卡片套裝（{sets.length} 組）</h3>
+  <p>件數以圖鑑獨立成員／配對計數，非實際角色占用。列出套裝條件不代表已納入傷害；27 組已有成員門檻與至少部分參考規則；未完整建模的機制仍未知。</p>
+  {exactSets.error&&<p role="alert">目前卡片版本無法完整核對，套裝門檻與效果未知；不採用替代版本。</p>}
+  {sets.map(set=>{const membership=exactSets.memberships.find(m=>m.setId===set.id);return <details className="dummy-effect-entry" key={set.id} data-set-id={set.id}>
+   <summary><span>{set.name}<small> · {set.kind==='pair'?'王卡雙卡':'多卡套裝'} · 目前 {membership?membership.count+' '+(membership.unit==='pairs'?'對':'件'):'未知'}</small></span><span className="dummy-coverage-badge">{(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}{set.status==='modeled-partial'?' · 共用 DPS 部分接入':''}</span></summary>
+   <div className="dummy-effect-body">
+    <p>圖鑑門檻：{set.tiers.join('／')}{set.unit}；{membership?membership.activatedTiers.length?'符合成員門檻 '+membership.activatedTiers.join('／')+'（場景及機制仍須確認）':'未達成員門檻':'門檻未知'}</p>
+    <p>{set.description}</p>{set.status==='modeled-partial'&&<p>{set.reason}</p>}
+    {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership}/>}
+    <ul>{set.members.map(id=><li key={id}>{set.equipped.includes(id)?'已裝備':'未裝備'} · {name(id)} #{id}</li>)}</ul>
+   </div>
+  </details>})}
+ </section>;
+}

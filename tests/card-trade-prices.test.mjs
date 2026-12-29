@@ -83,6 +83,6 @@ test('forward inference includes material counts and fees, with an observed pric
  assert.equal(estimates.has('4143:2'),false);
  assert.deepEqual(estimates.get('4143:3'),{value:23000000,reference:'4143:2',steps:1});
  const ordinaryRaid = estimateLaterCardPrices(options,rules,{'6004534:0':1000000});
- assert.equal(ordinaryRaid.get('6004534:1').value,3800000);
+ assert.equal(ordinaryRaid.get('6004534:1').value,6500000);
  assert.equal(ordinaryRaid.has('30004534:0'),false);
 });

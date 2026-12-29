@@ -7,7 +7,7 @@ await withPreview({},async(browser,base)=>{
   await page.evaluate(()=>{const k='ro-simulator:card-loadout:v1',d=JSON.parse(localStorage.getItem(k));d.owned={'4678:0:6':23};delete d.inventoryJournal;localStorage.setItem(k,JSON.stringify(d));});
   await page.reload({waitUntil:'networkidle'});
   await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'裝備插卡',exact:true}).click();
-  await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();await page.getByRole('group',{name:'插卡孔位'}).getByRole('button').first().click();
+  await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();
   const picker=page.getByRole('dialog');await picker.getByRole('button',{name:/傘蜥王卡片/}).first().click();await picker.getByRole('button',{name:'確認插卡',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'關閉',exact:true}).click();
   await page.getByRole('button',{name:'我的庫存',exact:true}).click();

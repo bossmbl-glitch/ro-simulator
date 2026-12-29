@@ -17,7 +17,7 @@ await withPreview({},async(browser,base)=>{
    async function open(){
     await page.reload({waitUntil:'networkidle'});
     await page.getByRole('button',{name:'我的庫存',exact:true}).click();
-    await page.getByText('實體卡片占用對帳',{exact:true}).click();
+    {const advanced=page.locator('.inventory-advanced-tools');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').first().click(); }await page.getByText('實體卡片占用對帳',{exact:true}).click();
    }
    await open();
    const region=page.getByRole('region',{name:'實體卡片占用對帳',exact:true});

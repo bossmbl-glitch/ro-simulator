@@ -30,3 +30,49 @@ test('two handed blocks offhand gear, cards and bonuses and caps sockets',()=>{
  assert.equal(inputs(a).skillBonus,15);assert.equal(inputs(c).skillBonus,19);
  assert.notDeepEqual(inputs(a).panel,inputs(c).panel);
 });
+
+import {migrateFullSchemes,copyScheme} from '../src/weapon-plans.ts';
+test('legacy migration freezes nonweapon equipment, cards, holes, job, stats and talent independently',()=>{
+ const full={...live,job:'guillotine_cross',statPlan:structuredClone(defaultStatPlan),talentBuilds:{guillotine_cross:'test'},ascensionTargets:{defaultGoal:2,byCard:{}},gearLoadout:{...live.gearLoadout,armor:gear(1117,0)},extra:{...live.extra,armor:2}};
+ const old={active:0,stored:[null,heavy,null,null]};
+ const original=structuredClone({full,old});
+ const migrated=migrateFullSchemes(full,old);
+ assert.equal(migrated.scope,'full-v1');
+ assert.equal(migrated.stored.length,4);
+ for(const c of migrated.stored.slice(1)){
+  assert.deepEqual(c.gearLoadout.armor,full.gearLoadout.armor);
+  assert.equal(c.selected['garment:0'],'shared');assert.equal(c.extra.armor,2);
+  assert.equal(c.job,full.job);assert.deepEqual(c.statPlan,full.statPlan);
+ }
+ assert.equal(migrated.stored[1].selected['main:0'],'changed');
+ const second=switchPlan(full,migrated,1);
+ const edited={...second.next,job:'mage',selected:{...second.next.selected,'garment:0':'changed'},extra:{...second.next.extra,armor:0},statPlan:{...second.next.statPlan,planned:{...second.next.statPlan.planned,str:10}},talentBuilds:{mage:'other'}};
+ const back=switchPlan(edited,second.plans,0);
+ assert.deepEqual(back.next,full);
+ const again=switchPlan(back.next,back.plans,1);
+ assert.deepEqual(again.next,edited);
+ const copied=copyScheme(edited,again.plans,3);
+ assert.deepEqual(copied.stored[3],edited);
+ assert.notStrictEqual(copied.stored[3].statPlan,edited.statPlan);
+ assert.deepEqual({full,old},original);
+});
+test('all ten gear positions, explicit GS, affixes, cards, hole counts, locks and skill state remain independent',()=>{
+ const keys=['head-top','head-mid','head-low','armor','garment','main','off:shield','shoes','accessory-left','accessory-right'];
+ const scheme={...live,job:'guillotine_cross',lap:6,off:'shield',extra:Object.fromEntries(keys.map(k=>[k,1])),
+  gearLoadout:Object.fromEntries(keys.map((key,i)=>[key,{...gear(1104+i,i),affixes:['affix-'+i],refine:i,stars:i,actualGs:{base:100+i,final:200+i}}])),
+  equipmentGs:Object.fromEntries(keys.map((key,i)=>[key,{final:i+100}])),
+  selected:Object.fromEntries(keys.map((key,i)=>[key+':0','version-'+i])),
+  locked:Object.fromEntries(keys.map(k=>[k+':0',true])),
+  required:{'garment:0':'version-4'},statPlan:structuredClone(defaultStatPlan),talentBuilds:{guillotine_cross:'packed'},
+  recordedSkillLevels:{guillotine_cross:{rolling_cutter:10}},dummyPreferences:{gap:'1'},settings:{baseline:'42'},minimums:[],preserve:[]};
+ const plans={scope:'full-v1',active:0,stored:[null,null,null,null]};
+ const b=switchPlan(scheme,plans,1);
+ assert.deepEqual(b.next,scheme);assert.notStrictEqual(b.next.gearLoadout,scheme.gearLoadout);
+ const changed=structuredClone(b.next);
+ keys.forEach(key=>{changed.gearLoadout[key].quality=4;changed.gearLoadout[key].affixes=['other'];changed.extra[key]=2;changed.selected[key+':0']='replacement';changed.locked[key+':0']=false;});
+ changed.job='mage';changed.talentBuilds={mage:'different'};changed.statPlan.planned.int=10;
+ const restored=switchPlan(changed,b.plans,0);
+ assert.deepEqual(restored.next,scheme);
+ assert.deepEqual(switchPlan(restored.next,restored.plans,1).next,changed);
+ assert.equal(restored.next.gearLoadout.armor.affixes[0],'affix-3');
+});

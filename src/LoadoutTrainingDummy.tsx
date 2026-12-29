@@ -15,6 +15,12 @@ import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
 import {dummyModelEvidence} from './dummy-model-evidence';
+import type {DummyModelMode} from './dummy-v2-adapter';
+import {DummyEffectCatalog,type CoverageCapture} from './DummyEffectCatalog';
+import {EffectV3ReferencePanel} from './EffectV3ReferencePanel';
+import {DummyBattleReport} from './DummyBattleReport';
+import {excludedEffects} from './dummy-v2-status';
+import './dummy-acceptance.css';
 import signatures from './data/hans-v0370-advanced-signatures.json';
 
 type Panel = ReturnType<typeof projectedPanel>;
@@ -60,6 +66,12 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
 }
 
 export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences}:Props) {
+ const tabs=[['report','傷害戰報'],['effects','卡片特效'],['trial','試用卡片']] as const;
+ type Tab=typeof tabs[number][0];
+ const [tab,setTab]=useState<Tab>('report');
+ const [modelMode,setModelMode]=useState<DummyModelMode>('jerry');
+ const [coverage,setCoverage]=useState<{key:string;capture:CoverageCapture}|null>(null);
+ const [traceError,setTraceError]=useState('');
  const [targetCount,setTargetCount]=useState(savedPreferences?.targetCount??defaultDummyPreferences.targetCount);
  const [targetsHit,setTargetsHit]=useState(savedPreferences?.targetsHit??defaultDummyPreferences.targetsHit);
  const [spread,setSpread]=useState(savedPreferences?.spread??defaultDummyPreferences.spread);
@@ -78,8 +90,10 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const [trialQuery,setTrialQuery]=useState('');
  const [replacement,setReplacement]=useState('');
  const [ranking,setRanking]=useState<'all'|'primary'>(savedPreferences?.ranking??defaultDummyPreferences.ranking);
- const [showPreview,setShowPreview]=useState(false);
- const [showObservedSkill,setShowObservedSkill]=useState(false);
+ const [showPreview,setShowPreview]=useState(true);
+ const [showObservedSkill,setShowObservedSkill]=useState(job!=='guillotine_cross');
+ const [legacyOpen,setLegacyOpen]=useState(false);
+ useEffect(()=>setShowObservedSkill(job!=='guillotine_cross'),[job]);
  const [captureNotice,setCaptureNotice]=useState('');
  const [observation,setObservation]=useState<{key:string;all:string;primary:string;confirmed:boolean}|null>(null);
  const [removedSocket,setRemovedSocket]=useState('');
@@ -119,9 +133,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const currentPanel=trial?panelFor(trialCards):panel;
  const abilityFor=(card:CardOption|null)=>card?dummyCardAbility(card,cardStep):undefined;
  const abilities=trialCards.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[];});
- const equippedEffects=[...new Map(equipped.filter(card=>card.special.length).map(card=>[card.key,card])).values()];
  const unmodeled=[...new Map(trialCards.flatMap(card=>card?.special.length&&!abilityFor(card)?[[card.key,card] as const]:[])).values()];
- const trialEffect=trial?abilityFor(trial)?.effect:undefined;
  const size=Math.trunc(numberIn(targetCount,4,1,12));
  const hitsPerWave=Math.trunc(numberIn(targetsHit,size,1,size));
  const seconds=numberIn(duration,30,1,120);
@@ -134,7 +146,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const skillLevel=Number(level);
  const validLevel=Number.isInteger(skillLevel)&&skillLevel>=1&&skillLevel<=30;
  const measuredHit=numberIn(measured,0,0,1e30);
- const directAvailable=validLevel&&(measuredHit>0||job==='guillotine_cross');
+ const directAvailable=validLevel&&job==='guillotine_cross'&&previewProfile!==null;
  const raid=mode==='raid';
  const referenceSignature=(raid?rollingSignature?.raid:rollingSignature?.expedition)??1;
  const newSignature=signature?referenceSignature:1;
@@ -150,12 +162,11 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   };
   return {scenario,bossFactor,baseBeforeSignature,overflow,report:cachedDummy(scenario,CURRENT_MODEL)};
  };
- const previousRun=directAvailable?run(false,currentPanel,abilities):undefined;
- const nextRun=directAvailable?run(true,currentPanel,abilities):undefined;
+ const previousRun=directAvailable&&modelMode!=='reference'?run(false,currentPanel,abilities):undefined;
+ const nextRun=directAvailable&&modelMode!=='jerry'?run(true,currentPanel,abilities):undefined;
+ const activeRun=previousRun??nextRun;
  const previous=previousRun?.report,next=nextRun?.report;
  const field=ranking==='all'?'damage':'primary';
- const sources=dummySources.filter(source=>source==='direct'||abilities.some(ability=>ability.effect===source));
- const sorted=next?[...sources].sort((a,b)=>next[b][field]-next[a][field]):sources;
  const total=(report:NonNullable<typeof next>,key:'damage'|'primary')=>dummySources.reduce((sum,source)=>sum+report[source][key],0);
  const baseline=trial&&next?run(true,panel,equipped.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]})).report:undefined;
  // A measurement belongs to the current encounter and role. Never transfer it
@@ -174,7 +185,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
 
  // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
  // Measured direct hits contain the original card's effect and cannot isolate its removal.
- const countersAllowed=validLevel&&previewProfile!==null&&job==='guillotine_cross'&&!measured.trim()&&!trialId;
+ const countersAllowed=validLevel&&previewProfile!==null&&job==='guillotine_cross'&&modelMode==='compare'&&!measured.trim()&&!trialId;
  type WeaponRow={active:boolean;unmodeled:boolean;models:{all:number;primary:number}[]};
  const [comparison,setComparison]=useState<{key:string;rows:(WeaponRow|null)[]|null}|null>(null);
  const comparisonKey=countersAllowed?JSON.stringify([weaponKey,previewProfile,job,cardStep,duration,gap,waveGap,targetCount,targetsHit,
@@ -243,36 +254,59 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   }catch{setAscension({key:ascensionKey,result:null});}
  }
 
- const previewBase=showPreview&&previousRun&&!trialId&&previewProfile!==null?{
+ const previewBase=showPreview&&activeRun&&!trialId&&previewProfile!==null?{
   modelId:CURRENT_MODEL,job,skill:'rolling_cutter' as const,level:skillLevel,mode,skillBonus,trial:false as const,
   signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
-  radius:previousRun.scenario.radius,crit:panel.crit,critMultiplier:panel.critMult,dotBonus:panel.dot,
-  hpBonus:previousRun.scenario.hpBonus,burnMultiplier:previousRun.scenario.burnMultiplier,primaryBoss:boss,
-  direct:measuredHit>0?{basis:'measured-input-estimate' as const,measuredCrit:measuredHit,overflow:previousRun.overflow}:
-   {basis:'model-input-estimate' as const,baseBeforeSignature:previousRun.baseBeforeSignature,overflow:previousRun.overflow,
-    bossFactor:previousRun.bossFactor},
+  radius:activeRun.scenario.radius,crit:panel.crit,critMultiplier:panel.critMult,dotBonus:panel.dot,
+  hpBonus:activeRun.scenario.hpBonus,burnMultiplier:activeRun.scenario.burnMultiplier,primaryBoss:boss,
+  direct:measuredHit>0?{basis:'measured-input-estimate' as const,measuredCrit:measuredHit,overflow:activeRun.overflow}:
+   {basis:'model-input-estimate' as const,baseBeforeSignature:activeRun.baseBeforeSignature,overflow:activeRun.overflow,
+    bossFactor:activeRun.bossFactor},
  }:null;
  const validShared=[duration,targetCount,spread,level].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
-  Number(level)===skillLevel&&Number(spread)===previousRun?.scenario.radius&&(!gap||Number(gap)===waveGap)&&
+  Number(level)===skillLevel&&Number(spread)===activeRun?.scenario.radius&&(!gap||Number(gap)===waveGap)&&
   (!targetsHit||Number(targetsHit)===hitsPerWave)&&(!measured||measuredHit>0&&Number(measured)===measuredHit);
- const transientBase=showPreview&&trial&&previousRun&&job==='guillotine_cross'&&!measured.trim()&&previewProfile!==null?{
+ const transientBase=showPreview&&trial&&activeRun&&job==='guillotine_cross'&&!measured.trim()&&previewProfile!==null?{
   level:skillLevel,mode,skillBonus,signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
-  radius:previousRun.scenario.radius,primaryBoss:boss,
+  radius:activeRun.scenario.radius,primaryBoss:boss,
  }:null;
  const transientSelection=trial?{key:trial.key,name:trial.name,...(replacementSlot?.current?{replacement:{slotId:replacementSlot.id,cardKey:replacementSlot.current.key}}:{})}:null;
- return <section className="loadout-section loadout-training-dummy" aria-label="傷害木樁">
-  <h2>傷害木樁</h2>
-  <details className="dummy-box dummy-detail" onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
-   <summary>其他職業／技能：實測命中模型</summary>
-   {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
-    <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job]])}
-     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot}/></Suspense>)}
+ const coverageKey=JSON.stringify([weaponKey,previewProfile,job,modelMode,trialId,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
+ const currentCoverage=coverage?.key===coverageKey?coverage.capture:null;
+ function captureCoverage(capture:CoverageCapture|null){setCoverage(capture?{key:coverageKey,capture}:null);setTraceError('')}
+ function traceCoverage(){
+  if(!currentCoverage?.trace)return;
+  try{captureCoverage({runs:currentCoverage.trace()});}
+  catch{setTraceError('本次特效事件無法完整追蹤，仍保留原始模型戰報。');}
+ }
+ const v2Panel=(
+  <details className="dummy-box dummy-detail" open={showPreview} onToggle={e=>{setShowPreview(e.currentTarget.open);if(!e.currentTarget.open)captureCoverage(null)}}>
+   <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
+   {showPreview&&(trialId?(transientBase&&transientSelection&&validShared?
+    <Suspense fallback={<p>載入 v2 試卡比較…</p>}>
+     <TrialPreview key={JSON.stringify([previewProfile,weaponKey,levelSource,transientBase,transientSelection,cardStep,equipped.map(c=>c.key),trialCards.map(c=>c?.key),panel,currentPanel,modelMode])}
+      base={transientBase} selection={transientSelection} cardStep={cardStep} modelMode={modelMode}
+      current={{cards:equipped,panel}} candidate={{cards:trialCards.filter((card):card is CardOption=>!!card),panel:currentPanel}}/>
+    </Suspense>:<><p>請先停用試用卡，再預覽目前配裝。</p><p>v2 試卡比較需要相容版本的十字斬首者、有效等級及場景，並清空實測單次暴擊欄，不能用原配裝實測值推測試用傷害。</p></>):previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
+    !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>只有十字斬首者適用迴旋斬；其他職業使用固定命中模型。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
+    <Suspense fallback={<p>載入 v2 模型…</p>}>
+     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp,modelMode])}
+      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}
+      compareConfig={trialId||modelMode!=='compare'?undefined:{identity:JSON.stringify([weaponKey,ascensionInputKey]),cardStep,slots,skillBonus,compareWeapons,panelFor,ascensionPlan}}/>
+    </Suspense>)}
   </details>
-  <p className="loadout-effects">迴旋斬原模型 · 一般 PvE · 讀取目前武器方案、角色數值、天賦與插卡</p>
+ );
+ return <section className="loadout-section loadout-training-dummy dummy-acceptance" aria-label="傷害木樁">
+  <header className="dummy-header"><div><h2>傷害木樁</h2><p>目前角色職業 {job} · 目前武器方案與精確卡片 · 已記錄技能 {Object.keys(records[job]??{}).length} 筆（已學及被動生效仍依證據核對）</p></div>
+   <label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');captureCoverage(null);setCaptureNotice('');}}>
+    <option value="jerry">Jerry 現行模型（預設）</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
+   </select></label>
+  </header>
+  <p className="loadout-effects">選擇單側只計算該模型，雙側比較才運算兩組。來源、卡片完整機制與實測未知均明示，不拿其他職業倍率填補。</p>
+  {job==='guillotine_cross'&&<>  <p className="loadout-effects">目前角色迴旋斬模型 · 讀取武器方案、角色數值、天賦與插卡；模型推估非實戰。</p>
   <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
-  <div className="dummy-layout">
-   <div className="dummy-box">
-    <h3>副本場景</h3>
+  <div className="dummy-box dummy-scene-card">
+    <h3>戰鬥環境</h3>
     <div className="loadout-fields dummy-fields">
      <label>玩法<select value={mode} onChange={event=>setMode(event.target.value==='raid'?'raid':'expedition')}>
       <option value="raid">團本</option><option value="expedition">一般遠征</option>
@@ -305,52 +339,40 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setOverride(true);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
      {!validPreferences&&<p>請核對數值範圍後才能保存場景。</p>}{preferenceMessage&&<p role="status">{preferenceMessage}</p>}
     </details>
-    <h3>已裝備的卡片特效</h3>
-    {equippedEffects.length?<ul className="dummy-effects">{equippedEffects.map(card=><li key={card.key}>
-     <LoadoutCardEffects card={card} fallback={card.name}/> <small>{abilityFor(card)?'可試算':'可查看效果'}</small>
-    </li>)}</ul>:<p className="loadout-effects">目前配裝沒有已收錄特殊效果的卡片。</p>}
-    <label>搜尋特效卡<input type="search" value={trialQuery} onChange={event=>setTrialQuery(event.target.value)} placeholder="輸入卡名或特效名稱"/></label>
-    <label>試用未裝備卡片<select value={trialId} onChange={event=>{setTrialId(event.target.value);setTrialKey('');setReplacement('');}}>
-     <option value="">不試用</option>
-     {cardsWithEffects.filter(([id,versions])=>id===trialId||!search||versions.some(option=>
-      option.name.includes(search)||option.special.some(text=>text.includes(search))))
-      .map(([id,versions])=><option key={id} value={id}>{versions[0].card.name}</option>)}
-    </select></label>
-    {trial&&<>
-     <label>試用卡片階級<select value={trial.key} onChange={event=>setTrialKey(event.target.value)}>
-      {trialVersions.map(option=><option key={option.key} value={option.key}>{option.name}</option>)}
-     </select></label>
-     <p className="loadout-effects"><LoadoutCardEffects card={trial} fallback={trial.name} label="查看試用卡效果"/></p>
-    </>}
-    {trial&&<label>試用方式<select value={replacementSlot?.id??''} onChange={event=>setReplacement(event.target.value)}>
-     <option value="">額外試用</option>
-     {replacementSlots.map(slot=><option key={slot.id} value={slot.id}>替換 {slot.current?.name}（{slot.id}）</option>)}
-    </select></label>}
-   </div>
+  </div>
+</>}
+  <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
+   {tabs.map(([id,label],index)=><button type="button" role="tab" id={'dummy-tab-'+id} aria-selected={tab===id} aria-controls={'dummy-panel-'+id}
+    tabIndex={tab===id?0:-1} key={id} onClick={()=>setTab(id)} onKeyDown={event=>{
+     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+     const at=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length;
+     setTab(tabs[at][0]);document.getElementById('dummy-tab-'+tabs[at][0])?.focus();
+    }}>{label}</button>)}
+  </nav>
+  <section role="tabpanel" aria-labelledby="dummy-tab-report" id="dummy-panel-report" hidden={tab!=='report'}>
+   {job!=='guillotine_cross'&&<p>此職業不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
+  <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
+   <summary>其他職業／技能：實測命中模型</summary>
+   {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
+    <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],modelMode])}
+     job={job} records={records} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
+  </details>
+
+   {job==='guillotine_cross'&&<>
+    {trialId?<p>正在試用卡片。請在「試用卡片」頁籤查看試用結果，或停用後看目前配裝。</p>:v2Panel}
+    <details className="dummy-box dummy-detail" open={legacyOpen} onToggle={e=>setLegacyOpen(e.currentTarget.open)}><summary>舊版相容戰報／保存與比較工具</summary>
    <div className="dummy-box">
-    <h3>傷害戰報</h3>
-    {!validLevel?<p role="status">請填寫 1–30 級整數。</p>:!previous||!next?<p role="status">迴旋斬的配裝估算使用十字斬首者。你也可在上方輸入實測暴擊來試算。</p>:<>
-     <div className="loadout-fields">
-      <label>排名依據<select value={ranking} onChange={event=>setRanking(event.target.value==='primary'?'primary':'all')}>
-       <option value="all">全部目標</option><option value="primary">只看主目標</option>
-      </select></label>
-     </div>
-     <table className="dummy-report" aria-label="新舊版本傷害排名">
-      <thead><tr><th scope="col">排名</th><th scope="col">傷害來源</th><th scope="col">Jerry 舊版</th><th scope="col">參考新版</th></tr></thead>
-      <tbody>{sorted.map((source,index)=><tr key={source}>
-       <td>{next[source][field]>0?index+1:'—'}</td>
-       <th scope="row">{labels[source]}{source===trialEffect&&<small>試用</small>}</th>
-       {[previous[source],next[source]].map((result,version)=><td key={version} data-damage={result[field]}>
-        {compact(result[field])}<small>{result.activations} 次觸發 · {result.hits} 次傷害</small>
-       </td>)}
-      </tr>)}{unmodeled.map(card=><tr key={card.key}>
-       <td>—</td><th scope="row">{card.name}{card.key===trial?.key&&<small>試用</small>}</th>
-       <td colSpan={2}>特效未納入傷害試算</td>
-      </tr>)}</tbody>
-     </table>
-     <p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
-     <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p>
-     {!!observationKey&&<details className="dummy-detail"><summary>實測 DPS 與模型誤差</summary>
+    <h3>舊版 5 類特效模型（相容功能）</h3>
+    {!validLevel?<p role="status">請填寫 1–30 級整數。</p>:!activeRun?<p role="status">只在十字斬首者使用迴旋斬模型；其他職業使用已登錄技能的固定命中模型。</p>:<>
+     <DummyBattleReport skill="迴旋斬" runs={[
+      ...(previous?[{key:'jerry',label:'Jerry 舊版',report:previous,allDps:total(previous,'damage')/seconds,primaryDps:total(previous,'primary')/seconds}]:[]),
+      ...(next?[{key:'reference',label:'參考新版',report:next,allDps:total(next,'damage')/seconds,primaryDps:total(next,'primary')/seconds}]:[])]}
+      sourceLabels={labels} configured={abilities.map(a=>a.effect)} scope={ranking} onScope={setRanking} tableLabel="新舊版本傷害排名"
+      unsupported={unmodeled.filter(c=>excludedEffects(c.card.id%cardStep,c.special).unknown).map(c=>c.name+'：特效未納入傷害試算')}
+      support={unmodeled.filter(c=>excludedEffects(c.card.id%cardStep,c.special).support).map(c=>c.name)}/>
+     {previous&&next&&<><p className="dummy-metrics">全場 DPS　{compact(total(previous,'damage')/seconds)} → {compact(total(next,'damage')/seconds)}</p>
+     <p className="dummy-metrics">主目標 DPS　{compact(total(previous,'primary')/seconds)} → {compact(total(next,'primary')/seconds)}</p></>}
+     {!!observationKey&&previous&&next&&<details className="dummy-detail"><summary>實測 DPS 與模型誤差</summary>
       <section aria-label="實測DPS登記">
        <p className="loadout-effects">選填遊戲內同一角色、配裝、目標及時間的全場／主目標 DPS；不是單次暴擊，也不改變模擬公式。改變場景或角色後須重新輸入，空白未記錄。</p>
        <div className="loadout-fields dummy-fields">
@@ -363,7 +385,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
        {parsedObserved&&observed?.confirmed&&<ObservedDpsComparison observed={parsedObserved} jerry={{allDps:total(previous,'damage')/seconds,primaryDps:total(previous,'primary')/seconds}} reference={{allDps:total(next,'damage')/seconds,primaryDps:total(next,'primary')/seconds}}/>}
       </section>
      </details>}
-     <button type="button" className="loadout-primary" disabled={!saveSnapshot||!!trialId||observationBlocked} onClick={()=>{
+     <button type="button" className="loadout-primary" disabled={!saveSnapshot||!!trialId||observationBlocked||modelMode!=='compare'} onClick={()=>{
       if(!saveSnapshot||trialId||!previousRun||!nextRun||observationBlocked)return;
       try{
        const frozen=createRecordedDummyDps({
@@ -375,10 +397,10 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
        setCaptureNotice(saveSnapshot(frozen)?'上次木樁結果與場景已保存；變更條件後需重新保存。':'無法保存快照；原歷史與配置未變。');
       }catch{setCaptureNotice('本次木樁資料無法完整凍結，未保存。');}
      }}>保存本次木樁至角色歷史</button>
-     <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），以及已確認的選填實測紀錄；不動卡冊。'}</p>
+     <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':modelMode!=='compare'?'保存雙側模型歷史前請選同條件比較。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），以及已確認的選填實測紀錄；不動卡冊。'}</p>
      {captureNotice&&<p role="status">{captureNotice}</p>}
 
-     {baseline&&<p className="dummy-metrics">參考版試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
+     {baseline&&next&&<p className="dummy-metrics">參考版試用差值（已計項目）　{compact((total(next,field)-total(baseline,field))/seconds)} DPS</p>}
     </>}
     <details className="dummy-detail"><summary>查看試算依據</summary>
      <p className="loadout-effects">目前配裝暴擊率 {compact(currentPanel.crit)}%，爆傷 ×{compact(currentPanel.critMult)}，持續傷害 +{compact(currentPanel.dot)}%，迴旋斬專屬增傷 +{compact(skillBonus)}%。</p>
@@ -388,19 +410,18 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      {dummyModelEvidence(trialCards.flatMap(card=>card?[card.card.id%cardStep]:[])).map(note=><p className="loadout-effects" key={note}>{note}</p>)}
     </details>
    </div>
-  </div>
   <details className="dummy-box dummy-detail">
    <summary>四武器方案比較（同場景）</summary>
    <section aria-label="四武器方案比較">
     <p>v1 模型推估，僅比較目前角色的模擬配裝。固定目前命中間隔 {waveGap} 秒，不隨各方案急速變動。未納入的特效不計入推估。</p>
     {comparisonKey?<button type="button" onClick={comparePlans}>比較四個武器方案</button>:
-     <p>限相容版本的十字斬首者，請清空實測暴擊並停用試用卡。</p>}
+     <p>請選同條件雙側比較、相容版本的十字斬首者，清空實測暴擊並停用試用卡。</p>}
     {visibleComparison&&(visibleComparison.rows?<table className="dummy-report" aria-label="武器方案 DPS">
      <thead><tr><th scope="col" style={{width:'32%'}}>方案與模型</th><th scope="col">全場 DPS</th><th scope="col">主目標 DPS</th></tr></thead>
      <tbody>{visibleComparison.rows.map((row,index)=>row?row.models.map((model,i)=>
       <tr key={index+'-'+i}><th scope="row">方案 {index+1}{row.active?'（目前）':''}<small>{i?'參考新版':'Jerry 舊版'}{row.unmodeled?' · 有未建模特效':''}</small></th>
        <td>{compact(model.all)}</td><td>{compact(model.primary)}</td></tr>):
-      <tr key={index}><th scope="row">方案 {index+1}</th><td colSpan={2}>未設定，傷害未知</td></tr>)}</tbody>
+      <tr key={index}><th scope="row">方案 {index+1}</th><td colSpan={2}>未設定／不同職業或資料待核，傷害未知</td></tr>)}</tbody>
     </table>:<p role="alert">無法核對裝備、卡片或模型輸入，未產生比較。</p>)}
    </section>
   </details>
@@ -408,7 +429,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    <summary>單卡移除效益（同場景模型）</summary>
    <section aria-label="單卡移除效益">
     <p className="loadout-effects">固定本次場景與已解析命中間隔 {waveGap.toFixed(2)} 秒，只移除所選一個孔位的卡，重新計算現有面板及兩個 v1 模型。不是傷害來源列扣除，也不能把不同卡的差值相加。未納入的特殊效果、實際冷卻與遊戲聯動仍待驗，非實測。</p>
-    {!countersAllowed?<p>僅支援目前有效十字斬首者配裝的迴旋斬模型。請停用試卡、清空實測單次暴擊；不把原配裝實測暴擊當成移除後傷害。</p>:<>
+    {!countersAllowed?<p>僅支援同條件雙側比較及目前有效十字斬首者配裝的迴旋斬模型。請停用試卡、清空實測單次暴擊；不把原配裝實測暴擊當成移除後傷害。</p>:<>
      <div className="loadout-fields dummy-fields"><label>選擇移除的孔位<select value={counterSlots.some(slot=>slot.id===removedSocket)?removedSocket:''} onChange={event=>{setRemovedSocket(event.target.value);setCounterfactual(null);setCounterError('');}}>
       <option value="">選擇一張已插卡片</option>
       {counterSlots.map(slot=><option key={slot.id} value={slot.id}>{slot.current!.name}（{slot.id}）</option>)}
@@ -450,20 +471,38 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     })():<p role="alert">升階目標、價格或模型輸入無法核對，未產生試算。</p>)}
    </section>
   </details>
-  <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
-   <summary>v2 模型預覽／尚未驗證伊芙莉特刷新</summary>
-   {showPreview&&(trialId?(transientBase&&transientSelection&&validShared?
-    <Suspense fallback={<p>載入 v2 試卡比較…</p>}>
-     <TrialPreview key={JSON.stringify([previewProfile,weaponKey,levelSource,transientBase,transientSelection,cardStep,equipped.map(c=>c.key),trialCards.map(c=>c?.key),panel,currentPanel])}
-      base={transientBase} selection={transientSelection} cardStep={cardStep}
-      current={{cards:equipped,panel}} candidate={{cards:trialCards.filter((card):card is CardOption=>!!card),panel:currentPanel}}/>
-    </Suspense>:<><p>請先停用試用卡，再預覽目前配裝。</p><p>v2 試卡比較需要相容版本的十字斬首者、有效等級及場景，並清空實測單次暴擊欄，不能用原配裝實測值推測試用傷害。</p></>):previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
-    !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
-    <Suspense fallback={<p>載入 v2 模型…</p>}>
-     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
-      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot}
-      compareConfig={trialId?undefined:{identity:JSON.stringify([weaponKey,ascensionInputKey]),cardStep,slots,skillBonus,compareWeapons,panelFor,ascensionPlan}}/>
-    </Suspense>)}
-  </details>
+
+    </details>
+   </>}
+  </section>
+  <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
+   {tab==='effects'&&<><DummyEffectCatalog options={options} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props}/>}/>
+   {traceError&&<p role="alert">{traceError}</p>}</>}
+  </section>
+  <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
+   <div className="dummy-box"><h3>試用卡片與替換</h3><p>只做模型試用，不會改實際配裝、庫存或角色歷史。</p>
+    <label>搜尋特效卡<input type="search" value={trialQuery} onChange={event=>setTrialQuery(event.target.value)} placeholder="輸入卡名或特效名稱"/></label>
+    <label>試用未裝備卡片<select value={trialId} onChange={event=>{setTrialId(event.target.value);setTrialKey('');setReplacement('');setShowPreview(true);captureCoverage(null);}}>
+     <option value="">不試用</option>
+     {cardsWithEffects.filter(([id,versions])=>id===trialId||!search||versions.some(option=>
+      option.name.includes(search)||option.special.some(text=>text.includes(search))))
+      .map(([id,versions])=><option key={id} value={id}>{versions[0].card.name}</option>)}
+    </select></label>
+    {trial&&<>
+     <label>試用卡片階級<select value={trial.key} onChange={event=>setTrialKey(event.target.value)}>
+      {trialVersions.map(option=><option key={option.key} value={option.key}>{option.name}</option>)}
+     </select></label>
+     <p className="loadout-effects"><LoadoutCardEffects card={trial} fallback={trial.name} label="查看試用卡效果"/></p>
+     {dummyModelEvidence([trial.card.id%cardStep]).map(note=><p key={note}>{note}</p>)}
+    </>}
+    {trial&&<label>試用方式<select value={replacementSlot?.id??''} onChange={event=>setReplacement(event.target.value)}>
+     <option value="">額外試用</option>
+     {replacementSlots.map(slot=><option key={slot.id} value={slot.id}>替換 {slot.current?.name}（{slot.id}）</option>)}
+    </select></label>}
+
+    {job!=='guillotine_cross'&&<p>其他職業的實測基準只屬原配裝，不會套用至試卡後的傷害；請依實際新配裝重新觀測。</p>}
+    {job==='guillotine_cross'&&trialId&&v2Panel}
+   </div>
+  </section>
  </section>;
 }

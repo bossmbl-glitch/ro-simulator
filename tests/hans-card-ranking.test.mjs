@@ -101,7 +101,7 @@ test('V0.28.31 GS across 259 display variants, six weeks and three scaling profi
  const {cardScore}=await import('../src/laps.ts');
  const cards=catalogCardVariants(catalog.cards,catalog.lapRules);
  const jobs=['swordsman','archer','mage'];
- const matrix=cards.filter(card=>!card.raidDifficulty).map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job)))]);
+ const matrix=cards.filter(card=>!card.raidDifficulty).map(card=>[card.id,...jobs.flatMap(job=>[1,2,3,4,5,6].map(lap=>cardScore(card,catalog.lapRules,lap,job,undefined,0,'hans-reference')))]);
  assert.equal(matrix.length,393+75);
  assert.ok(matrix.every(([, ...scores])=>scores.every(score=>Number.isInteger(score)&&score>=0)));
  const chapter4Ids=new Set(catalog.cards.filter(c=>c.sources.some(s=>s.stageRefs.some(ref=>ref.stageId.startsWith('c4_')||ref.stageId.startsWith('c4f_')||ref.stageId.startsWith('c5_')||ref.stageId.startsWith('c5f_')))).map(c=>c.id));
@@ -115,7 +115,7 @@ test('reference model, special ability and raid floor can each govern the score'
  const {catalogCardVariants}=await import('../src/card-ranking.ts');
  const rules=catalog.lapRules;
  const cards=catalogCardVariants(catalog.cards,rules);
- const score=(id,lap=1,job='swordsman')=>cardScore(cards.find(card=>card.id===id),rules,lap,job);
+ const score=(id,lap=1,job='swordsman')=>cardScore(cards.find(card=>card.id===id),rules,lap,job,undefined,0,'hans-reference');
  // Poring at lap 1: maximum of linear 10 and combat 12 using ch1 evasion and crit references,
  // then the low-score lift: 12 + (20 - 12) * .25.
  assert.equal(score(4001),14);
@@ -177,8 +177,12 @@ test('all 15 raid variants match 11/27 source scores and rank consistently for a
   assert.ok(Object.hasOwn(expected,base));
   for(let lap=1;lap<=6;lap++)for(const job of rules.jobs){
    const score=base===4145&&job.scaling==='magic'?187:expected[base];
-   assert.equal(cardScore(card,rules,lap,job.id),score,card.name);
-   assert.equal(cardGsContribution(card,rules,lap,job.id),score,card.name);
+   assert.equal(cardScore(card,rules,lap,job.id,undefined,0,'hans-reference'),score,card.name);
+   assert.equal(cardGsContribution(card,rules,lap,job.id,'hans-reference'),score,card.name);
+   // Only the one exact ordinary Jerry observation is changed.
+   const current=base===4145?(job.scaling==='magic'?157:127):score;
+   assert.equal(cardScore(card,rules,lap,job.id),current,card.name);
+   assert.equal(cardGsContribution(card,rules,lap,job.id),current,card.name);
    assert.equal(cardId(card,rules,lap),card.id);
    assert.deepEqual(cardEffects(card,rules,lap),cardEffects(card,rules,1));
   }

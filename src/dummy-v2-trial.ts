@@ -3,7 +3,8 @@ import type {projectedPanel} from './loadout-attributes.ts';
 import {cardVersionKey} from './card-loadout.ts';
 import {cutterDirect} from './rolling-cutter.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
-import {dummyCardAbility,previewDummyV2} from './dummy-v2-engine.ts';
+import {dummyCardAbility,previewDummyV2,previewDummyV2Run} from './dummy-v2-engine.ts';
+import type {DummyModelMode} from './dummy-v2-adapter.ts';
 import type {DummyEffect} from './dummy-v2-engine.ts';
 import type {V2Scene,V2Run} from './dummy-v2-scene.ts';
 import {excludedEffects} from './dummy-v2-status.ts';
@@ -29,7 +30,7 @@ function verifiedCardKeys(cards:CardOption[],cardStep:number) {
    c.key===cardVersionKey(c.card,c.lap??6,c.plus)))throw Error('Unverified trial card version');
  return cards.map(c=>c.key);
 }
-function runSide(base:TrialBase,config:TrialConfiguration,cardStep:number,values:TrialConditions,side:'current'|'trial'){
+function runSide(base:TrialBase,config:TrialConfiguration,cardStep:number,values:TrialConditions,side:'current'|'trial',modelMode:DummyModelMode){
  const stats=config.panel;
  // Explicit MODEL-ONLY path. Unlike historical captures, a trial may never
  // borrow a measured hit from the original loadout or produce a saveable pair.
@@ -44,7 +45,7 @@ function runSide(base:TrialBase,config:TrialConfiguration,cardStep:number,values
  // The capture adapter's contract is unchanged. This is a private execution
  // snapshot under a distinct non-current rules ID; only summarized metrics
  // (never the V2 pair, scene, or historical role payload) escape this function.
- const pair=previewDummyV2({
+ const scene:V2Scene={
   ...base,modelId:trialModelId,job:'guillotine_cross',skill:'rolling_cutter',trial:false,
   crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,hpBonus:Math.max(0,stats.hpBonus-stats.vitHpBonus),
   burnMultiplier:base.burnCrit?stats.critMult:1,
@@ -53,16 +54,19 @@ function runSide(base:TrialBase,config:TrialConfiguration,cardStep:number,values
   rawGearCardFlee:exactNumber(side==='current'?values.currentRawFlee:values.trialRawFlee),
   catalogIds:config.cards.map(c=>c.card.id%cardStep),abilities,unmodeledCards:excluded.map(c=>c.name),
   direct:{basis:'model-input-estimate',baseBeforeSignature,overflow,bossFactor},
- },{trialId:'',measured:'',hurtGap:values.hurtGap,incomingDamage:values.incomingDamage,playerHp:values.playerHp,
-  primaryHp:values.primaryHp,jerrySignature:values.jerrySignature});
+ };
+ const controls={trialId:'',measured:'',hurtGap:values.hurtGap,incomingDamage:values.incomingDamage,playerHp:values.playerHp,
+  primaryHp:values.primaryHp,jerrySignature:values.jerrySignature};
  function summarize(run:V2Run){
   return {report:run.report,allDps:run.allDps,primaryDps:run.primaryDps};
  }
- return {keys:config.cards.map(c=>c.key),activeEffects:abilities.map(a=>a.effect) as DummyEffect[],unknown,support,
-  jerry:summarize(pair.jerry),reference:summarize(pair.reference)};
+ const models:Partial<Record<'jerry'|'reference',ReturnType<typeof summarize>>>={};
+ if(modelMode==='compare'){const pair=previewDummyV2(scene,controls);models.jerry=summarize(pair.jerry);models.reference=summarize(pair.reference);}
+ else models[modelMode]=summarize(previewDummyV2Run(scene,controls,modelMode));
+ return {keys:config.cards.map(c=>c.key),activeEffects:abilities.map(a=>a.effect) as DummyEffect[],unknown,support,...models};
 }
 export function runDummyV2Trial(base:TrialBase,current:TrialConfiguration,candidate:TrialConfiguration,
- selection:TrialSelection,cardStep:number,values:TrialConditions){
+ selection:TrialSelection,cardStep:number,values:TrialConditions,modelMode:DummyModelMode='compare'){
  // One exact selected version is added, and replacement removes exactly one
  // occurrence of the exact replaced version. Additional same-ID copies and
  // Hero/raid/lap variants remain distinguishable via the existing card key.
@@ -75,8 +79,8 @@ export function runDummyV2Trial(base:TrialBase,current:TrialConfiguration,candid
  }
  expected.push(selection.key);
  if(JSON.stringify([...expected].sort())!==JSON.stringify([...candidateKeys].sort()))throw Error('Unverified trial configuration');
- const first=runSide(base,current,cardStep,values,'current');
- const second=runSide(base,candidate,cardStep,values,'trial');
+ const first=runSide(base,current,cardStep,values,'current',modelMode);
+ const second=runSide(base,candidate,cardStep,values,'trial',modelMode);
  // A transient-only result cannot satisfy isDummyV2Pair or wrapDummyV2.
  return immutableJson({status:'transient-v2-trial' as const,selection,current:first,candidate:second});
 }

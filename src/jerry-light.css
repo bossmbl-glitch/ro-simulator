@@ -1,33 +1,46 @@
-/* V1 A+D theme. Layout, controls and data remain owned by the existing modules. */
-html[data-jerry-theme="light"] {
- color-scheme:light;
- --wiki-bg:#F3F1EB;--wiki-surface:#fff;--wiki-raised:#F3F6FA;--wiki-field:#fff;
- --wiki-border:#B9C7D6;--wiki-text:#52667B;--wiki-muted:#596D80;--wiki-subtle:#66788A;
- --wiki-accent:#426B9D;--wiki-accent-soft:#E7EEF7;--wiki-focus:#426B9D;
- --wiki-pending:#795F2F;--wiki-pending-soft:#FBF5E7;--wiki-pending-border:#C8B580;
- --wiki-radius-control:5px;--wiki-radius-panel:7px;--jerry-header:#DCE6F1;--jerry-gs:#98743A;--jerry-rare:#9678B6;
+/* Jerry V1 acceptance: dusk slate, warm neutral text; no light panels.
+   Shared tokens remain available to feature-specific components. */
+html[data-jerry-theme="dusk"] {
+ color-scheme:dark;
+ --wiki-bg:#1b2530;--wiki-surface:#24323f;--wiki-raised:#2d3d4b;--wiki-field:#1d2d39;
+ --wiki-border:#465a69;--wiki-text:#d8c9b0;--wiki-muted:#b5aea0;--wiki-subtle:#ada79a;
+ --wiki-accent:#8db5d0;--wiki-accent-soft:#354c5d;--wiki-focus:#e0c693;
+ --wiki-pending:#e0c693;--wiki-pending-soft:#3b3930;--wiki-pending-border:#80704e;
+ --wiki-radius-control:5px;--wiki-radius-panel:7px;--jerry-header:#2d3d4b;--jerry-gs:#e0c693;--jerry-rare:#c2aed0;
+ --jerry-hover:#1d2d39;--jerry-success:#a7c8a6;--jerry-danger:#dda59c;--jerry-warning:#e0c693;
  background:var(--wiki-bg);color:var(--wiki-text);
 }
 html[data-jerry-theme] body {background:var(--wiki-bg);color:var(--wiki-text)}
-html[data-jerry-theme] .topbar,html[data-jerry-theme] .site-top-links {background:var(--jerry-header);color:var(--wiki-text);border-color:var(--wiki-border)}
-html[data-jerry-theme] .brand-mark {background:var(--wiki-accent);border-color:var(--wiki-accent);color:#fff}
-html[data-jerry-theme] .brand-names small {color:var(--wiki-muted)}
-html[data-jerry-theme] :is(.bottom-nav,.site-footer,.wiki-updates-body,.lookup-dialog,.lookup-trigger,.sheet,.filter-sheet,.loadout-panel) {color-scheme:light;background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border)}
-html[data-jerry-theme] :is(.bottom-nav button,.site-footer a,.site-top-links a) {color:var(--wiki-text)}
-html[data-jerry-theme] .bottom-nav button.active {color:var(--wiki-accent);background:var(--wiki-accent-soft)}
-html[data-jerry-theme] #wiki-main :is(.content-section,.result-card,.loot-result,.art,.segment,.search-field,.select-menu,.select-options,.combat-card,.combat-details,.sk-result,.sk-detail,.loadout-options,.loadout-summary,.raid-card,.gear-set) {background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border);box-shadow:none}
-html[data-jerry-theme] #wiki-main :is(input,select,textarea,button,.chip,.search-more) {color-scheme:light;background:var(--wiki-field);color:var(--wiki-text);border-color:var(--wiki-border);border-radius:var(--wiki-radius-control)}
-html[data-jerry-theme] #wiki-main :is(.chip.selected,.segment button.on,.loadout-primary,.select-option[aria-selected="true"]) {color:var(--wiki-accent);background:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
-html[data-jerry-theme] #wiki-main :is(h1,h2,h3,h4,strong,.result-main,.result-main strong,.sk-name,.heading-count) {color:var(--wiki-text)}
-html[data-jerry-theme] #wiki-main :is(.result-sub,.result-sub small,.tier-note,.combat-note,.balance-source,.filter-label) {color:var(--wiki-muted)}
-html[data-jerry-theme] #wiki-main :is(.card-gs-title,.card-gs-title strong,.loadout-gs,.gear-gs-preview) {color:var(--jerry-gs)}
-html[data-jerry-theme] #wiki-main :is(.rarity-rare,.rarity-epic,.combat-source-chip[data-group="神格"]) {color:var(--jerry-rare);background:#F5F0FA}
-html[data-jerry-theme] #wiki-main a {color:var(--wiki-accent)}
-html[data-jerry-theme] #wiki-main table {color:var(--wiki-text);border-color:var(--wiki-border)}
-html[data-jerry-theme] #wiki-main :is(th,thead) {background:var(--wiki-raised);color:var(--wiki-text);border-color:var(--wiki-border)}
-html[data-jerry-theme] #wiki-main td {border-color:var(--wiki-border)}
-html[data-jerry-theme] .tg-game {color-scheme:light;--tg-bg:#fff;--tg-panel:#F3F6FA;--tg-deep:#EDF2F7;--tg-dark:#E7EEF7;--tg-active:#DCE6F1;--tg-active-border:#426B9D;--tg-warning:#795F2F}
-html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {background:rgb(42 57 76 / .35)}
+html[data-jerry-theme] :is(.topbar,.site-top-links) {background:var(--jerry-header);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] .brand-mark {background:var(--wiki-accent);border-color:var(--wiki-accent);color:var(--wiki-bg)}
+html[data-jerry-theme] :is(.brand-names small,.site-footer-note,.site-footer-credits,.site-footer-intro,.site-footer-disclosure-body) {color:var(--wiki-muted)}
+html[data-jerry-theme] :is(.bottom-nav,.site-footer,.wiki-updates-body,.lookup-dialog,.lookup-trigger,.sheet,.filter-sheet,.loadout-panel,.site-footer-disclosure) {color-scheme:dark;background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] :is(.bottom-nav button,.site-footer a,.site-top-links a,.site-footer-lead,.site-footer-disclosure summary) {color:var(--wiki-text)}
+html[data-jerry-theme] :is(.content-section,.result-card,.loot-result,.art,.segment,.search-field,.select-menu,.select-options,.combat-card,.combat-details,.sk-result,.sk-detail,.loadout-options,.loadout-summary,.raid-card,.gear-set,.stage-group,.stage-body,.stage-encounters,.stage-lap-note,.stage-chapter-picker,.stage-type-picker,.lap-picker,.card-gs-section,.filter-panel,.source-visibility,.empty-state,.empty-inline,.route,.sub-list,.sheet-head,.bonus-list span,.job-card) {background:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border);box-shadow:none}
+html[data-jerry-theme] :is(button,input,select,textarea,.chip,.search-more) {color-scheme:dark;background-color:var(--wiki-field);color:var(--wiki-text);border-color:var(--wiki-border);border-radius:var(--wiki-radius-control)}
+html[data-jerry-theme] :is(.bottom-nav button.active,.chip.selected,.segment button.on,.loadout-primary,.select-option[aria-selected="true"],button[aria-pressed=true],button[aria-current=true],.result-card[aria-current=true],.card-quick-choice.selected,.gs-class-choice.selected,.stage-heading[aria-expanded=true]) {color:var(--wiki-text);background:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
+html[data-jerry-theme] :is(h1,h2,h3,h4,.result-main,.result-main strong,.sk-name,.heading-count,.compact-copy b,.loot-copy b,.hero-info h2) {color:var(--wiki-text)}
+html[data-jerry-theme] :is(.result-sub,.result-sub small,.tier-note,.combat-note,.balance-source,.filter-label,.hero-info p,.route small,.weight-note,.card-result-slot,.card-result-rank,.lap-meta,.card-gs-note,.card-score-overview small) {color:var(--wiki-muted)}
+html[data-jerry-theme] :is(.card-gs-title strong,.loadout-gs,.gear-gs-preview,.ranking-score,.card-class-bars strong,.card-growth-values strong,.card-raid-score strong,.card-compare-value,.comparison-table td) {color:var(--jerry-gs)}
+html[data-jerry-theme] :is(.rarity-rare,.rarity-epic,.combat-source-chip[data-group="神格"]) {color:var(--jerry-rare);background:#3e394c}
+html[data-jerry-theme] a {color:var(--wiki-accent)}
+html[data-jerry-theme] table {color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] :is(th,thead) {background:var(--wiki-raised);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme] td {border-color:var(--wiki-border)}
+html[data-jerry-theme] .tg-game {color-scheme:dark;--tg-bg:var(--wiki-surface);--tg-panel:var(--wiki-raised);--tg-deep:var(--wiki-field);--tg-dark:var(--wiki-bg);--tg-active:var(--wiki-accent-soft);--tg-active-border:var(--wiki-accent);--tg-warning:var(--wiki-pending)}
+html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {background:rgb(16 22 29 / .72)}
+/* Hover is lower/lighter-border feedback, never the persistent selected fill; focus gets its own gold ring. */
+html[data-jerry-theme] :is(button,.chip,.result-card,.search-more,summary,a):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
+html[data-jerry-theme] :is(button,a,input,select,textarea,summary,[role=button]):focus-visible {outline:2px solid var(--wiki-focus);outline-offset:2px}
+html[data-jerry-theme] :is(button,input,select,textarea):disabled,html[data-jerry-theme] [aria-disabled=true] {opacity:.52;cursor:not-allowed;filter:saturate(.45)}
+html[data-jerry-theme] :is(input,textarea)::placeholder {color:var(--wiki-muted)}
+html[data-jerry-theme] :is(input[type=checkbox],input[type=radio],input[type=range]) {accent-color:var(--wiki-accent)}
+html[data-jerry-theme] :is(.pending-badge,.pending-note,.tier-chip.candidate,.gs-unknown,.plus-tag) {color:var(--wiki-pending);background:var(--wiki-pending-soft);border-color:var(--wiki-pending-border)}
+html[data-jerry-theme] :is(.card-price-trend-up,.loadout-error,[role=alert]) {color:var(--jerry-danger)}
+html[data-jerry-theme] :is(.card-price-trend-down,.loadout-success) {color:var(--jerry-success)}
+html[data-jerry-theme] .private-management-nav {font-weight:750;padding-inline:.6rem;border-inline-start:1px solid var(--wiki-border)}
+.comparison-advanced {margin:.75rem 0;border:1px solid var(--wiki-border);padding:.5rem .75rem;border-radius:var(--wiki-radius-control)}
+.comparison-advanced summary {cursor:pointer;color:var(--wiki-text);min-height:32px;display:list-item;padding:.3rem 0}
 .equipment-comparison {display:grid;gap:1.5rem}
 .equipment-comparison>section {min-width:0;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-panel);padding:1rem;background:var(--wiki-surface)}
 .equipment-comparison h2 {margin-top:0}
@@ -53,7 +66,7 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
  .difficulty-chart {min-width:520px}
 }
 .private-updates {display:grid;gap:1rem;min-width:0}
-.private-updates .loadout-section{min-width:0;padding:1rem;background:var(--jw-panel,#fff)}
+.private-updates .loadout-section{min-width:0;padding:1rem;background:var(--wiki-surface)}
 .private-updates label{display:inline-flex;flex-direction:column;gap:.35rem;margin:.4rem;max-width:100%}
 .private-updates textarea{display:block;width:100%;box-sizing:border-box;max-width:100%}
 .private-updates pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8rem}
@@ -68,19 +81,60 @@ html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {
 .equipment-name-entries{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
 @media(min-width:850px){.equipment-name-entries{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.difficulty-bars{display:grid;gap:.65rem;margin:.75rem 0;min-width:0}
-.difficulty-bar-row{display:grid;grid-template-columns:minmax(4.5rem,8rem) minmax(0,1fr);gap:.75rem;align-items:start;font-size:.85rem}
-.difficulty-bar-row>div{display:grid;gap:.25rem;min-width:0}
-.difficulty-bar-track{height:.8rem;border-radius:3px;background:var(--wiki-raised);overflow:hidden}
-.difficulty-bar-track i{display:block;height:100%;background:var(--wiki-accent);border-radius:3px}
-.difficulty-bar-track.affix i{background:var(--jerry-rare,#9678B6)}
-.difficulty-bar-row small{color:var(--wiki-muted)}
-
 /* Exact-version catalog favorites, separate from owned inventory. */
 .equipment-detail-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .equipment-favorites{margin-block:12px}
 .equipment-favorites summary{cursor:pointer;font-weight:600}
 .equipment-favorites ul{list-style:none;padding:0;margin:8px 0}
-.equipment-favorites li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#d8d2c4)}
+.equipment-favorites li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--wiki-border)}
 .equipment-favorites li>div{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
 .equipment-favorites li small{display:block}
+/* Dense card encyclopedia: separate row action avoids nested interactive controls. */
+.card-result-line{display:grid;grid-template-columns:minmax(0,1fr) 3rem;gap:3px;min-width:0;align-items:stretch}
+.card-result-line .card-result{min-height:60px;min-width:0;gap:.5rem;padding:.35rem .45rem}
+.card-result-line .card-result .art{width:35px;height:43px;flex-basis:35px}
+.card-result-category{color:var(--wiki-muted);font-size:.68rem;line-height:1.3}
+.card-result-compare{padding:.25rem .2rem;font-size:.75rem;font-weight:650;min-width:0;border:1px solid var(--wiki-border)}
+.card-comparison-tray{min-width:0;border:1px solid var(--wiki-accent);background:var(--wiki-raised);padding:.55rem;border-radius:var(--wiki-radius-panel);margin-bottom:.4rem}
+.card-comparison-tray>header{display:flex;justify-content:space-between;align-items:center;gap:.3rem}
+.card-comparison-tray button{border:1px solid var(--wiki-border);min-height:34px;padding:.3rem .5rem}
+.card-compare-note{margin:.35rem 0;color:var(--wiki-muted);font-size:.78rem}
+.card-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+.card-comparison-grid>div{min-width:0;display:grid;align-content:start;gap:.25rem;overflow-wrap:anywhere;background:var(--wiki-surface);padding:.4rem;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);font-size:.8rem}
+.card-comparison-grid small{color:var(--wiki-muted)}
+.card-comparison-grid ul{padding-inline-start:1.15rem;margin:.25rem 0}
+@media(min-width:1024px){
+ .card-workbench.has-inspector{grid-template-columns:minmax(380px,45%) minmax(0,1fr)}
+ .card-workbench-detail{background:var(--wiki-surface);scrollbar-color:var(--wiki-border) var(--wiki-field)}
+ .card-toolbar{gap:.3rem;margin-bottom:.45rem}
+}
+@media(max-width:390px){
+ .card-result-line{grid-template-columns:minmax(0,1fr) 2.65rem}
+ .card-result-line .card-result{gap:.3rem;padding:.35rem .3rem}
+ .card-result-line .card-result .art{width:29px;height:39px;flex-basis:29px}
+ .card-result-line .ranking-score{min-width:45px;font-size:.78rem}
+}
+
+/* Shared legacy headings and nested article panels use the same warm palette. */
+html[data-jerry-theme] :is(.stage-chapter-heading h2,.stage-chapter-heading span,.stage-encounter-group strong,.sheet-section,.gs-ranking-heading strong,.detail-hero h2,.sk-title,.combat-card h3,.gs-class-choice.selected,.result-main strong) {color:var(--wiki-text)}
+html[data-jerry-theme] :is(.stage-heading,.gs-ranking-panel,.stage-secondary,.stage-group-heading,.equipment-gs-list div,.select-trigger,.select-option,.stage-chip-count,.card-inspector) {background-color:var(--wiki-surface);border-color:var(--wiki-border);color:var(--wiki-text)}
+html[data-jerry-theme] :is(.stage-heading[aria-expanded=true],.select-option[aria-selected=true],.card-result[aria-current=true]) {background-color:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
+html[data-jerry-theme] :is(.ranking-score,.card-gs-title strong,.equipment-gs-list dd,.card-class-bars strong) {color:var(--jerry-gs)}
+html[data-jerry-theme] :is(.tier-chip,.tier-chip.unknown,.weight,.card-set-tag) {color:var(--wiki-text);background-color:var(--wiki-raised);border-color:var(--wiki-border)}
+html[data-jerry-theme] .site-top-links-inner {flex-wrap:wrap}
+html[data-jerry-theme] .card-result .card-result-category {color:var(--wiki-muted)}
+html[data-jerry-theme] .card-result-compare[aria-pressed=true] {background:var(--wiki-accent-soft);border-color:var(--wiki-accent)}
+/* Buttons are controls, not editable fields; the darker hover is visible before selection. */
+html[data-jerry-theme] :is(button,.chip,.search-more) {background-color:var(--wiki-surface)}
+html[data-jerry-theme] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-current=true],.sk-result.active,.card-quick-choice.selected,.tg-job-group.related,.tg-career-stage.active) {background:var(--wiki-accent-soft);color:var(--wiki-text);border-color:var(--wiki-accent)}
+html[data-jerry-theme] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-current=true]) :is(small,.card-result-slot,.card-result-category,.card-result-rank) {color:#d0c3ae}
+html[data-jerry-theme] :is(button,.chip,.search-more):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
+html[data-jerry-theme] :is(.sk-filter-panel,.sk-base-current,.sk-group,.sk-art,.sk-detail,.sk-select-prompt,.sk-empty,.tg-tree-title,.tg-detail,.tg-path-list span) {background:var(--wiki-surface);border-color:var(--wiki-border);color:var(--wiki-text)}
+html[data-jerry-theme] :is(.sk-group-title,.sk-facts span,.sk-total,.tg-rank,.tg-icon) {background:var(--wiki-raised);border-color:var(--wiki-border);color:var(--wiki-text)}
+html[data-jerry-theme] :is(.sk-base-current strong,.sk-route-current,.sk-path-summary,.sk-search-scope,.sk-matching-jobs>strong,.sk-group-title>span,.sk-detail-head strong,.tg-detail h3,.tg-detail-head span,.tg-detail p,.tg-mobile-tabs button.active small) {color:var(--wiki-text)}
+html[data-jerry-theme] :is(.tg-detail .tg-maxeffect,.tg-taken .tg-rank,.sk-facts span) {color:var(--jerry-gs)}
+html[data-jerry-theme] .tg-board {background:var(--wiki-bg)}
+html[data-jerry-theme] :is(.tg-tree-title,.sk-group-title) {background:var(--jerry-header)}
+html[data-jerry-theme] :is(.tg-job.active,.tg-third.active,.tg-mobile-tabs button.active,.tg-career-stage.active>button strong) {color:var(--wiki-text);background-color:var(--wiki-accent-soft)}
+html[data-jerry-theme] :is(.tg-error) {color:var(--jerry-danger);background:#473633}
+@media(max-width:480px){html[data-jerry-theme] .site-top-links-inner{column-gap:.45rem}html[data-jerry-theme] .site-top-links-inner>a,html[data-jerry-theme] .wiki-updates>summary{font-size:.75rem;min-height:36px}html[data-jerry-theme] .private-management-nav{padding-inline:.35rem}}

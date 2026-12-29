@@ -22,7 +22,6 @@ export function EquipmentDifficulty({items,stages}:{items:readonly Equipment[];s
  const growth=GEAR_DIFFICULTIES.filter(d=>selectedTier!==undefined&&availableByTier.get(selectedTier)?.has(d.id))
   .map(d=>({d,cell:modelDifficulty(compareGrowth?CURRENT_MODEL:growthVersion,d.id)}));
  const known=growth.flatMap(({d,cell})=>cell.status==='known'?[{...d,...cell.value}]:[]);
- const max=Math.max(1,...known.map(d=>d.multiplier)),maxAffix=Math.max(1,...known.map(d=>d.affixMultiplier));
  const number=(v:number|null|undefined)=>v==null||!Number.isFinite(v)?'待核':v.toLocaleString('zh-TW',{maximumFractionDigits:6});
  const value=(side:typeof left,key:'atk'|'matk'|'def')=>side?.status==='known'?side.values?.[key]??null:null;
  const modelMultiplier=(side:typeof left,key:'wholeMultiplier'|'extraAffixMultiplier')=>side?.status==='known'?side[key]:null;
@@ -33,27 +32,33 @@ export function EquipmentDifficulty({items,stages}:{items:readonly Equipment[];s
  const percentageAffix=affixKey==='crit'||affixKey==='critDmg';
  return <div className="equipment-comparison">
   <section aria-labelledby="difficulty-growth-title">
-   <h2 id="difficulty-growth-title">難度成長圖</h2>
+   <h2 id="difficulty-growth-title">難度倍率表</h2>
    <p>整件倍率與額外詞綴倍率分開；地獄Ⅴ是掉落來源，擲骰裝備沿用Ⅳ，不能當成另一套裝備係數。來源：既有難度資料 0.20.0；遊戲現況適用性待核。</p>
-   <div className="comparison-controls"><label>成長圖版本<select aria-label="成長圖版本" value={growthVersion} onChange={e=>setGrowthVersion(e.target.value)}><option value={CURRENT_MODEL}>Jerry 預設｜現有模型（適用待核）</option><option value={PREVIEW_MODEL}>先行版｜資料未核</option><option value="compare">版本差異｜並列</option></select></label><label>階級<select aria-label="階級" value={selectedTier??''} onChange={e=>setTier(Number(e.target.value))}>{tiers.map(t=><option key={t} value={t}>T{t}</option>)}</select></label></div>
-   {compareGrowth&&<p className="pending-note">Jerry 現有模型（藍色）／先行版（待核，無數值）；未有完整同版係數，不能計算兩版差異。</p>}
+   <div className="comparison-controls"><label>倍率表版本<select aria-label="倍率表版本" value={growthVersion} onChange={e=>setGrowthVersion(e.target.value)}><option value={CURRENT_MODEL}>Jerry 預設｜現有模型（適用待核）</option><option value={PREVIEW_MODEL}>先行版｜資料未核</option><option value="compare">版本差異｜並列</option></select></label><label>階級<select aria-label="階級" value={selectedTier??''} onChange={e=>setTier(Number(e.target.value))}>{tiers.map(t=><option key={t} value={t}>T{t}</option>)}</select></label></div>
+   {compareGrowth&&<p className="pending-note">Jerry 現有模型／先行版（待核，無數值）；未有完整同版係數，不能計算兩版差異。</p>}
    {known.length?<>
-    <div className="difficulty-bars" role="group" aria-label="整件與額外詞綴倍率水平成長圖">{known.map(d=><div className="difficulty-bar-row" key={d.id}><strong>{d.name}</strong><div><span>整件 ×{d.multiplier}</span><div className="difficulty-bar-track" aria-hidden="true"><i style={{width:(d.multiplier/max*100)+'%'}}/></div><span>額外詞綴 ×{d.affixMultiplier}</span><div className="difficulty-bar-track affix" aria-hidden="true"><i style={{width:(d.affixMultiplier/maxAffix*100)+'%'}}/></div>{compareGrowth&&<small>先行版：待核</small>}</div></div>)}</div>
-    <div className="comparison-table"><table><caption>T{selectedTier} 的已知副本裝備版本（其他版本未核）</caption><thead><tr><th>難度</th><th>整件倍率</th><th>較前一可用級</th><th>額外詞綴倍率</th><th>詞綴較前級</th><th>單倍率 STR 詞綴</th>{compareGrowth&&<th>先行版／差異</th>}</tr></thead><tbody>{known.map((d,i)=><tr key={d.id}><th>{d.name}</th><td>×{d.multiplier}</td><td>{i?relative(known[i-1].multiplier,d.multiplier):'—'}</td><td>×{d.affixMultiplier}</td><td>{i?relative(known[i-1].affixMultiplier,d.affixMultiplier):'—'}</td><td>{difficultyAffixValue('str',selectedTier??1,d).displayValue??'待核'}</td>{compareGrowth&&<td>待核</td>}</tr>)}</tbody></table></div>
+    <div className="comparison-table"><table><caption>T{selectedTier} 的已知副本裝備版本（其他版本未核）</caption><thead><tr><th>難度</th><th>整件倍率</th><th>額外詞綴倍率</th><th>STR 詞綴示例</th></tr></thead><tbody>{known.map(d=><tr key={d.id}><th>{d.name}</th><td>×{d.multiplier}</td><td>×{d.affixMultiplier}</td><td>{difficultyAffixValue('str',selectedTier??1,d).displayValue??'待核'}</td></tr>)}</tbody></table></div>
    </>:growth.length?<p role="status">先行版係數待核，未以 0 或 1 代替。</p>:<p role="status">此階級沒有已確認的副本額外難度裝備；未推估或列出不存在的版本。</p>}
   </section>
   <section aria-labelledby="equipment-ab-title">
    <h2 id="equipment-ab-title">A/B 裝備版本比較</h2>
    <div className="comparison-controls"><label>搜尋裝備<input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>比較裝備<select aria-label="比較裝備" value={item?.id} onChange={e=>{setItemId(Number(e.target.value));setA('');setB('');}}>{items.filter(i=>i.id===item?.id||i.name.includes(query)||String(i.id)===query).map(i=><option key={i.id} value={i.id}>{i.name}（{i.id}）</option>)}</select></label><label>品質<select aria-label="品質" value={quality} onChange={e=>setQuality(Number(e.target.value))}>{EQUIPMENT_QUALITIES.map((q,i)=><option key={q} value={i}>{q}</option>)}</select></label></div>
-   <div className="comparison-controls">{versionPicker('A 規則版本',versionA,setVersionA)}{versionPicker('B 規則版本',versionB,setVersionB)}<label>A 裝備版本<select aria-label="A 裝備版本" value={optionA&&gearVersionKey(optionA)} onChange={e=>setA(e.target.value)}>{options.map(o=><option key={gearVersionKey(o)} value={gearVersionKey(o)}>{gearVersionLabel(o)}</option>)}</select></label><label>B 裝備版本<select aria-label="B 裝備版本" value={optionB&&gearVersionKey(optionB)} onChange={e=>setB(e.target.value)}>{options.map(o=><option key={gearVersionKey(o)} value={gearVersionKey(o)}>{gearVersionLabel(o)}</option>)}</select></label></div>
+   <div className="comparison-controls"><label>A 裝備版本<select aria-label="A 裝備版本" value={optionA&&gearVersionKey(optionA)} onChange={e=>setA(e.target.value)}>{options.map(o=><option key={gearVersionKey(o)} value={gearVersionKey(o)}>{gearVersionLabel(o)}</option>)}</select></label><label>B 裝備版本<select aria-label="B 裝備版本" value={optionB&&gearVersionKey(optionB)} onChange={e=>setB(e.target.value)}>{options.map(o=><option key={gearVersionKey(o)} value={gearVersionKey(o)}>{gearVersionLabel(o)}</option>)}</select></label></div>
+   <details className="comparison-advanced"><summary>進階規則與額外詞綴試算</summary>
+    <div className="comparison-controls">{versionPicker('A 規則版本',versionA,setVersionA)}{versionPicker('B 規則版本',versionB,setVersionB)}</div>
    <div className="comparison-controls"><label>額外詞綴<select aria-label="額外詞綴" value={affixKey} onChange={e=>setAffixKey(e.target.value)}><option value="str">STR</option><option value="hp">HP</option><option value="crit">暴擊率</option><option value="critDmg">暴擊傷害（原基值未核）</option></select></label><label>自訂基值（選填試算）<input type="number" min="0" step="any" value={customBase} onChange={e=>setCustomBase(e.target.value)} placeholder="空白沿用模型；未知不補值"/></label></div>
    {invalidBase&&<p role="alert">自訂基值必須大於 0；不使用 0 觸發主屬性最低值。不影響上方裝備本體試算。</p>}
+    <div className="comparison-table"><table><thead><tr><th>項目</th><th>A</th><th>B</th><th>差值</th><th>B 相對 A 增減</th></tr></thead><tbody>
+    <tr><th>額外詞綴顯示值</th><td>{left?.status==='known'?left.affix?.displayValue??'無此詞綴／待核':left?.reason}</td><td>{right?.status==='known'?right.affix?.displayValue??'無此詞綴／待核':right?.reason}</td><td>{delta(affixNumber(left),affixNumber(right),percentageAffix?' 個百分點':'')}</td><td>{relative(affixNumber(left),affixNumber(right))}</td></tr>
+    </tbody></table></div>
+   </details>
    <div className="comparison-table"><table><caption>同一裝備／品質，差值為 B − A；相對增減為 (B/A − 1) × 100%</caption><thead><tr><th>項目</th><th>A</th><th>B</th><th>差值</th><th>B 相對 A 增減</th></tr></thead><tbody>
     {(['wholeMultiplier','extraAffixMultiplier'] as const).map(key=>{const x=modelMultiplier(left,key),y=modelMultiplier(right,key);return <tr key={key}><th>{key==='wholeMultiplier'?'整件倍率':'額外詞綴倍率'}</th><td>{x==null?'待核／不適用':'×'+number(x)}</td><td>{y==null?'待核／不適用':'×'+number(y)}</td><td>{delta(x,y)}</td><td>{relative(x,y)}</td></tr>;})}
-    {(['atk','matk','def'] as const).map(key=><tr key={key}><th>{key.toUpperCase()}</th><td>{number(value(left,key))}</td><td>{number(value(right,key))}</td><td>{delta(value(left,key),value(right,key))}</td><td>{relative(value(left,key),value(right,key))}</td></tr>)}
+    {(['atk','matk','def'] as const).filter(key=>value(left,key)!==0||value(right,key)!==0).map(key=><tr key={key}><th>{key.toUpperCase()}</th><td>{number(value(left,key))}</td><td>{number(value(right,key))}</td><td>{delta(value(left,key),value(right,key))}</td><td>{relative(value(left,key),value(right,key))}</td></tr>)}
     {(['melee','ranged','magic'] as const).map(cls=>{const x=left?.status==='known'?left.gs?.values[cls]??null:null,y=right?.status==='known'?right.gs?.values[cls]??null:null;return <tr key={cls}><th>{({melee:'近戰',ranged:'遠程',magic:'魔法'})[cls]}本體 GS</th><td>{number(x)}</td><td>{number(y)}</td><td>{delta(x,y)}</td><td>{relative(x,y)}</td></tr>;})}
-    <tr><th>額外詞綴顯示值</th><td>{left?.status==='known'?left.affix?.displayValue??'無此詞綴／待核':left?.reason}</td><td>{right?.status==='known'?right.affix?.displayValue??'無此詞綴／待核':right?.reason}</td><td>{delta(affixNumber(left),affixNumber(right),percentageAffix?' 個百分點':'')}</td><td>{relative(affixNumber(left),affixNumber(right))}</td></tr>
+
    </tbody></table></div>
+   {(['atk','matk','def'] as const).some(key=>value(left,key)===0&&value(right,key)===0)&&<details className="comparison-advanced"><summary>雙方皆為 0 的屬性</summary><div className="comparison-table"><table><thead><tr><th>項目</th><th>A</th><th>B</th><th>差值</th><th>B 相對 A 增減</th></tr></thead><tbody>{(['atk','matk','def'] as const).filter(key=>value(left,key)===0&&value(right,key)===0).map(key=><tr key={key}><th>{key.toUpperCase()}</th><td>{number(value(left,key))}</td><td>{number(value(right,key))}</td><td>{delta(value(left,key),value(right,key))}</td><td>{relative(value(left,key),value(right,key))}</td></tr>)}</tbody></table></div></details>}
    <p className="pending-note">GS 僅本體模型，不含卡片、自訂詞綴、精煉、升星；未解析效果仍可能缺項。自訂基值中 STR／HP 用點數，暴率／暴傷用小數（0.01＝1%）。比較不更動配裝、庫存或正式規則；未提供完整先行版資料時顯示待核。</p>
   </section>
  </div>;

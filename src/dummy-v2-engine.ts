@@ -1,6 +1,6 @@
 // Isolated preview derived from 0012ff0e34341e560e1e18b5536b858b1387c0d6.
 // Ifrit refresh redistributes pending damage across six ticks. Game parity is unknown.
-import {assertHurtBudget,captureDummyV2} from './dummy-v2-adapter.ts';
+import {assertHurtBudget,captureDummyV2,captureDummyV2Run} from './dummy-v2-adapter.ts';
 import {dummyV2Engine} from './dummy-v2-report.ts';
 import {cardAbilities} from './card-combat-score.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
@@ -223,4 +223,7 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
 export const previewEngine=Object.freeze({engine:dummyV2Engine,dummySources:Object.freeze(dummySources),simulateTrainingDummy});
 export function previewDummyV2(scene:Parameters<typeof captureDummyV2>[1],controls:Parameters<typeof captureDummyV2>[2]){
  return captureDummyV2(previewEngine,scene,controls);
+}
+export function previewDummyV2Run(scene:Parameters<typeof captureDummyV2Run>[1],controls:Parameters<typeof captureDummyV2Run>[2],model:Parameters<typeof captureDummyV2Run>[3]){
+ return captureDummyV2Run(previewEngine,scene,controls,model);
 }

@@ -3,9 +3,7 @@ import {cardRankOf,isHeroCard} from './card-quick-filters.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {stageChapterLabels} from './stage-chapter.ts';
 import type {Stage} from './types.ts';
-import fusionData from './data/hans-card-fusion.json' with {type:'json'};
-
-const hiddenBosses = new Set<number>(fusionData.tiers.hidden);
+import {jerryHiddenCard} from './card-fusion.ts';
 export const inventoryCategoryNames = {level:'等級',kind:'卡種',slot:'部位',source:'來源'} as const;
 export type InventoryCategory = keyof typeof inventoryCategoryNames;
 export const inventoryCategories = Object.keys(inventoryCategoryNames) as InventoryCategory[];
@@ -23,7 +21,7 @@ export function inventoryCardCategories(option:CardOption|undefined,stages:Reado
  const difficulty = RAID_DIFFICULTIES.find(entry=>entry.id===card.raidDifficulty);
  const level = card.raidVariant ? difficulty?.id ? difficulty.name : '副本' : plus ? '改⁵＋N' :
   lap===1 ? '原卡' : lap ? '改'+(lap-1) : '待辨識';
- const kind = [hiddenBosses.has(card.id%1_000_000) ? '隱藏王' : rankNames[cardRankOf(card)]];
+ const kind = [jerryHiddenCard(card,stages) ? '隱藏王' : rankNames[cardRankOf(card)]];
  if (isHeroCard(card.id)) kind.push('英雄卡');
  const sources = new Set<string>();
  for (const source of card.sources) {

@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import {wrapDummyV2} from '../src/historical-dps.ts';
 import {captureDummyV2} from '../src/dummy-v2-adapter.ts';
 import {dummyV2Sources} from '../src/dummy-v2-report.ts';
@@ -10,6 +11,7 @@ await withPreview({},async(browser,base)=>{
   try{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummy.waitFor();
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await dummyCompare(dummy);
    const bag=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    const saveDps=dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true});
@@ -39,8 +41,8 @@ await withPreview({},async(browser,base)=>{
    assert.equal(frozen.measuredCrit,100);assert.equal(frozen.jerry.inputs.duration,30);assert.equal(frozen.jerry.hits.length,4);
    assert.deepEqual(frozen.observedDps,{all:500,primary:125});
    assert.ok(frozen.jerry.allDps>0&&frozen.jerry.primaryDps<=frozen.jerry.allDps);
-   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});await trial.selectOption({index:1});
-   assert.equal(await saveDps.isEnabled(),false);await trial.selectOption('');
+   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});await chooseDummyTrial(dummy,{index:1});
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await saveDps.isEnabled(),false);await chooseDummyTrial(dummy,'');
    await dummy.getByText('實測 DPS 與模型誤差',{exact:true}).click();
    assert.equal(await actualAll.inputValue(),'');assert.equal(await actualMain.inputValue(),'');
    assert.equal(await saveDps.isEnabled(),true);
@@ -49,12 +51,12 @@ await withPreview({},async(browser,base)=>{
    // Opt in only after the unchanged default v1 flow. No implicit v2 write.
    const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
-   assert.equal(await preview.count(),0);
+   await preview.waitFor();
    const before=await snapshots();
    await actualAll.fill('800');await confirmObserved.check();
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await actualAll.inputValue(),'');assert.equal(await confirmObserved.isChecked(),false);
-   await toggle.click();
+   await openDummyDetails(toggle);await openV2Fields(preview);
    const calculate=preview.getByRole('button',{name:'計算 v2 預覽',exact:true});
    const confirm=preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'});
    const field=name=>preview.getByRole('spinbutton',{name,exact:true});
@@ -140,10 +142,11 @@ await withPreview({},async(browser,base)=>{
    console.log('PASS v2 event diagnostics '+width+'px: opt-in worker, model, scope, filter, pages and invalidation');
    assert.equal(await preview.getByRole('status').count(),0);
    assert.equal(await calculate.isEnabled(),false);
-   await trial.selectOption({index:1});
-   await dummy.getByText('請先停用試用卡，再預覽目前配裝。',{exact:true}).waitFor();
+   await chooseDummyTrial(dummy,{index:1});
+   await dummy.getByRole('tabpanel',{name:'試用卡片'}).getByText('請先停用試用卡，再預覽目前配裝。',{exact:true}).waitFor();
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await saveDps.isEnabled(),false);
-   await trial.selectOption('');await toggle.click();
+   await chooseDummyTrial(dummy,'');await toggle.click();
    assert.deepEqual(await snapshots(),before);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
    console.log('PASS v2 preview '+width+'px: budget, explicit confirmation, invalidation, no snapshot or bag writes');
@@ -152,15 +155,18 @@ await withPreview({},async(browser,base)=>{
    const all=await amounts();assert.ok(all.length>=2&&all.every(n=>Number.isFinite(n)&&n>0));
    await dummy.getByText('查看試算依據',{exact:true}).click();assert.deepEqual(await amounts(),all);
    // Evidence note follows the exact trial identity without modifying a save.
-   const evidence=dummy.getByText(/伏擊（4678）：歷史圖鑑/);
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
+   const evidence=dummy.getByRole('tabpanel',{name:'試用卡片'}).getByText(/伏擊（4678）：歷史圖鑑/);
    assert.equal(await evidence.count(),0);
    await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('傘蜥王');
-   await trial.selectOption('4678');
+   await chooseDummyTrial(dummy,'4678');
    await evidence.waitFor();
    assert.match(await evidence.innerText(),/未受到傷害.*並非要求站立不動.*實際判定仍待核/);
-   assert.equal(await saveDps.isEnabled(),false);
-   await trial.selectOption('');
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await saveDps.isEnabled(),false);
+   await chooseDummyTrial(dummy,'');
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('');
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await evidence.count(),0);
    assert.deepEqual(await amounts(),all);
    assert.deepEqual(await snapshots(),before);
@@ -182,7 +188,7 @@ await withPreview({},async(browser,base)=>{
 
 
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
-   assert.doesNotMatch(await dummy.innerText(),/HANS|漢斯/);
+   assert.doesNotMatch(await dummy.innerText(),/hans-ro-fanwiki|ro\.hans-webgametw\.com/);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    // Exercise the real reader in this isolated context only. Keep the v1 and GS snapshots.
    const first=(await snapshots())[0];
@@ -248,10 +254,10 @@ async function checkMixedTrace(browser,base,width){
   await page.evaluate(({key,selected})=>{
    const state=JSON.parse(localStorage.getItem(key));
    // Use the live model's extra LUK, not a recorded panel (excluded from live model).
-   state.draft={...state.draft,selected,statPlan:{...state.draft.statPlan,other:{...state.draft.statPlan.other,luk:400}}};
+   state.draft={...state.draft,job:'guillotine_cross',selected,statPlan:{...state.draft.statPlan,other:{...state.draft.statPlan.other,luk:400}}};
    localStorage.setItem(key,JSON.stringify(state));
   },{key,selected});
-  await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+  await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
   const profiles=page.locator('.simulation-profiles');
   await profiles.getByLabel('角色名稱',{exact:true}).fill('合成特效追溯驗收');
   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
@@ -259,8 +265,8 @@ async function checkMixedTrace(browser,base,width){
    ['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','1']]){
    await dummy.getByLabel(label,{exact:true}).fill(value);
   }
-  await dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}).click();
-  const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
+  await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
+  const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
   await preview.getByText(/已裝備 3 張卡，已建模特效 3 張/).waitFor();
   const crit=await preview.getByText(/^暴擊率 /).innerText();
   assert.ok(Number(crit.match(/^暴擊率 ([\d.]+)%/)?.[1])>=100,'synthetic LUK ensures every modeled hit is critical');

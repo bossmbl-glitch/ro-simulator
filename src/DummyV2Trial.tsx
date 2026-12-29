@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {runDummyV2Trial,type TrialBase,type TrialConfiguration,type TrialSelection,type TrialConditions,type TrialResult} from './dummy-v2-trial';
 import {dummyV2Sources} from './dummy-v2-report';
 import {sourceNames} from './dummy-v2-labels';
+import type {DummyModelMode} from './dummy-v2-adapter';
 
 const fields:Record<keyof TrialConditions,string>={
  playerHp:'角色固定血量 %',primaryHp:'主目標固定血量 %',hurtGap:'受擊間隔（秒）',incomingDamage:'每次受到的傷害',jerrySignature:'Jerry 倍率',
@@ -11,13 +12,14 @@ const keys=Object.keys(fields) as (keyof TrialConditions)[];
 const empty=():TrialConditions=>Object.fromEntries(keys.map(key=>[key,''])) as TrialConditions;
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 const signed=(n:number)=>(n>0?'+':'')+format(n);
-type Props={base:TrialBase;current:TrialConfiguration;candidate:TrialConfiguration;selection:TrialSelection;cardStep:number};
+type Props={base:TrialBase;current:TrialConfiguration;candidate:TrialConfiguration;selection:TrialSelection;cardStep:number;modelMode:DummyModelMode};
 
-export default function DummyV2Trial({base,current,candidate,selection,cardStep}:Props){
+export default function DummyV2Trial({base,current,candidate,selection,cardStep,modelMode}:Props){
  const [values,setValues]=useState<TrialConditions>(empty);
  const [confirmed,setConfirmed]=useState(false);
  const [result,setResult]=useState<TrialResult>();
  const [error,setError]=useState('');
+ const models:readonly ('jerry'|'reference')[]=modelMode==='compare'?['jerry','reference']:[modelMode];
  const missing=keys.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function edit(key:keyof TrialConditions,value:string){
   setValues({...values,[key]:value});setConfirmed(false);setResult(undefined);setError('');
@@ -32,7 +34,7 @@ export default function DummyV2Trial({base,current,candidate,selection,cardStep}
    setError('受擊間隔須為 0 到 120 秒；無受擊時傷害填 0，有受擊須填正值傷害。');return;
   }
   if(+values.jerrySignature<1||+values.jerrySignature>100){setError('Jerry 倍率須為 1 到 100。');return;}
-  try{setResult(runDummyV2Trial(base,current,candidate,selection,cardStep,values));setError('');}
+  try{setResult(runDummyV2Trial(base,current,candidate,selection,cardStep,values,modelMode));setError('');}
   catch(e){setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、試用卡或模型資料無法核對，未產生預覽。');}
  }
  return <section aria-label="v2 試卡唯讀比較" style={{overflowWrap:'anywhere'}}>
@@ -60,17 +62,17 @@ export default function DummyV2Trial({base,current,candidate,selection,cardStep}
    </div>)}
    <table aria-label="v2 試卡 DPS 差值" className="dummy-report">
     <thead><tr><th>模型／範圍</th><th>目前／試用</th><th>試用差值</th></tr></thead>
-    <tbody>{(['jerry','reference'] as const).flatMap(model=>(['allDps','primaryDps'] as const).map(scope=>{
-     const a=result.current[model][scope],b=result.candidate[model][scope];
+    <tbody>{models.flatMap(model=>(['allDps','primaryDps'] as const).map(scope=>{
+     const a=result.current[model]![scope],b=result.candidate[model]![scope];
      return <tr key={model+scope}><th scope="row">{model==='jerry'?'Jerry':'參考'} · {scope==='allDps'?'全場':'主目標'}</th>
       <td>{format(a)}／{format(b)}</td><td data-trial-dps-delta={b-a}>{signed(b-a)}</td></tr>;
     }))}</tbody>
    </table>
    <details><summary>試卡傷害來源（目前／試用）</summary>
-    <ul>{(['jerry','reference'] as const).map(model=><li key={model}>{model==='jerry'?'Jerry':'參考'}
+    <ul>{models.map(model=><li key={model}>{model==='jerry'?'Jerry':'參考'}
      <ul>{dummyV2Sources.filter(source=>source==='direct'||[result.current,result.candidate].some(side=>side.activeEffects.some(effect=>effect===(source==='pillarBurn'?'pillar':source))))
       .map(source=><li key={source}>{sourceNames[source]}：{[result.current,result.candidate].map(side=>{
-       const line=side[model].report[source];
+       const line=side[model]!.report[source];
        return line.hits>0&&line.damage>0?format(line.damage)+'（正傷害 '+line.hits+' 次）':
         source!=='direct'&&!side.activeEffects.some(effect=>effect===(source==='pillarBurn'?'pillar':source))?'未配置':'無正傷害事件，觸發原因未知';
       }).join('／')}</li>)}</ul>

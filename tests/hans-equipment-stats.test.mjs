@@ -127,3 +127,20 @@ test('monster-drop equipment clears legacy bonuses and uses only HANS fixed affi
   }
  }
 });
+
+import {equipmentBaseValues} from '../src/equipment-stats.ts';
+import {projectedPanel,defaultStatPlan} from '../src/loadout-attributes.ts';
+test('character weapon attacks retain model precision until display and preserve exact observed overrides',()=>{
+ const gear={itemId:1104,version:'normal:1',quality:2,refine:0,stars:0,affixes:[]};
+ const evaluate=g=>evaluateLoadoutGear(item(g.itemId),g,stages,'melee','dual');
+ const a=evaluate(gear);
+ const precise=equipmentBaseValues(item(gear.itemId),a.version,gear.quality,false,1,undefined,true).atk;
+ assert.notEqual(precise,Math.round(precise));
+ const totals=totalGearMetrics([a.effects,a.effects]);
+ assert.equal(totals.get('atk'),2*precise);
+ assert.equal(projectedPanel(defaultStatPlan,new Map(),totals).meleeAtk,3+2*precise);
+ const observed=totalGearMetrics([evaluate({...gear,panelStats:{atk:31.25}}).effects]);
+ assert.equal(observed.get('atk'),31.25);
+ // Encyclopedia's existing rounded preview remains unchanged.
+ assert.equal(equipmentBaseValues(item(gear.itemId),a.version,gear.quality).atk,Math.round(precise));
+});

@@ -6,9 +6,10 @@ import {cardAbilityText} from './card-abilities.ts';
 import {plusLimit, plusMultiplier, RAID_GS_RULES} from './card-gs-rules.ts';
 import {chapter4CardClass} from './chapter4-live.ts';
 import {cardGsContribution} from './card-ranking.ts';
-import {cardEffects, cardName, cardScore, plusCardScore} from './laps.ts';
+import {cardEffects, cardName, cardScore, cardPlusMultiplier, plusCardScore} from './laps.ts';
 import {cardAbilityLevel, RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {getRaidFusionPreview, RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
+import {isJerryBeelzebub} from './jerry-card-observations.ts';
 import {equipmentCardGs,equipmentCardGsBounds,type EquipmentGsRule} from './equipment-gs.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import type {Card, LapRules, Stage} from './types';
@@ -39,7 +40,7 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
   return versions.map(({lap,plus}) => {
    const versionLap = card.raidVariant || plus ? null : lap;
    const raidUpgrade = raidTier && plus ? getRaidFusionPreview(raidTier,plus) : null;
-   const multiplier = raidUpgrade?.baseMultiplier ?? (plus ? plusMultiplier(card.id,plus) : undefined);
+   const multiplier = raidUpgrade?(isJerryBeelzebub(card)?cardPlusMultiplier(card,rules,plus):raidUpgrade.baseMultiplier):(plus ? plusMultiplier(card.id,plus) : undefined);
    const lines = cardEffects(card,rules,lap,multiplier);
    const metrics = new Map<string,number>();
    const special:string[] = [];
@@ -61,9 +62,9 @@ export function cardOptions(cards:Card[], rules:LapRules, job:string) {
    if (ability) special.push(ability);
    const version = card.raidVariant ? plus ? '副本＋'+plus : (RAID_DIFFICULTIES.find(d => d.id === card.raidDifficulty)?.name ?? '副本') + '副本' : plus ? '改⁵＋' + plus : rules.labels[lap-1];
    return {
-    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special, abilityDamage, passiveLifesteal,
+    key:cardVersionKey(card,lap,plus), card, raidTier, plus, lap:versionLap, version, lines, metrics, special, abilityDamage, passiveLifesteal, conditionalLowHpBonus:(cardAbilities[baseId]?.lowHpDamage?.[level-1]??0)*100,
     name:cardName(card,rules,plus ? rules.max : lap) + (plus ? '＋' + plus : ''),
-    gs:raidUpgrade ? cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
+    gs:raidUpgrade ? isJerryBeelzebub(card)?plusCardScore(card,rules,plus,job):cardScore(card,rules,lap,job,raidUpgrade.baseMultiplier,plus) : plus ? plusCardScore(card,rules,plus,job) : cardGsContribution(card,rules,lap,job)
    };
   });
  });
@@ -102,6 +103,8 @@ export function characterCardMetrics(cards:(CardOption|null)[]) {
  const lifesteal = cards.reduce((sum,card)=>sum+(card?.passiveLifesteal ?? 0),0);
  totals.set('pickupRadiusFactor',pickup-1);
  totals.set('lifesteal%',lifesteal+(totals.get('lifesteal%') ?? 0));
+ const conditionalLowHpBonus=Math.max(0,...cards.map(card=>card?.conditionalLowHpBonus??0));
+ if(conditionalLowHpBonus)totals.set('conditionalCardLowHp%',conditionalLowHpBonus);
  return totals;
 }
 

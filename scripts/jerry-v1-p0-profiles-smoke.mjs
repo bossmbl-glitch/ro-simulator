@@ -95,7 +95,8 @@ await withPreview({},async(browser,base)=>{
    assert.equal((await getPlan()).panel.totalStr,33);assert.equal(await job.inputValue(),'swordsman');
    // Freeze the displayed model estimate and coverage; save/restore only after local persistence succeeds.
    const currentSnapshot=()=>page.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k));return d.characters.profiles[d.characters.activeId].snapshots;},key);
-   await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'裝備插卡',exact:true}).click();
+   await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'角色狀態',exact:true}).click();
+   await page.getByText('進階：實測裝備 GS 覆寫',{exact:true}).click();
    const manualGs=page.getByLabel('主手武器 最終 GS',{exact:true});
    await manualGs.fill('123');await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).draft.equipmentGs.main?.final===123,key);
    const snapButton=profiles.getByRole('button',{name:'保存角色快照',exact:true});

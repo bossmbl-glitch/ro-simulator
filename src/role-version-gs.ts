@@ -11,8 +11,9 @@ import {isDummyPreferences,type DummyPreferences} from './dummy-preferences.ts';
 import {resolveEquipment,weaponCandidates,type WeaponPlan,type WeaponPlans} from './weapon-plans.ts';
 import type {Card,Equipment,LapRules,Stage} from './types.ts';
 import type {VersionRegistry} from './version-core.ts';
-export type RoleVersionDraft=WeaponPlan&{job:string;weaponPlans?:WeaponPlans;statPlan?:StatPlan;talentBuilds?:Record<string,string>;
+type RoleVersionScheme=WeaponPlan&{job:string;statPlan?:StatPlan;talentBuilds?:Record<string,string>;
  recordedSkillLevels?:RecordedSkillLevels;dummyPreferences?:DummyPreferences};
+export type RoleVersionDraft=RoleVersionScheme&{weaponPlans?:WeaponPlans<RoleVersionScheme>};
 type NumericComparison={a:number;b:number;delta:number};
 type PanelComparison={status:'unknown';reason:string}|{status:'modeled';values:Record<string,NumericComparison>;
  conditional:number;direct:{status:'unknown';reason:string}|{status:'modeled';level:number;mode:'raid'|'expedition';boss:boolean;normal:NumericComparison;critical:NumericComparison}};
@@ -51,13 +52,14 @@ type Row={plan:number;status:'unconfigured'|'no-versioned-gear'|'unknown';reason
 export function compareRoleGs(draft:RoleVersionDraft,roleVersion:string,cards:Card[],rules:LapRules,items:ReadonlyMap<number,Equipment>,
  stages:ReadonlyMap<string,Stage>,registry:VersionRegistry<unknown>,from:string,to:string,talentCatalog:TalentCatalog|null=null):Row[]{
  const unknown=(plan:number,reason:string):Row=>({plan,status:'unknown',reason});
- const job=rules.jobs.find(x=>x.id===draft.job);
- if(roleVersion!==CURRENT_MODEL||!job)return Array.from({length:4},(_,plan)=>unknown(plan,'保存角色規則或職業待核'));
- const cls=job.scaling==='magic'||job.scaling==='ranged'?job.scaling:'melee';
- const byKey=new Map(cardOptions(cards,rules,job.id).map(card=>[card.key,card])),itemMap=new Map(items),stageMap=new Map(stages);
+ if(roleVersion!==CURRENT_MODEL||!rules.jobs.some(x=>x.id===draft.job))return Array.from({length:4},(_,plan)=>unknown(plan,'保存角色規則或職業待核'));
+ const itemMap=new Map(items),stageMap=new Map(stages);
  const plans=weaponCandidates(draft,draft.weaponPlans??{active:0,stored:[null,null,null,null]});
  return plans.map((plan,index):Row=>{
   if(!plan)return {plan:index,status:'unconfigured',reason:'未設定武器方案'};
+  const job=rules.jobs.find(x=>x.id===plan.job);if(!job)return unknown(index,'方案職業待核');
+  const cls=job.scaling==='magic'||job.scaling==='ranged'?job.scaling:'melee';
+  const byKey=new Map(cardOptions(cards,rules,job.id).map(card=>[card.key,card]));
   const current=resolveEquipment(plan,itemMap,byKey,stageMap,cls);
   if(current.slots.some(slot=>plan.selected[slot.id]&&(!slot.current||slot.current.gs===null)))return unknown(index,'有效孔位有卡片版本或 GS 待核');
   let a=0,b=0,knownGear=0,tracked=0,partial=false,manual=false;
@@ -89,6 +91,6 @@ export function compareRoleGs(draft:RoleVersionDraft,roleVersion:string,cards:Ca
   }
   if(!tracked)return {plan:index,status:'no-versioned-gear',reason:'無已接入難度版本的有效裝備，不推定整體差額為零'};
   if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return unknown(index,'GS 超出可核對範圍');
-  return {plan:index,status:'modeled',a,b,delta:b-a,knownGear,slots:current.equipmentCount,partial,manual,tracked,panel:panelImpact(draft,current,effectsA,effectsB,talentCatalog)};
+  return {plan:index,status:'modeled',a,b,delta:b-a,knownGear,slots:current.equipmentCount,partial,manual,tracked,panel:panelImpact(plan,current,effectsA,effectsB,talentCatalog)};
  });
 }

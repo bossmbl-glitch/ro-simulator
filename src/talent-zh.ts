@@ -99,6 +99,10 @@ const PATH_NAMES:Record<string,string[][]> = {
  ],
 };
 
+// User-confirmed local game branch labels, keyed by the existing branch registration ID.
+const THIRD_BRANCH_LABELS:Record<string,Record<number,string>>={
+ guillotine_cross:{0:'迴旋刃舞',1:'十字處刑',2:'毒影'},
+};
 const PATH_IDS=['s1a','s1b','s2a','s2b'] as const;
 const effectLabel = (node:TalentNode):string => {
  const source=(node.summary||'').replace(/（終極天賦）/g,'').trim();
@@ -148,7 +152,7 @@ export function localizeTalentCatalog(data:TalentCatalog,skills:HANSNames):Talen
     const pathIndex=PATH_IDS.indexOf(node.path as typeof PATH_IDS[number]);
     const pathName=pathIndex>=0?translatedPaths[pathIndex].name:null;
     return {...node,name:(pathName?pathName+'・':'')+effectLabel(node),
-     summary:node.officialDesc??node.summary,
+     summary:localizeAcronyms(node.officialDesc??node.summary??''),
      notes:pathName?['路線：'+pathName,'英文原名：'+node.originalName]:['英文原名：'+node.originalName]};
    });
    // The effect helpers reuse generic categories across unrelated talents.
@@ -163,7 +167,7 @@ export function localizeTalentCatalog(data:TalentCatalog,skills:HANSNames):Talen
     node.name+='（'+number+'）';
    }
    const learnNames=nodes.filter(n=>n.learn).map(n=>n.name);
-   return {...branch,desc:'核心技能：'+learnNames.join('、')+'。依下方路線選擇強化方向。',
+   return {...branch,name:THIRD_BRANCH_LABELS[job.job]?.[branch.id]??branch.name,desc:'核心技能：'+learnNames.join('、')+'。依下方路線選擇強化方向。',
     paths:translatedPaths,talents:nodes};
   });
   return {...job,

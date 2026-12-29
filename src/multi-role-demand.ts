@@ -6,12 +6,13 @@ import {CURRENT_MODEL} from './equipment-comparison.ts';
 import type {Card,Equipment,LapRules,Stage} from './types';
 import type {Counts} from './inventory-ledger.ts';
 
-type Draft=WeaponPlan&{job:string;weaponPlans?:WeaponPlans;ascensionTargets?:AscensionTargets};
+type Scheme=WeaponPlan&{job:string;ascensionTargets?:AscensionTargets};
+type Draft=Scheme&{weaponPlans?:WeaponPlans<Scheme>};
 export type DemandRole={id:string;name:string;rulesVersionId:string;draft:Draft};
 type Selection=Record<string,number>;
 type DemandLine={key:string;name:string;owned:number;current:number;target:number;currentGap:number};
 type RoleDemand={id:string;name:string;plan:number;current:number;target:number;replacements:number;limited:number;hidden:number};
-const defaultPlans:WeaponPlans={active:0,stored:[null,null,null,null]};
+const defaultPlans:WeaponPlans<Scheme>={active:0,stored:[null,null,null,null]};
 const count=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid card demand');return n;};
 const increment=(map:Map<string,number>,key:string,n=1)=>map.set(key,count((map.get(key)??0)+n));
 // Reuse legal socket layout with every possible grip and maximum holes. A valid
@@ -30,10 +31,10 @@ export function resolveDemandPlan(roles:readonly DemandRole[],id:string,index:nu
   const roleDraft=role.draft,plans=roleDraft.weaponPlans??defaultPlans;
   const candidate=weaponCandidates(roleDraft,plans)[index];
   if(!candidate)throw Error('未設定方案');
-  const roleJob=rules.jobs.find(item=>item.id===roleDraft.job);
+  const roleJob=rules.jobs.find(item=>item.id===candidate.job);
   if(!roleJob)throw Error('職業無法核對');
   const gearClass=roleJob.scaling==='magic'||roleJob.scaling==='ranged'?roleJob.scaling:'melee';
-  const options=cardOptions(cards,rules,roleDraft.job),byKey=new Map(options.map(option=>[option.key,option]));
+  const options=cardOptions(cards,rules,candidate.job),byKey=new Map(options.map(option=>[option.key,option]));
   if(candidate.gearLoadout?.main&&!gearItems.has(candidate.gearLoadout.main.itemId))throw Error('主手武器版本或雙手孔位無法核對：'+role.name);
   const resolved=resolveEquipment(candidate,gearItems,byKey,stages,gearClass);
   const validIds=new Set(resolved.slots.map(slot=>slot.id));
@@ -41,7 +42,7 @@ export function resolveDemandPlan(roles:readonly DemandRole[],id:string,index:nu
   const hidden=selected.filter(([slot])=>!validIds.has(slot)).length;
   const invalid=selected.some(([slot,key])=>!possibleSlots.has(slot)||byKey.get(key!)?.card.equipSlot!==possibleSlots.get(slot));
   if(invalid)throw Error('已選卡片版本或孔位無法核對：'+role.name);
-  return {role,roleDraft,options,byKey,resolved,hidden};
+  return {role,roleDraft:candidate,options,byKey,resolved,hidden};
 }
 
 /** Hypothetical one simultaneous setup per chosen role, using the same actual
@@ -52,7 +53,7 @@ export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection
  let allRecipes:CostRecipe[]|null=null;
  for(const [id,index] of Object.entries(selections)){
   const {role,roleDraft,options,byKey,resolved,hidden}=resolveDemandPlan(roles,id,index,cards,rules,gearItems,stages);
-  const recipes=loadoutRecipes(options,rules);
+  const recipes=loadoutRecipes(options,rules,stages);
   // Costs/recipes are exact-version and job independent in the existing contract.
   if(allRecipes===null)allRecipes=recipes;
   else if(JSON.stringify(allRecipes)!==JSON.stringify(recipes))throw Error('角色配方版本不一致');

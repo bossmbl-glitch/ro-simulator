@@ -1,3 +1,4 @@
+import {SITE_BUILD_VERSION} from './site-build-version';
 import {BD1_NEW_SOURCE,isBoundlessNewEquipment,dropOptions,dropValueFor,dropPatch,gearDropRules,gearDropKeys} from './equipment-drops';
 import {FilterSheet,lockPageScroll} from './FilterSheet';
 import {legacyDestination} from './combat-topics';
@@ -575,7 +576,7 @@ function App(){
    }
    navigate(patch,false,true);
   };
-  return <CardDetail key={card.id} card={card} allCards={cardVariants} rules={rules} lap={(row&&previewSelection?.lap)??row?.lap??state.lap} plus={(row&&previewSelection?.plus)??row?.plus??(state.plus&&!allLaps&&state.mode!=='stages'?cappedPlus(card,rules,state.plus,state.gsJob,state.mode==='gs'):state.plus)}
+  return <CardDetail key={card.id} card={card} allCards={cardVariants} rules={rules} stages={stages} lap={(row&&previewSelection?.lap)??row?.lap??state.lap} plus={(row&&previewSelection?.plus)??row?.plus??(state.plus&&!allLaps&&state.mode!=='stages'?cappedPlus(card,rules,state.plus,state.gsJob,state.mode==='gs'):state.plus)}
    setPlus={plus=>update({plus,lap:rules.max})} setLap={lap=>update({lap,plus:0})} gsJob={state.gsJob} setGsJob={gsJob=>update({gsJob})}
    setVersion={version=>{if(version.id!==card.id)chooseCard(version)}} artwork={<Artwork kind="card" entity={card} large/>}
    routes={<DropRoutes sources={card.sources} stages={stages} monsters={monsters} openDetail={openDetail} raidDifficulty={card.raidDifficulty}/>}
@@ -609,7 +610,7 @@ function App(){
   <header className="topbar">
    <div className="top-inner">
     <span className="brand-mark" aria-hidden="true">J</span>
-    <span className="brand-names"><strong>RO 倖存者｜私人維基</strong><small>非官方玩家製作{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
+    <span className="brand-names"><strong>RO 倖存者｜私人維基</strong><small>非官方玩家製作 · {SITE_BUILD_VERSION}{PUBLIC_MODE?'':' · 開發預覽'}</small></span>
     <SiteLookup index={lookupIndex} error={error} blocked={!!modalDetail} onSelect={selectLookupResult}/>
     {categoryNav('bottom-nav-desktop')}
    </div>
@@ -621,7 +622,7 @@ function App(){
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
+    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
@@ -636,7 +637,7 @@ function App(){
        list={state.mode==='stages'?<>
         {raidSwitch}{showRaids?renderRaid():renderStages()}
        </>:state.mode==='sets'?<CardSetsView cards={cards} lap={state.lap} query={state.query} active={inspectedCard?.id} open={(id,keyboard)=>{openDetail('card',id);if(desktop&&keyboard)requestAnimationFrame(()=>inspectorRef.current?.focus({preventScroll:true}));}}/>
-       :<CardList rows={cardRows} count={visibleCount} total={cardCount} rules={catalog.lapRules} ranked={state.mode==='gs'&&effectiveCardSort(state.sort,state.attr)==='gs'}
+       :<CardList rows={cardRows} count={visibleCount} total={cardCount} rules={catalog.lapRules} gsJob={state.gsJob} ranked={state.mode==='gs'&&effectiveCardSort(state.sort,state.attr)==='gs'}
         active={inspectedCard?{id:inspectedCard.id,lap:preview?.lap??state.lap,plus:preview?.plus??state.plus}:undefined} onOpen={(row,trigger,keyboard)=>{
          chooseCard(row.card,row.lap,allLaps?row.plus:state.plus,trigger);
          if(desktop&&keyboard)requestAnimationFrame(()=>inspectorRef.current?.focus({preventScroll:true}));
@@ -1024,7 +1025,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
  return <div className="stage-accordion" aria-label="可收合關卡掉落">
   <div className="stage-filters"><div className="stage-chapter-picker" role="group" aria-label="選擇章節">
    <span className="filter-label">章節</span>
-   <div className="chips">{([['all','全部章節'],['60','無際篇章'],['5','第五章'],['4','第四章'],['3','第三章'],['2','第二章'],['1','第一章']] as [StageChapter,string][]).map(([value,label])=>
+   <div className="chips">{([['all','全部章節'],['1','第一章'],['2','第二章'],['3','第三章'],['4','第四章'],['5','第五章'],['60','無際篇章']] as [StageChapter,string][]).map(([value,label])=>
     <Chip key={value} active={stageChapter===value} onClick={()=>onChapterChange(value)}>{label}<span className="stage-chip-count">（{value==='all'?data.stages.length:data.stages.filter(stage=>String(stage.chapter)===value).length}）</span></Chip>)}</div>
   </div>
   <details className="stage-secondary">

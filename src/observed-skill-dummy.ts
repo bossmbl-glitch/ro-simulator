@@ -8,6 +8,7 @@ import {createDamageLedger,type DamageEvent,type EffectOutcome} from './damage-e
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import {compareCardParameters} from './card-parameter-version.ts';
 import {hitMultiplierFormula,observedDirectFormula,uncapturedFormulaReason} from './dummy-v2-event-formula.ts';
+import {setCoverage} from './dummy-card-coverage.ts';
 export type ObservedComparison='rules'|'card-parameters';
 
 export type {ObservedScene} from './observed-skill-scene.ts';
@@ -19,19 +20,20 @@ export function observedSkillOptions(catalog:SkillCatalog,job:string){
 }
 /** Fixed observed direct inputs only. Does NOT infer learned skills, skill eligibility,
  * hit cadence, normal-vs-critical damage, signatures, or any real game rule. */
-export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,s:ObservedScene,cards:readonly CardOption[],cardStep:number,confirmed:boolean,comparison:ObservedComparison='rules'){
+function prepareObservedSkill(catalog:SkillCatalog,job:string,skillId:string,s:ObservedScene,cards:readonly CardOption[],cardStep:number,confirmed:boolean,comparison:ObservedComparison='rules'){
  if(comparison!=='rules'&&comparison!=='card-parameters')throw Error('Unknown comparison');
  if(confirmed!==true||!catalog.source?.sha256||!observedSkillOptions(catalog,job).some(skill=>skill.id===skillId))throw Error('Unconfirmed or unregistered skill');
  if(!Number.isSafeInteger(cardStep)||cardStep<=0||!isObservedScene(s))throw Error('Incomplete measured scene');
  const resolved=cards.map(card=>({card,id:card.card.id%cardStep,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(r=>r.ability?[r.ability]:[]);
- const omitted=resolved.filter(r=>r.card.special.length&&!r.ability).map(r=>({id:r.card.key,name:r.card.name,...excludedEffects(r.id,r.card.special)}));
+ const omitted=[...resolved.filter(r=>r.card.special.length&&!r.ability).map(r=>({id:r.card.key,name:r.card.name,...excludedEffects(r.id,r.card.special)})),
+  ...setCoverage(cards,cardStep).filter(set=>set.eligible.length>0).map(set=>({id:'set:'+set.id,name:'套裝 '+set.name+'（未完整建模）',unknown:true,support:false}))];
  const {primaryNormal,primaryCritical,otherNormal,otherCritical,burnCrit,...conditions}=s;
  const direct=(target:number,critical:boolean)=>target===0?(critical?primaryCritical:primaryNormal):(critical?otherCritical:otherNormal);
  // In the parameter comparison, hold the modeled trigger/refresh behavior
  // constant. Only replace explicitly SHA-audited numeric rows, never default
  // an unverified value or infer actual game semantics.
- const latest=comparison==='card-parameters'?resolved.flatMap(r=>{
+ const latest=()=>comparison==='card-parameters'?resolved.flatMap(r=>{
   if(!r.ability)return [];
   const rows=compareCardParameters(r.id,r.ability.level);
   if(!rows||rows.length!==Object.keys(r.ability.params).length||
@@ -72,5 +74,14 @@ export function runObservedSkill(catalog:SkillCatalog,job:string,skillId:string,
   }
   return {report,allDps,primaryDps,versionId,newer,abilities:immutableJson(active),ledger:createDamageLedger(versionId,s.duration,'target:0',events,outcomes)};
  }
- return {job,skillId,sourceSha:catalog.source.sha256,modelId:CURRENT_MODEL,comparison,scene:immutableJson(s),cardStep,cardKeys:cards.map(c=>c.key),catalogIds:resolved.map(r=>r.id),omitted,old:run(comparison==='card-parameters',abilities,false),reference:run(true,latest,true)};
+ const meta={job,skillId,sourceSha:catalog.source.sha256,modelId:CURRENT_MODEL,comparison,scene:immutableJson(s),cardStep,cardKeys:cards.map(c=>c.key),catalogIds:resolved.map(r=>r.id),omitted};
+ return {meta,old:()=>run(comparison==='card-parameters',abilities,false),reference:()=>run(true,latest(),true)};
+}
+export function runObservedSkill(...args:Parameters<typeof prepareObservedSkill>){
+ const prepared=prepareObservedSkill(...args);
+ return {...prepared.meta,old:prepared.old(),reference:prepared.reference()};
+}
+export function runObservedSkillRun(model:'jerry'|'reference',...args:Parameters<typeof prepareObservedSkill>){
+ const prepared=prepareObservedSkill(...args);
+ return {...prepared.meta,model,result:model==='reference'?prepared.reference():prepared.old()};
 }

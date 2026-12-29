@@ -23,6 +23,13 @@ const labels:Record<string,[string,string?]>={
 export const gearRecord=(item:Equipment)=>records[String(item.id)];
 function number(n:number){return String(Number(n.toFixed(2)));}
 export const equipmentStatId=(key:string)=>({crit:'critChance',cd:'haste',spd:'speedMult',area:'areaMult',cast:'castHaste',hp:'maxHp',dr:'damageReduction',critDmg:'critMult',stun:'stunChance',boss:'bossUndeadMult',dot:'dotDmg',reach:'reachMult',proj:'projSpeedMult',zeny:'zenyMult',pickup:'pickupRadius',potion:'potionMult',lowHp:'lowHpDamage',pierce:'pierceChance'} as Record<string,string>)[key]??key;
+// The displayed unit, not the label alone, distinguishes an absolute HP bonus
+// (including the player's wording 「最大 HP +40」) from a max-HP multiplier.
+export function equipmentHpStat(label:string,unit:string|undefined):'maxHp'|'maxHpPct'|undefined {
+ const compact=label.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,'');
+ if(!['hp','最大hp','maxhp','生命值','血量','最大生命','最大生命值'].includes(compact))return undefined;
+ return unit==='%'?'maxHpPct':!unit?'maxHp':undefined;
+}
 const primaryKeys=['str','agi','vit','int','dex','luk'];
 const isPrimary=(key:string)=>primaryKeys.includes(key);
 const scaledValue=(key:string,value:number,mult:number)=>isPrimary(key)?Math.round(value*mult):value*mult;
@@ -75,7 +82,7 @@ export function shieldBonus(item:Equipment,grip:OneHandGrip='shield'){
 /** 詞綴（隨機詞綴、額外難度詞綴）倍率：雙手武器 ×2；盾牌 ×1.5；單手武器不拿盾 ×1.5。 */
 export const gearAffixMultiplier=(item:Equipment,grip:OneHandGrip='shield')=>isTwoHandedGear(item)?twoHanded.affixMultiplier:shieldBonus(item,grip)?.affixMultiplier??1;
 /** V0.27.0 起樂器、鞭子的基本攻擊權重與弓相同；legacy=true 取更新前的權重。 */
-export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false,upgrade=1,wholeMultiplier?:number):EquipmentBaseValues|null{
+export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false,upgrade=1,wholeMultiplier?:number,preciseAttack=false):EquipmentBaseValues|null{
  const r=gearRecord(item);if(!r)return null;
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
@@ -87,11 +94,12 @@ export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality
  const [low,high]=data.weaponRange;
  const raw=(low+(high-low)*weight)*Math.pow(data.weaponGrowth,tier-1)*(data.qualityBase[quality]??1)*upgrade;
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
- return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)*mult),matk:magic||r.magicBase?Math.round(raw*mult):0,def:0};
+ const attack=(value:number)=>preciseAttack?value:Math.round(value);
+ return {atk:attack(raw*(magic?data.weaponMagicRatio:1)*mult),matk:magic||r.magicBase?attack(raw*mult):0,def:0};
 }
-export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0,upgrade=1,wholeMultiplier?:number):string[]{
+export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0,upgrade=1,wholeMultiplier?:number,preciseAttack=false):string[]{
  const r=gearRecord(item);if(!r||r.starter)return [];
- const v=equipmentBaseValues(item,option,quality,false,upgrade,wholeMultiplier);if(!v)return [];
+ const v=equipmentBaseValues(item,option,quality,false,upgrade,wholeMultiplier,preciseAttack);if(!v)return [];
  if(r.slot!=='weapon')return v.def?['DEF +'+number(v.def)]:[];
  return [v.atk?'ATK +'+v.atk:null,v.matk?'MATK +'+v.matk:null].filter((x):x is string=>x!==null);
 }

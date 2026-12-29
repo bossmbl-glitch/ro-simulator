@@ -5,14 +5,14 @@ import {lapSuffix} from './laps';
 import {cardPriceChangeRate, estimateEarlierCardPrices, estimateLaterCardPrices, observedCardPrice, LISTING_SNAPSHOT_DATE, TRADE_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import {formatPrice} from './format-price';
 import {CardPriceTrend} from './CardTradePrice';
-import type {Card,LapRules} from './types';
+import type {Card,LapRules,Stage} from './types';
 import './card-market.css';
 
 const regularVersion = (rules:LapRules,lap:number) => lapSuffix(rules,lap).replace(/^[・·\s]+/,'') || '原卡';
 const gainFormat = new Intl.NumberFormat('zh-TW',{style:'percent',maximumFractionDigits:1,signDisplay:'exceptZero'});
 const normalize = (text:string) => text.trim().normalize('NFKC').toLowerCase();
 
-export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
+export function CardMarket({cards,rules,stages}:{cards:Card[];rules:LapRules;stages:ReadonlyMap<string,Stage>}) {
  const [query,setQuery] = useState('');
  const [versionFilter,setVersionFilter] = useState('');
  const [versionLimit,setVersionLimit] = useState(0);
@@ -21,8 +21,8 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
  const sortByGain = sort === 'rise' || sort === 'rise-asc';
  const data = useMemo(() => {
   const options = cardOptions(cards,rules,rules.jobs[0].id);
-  const earlier = estimateEarlierCardPrices(options,rules);
-  const later = estimateLaterCardPrices(options,rules);
+  const earlier = estimateEarlierCardPrices(options,rules,undefined,stages);
+  const later = estimateLaterCardPrices(options,rules,undefined,stages);
   const byKey = new Map(options.map(option => [option.key,option]));
   type PriceRow = {key:string;name:string;version:string;searchText:string;price:number;gain?:number;estimate?:string;reference?:string;fallback?:boolean;listingOn?:string;reportedOn?:string;level:number|null;rank:string;rankLabel:string};
   return options.flatMap<PriceRow>(option => {
@@ -40,7 +40,7 @@ export function CardMarket({cards,rules}:{cards:Card[];rules:LapRules}) {
    return estimates.length || lap !== rules.max ? estimates
     : [{...row,price:UNQUOTED_FIFTH_TIER_POINTS,estimate:'',fallback:true}];
   });
- },[cards,rules]);
+ },[cards,rules,stages]);
  const visible = data.filter(row => (includeEstimates || (!row.estimate && !row.fallback)) &&
   (!versionLimit || (row.level !== null && row.level <= versionLimit)));
  const limits = [...rules.labels.map((_,index) => regularVersion(rules,index+1)),

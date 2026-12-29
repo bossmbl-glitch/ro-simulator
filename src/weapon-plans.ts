@@ -10,7 +10,7 @@ export type WeaponPlan = {
  off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
  equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>;
 };
-export type WeaponPlans = {active:number; stored:(WeaponPlan|null)[]};
+export type WeaponPlans<T extends WeaponPlan=WeaponPlan> = {active:number; stored:(T|null)[]; scope?:'full-v1'; names?:string[]};
 export const weaponPlanNames = ['方案 1','方案 2','方案 3','方案 4'] as const;
 const emptyWeaponPlan:WeaponPlan = {off:'shield',extra:{},selected:{},locked:{}};
 const isWeaponKey = (key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
@@ -20,7 +20,8 @@ const withWeaponEntries = <T,>(entries:Record<string,T>,weapon?:Record<string,T>
  ...Object.fromEntries(Object.entries(entries).filter(([key])=>!isWeaponKey(key))),...weaponEntries(weapon),
 });
 
-export function switchPlan(draft:WeaponPlan,plans:WeaponPlans,index:number){
+/** Keep the old weapon-only switch untouched for pre-migration data. */
+function legacySwitch(draft:WeaponPlan,plans:WeaponPlans,index:number){
  const {off,extra,selected,locked,required:requiredCards,equipmentGs,gearLoadout}=draft;
  const target=plans.stored[index]??emptyWeaponPlan;
   const stowed:WeaponPlan={
@@ -35,7 +36,35 @@ export function switchPlan(draft:WeaponPlan,plans:WeaponPlans,index:number){
  return {next,plans:{active:index,stored:plans.stored.map((plan,slot)=>slot===plans.active?stowed:slot===index?null:plan)}};
 }
 
-export function weaponCandidates(draft:WeaponPlan,plans:WeaponPlans){
+function cleanScheme<T extends WeaponPlan>(draft:T):T{
+ // No nested scheme collections in a slot, no shared references.
+ const {weaponPlans:_ignored,...fields}=draft as T&{weaponPlans?:unknown};
+ return structuredClone(fields) as T;
+}
+/** Freeze the old shared nonweapon state into each of the four independent
+ * schemes; preserve per-weapon data exactly, including inactive grip sockets. */
+export function migrateFullSchemes<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>):WeaponPlans<T>{
+ if(plans.scope==='full-v1')return plans;
+ return {scope:'full-v1',active:plans.active,names:plans.names??[...weaponPlanNames],stored:weaponPlanNames.map((_,i)=>
+  i===plans.active?null:cleanScheme({...draft,...legacySwitch(draft,plans,i).next}))};
+}
+export function switchPlan<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>,index:number):{next:T;plans:WeaponPlans<T>}{
+ if(!Number.isInteger(index)||index<0||index>=4)throw Error('Invalid scheme');
+ if(index===plans.active)return {next:draft,plans};
+ if(plans.scope!=='full-v1'){
+  const switched=legacySwitch(draft,plans,index);
+  return {next:{...draft,...switched.next},plans:switched.plans as WeaponPlans<T>};
+ }
+ // New unused scheme starts as a clone of the live configuration.
+ return {next:cleanScheme(plans.stored[index]??draft),plans:{...plans,active:index,
+  stored:plans.stored.map((plan,i)=>i===plans.active?cleanScheme(draft):i===index?null:plan)}};
+}
+export function copyScheme<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>,target:number):WeaponPlans<T>{
+ if(plans.scope!=='full-v1'||!Number.isInteger(target)||target<0||target>=4||target===plans.active)
+  throw Error('Invalid scheme copy');
+ return {...plans,stored:plans.stored.map((plan,i)=>i===target?cleanScheme(draft):plan)};
+}
+export function weaponCandidates<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>){
  return weaponPlanNames.map((_,index)=>index===plans.active?draft:plans.stored[index]?switchPlan(draft,plans,index).next:null);
 }
 

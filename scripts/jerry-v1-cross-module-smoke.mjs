@@ -1,3 +1,4 @@
+import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 await withPreview({},async(browser,base)=>{
@@ -38,11 +39,10 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await node.locator('.tg-rank').innerText(),/^0\//);
   }
   await learn('s1');await learn('p0');
-  await tab('裝備插卡');
+  await tab('角色狀態');await page.getByText('進階：實測裝備 GS 覆寫',{exact:true}).click();
   const gs=page.getByLabel('主手武器 最終 GS',{exact:true});
-  await gs.fill('1234');
+  await gs.fill('1234');await tab('裝備插卡');
   await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();
-  await page.getByRole('group',{name:'插卡孔位'}).getByRole('button').first().click();
   const picker=page.getByRole('dialog');
   await picker.getByRole('group',{name:'換卡來源'}).getByRole('button',{name:'我的庫存',exact:true}).click();
   await picker.getByRole('button',{name:/傘蜥王卡片/}).first().click();
@@ -59,16 +59,18 @@ await withPreview({},async(browser,base)=>{
   assert.deepEqual(afterEquip.owned,bag);
   await click('我的庫存');
   for(const [id,count,installed] of [[card,23,1],['4678:0:5',2,0]]){
-   const cells=page.locator('tr[data-inventory-key="'+id+'"] td');
-   assert.equal(parseInt(await cells.nth(2).innerText()),count);
-   assert.equal(Number(await cells.nth(3).innerText()),installed);
+   const inventoryRow=page.locator('tr[data-inventory-key="'+id+'"]');
+   assert.equal(Number(await inventoryRow.getAttribute('data-inventory-holding')),count);
+   assert.equal(Number(await inventoryRow.getAttribute('data-inventory-demand')),installed);
+   assert.equal(Number(await inventoryRow.getAttribute('data-inventory-shortage')),Math.max(0,installed-count));
   }
   await click('返回模擬插卡');
   await tab('角色狀態');
   const panel=page.locator('.loadout-status-column');
   const verifySkill=async bonus=>{
    assert.match(await panel.getByRole('region',{name:'技能傷害（天賦、裝備詞綴）'}).innerText(),new RegExp('迴旋斬\\s*'+bonus+'%'));
-   assert.match(await panel.innerText(),/範圍\s*1\.0%/);
+   // Weapon fixed +1% and learned Katar Spin rank1 +2%.
+   assert.match(await panel.innerText(),/範圍\s*3\.0%/);
   };
   await verifySkill(7);
   assert.match(await panel.innerText(),/最終 GS\s*1／10 件\s*1,234/);
@@ -91,8 +93,16 @@ await withPreview({},async(browser,base)=>{
   assert.equal(await projected(),total);
   assert.ok((await asc.innerText()).includes('升階後卡片 GS '+(total-1234)));
   await page.keyboard.press('Escape');
+  // Complete schemes no longer share card/attributes/talents. Explicitly copy the verified setup to alternatives.
+  for(const i of ['1','2']){
+   page.once('dialog',dialog=>dialog.accept());await page.getByLabel('複製方案至').selectOption(i);
+  }
+  await page.evaluate(key=>{
+   const x=JSON.parse(localStorage.getItem(key));x.draft.weaponPlans.stored[2].gearLoadout.main.skillDamage.bonus=25;localStorage.setItem(key,JSON.stringify(x));
+  },key);
+  await page.reload({waitUntil:'networkidle'});
   await tab('傷害木樁');
-  const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
+  const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummyCompare(dummy);
   await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
   await dummy.getByText('四武器方案比較（同場景）',{exact:true}).click();
   await click('比較四個武器方案');
@@ -101,7 +111,7 @@ await withPreview({},async(browser,base)=>{
   const values=await table.locator('tbody td').allTextContents();
   assert.deepEqual(values.slice(0,4),values.slice(4,8));
   assert.notDeepEqual(values.slice(0,4),values.slice(8,12));
-  assert.equal(values[12],'未設定，傷害未知');
+  assert.equal(values.length,16);
   const verifyDps=async offset=>{
    const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();
    assert.equal(all,'全場 DPS　'+values[offset]+' → '+values[offset+2]);
@@ -129,6 +139,7 @@ await withPreview({},async(browser,base)=>{
   await tab('手動配裝');await click('武器方案 3');
   await tab('角色狀態');await verifySkill(25);
   await tab('傷害木樁');
+  await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
   assert.equal(await table.count(),0);
   await verifyDps(8);
   await click('保存本次木樁至角色歷史');

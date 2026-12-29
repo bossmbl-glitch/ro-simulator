@@ -110,7 +110,7 @@ export function NewSystemsGuide() {
    <p>公告：每個角色可存多頁天賦配點，在主城一鍵切換；遠征、副本等對局中不能切換。維基的天賦模擬器是獨立配點試算，不受影響。</p>
   </details>
   <details className="combat-details" id="card-fusion-rules" {...linked('fusion')}><summary>卡片合成師</summary>
-   <p>依 Jerry {jerryAscensionAnnouncement} 公告，使用同名、同階的卡片合成 1 張下一階卡片。下表可試算至改⁵＋5，手續費以卡普拉點數計。</p>
+   <p>依 Jerry {jerryAscensionAnnouncement} 公告，使用同名、同階的卡片合成 1 張下一階卡片。下表可試算改⁵及普通副本卡＋1～＋5，手續費以卡普拉點數計。</p>
    <table className="combat-table" aria-label="卡片升階合成需求與手續費">
     <thead><tr><th scope="col">升階後等級</th><th scope="col">一般／小王／MVP</th><th scope="col">隱藏王</th><th scope="col">單次手續費</th></tr></thead>
     <tbody>{jerryAscension.map((step,index)=><tr key={index}>
@@ -122,7 +122,7 @@ export function NewSystemsGuide() {
    <p className="combat-note">豹皮怪卡片改⁵拾取範圍為 +70%。依一般卡＋5倍率 ×4.4 試算為 +308%。</p>
   </details>
   <details className="combat-details"><summary>副本卡合成</summary>
-   <p>一般副本卡另有「副本 +N」合成路線。可選等級、材料、手續費以遊戲內為準（V0.27.0 的手續費倍率是否同樣套用在副本卡上，尚未核對）；不用一般卡改⁵的公式。各級效果、GS 與難度升階試算在<a href="?page=cards&cv=none&rm=0">副本卡</a>的卡片詳情。</p>
+   <p>普通副本卡的＋1～＋5材料與手續費採用上方 Jerry 同階合成規則，起點為同一普通副本卡，不與改⁵或其他難度混用。以下 HANS 為既有獨立效果倍率參照；精英卡＋4、＋5只有材料試算，效果與GS待核。難度升階另循既有難度規則。各級效果、GS 與難度升階試算在<a href="?page=cards&cv=none&rm=0">副本卡</a>的卡片詳情。</p>
    <table className="combat-table" aria-label="副本 ＋N 效果倍率">
     <thead><tr><th scope="col">等級</th>{RAID_KINDS.map(kind=><th key={kind} scope="col">{RAID_FUSION_PREVIEW[kind].label}（相對原卡／相對未強化副本卡）</th>)}</tr></thead>
     <tbody>{[1,2,3,4,5].map(level=><tr key={level}><th scope="row">副本 +{level}</th>{RAID_KINDS.map(kind=>{const v=getRaidFusionPreview(kind,level);return <td key={kind}>{v?'×'+ratio.format(v.baseMultiplier)+'／×'+ratio.format(v.unenhancedRatio):'—'}</td>;})}</tr>)}</tbody>

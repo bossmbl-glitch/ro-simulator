@@ -2,7 +2,7 @@ import {cardAbilities} from './card-combat-score.ts';
 import signatures from './data/hans-v0370-advanced-signatures.json' with {type:'json'};
 import {canonicalJson,immutableJson} from './version-core.ts';
 import {dummyV2Engine,dummyV2Sources} from './dummy-v2-report.ts';
-import {freezeDummyV2Pair,isV2EffectCard,validV2Scene,v2Hit,type V2Scene,type V2Report,type V2Run} from './dummy-v2-scene.ts';
+import {freezeDummyV2Pair,freezeDummyV2Run,isV2EffectCard,validV2Scene,v2Hit,type V2Scene,type V2Report,type V2Run} from './dummy-v2-scene.ts';
 
 type Scenario=Omit<V2Scene,'modelId'|'job'|'skill'|'level'|'mode'|'skillBonus'|'trial'|'signatureEnabled'|'burnCrit'|'unmodeledCards'|'direct'>&{
  newer:boolean;direct:(target:number,critical:boolean)=>number;
@@ -32,7 +32,7 @@ export function assertHurtBudget(scene:Pick<V2Scene,'duration'|'hurtGap'|'incomi
 }
 
 // Opt-in capture only. Feed the original controls before WIP numberIn applies fallback values.
-export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
+function prepareDummyV2(engine:Engine,input:V2Scene,controls:Controls){
  const scene=immutableJson(input);
  if(!validV2Scene(scene)||controls.trialId!==''||canonicalJson(engine.dummySources)!==canonicalJson(dummyV2Sources))
   throw Error('Incompatible v2 scene or engine');
@@ -64,5 +64,14 @@ export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
   const total=(field:'damage'|'primary')=>dummyV2Sources.reduce((sum,key)=>sum+report[key][field],0)/scene.duration;
   return {engine:dummyV2Engine,newer,signature:coefficient,scene,hits,report,allDps:total('damage'),primaryDps:total('primary')};
  }
+ return {run,jerry,reference};
+}
+export type DummyModelMode='jerry'|'reference'|'compare';
+export function captureDummyV2Run(engine:Engine,input:V2Scene,controls:Controls,model:Exclude<DummyModelMode,'compare'>){
+ const prepared=prepareDummyV2(engine,input,controls);
+ return freezeDummyV2Run(prepared.run(model==='reference',prepared[model]));
+}
+export function captureDummyV2(engine:Engine,input:V2Scene,controls:Controls){
+ const {run,jerry,reference}=prepareDummyV2(engine,input,controls);
  return freezeDummyV2Pair(run(false,jerry),run(true,reference));
 }

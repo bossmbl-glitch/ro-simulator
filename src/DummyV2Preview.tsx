@@ -4,10 +4,16 @@ import {DummyV2Compare} from './DummyV2Compare';
 import type {V2CompareConfig} from './dummy-v2-candidates';
 import {useState} from 'react';
 import type {CardOption} from './card-loadout';
-import type {V2Scene} from './dummy-v2-scene';
-import {dummyCardAbility,previewDummyV2} from './dummy-v2-engine';
+import type {V2Scene,V2Run} from './dummy-v2-scene';
+import type {DummyModelMode} from './dummy-v2-adapter';
+import {traceDummyV2Run} from './dummy-v2-trace';
+import {canonicalJson} from './version-core';
+import type {CoverageRun,CoverageCapture} from './DummyEffectCatalog';
+import {DummyBattleReport} from './DummyBattleReport';
+import {dummyCardAbility,previewDummyV2,previewDummyV2Run} from './dummy-v2-engine';
 import {sourceNames} from './dummy-v2-labels';
 import {dummyModelEvidence} from './dummy-model-evidence';
+import {setCoverage} from './dummy-card-coverage';
 import {wrapDummyV2,type RecordedModelDps} from './historical-dps';
 
 const fields={
@@ -18,28 +24,30 @@ type Field=keyof typeof fields;
 type Props={
  base:Omit<V2Scene,Exclude<Field,'jerrySignature'>|'catalogIds'|'abilities'|'unmodeledCards'>;
  cards:CardOption[];cardStep:number;measured:string;panelHp?:number;reference:number;compareConfig?:V2CompareConfig;
- selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;
+ selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(capture:CoverageCapture|null)=>void;
 };
 const format=(n:number)=>n>0&&n<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 
-export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,reference,selected,saveSnapshot,compareConfig}:Props){
+export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage}:Props){
  const [values,setValues]=useState<Record<Field,string>>({playerHp:'',primaryHp:'',playerMaxHp:'',rawGearCardFlee:'',hurtGap:'',incomingDamage:'',jerrySignature:''});
  const [confirmed,setConfirmed]=useState(false);
  const [error,setError]=useState('');
  const [captureNotice,setCaptureNotice]=useState('');
  const [generation,setGeneration]=useState(0);
  const [pair,setPair]=useState<ReturnType<typeof previewDummyV2>>();
+ const [single,setSingle]=useState<V2Run>();
  const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
  const excluded=resolved.filter(({card,ability})=>card.special.length&&!ability)
   .map(({card})=>({name:card.name,...excludedEffects(card.card.id%cardStep,card.special)}));
- const unmodeledCards=excluded.map(c=>c.name);
- const unknown=excluded.filter(c=>c.unknown).map(c=>c.name);
+ const incompleteSets=setCoverage(cards,cardStep).filter(set=>set.eligible.length>0).map(set=>'套裝 '+set.name+'（未完整建模）');
+ const unmodeledCards=[...excluded.map(c=>c.name),...incompleteSets];
+ const unknown=[...excluded.filter(c=>c.unknown).map(c=>c.name),...incompleteSets];
  const support=excluded.filter(c=>c.support).map(c=>c.name);
  const keys=Object.keys(fields) as Field[];
  const missing=keys.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
-  setPair(undefined);setCaptureNotice('');
+  setPair(undefined);setSingle(undefined);onCoverage(null);setCaptureNotice('');
   if(missing.length||!confirmed)return;
   const {playerHp,primaryHp,playerMaxHp,rawGearCardFlee,hurtGap,incomingDamage,jerrySignature}=values;
   if(+playerHp<0||+playerHp>100||+primaryHp<0||+primaryHp>100||+playerMaxHp<=0)return setError('血量請填 0 到 100%，最大 HP 須大於 0。');
@@ -48,16 +56,31 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
    return setError('受擊間隔須為 0 到 120 秒。有受擊時請填正值傷害，零傷害的觸發方式尚未確認。');
   if(+jerrySignature<1||+jerrySignature>100)return setError('Jerry 倍率請填 1 到 100。');
   try{
-   const result=previewDummyV2({...base,abilities,unmodeledCards,catalogIds:cards.map(c=>c.card.id%cardStep),
+   const scene={...base,abilities,unmodeledCards,catalogIds:cards.map(c=>c.card.id%cardStep),
     playerHp:+playerHp,primaryHp:+primaryHp,playerMaxHp:+playerMaxHp,rawGearCardFlee:+rawGearCardFlee,
-    hurtGap:+hurtGap,incomingDamage:+incomingDamage},{...values,trialId:'',measured});
-   setGeneration(n=>n+1);setPair(result);setError('');
+    hurtGap:+hurtGap,incomingDamage:+incomingDamage};
+   const controls={...values,trialId:'',measured};
+   const runs:{key:'jerry'|'reference';label:string;run:V2Run}[]=[];
+   if(modelMode==='compare'){
+    const result=previewDummyV2(scene,controls);setPair(result);
+    runs.push({key:'jerry',label:'Jerry 現行模型',run:result.jerry},{key:'reference',label:'HANS 先行參考模型',run:result.reference});
+   }else{
+    const run=previewDummyV2Run(scene,controls,modelMode);setSingle(run);
+    runs.push({key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',run});
+   }
+   const coverage:CoverageRun[]=runs.map(({key,label,run})=>({key,label,report:run.report,primaryBoss:run.scene.primaryBoss}));
+   onCoverage({runs:coverage,trace:()=>runs.map(({key,label,run})=>{
+    const traced=traceDummyV2Run(scene,controls,key);
+    if(canonicalJson(traced.run)!==canonicalJson(run))throw Error('Different preview');
+    return {key,label,report:run.report,primaryBoss:run.scene.primaryBoss,ledger:traced.ledger};
+   })});
+   setGeneration(n=>n+1);setError('');
   }catch(e){
    setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、卡片或模型資料無法核對，未產生預覽。');
   }
  }
  return <section aria-label="v2 唯讀試算" style={{overflowWrap:'anywhere'}}>
-  <p>模型比較不自動保存；可另行保存已完成且核對的 v2 歷史。上方戰報與保存按鈕仍使用 v1。伊芙莉特刷新在 v2 會把剩餘傷害重分六跳，遊戲實際規則待確認。 火山爆竹在 v2 依圖鑑分開處理彈跳及單獨打回的冷卻；併發累積的實戰結算尚未確認。</p>
+  <p>模型不自動保存；單側只運算所選模型，同條件雙側比較才可保存完整 v2 歷史。伊芙莉特刷新在 v2 會把剩餘傷害重分六跳，遊戲實際規則待確認。 火山爆竹在 v2 依圖鑑分開處理彈跳及單獨打回的冷卻；併發累積的實戰結算尚未確認。</p>
   <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
   <p>暴擊率 {base.crit}% · 暴擊倍率 ×{base.critMultiplier} · 持續傷害加成 {base.dotBonus}% · HP 加成 {base.hpBonus}% · 燃燒暴擊 {base.burnCrit?'開':'關'} · 參考招牌 ×{reference}</p>
   <p>{base.direct.basis==='measured-input-estimate'?'手填單次暴擊 '+base.direct.measuredCrit+'，不再套用招牌及首領倍率。':'配裝推估，技能加成 '+base.skillBonus+'%。'}已裝備 {cards.length} 張卡，已建模特效 {abilities.length} 張。</p>
@@ -65,15 +88,21 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
   {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
   {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}
   <p>下列條件只供 v2 使用，請依已知數值填寫。無受擊請將間隔與傷害填 0，未套用 Jerry 招牌請填 1。{panelHp!==undefined&&'面板估計最大 HP 為 '+panelHp+'。'}</p>
+  <details className="dummy-detail"><summary>進階觸發與場景條件（必須核對）</summary>
   <div className="loadout-fields dummy-fields">
    {keys.map(k=><label key={k}>{fields[k]}<input required type="number" step="any" inputMode="decimal" value={values[k]}
-    onChange={e=>{setValues({...values,[k]:e.target.value});setConfirmed(false);setPair(undefined);setError('');setCaptureNotice('');}}/></label>)}
+    onChange={e=>{setValues({...values,[k]:e.target.value});setConfirmed(false);setPair(undefined);setSingle(undefined);onCoverage(null);setError('');setCaptureNotice('');}}/></label>)}
   </div>
+  </details>
   {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
   <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
-   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
+   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);onCoverage(null);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>計算 v2 預覽</button>
   {error&&<p role="alert">{error}</p>}
+  {(pair||single)&&<DummyBattleReport skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
+   [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
+   configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="v2 模型傷害排名"/>}
+  {single&&<div role="status"><p>v2 模型推估（非遊戲實測 DPS） · {single.engine} · {modelMode==='jerry'?'Jerry':'HANS 先行參考'}</p><p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p></div>}
   {pair&&<div role="status">
    <p>v2 模型推估（非遊戲實測 DPS） · {pair.engine}</p>
    <p>全場 DPS：Jerry {format(pair.jerry.allDps)}／參考 {format(pair.reference.allDps)}</p>

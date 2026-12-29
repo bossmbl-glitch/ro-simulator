@@ -113,9 +113,9 @@ function TreePanel({job,branch,build,selectedId,onSelect,onAllocate,total,gate}:
     const canAdd=changeRank(job,build,node.id,1,total,gate)!==null;
     const isLocked=!canAdd&&rank===0;
     return <button type="button" key={node.id} data-talent={node.id}
-     className={'tg-node talent-tile'+(rank?' tg-taken':'')+(selectedId===node.id?' tg-selected':'')+(isLocked?' tg-node-locked':'')+(node.ultimate?' tg-ultimate':'')}
+     className={'tg-node talent-tile'+(rank?' tg-taken':'')+(selectedId===node.id?' tg-selected':'')+(isLocked?' tg-node-locked':'')+(node.ultimate?' tg-ultimate':'')+(canAdd?' tg-learnable':'')}
      style={{left:(node.col+.5)/cols*100+'%',top:(node.row+.5)/rows*100+'%'}}
-     aria-label={node.name+'，'+rank+'/'+node.maxRank+' 點；滑鼠左鍵加點、右鍵退點，觸控點選查看'}
+     aria-label={node.name+'，'+rank+'/'+node.maxRank+' 點，'+(rank?'已學習':canAdd?'可學習':'未解鎖')+'；滑鼠左鍵加點、右鍵退點，觸控點選查看'}
      aria-pressed={selectedId===node.id}
      onMouseEnter={()=>{if(window.matchMedia('(hover:hover) and (pointer:fine)').matches)onSelect(node.id)}}
      onFocus={()=>onSelect(node.id)}
@@ -231,7 +231,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
   <button type="button" className="tg-detail-expand" aria-label={detailExpanded?'收合詳細說明':'查看完整說明與前置條件'} aria-expanded={detailExpanded} onClick={()=>setDetailExpanded(!detailExpanded)}>
    {isCompact?(detailExpanded?'收合':'詳細'):(detailExpanded?'收合詳細說明':'查看完整說明與前置條件')} {detailExpanded?<ChevronUp size={15}/>:<ChevronDown size={15}/>}
   </button>
-  {isCompact&&<div className="tg-detail-actions">
+  {(isCompact||loadoutJob)&&<div className="tg-detail-actions">
    <button type="button" aria-label="退一點" disabled={changeRank(job,build,selectedNode.id,-1,total,data.branchGate)===null} onClick={()=>change(selectedNode.id,-1)}><Minus size={18}/>退一點</button>
    <button type="button" aria-label="加一點" disabled={changeRank(job,build,selectedNode.id,1,total,data.branchGate)===null} onClick={()=>change(selectedNode.id,1)}><Plus size={18}/>加一點</button>
   </div>}

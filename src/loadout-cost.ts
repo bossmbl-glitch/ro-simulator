@@ -1,7 +1,7 @@
-import {ascensionStep, canFuse, fusionTier, scaleFee} from './card-fusion.ts';
-import {RAID_DIFFICULTY_FEES, RAID_FUSION_COUNTS, RAID_PLUS_FEES} from './raid-fusion-preview.ts';
+import {ascensionStep, canFuse, jerryFusionTier, scaleFee} from './card-fusion.ts';
+import {RAID_DIFFICULTY_FEES, RAID_FUSION_COUNTS} from './raid-fusion-preview.ts';
 import {raidCardId} from './card-ranking.ts';
-import type {LapRules} from './types';
+import type {LapRules,Stage} from './types';
 import type {CardOption, FitSlot} from './card-loadout.ts';
 
 import v0282 from './data/hans-v0282.json' with {type:'json'};
@@ -11,7 +11,7 @@ export const SOCKET_MEDAL_POINT_ESTIMATE = 17000;
 export type RaidRecipe = {source:string; count:number; fee:number|null};
 export type CostRecipe = RaidRecipe & {output:string; level:number; raid?:boolean};
 
-export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[] {
+export function loadoutRecipes(options:CardOption[], rules:LapRules, stages?:ReadonlyMap<string,Stage>):CostRecipe[] {
  const byKey = new Map(options.map(option => [option.key,option]));
  return options.flatMap<CostRecipe>(option => {
   const {card,plus,key,raidTier} = option;
@@ -20,8 +20,10 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
    const count = RAID_FUSION_COUNTS[raidTier];
    if (plus) {
     const source = card.id+':'+(plus-1);
-    const fee = RAID_PLUS_FEES[plus-1];
-    return byKey.has(source) && fee !== undefined ? [{source,output:key,count,fee:fee===null?null:scaleFee(fee,raidTier),level:plus,raid:true}] : [];
+    // Jerry +N material rules only apply to the ordinary raid variant.
+    // Difficulty upgrades below retain the separate historical HANS path.
+    const step=ascensionStep(plus,raidTier);
+    return (card.raidDifficulty??0)===0&&byKey.has(source)&&step ? [{source,output:key,count:step.cards,fee:step.fee,level:plus,raid:true}] : [];
    }
    const difficulty = card.raidDifficulty ?? 0;
    const fee = RAID_DIFFICULTY_FEES[difficulty];
@@ -31,7 +33,7 @@ export function loadoutRecipes(options:CardOption[], rules:LapRules):CostRecipe[
   }
   if (!canFuse(card) || !plus) return [];
   const previous = plus === 1 ? card.id+':0:6' : card.id+':'+(plus-1);
-  const step = ascensionStep(plus,fusionTier(card));
+  const step = ascensionStep(plus,jerryFusionTier(card,stages));
   return byKey.has(previous) && step
    ? [{source:previous,output:key,count:step.cards,fee:step.fee,level:plus}] : [];
  });

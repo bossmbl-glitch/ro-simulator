@@ -18,22 +18,23 @@ export function inventoryShortages(missing:readonly {key:string;count:number}[])
 }
 
 type RecordedSelection=Readonly<Record<string,string|undefined>>;
-type RecordedDraft={selected:RecordedSelection;weaponPlans?:{active:number;stored:readonly ({selected:RecordedSelection}|null)[]}};
+type RecordedDraft={selected:RecordedSelection;weaponPlans?:{active:number;scope?:'full-v1';stored:readonly ({selected:RecordedSelection}|null)[]}};
 const weaponKey=(key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
 /** Raw saved selections, not effective slot validation or physical occupancy.
  * Shared slots belong to the character once, not to each of the four alternatives.
  */
 export function inventoryReferenceGroups(draft:RecordedDraft,key:string){
- const matching=(selection:RecordedSelection,weapon:boolean)=>Object.entries(selection)
-  .filter(([slot,card])=>card===key&&weaponKey(slot)===weapon).map(([slot])=>slot);
+ const matching=(selection:RecordedSelection,weapon:boolean|null)=>Object.entries(selection)
+  .filter(([slot,card])=>card===key&&(weapon===null||weaponKey(slot)===weapon)).map(([slot])=>slot);
  const groups:{plan:number|null;slots:string[]}[]=[];
- const shared=matching(draft.selected,false);
+ const full=draft.weaponPlans?.scope==='full-v1';
+ const shared=full?[]:matching(draft.selected,false);
  if(shared.length)groups.push({plan:null,slots:shared});
  const active=draft.weaponPlans?.active??0;
  for(let index=0;index<4;index++){
   const selection=index===active?draft.selected:draft.weaponPlans?.stored[index]?.selected;
   if(!selection)continue;
-  const slots=matching(selection,true);
+  const slots=matching(selection,full?null:true);
   if(slots.length)groups.push({plan:index,slots});
  }
  return groups;

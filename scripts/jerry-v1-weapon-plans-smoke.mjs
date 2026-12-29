@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 await withPreview({},async(browser,base)=>{
@@ -18,7 +19,7 @@ await withPreview({},async(browser,base)=>{
     }}},null]};
     localStorage.setItem(key,JSON.stringify(data));
    },key);
-   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
    const raw=()=>page.evaluate(key=>localStorage.getItem(key),key);
    const before=await raw();
    await dummy.getByText('四武器方案比較（同場景）',{exact:true}).click();
@@ -29,18 +30,19 @@ await withPreview({},async(browser,base)=>{
    const values=await table.locator('tbody td').allTextContents();
    assert.deepEqual(values.slice(0,4),values.slice(4,8));
    assert.notDeepEqual(values.slice(0,4),values.slice(8,12));
-   assert.equal(values[12],'未設定，傷害未知');
+   assert.deepEqual(values.slice(12,16),values.slice(0,4));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    const duration=dummy.getByLabel('測試時間（秒）',{exact:true});
    await duration.fill('10');assert.equal(await table.count(),0);await duration.fill('30');
    const measured=dummy.getByLabel('實測單次暴擊（選填）',{exact:true});
    await measured.fill('50');assert.equal(await compare.count(),0);await measured.fill('');
    const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});
-   await trial.selectOption({index:1});assert.equal(await compare.count(),0);await trial.selectOption('');
+   await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await compare.count(),0);await chooseDummyTrial(dummy,'');
    assert.equal(await raw(),before);
    await compare.click();await table.waitFor();
    const click=name=>page.getByRole('button',{name,exact:true}).click();
    await click('手動配裝');await click('武器方案 3');await click('傷害木樁');
+   await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await table.count(),0);
    const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();
    assert.equal(all,'全場 DPS　'+values[8]+' → '+values[10]);
@@ -60,6 +62,7 @@ await withPreview({},async(browser,base)=>{
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    await profiles.getByLabel('角色名稱',{exact:true}).fill('場景 B');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   if(!await saveScene.isVisible())await dummy.getByText('木樁場景偏好',{exact:true}).click();
    await duration.fill('20');await measured.fill('123');await saveScene.click();
    const second=await stored();
    assert.equal(second.draft.dummyPreferences.duration,'20');

@@ -1,22 +1,23 @@
 import type {Card,LapRules} from './types';
-import {cardName,cardScore,isRaidOnlyCard} from './laps.ts';
+import {cardName,cardScore,isRaidOnlyCard,type CardScoreModel} from './laps.ts';
+import {isJerryBeelzebub} from './jerry-card-observations.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 
 export interface RankedCard {card:Card;score:number}
 
 /** Shared audited score for previews, ranking and detail. */
-export function cardGsContribution(card:Card,rules:LapRules,lap:number,jobId:string):number|null{
+export function cardGsContribution(card:Card,rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current'):number|null{
  if(isRaidOnlyCard(card)&&!card.raidVariant)return null;
- const officialScore=cardScore(card,rules,lap,jobId);
+ const officialScore=cardScore(card,rules,lap,jobId,undefined,0,model);
  if(officialScore===null||!Number.isFinite(officialScore))return null;
  return officialScore;
 }
 
 /** Filter upstream, score each card once, sort completely, then page in the UI. */
-export function rankCardsByGs(cards:readonly Card[],rules:LapRules,lap:number,jobId:string):RankedCard[]{
+export function rankCardsByGs(cards:readonly Card[],rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current'):RankedCard[]{
  const scored:RankedCard[]=[];
  for(const card of cards){
-  const score=cardGsContribution(card,rules,lap,jobId);
+  const score=cardGsContribution(card,rules,lap,jobId,model);
   if(score!==null)scored.push({card,score});
  }
  return scored.sort((a,b)=>b.score-a.score||
@@ -37,9 +38,10 @@ export function catalogCardVariants(cards:readonly Card[],rules:LapRules):Card[]
    const label=suffix.slice(1);
    const name=card.name+suffix;
    const alias=card.name.replace(/卡片$/,'');
-   return {...card,id:raidCardId(card.id,rules,id),raidVariant:true,raidDifficulty:id,raid:{suffix,mult:cardMultiplier},
+   const variant={...card,id:raidCardId(card.id,rules,id),raidVariant:true as const,raidDifficulty:id,raid:{suffix,mult:cardMultiplier},
     nameAliases:[name,card.name+' '+label,alias+label,label+alias,...(id===6?[alias+' Hell V']:[])],
     sources:id?sources.map(source=>({...source,detail:label+'難度掉落。通關對應副本及難度後，可用遠征勳章兌換。'})):sources};
+   return isJerryBeelzebub(variant)?{...variant,nameAliases:[...variant.nameAliases,alias+'改⁵',alias+'改5',alias+'改⁵卡片']}:variant;
   });
   if(isRaidOnlyCard(card))return variants;
   return [{...card,raid:undefined,nameAliases:card.nameAliases?.filter(alias=>alias!==card.name+card.raid?.suffix),

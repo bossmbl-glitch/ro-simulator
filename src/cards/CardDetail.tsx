@@ -1,11 +1,12 @@
 import {jerryAscensionAnnouncement} from '../jerry-card-ascension';
+import {isJerryBeelzebub} from '../jerry-card-observations';
 import {useLayoutEffect,useMemo,useRef} from 'react';
 import type {ReactNode} from 'react';
-import type {Card,LapRules} from '../types';
+import type {Card,LapRules,Stage} from '../types';
 import {cardEffects,cardId,cardMultiplier,cardName,cardPlusLimit,cardPlusMultiplier,gsRepresentativeJob,gsScalingForJob,GS_SCALING_LABELS,hpPenaltyOverflow,plusCardScore} from '../laps';
 import {cardGsContribution,rankCardsByGs} from '../card-ranking';
 import {baseCardId,highestCardVersions} from '../card-quick-filters';
-import {canFuse,formatFee,fusionTier,levelCost,plusMax,TIER_LABELS} from '../card-fusion';
+import {canFuse,formatFee,jerryFusionTier,levelCost,plusMax,TIER_LABELS} from '../card-fusion';
 import {PendingBadge} from '../PendingBadge';
 import {chapterSets,cardSets,cardSetEffect} from '../card-abilities';
 import {RAID_DIFFICULTIES,cardAbilityLevel} from '../raid-difficulties';
@@ -27,8 +28,8 @@ const plusLevels=(max:number)=>Array.from({length:max},(_,index)=>index+1);
 // The detail remounts per card id, so a version switch carries its focus target across the remount.
 let versionFocus:{group:string;id:number}|null=null;
 
-export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setPlus,setLap,setGsJob,setVersion,artwork,routes,onRelated}:{
- card:Card;allCards:Card[];rules:LapRules;lap:number;plus:number;gsJob:string;
+export function CardDetail({card,allCards,rules,stages,lap,plus:selectedPlus,gsJob,setPlus,setLap,setGsJob,setVersion,artwork,routes,onRelated}:{
+ card:Card;allCards:Card[];rules:LapRules;stages:ReadonlyMap<string,Stage>;lap:number;plus:number;gsJob:string;
  setPlus:(plus:number)=>void;setLap:(lap:number)=>void;setGsJob:(job:string)=>void;setVersion:(card:Card)=>void;
  artwork:ReactNode;routes:ReactNode;onRelated:(id:number)=>void;
 }){
@@ -39,6 +40,9 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
  const versions=allCards.filter(c=>baseCardId(c,rules)===baseId);
  const mult=plus?cardPlusMultiplier(card,rules,plus):cardMultiplier(card,rules,lap);
  const score=scoreFor(card,rules,lap,plus,gsJob);
+ const observedJerry=isJerryBeelzebub(card);
+ const hansMult=observedJerry?(plus?cardPlusMultiplier(card,rules,plus,'hans-reference'):cardMultiplier(card,rules,lap,'hans-reference')):undefined;
+ const hansScore=observedJerry?(plus?plusCardScore(card,rules,plus,gsJob,'hans-reference'):cardGsContribution(card,rules,lap,gsJob,'hans-reference')):null;
  const classes=[GS_SCALING_LABELS[0],GS_SCALING_LABELS[2],GS_SCALING_LABELS[1]].flatMap(({id,label})=>{
   const job=gsRepresentativeJob(rules,id);
   return job?[{id,label,job,score:scoreFor(card,rules,lap,plus,job)}]:[];
@@ -81,7 +85,7 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
  const notesId='card-notes-'+card.id;
  const pending=()=> <button type="button" className="card-pending" aria-controls={notesId} aria-label="待確認：展開資料來源與待確認說明" onClick={showNotes}>待確認</button>;
  const raidRank=RAID_GS_RULES[baseId]?.rank;
- const tier=raid&&raidRank?raidRank:fusionTier(card);
+ const tier=raid&&raidRank?raidRank:jerryFusionTier(card,stages);
  const sets=cardSets.filter(set=>set.sealed===baseId||set.partner===baseId);
  const upgradeLevels=[0,...plusLevels(maxPlus)];
  const costs=canFuse(card);
@@ -96,8 +100,7 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
   </div>}
   <CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>
   <div className="lap-meta">卡片 ID：{!raid&&plus?baseId+(6+plus)*rules.cardStep:cardId(card,rules,lap)} · 效果倍率 ×{mult}</div>
-  <h3 className="sheet-section">{raid?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
-  <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}{(overflow||raid&&plus>0)&&pending()}</div>
+
   <section className="card-gs-section card-score-overview">
    <div className="card-gs-title"><h3>卡片 GS 貢獻</h3><strong>{score===null?'尚未確認':scoreText(score)}</strong>{(score===null||baseId===4988||overflow||baseId===4144&&!raid&&osirisPlusEstimated(plus))&&pending()}</div>
    <div className="card-class-bars" role="group" aria-label="GS 計算類型">
@@ -118,6 +121,14 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
    </div>:null}
    {(card.equipSlot==='weapon'||card.equipSlot==='shield')&&<p className="card-gs-note">V0.28.0／V0.28.1：{card.equipSlot==='shield'?`鑲在盾牌上（且不是拿雙手武器）時卡片效果 ×${shieldRules.shield.cardMultiplier}（V0.28.1 由 ×${shieldRules.shieldCardMultiplierBefore} 調整），盾牌戰力 ×${shieldRules.shield.gsMultiplier}`:`鑲在單手武器上時卡片效果 ×${shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算），拿盾牌時武器戰力另 ×${shieldRules.oneHandWithShield.gsMultiplier}；雙手武器與左手武器（雙刀）不加成`}。上方 GS 是卡片本身的分數，未含這項加成。</p>}
   </section>
+  <h3 className="sheet-section">{raid?'副本卡片效果（×'+Math.round(mult*100)/100+'）':plus?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
+  <div className="bonus-list">{cardEffects(card,rules,lap,mult).map((value,index)=><span key={index}>{value}</span>)}{(overflow||raid&&plus>0)&&pending()}</div>
+  {observedJerry&&<section className="card-gs-note" aria-label="Jerry 別西卜版本觀察">
+   <p>Jerry 別西卜改⁵（普通副本原 ID 6004145）：12/29 面板回報未合成效果 ×3.5、近戰 127 GS。現有模型重新計算，其餘計算類型及 ＋1～＋5 尚待遊戲核對；合成沿用既有相對倍率，未直接放大 127 GS。</p>
+   <details><summary>獨立 HANS 歷史參考（不套用 Jerry）</summary>
+    <p>HANS 普通副本舊參考倍率 ×{hansMult}：{cardEffects(card,rules,lap,hansMult).join(' · ')}；目前選擇的 GS 類型 {hansScore===null?'待核':scoreText(hansScore)}。非 Jerry 遊戲面板。</p>
+   </details>
+  </section>}
   <CardAbilityPanel card={card} lap={lap} baseId={baseId} plus={plus}/>
   {chapterSets.filter(set=>set.members.includes(baseId)).map(set=>
    <details key={set.id} className="combat-details">
@@ -135,7 +146,7 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
   </section>}
   <h3 className="sheet-section">取得方式</h3>
   {routes}
-  {hasUpgradeTable&&<CardUpgradeTable key={card.id} card={card} rules={rules} gsJob={gsJob} plus={plus} levels={upgradeLevels} onLevel={setPlus} pending={pending}/>}
+  {hasUpgradeTable&&<CardUpgradeTable key={card.id} card={card} rules={rules} stages={stages} gsJob={gsJob} plus={plus} levels={upgradeLevels} onLevel={setPlus} pending={pending}/>}
   {raid&&raidRank&&<details className="combat-details card-raid-fusion">
    <summary>副本難度升階</summary>
    <RaidDifficultyFusion kind={raidRank}/>
@@ -154,40 +165,41 @@ export function CardDetail({card,allCards,rules,lap,plus:selectedPlus,gsJob,setP
  </article>;
 }
 
-function CardUpgradeTable({card,rules,gsJob,plus,levels,onLevel,pending}:{
- card:Card;rules:LapRules;gsJob:string;plus:number;levels:number[];onLevel:(plus:number)=>void;pending:()=>ReactNode;
+function CardUpgradeTable({card,rules,stages,gsJob,plus,levels,onLevel,pending}:{
+ card:Card;rules:LapRules;stages:ReadonlyMap<string,Stage>;gsJob:string;plus:number;levels:number[];onLevel:(plus:number)=>void;pending:()=>ReactNode;
 }){
  const {prices,setPrice}=useFusionPrices();
  const raid=!!card.raidVariant;
- const tier=fusionTier(card);
- const costs=canFuse(card);
+ const raidRank=RAID_GS_RULES[baseCardId(card,rules)]?.rank;
+ const tier=raid&&raidRank?raidRank:jerryFusionTier(card,stages);
+ const costs=canFuse(card)||!!(raid&&raidRank&&(card.raidDifficulty??0)===0);
  const material=costs?observedCardPrice(cardVersionKey(card,rules.max,0)):undefined;
  const price=prices[card.id]??material?.value??0;
  const cardMaxPlus=plusMax();
  const rows=costs?Array.from({length:Math.max(levels.length,cardMaxPlus+1)},(_,index)=>index):levels;
  return <section className="card-upgrades">
   <h3 className="sheet-section">{raid?'副本合成':'合成'}</h3>
-  {costs&&<label className="combat-field">單張改⁵價格（卡普拉點數）
+  {costs&&<label className="combat-field">單張{raid?'普通副本':'改⁵'}價格（卡普拉點數）
    <input inputMode="numeric" placeholder={material?String(material.value):"選填"} value={prices[card.id]===undefined?'':String(prices[card.id])} onChange={event=>setPrice(card.id,event.target.value)}/>
   </label>}
-  {material&&prices[card.id]===undefined&&<p className="card-upgrade-note">使用物價頁的改⁵單價估算。</p>}
+  {material&&prices[card.id]===undefined&&<p className="card-upgrade-note">使用物價頁的{raid?'普通副本':'改⁵'}單價估算。</p>}
   <div className="card-upgrade-scroll" role="region" aria-label="各級效果與費用" tabIndex={0}>
    <table className="card-upgrade-table">
-    <thead><tr><th>等級</th><th>效果</th><th>GS</th>{costs&&<><th>改⁵ 張數</th><th>手續費</th>{price>0&&<th>總成本</th>}</>}</tr></thead>
+    <thead><tr><th>等級</th><th>效果</th><th>GS</th>{costs&&<><th>{raid?'普通副本':'改⁵'} 張數</th><th>手續費</th>{price>0&&<th>總成本</th>}</>}</tr></thead>
     <tbody>{rows.map(level=>{
      const preview=levels.includes(level);
-     const mult=level?cardPlusMultiplier(card,rules,level):raid?card.raid!.mult:cardMultiplier(card,rules,rules.max);
+     const mult=preview?(level?cardPlusMultiplier(card,rules,level):cardMultiplier(card,rules,rules.max)):null;
      const gs=preview?scoreFor(card,rules,rules.max,level,gsJob):null;
      const cost=costs&&level<=cardMaxPlus?levelCost(level,tier):null;
      const label=level?'＋'+level:raid?'副本':'改⁵';
      return <tr key={level} className={'plus-row'+(plus===level?' is-active':'')}>
       <th scope="row">{preview?<button type="button" className="chip" aria-pressed={plus===level} onClick={()=>onLevel(level)}>{label}</button>:label}</th>
-      <td>{preview?cardEffects(card,rules,rules.max,mult).join(' · '):'—'}{preview&&(hpPenaltyOverflow(card,mult)||gs===null)&&pending()}</td><td>{scoreText(gs)}{card.id===4144&&preview&&osirisPlusEstimated(level)&&<PendingBadge/>}</td>
+      <td>{mult!==null?cardEffects(card,rules,rules.max,mult).join(' · '):'待核（僅材料試算）'}{mult!==null&&(hpPenaltyOverflow(card,mult)||gs===null)&&pending()}</td><td>{scoreText(gs)}{card.id===4144&&preview&&osirisPlusEstimated(level)&&<PendingBadge/>}</td>
       {costs&&<><td>{cost?.cards??'—'}</td><td>{cost?formatFee(cost.fee):'—'}</td>{price>0&&<td>{cost?formatFee(cost.cards*price+cost.fee):'—'}</td>}</>}
      </tr>;
     })}</tbody>
    </table>
   </div>
-  {costs&&<p className="card-upgrade-note">改⁵ 張數與手續費依 Jerry {jerryAscensionAnnouncement} 公告累計。<a href="?page=combat&fusion=1#newsys">查看逐階需求</a>。</p>}
+  {costs&&<p className="card-upgrade-note">{raid?'普通副本':'改⁵'} 張數與手續費依 Jerry {jerryAscensionAnnouncement} 規則累計（不套用 HANS 舊費率）。{raid&&levels.length<6&&' ＋4、＋5 僅材料估算，不提供未核實的效果、GS 或配裝等級。'}<a href="?page=combat&fusion=1#newsys">查看逐階需求</a>。</p>}
  </section>;
 }

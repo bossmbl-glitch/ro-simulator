@@ -99,3 +99,23 @@ test('bans exclude upgraded and raid versions, including the fitted card',()=>{
  assert.equal(optimizeCards({...fit,slots:[slot('one',strengthRaid,true)]}).best,undefined);
  assert.equal(optimizeCards({...fit,slots:[{...slot('one'),required:otherVersion}]}).best,undefined);
 });
+
+import {characterCardMetrics,cardOptions} from '../src/card-loadout.ts';
+import catalog from '../public/data/catalog.json' with {type:'json'};
+test('low HP special-card metric stays conditional: strongest model reference, not ordinary damage',()=>{
+ const values=characterCardMetrics([{metrics:new Map([['damageMult%',5]]),conditionalLowHpBonus:20},{metrics:new Map(),conditionalLowHpBonus:34}]);
+ assert.equal(values.get('conditionalCardLowHp%'),34);
+ assert.equal(values.get('damageMult%'),5);
+ assert.equal(values.has('lowHpDamage%'),false);
+});
+
+test('exact HANS card registration maps conditional effect levels without altering ordinary damage',()=>{
+ const options=cardOptions(catalog.cards.filter(card=>card.id===4441),catalog.lapRules,'guillotine_cross');
+ const base=options.find(o=>o.key==='4441:0:1');
+ const third=options.find(o=>o.key==='4441:0:3');
+ assert.equal(base.conditionalLowHpBonus,20);
+ assert.equal(third.conditionalLowHpBonus,24);
+ const metrics=characterCardMetrics([base,third]);
+ assert.equal(metrics.get('conditionalCardLowHp%'),24);
+ assert.equal(metrics.get('damageMult%'),base.metrics.get('damageMult%')+third.metrics.get('damageMult%'));
+});

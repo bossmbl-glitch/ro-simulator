@@ -1,6 +1,6 @@
 import type {Equipment} from './types.ts';
 import data from './data/hans-equipment-rules.json' with {type:'json'};
-import {equipmentBaseValues,gearRecord,equipmentStatId,isTwoHandedGear,shieldBonus,type OneHandGrip} from './equipment-stats.ts';
+import {equipmentBaseValues,equipmentHpStat,gearRecord,equipmentStatId,isTwoHandedGear,shieldBonus,type OneHandGrip} from './equipment-stats.ts';
 import twoHanded from './data/hans-two-handed.json' with {type:'json'};
 import {GEAR_DIFFICULTY_SOURCE,gearDifficultyMultiplier,gearEffectiveTier} from './equipment-difficulty.ts';
 import type {GearTierOption} from './tier.ts';
@@ -85,7 +85,7 @@ export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality
  const deltas:Array<[string,number]>=[];
  for(const text of item.bonuses){
   const m=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
-  const stat=m&&LABEL_STAT[m[1]];
+  const stat=m&&(equipmentHpStat(m[1],m[4])??LABEL_STAT[m[1]]);
   if(!m||!stat){partial=true;continue;}
   deltas.push([stat,(m[2]==='-'?-1:1)*Number(m[3])/(m[4]==='%'||POINT_STATS.has(stat)?100:1)]);
  }
@@ -96,7 +96,7 @@ export function equipmentBaseGsWith(item:Equipment,option:GearTierOption,quality
  const affixes:Array<[string,number]>=[];
  for(const text of (legacy ? adjustment?.legacyAffixes ?? adjustment?.affixes : adjustment?.affixes) ?? []){
   const match=/^(.+?) ([+-])(\d+(?:\.\d+)?)(%| HP\/s)?$/.exec(text);
-  const stat=match&&LABEL_STAT[match[1]];
+  const stat=match&&(equipmentHpStat(match[1],match[4])??LABEL_STAT[match[1]]);
   if(!match||!stat||!Number.isFinite(Number(match[3]))){partial=true;continue;}
   affixes.push([stat,(match[2]==='-'?-1:1)*Number(match[3])/(match[4]==='%'||POINT_STATS.has(stat)?100:1)]);
  }

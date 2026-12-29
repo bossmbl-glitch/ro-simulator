@@ -83,6 +83,11 @@ export function isDummyV2Pair(value:unknown):value is Pair{
    canonicalJson(p.jerry.scene)===canonicalJson(p.reference.scene);
  }catch{return false;}
 }
+export function freezeDummyV2Run(run:V2Run){
+ const frozen=immutableJson(run);
+ if(!validRun(frozen,frozen.newer))throw Error('Invalid v2 dummy run');
+ return frozen;
+}
 export function freezeDummyV2Pair(jerry:V2Run,reference:V2Run){
  const pair=immutableJson({engine:dummyV2Engine,jerry,reference});
  if(!isDummyV2Pair(pair))throw Error('Invalid v2 dummy pair');

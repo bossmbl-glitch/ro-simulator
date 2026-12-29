@@ -27,7 +27,7 @@ await withPreview({},async(browser,base)=>{
    },{key,journal,version:CURRENT_MODEL});
    await page.reload({waitUntil:'networkidle'});await page.getByRole('button',{name:'我的庫存',exact:true}).click();
    const before=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-   await page.getByText('實體占用與單一模擬方案差異',{exact:true}).click();
+   {const advanced=page.locator('.inventory-advanced-tools');if(await advanced.getAttribute('open')===null)await advanced.locator('summary').first().click(); }await page.getByText('實體占用與單一模擬方案差異',{exact:true}).click();
    const region=page.getByRole('region',{name:'實體方案差異'});
    const owner=region.getByRole('combobox',{name:'實體角色',exact:true}),role=region.getByRole('combobox',{name:'模擬角色',exact:true}),plan=region.getByRole('combobox',{name:'比對武器方案',exact:true});
    // The details toggle mounts the controls asynchronously. Wait for the actual
@@ -46,7 +46,7 @@ await withPreview({},async(browser,base)=>{
    assert.match(await row(b).innerText(),/實體已插 1 · 模擬需求 1 .*缺口 0/);
    assert.match(await row(a).innerText(),/缺口 1/);
    await role.selectOption('profile:b');assert.equal(await row(a).count(),0);
-   assert.ok(await plan.locator('option[value="1"]').isDisabled());
+   assert.ok(!(await plan.locator('option[value="1"]').isDisabled())); // legacy shared slots are frozen in each complete scheme
    await plan.selectOption('0');assert.match(await row(b).innerText(),/需移除 1/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key),before);

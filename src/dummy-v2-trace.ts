@@ -1,5 +1,5 @@
 import {createDamageLedger,type DamageEvent} from './damage-event-ledger.ts';
-import {captureDummyV2} from './dummy-v2-adapter.ts';
+import {captureDummyV2,captureDummyV2Run} from './dummy-v2-adapter.ts';
 import {previewEngine,type previewDummyV2} from './dummy-v2-engine.ts';
 import {dummyV2Sources} from './dummy-v2-report.ts';
 import type {V2Run} from './dummy-v2-scene.ts';
@@ -33,11 +33,11 @@ function ledger(run:V2Run,versionId:string,events:DamageEvent[],directFlags:Map<
  return createDamageLedger(versionId,run.scene.duration,'target:0',enriched,unsupported);
 }
 
-export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV2>){
+function traceCollector(scene:Parameters<typeof previewDummyV2>[0]){
  const events:{jerry:DamageEvent[];reference:DamageEvent[]}={jerry:[],reference:[]};
  const directFlags={jerry:new Map<string,boolean>(),reference:new Map<string,boolean>()};
  const prefix=previewEngine.engine+':'+scene.modelId+':';
- const pair=captureDummyV2({...previewEngine,simulateTrainingDummy(s){
+ const engine={...previewEngine,simulateTrainingDummy(s:Parameters<typeof previewEngine.simulateTrainingDummy>[0]){
   const model=s.newer?'reference':'jerry',versionId=prefix+model;
   const rows=events[model];
   const evidence={reference:'dummy-v2-engine.ts:deal',sourceVersion:versionId,confidence:'estimated' as const,
@@ -54,7 +54,14 @@ export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV
     reason:'Recorded positive damage contribution: '+source+
      (formula?' (model operands recorded)':uncapturedFormulaReason(source))});
   });
- }},scene,controls);
- return Object.freeze({pair,jerry:ledger(pair.jerry,prefix+'jerry',events.jerry,directFlags.jerry),
-  reference:ledger(pair.reference,prefix+'reference',events.reference,directFlags.reference)});
+ }};
+ return {engine,read:(run:V2Run,model:'jerry'|'reference')=>ledger(run,prefix+model,events[model],directFlags[model])};
+}
+export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV2>){
+ const collector=traceCollector(scene),pair=captureDummyV2(collector.engine,scene,controls);
+ return Object.freeze({pair,jerry:collector.read(pair.jerry,'jerry'),reference:collector.read(pair.reference,'reference')});
+}
+export function traceDummyV2Run(scene:Parameters<typeof previewDummyV2>[0],controls:Parameters<typeof previewDummyV2>[1],model:'jerry'|'reference'){
+ const collector=traceCollector(scene),run=captureDummyV2Run(collector.engine,scene,controls,model);
+ return Object.freeze({run,ledger:collector.read(run,model)});
 }

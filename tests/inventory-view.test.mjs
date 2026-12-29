@@ -37,3 +37,8 @@ test('reverse lookup keeps shared equipment once and alternatives separate by ex
  assert.equal(JSON.stringify(draft),before);
  assert.deepEqual(inventoryReferenceGroups({selected:{'head:0':'x:1','main:0':'x:1'}},'x:1'),[{plan:null,slots:['head:0']},{plan:0,slots:['main:0']}]);
 });
+
+test('complete role schemes enumerate every slot per alternative without physical stock assumptions',()=>{
+ const draft={selected:{'garment:0':'a','main:0':'a'},weaponPlans:{scope:'full-v1',active:0,stored:[null,{selected:{'armor:0':'a'}},null,null]}};
+ assert.deepEqual(inventoryReferenceGroups(draft,'a'),[{plan:0,slots:['garment:0','main:0']},{plan:1,slots:['armor:0']}]);
+});

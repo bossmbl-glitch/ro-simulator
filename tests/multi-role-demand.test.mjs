@@ -22,7 +22,7 @@ test('one selected plan per role shares card book once for two ascension request
  const alt=calc([a,b],{a:1,b:0},bag);
  assert.equal(alt.lines.find(x=>x.key==='4678:0:6').current,2,'shared garment is not variant-stored garment');
  assert.equal(alt.lines.find(x=>x.key==='4997:0:6').currentGap,1);
- assert.equal(alt.materials.missing.find(x=>x.key==='4997:0:6').count,5);
+ assert.equal(alt.materials.missing.find(x=>x.key==='4997:0:6').count,3);
 });
 test('exact slot target replace/limited goals and two-hand hidden slots are not silently counted as current cards',()=>{
  const heavy=structuredClone(a);

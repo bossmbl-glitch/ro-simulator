@@ -1,3 +1,4 @@
+import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
 await withPreview({},async(browser,base)=>{
@@ -11,9 +12,9 @@ await withPreview({},async(browser,base)=>{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
    const source=dummy.locator('[data-level-source]'),profiles=page.locator('.simulation-profiles');
-   await source.waitFor();
+   await dummy.waitFor();
    const before=await read();
-   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await source.waitFor();await dummyCompare(dummy);
    const add=async name=>{
     await profiles.getByLabel('角色名稱',{exact:true}).fill(name);
     await button('新增模擬角色').click();

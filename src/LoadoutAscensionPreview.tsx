@@ -1,5 +1,6 @@
 import {useMemo,useState} from 'react';
 import {jerryAscension} from './jerry-card-ascension';
+import {levelCost} from './card-fusion';
 import {previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {formatPrice} from './format-price';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
@@ -204,6 +205,11 @@ export function LoadoutAscensionPreview({slots,versions,stages,stock,owned,recip
          </li>;
         })}
        </ul>
+      </details>}
+      {row.card.raidVariant&&row.card.raidDifficulty===0&&cardLevels.length<levels.length&&row.copies[0]?.current.raidTier&&<details>
+       <summary>普通副本＋1～＋5 單張材料估算（不含庫存抵扣）</summary>
+       <p>效果和戰力未核的階級只列材料／費用，未放入上方方案與材料缺口，不代表已可合成或裝備。</p>
+       <ul>{levels.map(level=>{const cost=levelCost(level,row.copies[0].current.raidTier!);return <li key={level}>＋{level}：同一未強化普通副本卡 {number(cost.cards)} 張 · {formatPrice(cost.fee)} 點{!cardLevels.some(entry=>entry.level===level)&&'（僅材料）'}</li>})}</ul>
       </details>}
       {row.materials.length ? <dl>
        {row.materials.map(({key,missing,used})=>{

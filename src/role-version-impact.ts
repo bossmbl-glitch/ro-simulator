@@ -14,16 +14,17 @@ import {equipmentBaseGs} from './equipment-gs.ts';
 
 type GearEntry=Pick<LoadoutGear,'itemId'|'version'>&Partial<Pick<LoadoutGear,'quality'>>;
 type Plan={gearLoadout?:Readonly<Record<string,GearEntry>>};
-type Draft=Plan&{weaponPlans?:{active:number;stored:readonly (Plan|null)[]}};
+type Draft=Plan&{weaponPlans?:{active:number;scope?:'full-v1';stored:readonly (Plan|null)[]}};
 const weapon=(slot:string)=>slot==='main'||slot.startsWith('main:')||slot.startsWith('off:');
 /** Exact saved references, not effective/equipped physical slots; alternate weapon plans
  * remain separate. Only the registry's difficulty keys have been versioned. */
 export function roleDifficultyReferences(draft:Draft,items:ReadonlyMap<number,Equipment>,stages:ReadonlyMap<string,Stage>,knownKeys:ReadonlySet<string>,rulesVersionId:string){
  const stageMap=new Map(stages);
+ const full=draft.weaponPlans?.scope==='full-v1';
  const refs:{plan:number|null;slot:string;itemId:number;name:string;version:string;quality:number|null;key:string|null;status:'tracked'|'untracked'|'unknown'}[]=[];
  function visit(gear:Plan['gearLoadout'],plan:number|null){
   for(const [slot,entry] of Object.entries(gear??{})){
-   if(weapon(slot)!==(plan!==null))continue;
+   if(!full&&weapon(slot)!==(plan!==null))continue;
    const quality=typeof entry.quality==='number'&&Number.isInteger(entry.quality)&&entry.quality>=0&&entry.quality<=4?entry.quality:null;
    // The current catalog cannot validate a role saved against an unconnected rules version.
    // Keep its exact saved identity, but do not infer names/difficulty from current data.
@@ -39,7 +40,7 @@ export function roleDifficultyReferences(draft:Draft,items:ReadonlyMap<number,Eq
     status:!option||key!==null&&!tracked?'unknown':tracked?'tracked':'untracked'});
   }
  }
- visit(draft.gearLoadout,null);
+ if(!full)visit(draft.gearLoadout,null);
  const active=draft.weaponPlans?.active??0;
  for(let i=0;i<4;i++)visit(i===active?draft.gearLoadout:draft.weaponPlans?.stored[i]?.gearLoadout,i);
  return refs;
@@ -68,8 +69,8 @@ export function compareRoleBaseGear(ref:ReturnType<typeof roleDifficultyReferenc
 }
 
 
-type CardSelection={selected?:Readonly<Equipped>};
-type SourceRoleDraft=CardSelection&{job:string;weaponPlans?:{active:number;stored:readonly (CardSelection|null)[]}};
+type CardSelection={selected?:Readonly<Equipped>;job?:string};
+type SourceRoleDraft=CardSelection&{job:string;weaponPlans?:{active:number;scope?:'full-v1';stored:readonly (CardSelection|null)[]}};
 type CardRef={slot:string;key:string;name:string;cardId:number|null;parameterId:number|null;version:string|null;level:number|null;
  rows:ReturnType<typeof compareCardParameters>;reason:string|null};
 /** Saved simulation references only. Compare pinned source tables, not a
@@ -77,17 +78,16 @@ type CardRef={slot:string;key:string;name:string;cardId:number|null;parameterId:
  * to current options for roles saved against unconnected rules versions. */
 export function roleSourceReferences(draft:SourceRoleDraft,cards:Card[],rules:LapRules,roleVersion:string){
  const job=roleVersion===CURRENT_MODEL?rules.jobs.find(item=>item.id===draft.job):undefined;
- const lookup=new Map<string,CardOption|null>();
- // Restrict work to IDs actually referenced; only the exact canonical key
- // lookup below can establish a version (never infer it from the prefix).
- const ids=new Set([draft.selected,...draft.weaponPlans?.stored.map(plan=>plan?.selected)??[]]
-  .flatMap(selection=>Object.values(selection??{}).flatMap(key=>key&&/^\d+:/.test(key)?[Number(key.split(':')[0])]:[])));
- if(job)for(const option of cardOptions(cards.filter(card=>ids.has(card.id)),rules,job.id)){
-  lookup.set(option.key,lookup.has(option.key)?null:option);
- }
- function scan(selection:CardSelection['selected'],weaponOnly:boolean):CardRef[]{
+ const full=draft.weaponPlans?.scope==='full-v1';
+ function scan(selection:CardSelection['selected'],weaponOnly:boolean|null,jobId=draft.job):CardRef[]{
+  const job=roleVersion===CURRENT_MODEL?rules.jobs.find(item=>item.id===jobId):undefined;
+  const lookup=new Map<string,CardOption|null>();
+  const ids=new Set(Object.values(selection??{}).flatMap(key=>key&&/^\d+:/.test(key)?[Number(key.split(':')[0])]:[]));
+  if(job)for(const option of cardOptions(cards.filter(card=>ids.has(card.id)),rules,job.id)){
+   lookup.set(option.key,lookup.has(option.key)?null:option);
+  }
   return Object.entries(selection??{}).flatMap(([slot,key]):CardRef[]=>{
-   if(!key||weapon(slot)!==weaponOnly)return [];
+   if(!key||weaponOnly!==null&&weapon(slot)!==weaponOnly)return [];
    const option=lookup.get(key);
    const unresolved:CardRef={slot,key,name:'卡片 '+key,cardId:null,parameterId:null,version:null,level:null,rows:null,
     reason:job?'確切卡片版本無法唯一核對':'保存角色規則或職業待核'};
@@ -101,7 +101,7 @@ export function roleSourceReferences(draft:SourceRoleDraft,cards:Card[],rules:La
  }
  const active=draft.weaponPlans?.active??0;
  return {jobId:draft.job,jobName:job?.name??draft.job,jobRows:job?jobBalanceRows(job.id):null,
-  shared:scan(draft.selected,false),
+  shared:full?[]:scan(draft.selected,false),
   plans:Array.from({length:4},(_,plan)=>({plan,active:plan===active,configured:plan===active||!!draft.weaponPlans?.stored[plan],
-   refs:scan(plan===active?draft.selected:draft.weaponPlans?.stored[plan]?.selected,true)}))};
+   refs:scan(plan===active?draft.selected:draft.weaponPlans?.stored[plan]?.selected,full?null:true,plan===active||!full?draft.job:draft.weaponPlans?.stored[plan]?.job)}))};
 }

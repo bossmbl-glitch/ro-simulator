@@ -2,11 +2,11 @@ import {decodeCareer,jobLineage,talentList,type TalentCatalog,type TalentNode} f
 import {skillDamageAffixNames} from './skill-affix.ts';
 
 const statKeys:Record<string,string> = {
- str:'str',agi:'agi',vit:'vit',int:'int',dex:'dex',luk:'luk',
+ str:'str','智力':'int',agi:'agi',vit:'vit',int:'int',dex:'dex',luk:'luk',
  '傷害%':'damageMult%','暴擊%':'critChance%','暴擊率%':'critChance%','暴擊傷害%':'critMult%',
- '急速':'haste','急速%':'haste','護甲':'armor','閃避%':'flee%','最大 HP':'maxHp','HP':'maxHp',
+ '急速':'haste','急速%':'haste','護甲':'armor','閃避%':'flee%','閃避率%':'flee%','迴避率%':'flee%','最大 HP':'maxHp','HP':'maxHp',
  '最大 HP%':'maxHpPct%','雙重施放%':'doubleChance%','範圍%':'areaMult%',
- '雙重施放機率%':'doubleChance%','移動速度%':'speedMult%','移速%':'speedMult%',
+ '雙重施放機率%':'doubleChance%','雙倍投擲%':'doubleChance%','雙倍投擲機率%':'doubleChance%','双倍投擲%':'doubleChance%','双倍投擲機率%':'doubleChance%','双倍投掷%':'doubleChance%','双倍投掷几率%':'doubleChance%','双倍投掷机率%':'doubleChance%','雙倍投擲率%':'doubleChance%','移動速度%':'speedMult%','移速%':'speedMult%',
  '投射物速度%':'projSpeedMult%','投射物飛行速度%':'projSpeedMult%','投射物飛行速度加成%':'projSpeedMult%','彈道速度%':'projSpeedMult%',
  '詠唱速度':'castHaste','傷害減免%':'damageReduction%','命中時暈眩機率%':'stunChance%',
  '對頭目與菁英怪傷害%':'bossEliteMult%','對頭目與不死系傷害%':'bossUndeadMult%',
@@ -32,9 +32,16 @@ function namedSkillDamage(text:string) {
  return id&&match ? {id,bonus:Number(match[2])} : undefined;
 }
 
+// Exact audited mixed node: a conditional bounce plus a separate unconditional
+// skill damage modifier. Keep the bounce in conditional effects, never in base DPS.
+function mixedSkillBonus(node:TalentNode) {
+ if(node.id==='guillotine_cross.0.s2af'&&node.path==='s2a'&&node.ultimate&&node.maxRank===1
+  &&node.officialDesc==='十字撕裂斬的每次命中會彈射到附近另一名敵人，造成 100% 傷害；十字撕裂斬 傷害 +30%。')
+  return {key:'skillDamage:cross_ripper_slasher',value:30,conditional:'十字撕裂斬的每次命中會彈射到附近另一名敵人，造成 100% 傷害（未計入固定傷害加成）。'};
+}
 function passiveAtRank(node:TalentNode,rank:number) {
  if (node.learn||node.weapon||node.path||node.ultimate||node.officialDesc||
-  node.notes?.some(note=>!/^.+需投入\s*\d+\s*點[。.]?$/.test(note))) return undefined;
+  node.notes?.some(note=>note!=='英文原名：'+node.originalName&&!/^.+需投入\s*\d+\s*點[。.]?$/.test(note))) return undefined;
  const summary = node.summary ?? '';
  const named = namedSkillDamage(summary);
  if (named) {
@@ -66,7 +73,9 @@ export function loadoutTalentEffects(data:TalentCatalog|null,job:string,packed:s
   for(const node of talentList(entry)) {
    const rank=career.builds[entry.job]?.[node.id] ?? 0;
    if (!rank||node.learn)continue;
-   const effects=passiveAtRank(node,rank);
+   const mixed=mixedSkillBonus(node);
+   if(mixed)conditional.push({id:node.id,name:node.name,summary:mixed.conditional});
+   const effects=mixed?[{key:mixed.key,value:mixed.value}]:passiveAtRank(node,rank);
    if(!effects) {
     conditional.push({id:node.id,name:node.name,summary:node.officialDesc||node.summary||'效果數值待確認'});
     continue;

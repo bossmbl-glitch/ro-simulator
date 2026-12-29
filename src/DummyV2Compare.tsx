@@ -74,7 +74,7 @@ export function DummyV2Compare({pair,config}:{pair:V2Pair;config:V2CompareConfig
      </fieldset>:null;})}
      <button type="button" onClick={calculate}>{kind==='plans'?'計算 v2 四方案':kind==='ascension'?'計算 v2 升階 DPS':'計算 v2 單卡移除差值'}</button>
      {rows.some(row=>row.result||row.error)&&<table className="dummy-report" aria-label="v2 同場景比較結果"><thead><tr><th>配置／模型</th><th>全場 DPS</th><th>主目標 DPS</th></tr></thead><tbody>
-      {rows.flatMap((row,i)=>{if(!row.result)return [<tr key={i}><th>{row.label}</th><td colSpan={2}>{row.candidate?row.error??'尚未計算':'未設定，傷害未知'}</td></tr>];
+      {rows.flatMap((row,i)=>{if(!row.result)return [<tr key={i}><th>{row.label}</th><td colSpan={2}>{row.candidate?row.error??'尚未計算':'未設定／不同職業或資料待核，傷害未知'}</td></tr>];
        const result=row.result,partial=v2ComparisonPartial(result)||v2ComparisonPartial(pair);
        return (['jerry','reference'] as const).map(model=><tr key={i+model}><th scope="row">{row.label}<small>{model==='jerry'?'Jerry':'參考'}{v2ComparisonPartial(result)?' · 僅已建模部分':''}</small></th>
         {(['allDps','primaryDps'] as const).map(key=><td key={key}>{kind==='removal'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small>{partial?'完整保留效益未知':'保留效益 '+signed(pair[model][key]-result[model][key])}</small></>:kind==='ascension'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small data-v2-ascension-dps={result[model][key]-pair[model][key]}>差額 {signed(result[model][key]-pair[model][key])} · 每百萬點：{partial?'未完整建模':ratio(result[model][key]-pair[model][key])}</small></>:fmt(result[model][key])}</td>)}</tr>);})}

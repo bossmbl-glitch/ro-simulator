@@ -124,9 +124,10 @@ test('raid plus and difficulty recipes consume the correct materials and fees', 
  const recipeFor = key => recipes.find(row => row.output === key);
  assert.deepEqual(recipeFor('4487:2'),{output:'4487:2',source:'4487:1',count:3,fee:2_500_000,level:2});
  assert.equal(recipeFor(nightmare.key),undefined);
- assert.equal(recipeFor(plusOne.key).count,3);
- assert.equal(recipeFor(miniPlus.key).count,5);
- assert.equal(recipeFor(miniPlus.key).fee,240000);
+ assert.deepEqual(recipeFor(plusOne.key),{source:normal.key,output:plusOne.key,count:5,fee:1_500_000,level:1,raid:true});
+ assert.deepEqual(recipeFor(plusTwo.key),{source:plusOne.key,output:plusTwo.key,count:4,fee:2_500_000,level:2,raid:true});
+ assert.equal(recipeFor(miniPlus.key).count,3);
+ assert.equal(recipeFor(miniPlus.key).fee,3_500_000);
  assert.equal(variant(4984,0,4),undefined);
  assert.equal(variant(4534,1,1),undefined);
  assert.ok(plusOne.gs > normal.gs);
@@ -139,10 +140,10 @@ test('raid plus and difficulty recipes consume the correct materials and fees', 
  });
  assert.equal(fit.best?.cost.points,500000);
  assert.equal(fit.best?.cost.inventoryAfter[nightmare.key],0);
- const useEquipped = loadoutCostEstimator({stock:{[normal.key]:3,[mini.key]:1},recipes,ownedOnly:true},
+ const useEquipped = loadoutCostEstimator({stock:{[normal.key]:5,[mini.key]:1},recipes,ownedOnly:true},
   [slot('a','shield',normal),slot('b','shield',normal),slot('c','shield',null)]);
  const plan = useEquipped([plusOne,mini,null]);
- assert.equal(plan.points,800000);
+ assert.equal(plan.points,1_500_000);
  assert.equal(plan.pulled.length,2);
  assert.equal(plan.inventoryAfter[normal.key],0);
  const reserveOne = useEquipped([plusOne,normal,null]);

@@ -1,0 +1,35 @@
+/* Scope the warm beige A+D treatment to the damage-dummy workspace. */
+.dummy-acceptance{--dummy-text:#52667b;--dummy-accent:#426b9d;--dummy-edge:#b9c7d6;--dummy-paper:#f3f1eb;color:var(--dummy-text);min-width:0}
+.dummy-acceptance .dummy-header{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;padding:.8rem 1rem;background:var(--dummy-paper);border:1px solid var(--dummy-edge);border-radius:6px}
+.dummy-acceptance .dummy-header h2{margin:0;color:var(--dummy-text)}
+.dummy-acceptance .dummy-header p{margin:.3rem 0;color:var(--dummy-text)}
+.dummy-acceptance .dummy-header label{display:grid;gap:.25rem;min-width:12rem;max-width:100%}
+.dummy-acceptance .dummy-scene-card{margin:.65rem 0;background:white;border-color:var(--dummy-edge)}
+.dummy-acceptance .dummy-page-tabs{display:flex;gap:.35rem;margin:1rem 0 .65rem;border-bottom:1px solid var(--dummy-edge);flex-wrap:wrap}
+.dummy-acceptance .dummy-page-tabs button{flex:1 1 0;min-width:6.6rem;border:1px solid var(--dummy-edge);border-bottom:none;border-radius:6px 6px 0 0;padding:.65rem .6rem;background:#f3f1eb;color:var(--dummy-text);font-weight:600}
+.dummy-acceptance .dummy-page-tabs button[aria-selected=true]{background:#dce6f1;color:#315b87;border-bottom:2px solid #426b9d}
+.dummy-acceptance [role=tabpanel][hidden]{display:none!important}
+.dummy-acceptance [role=tabpanel]{min-width:0}
+.dummy-acceptance .dummy-dps-banner{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:.6rem;margin:.65rem 0}
+.dummy-acceptance .dummy-dps-banner>div{padding:.75rem;background:#f3f1eb;border:1px solid var(--dummy-edge);border-radius:6px}
+.dummy-acceptance .dummy-dps-banner>div>strong{display:block;padding-bottom:.3rem;color:#426b9d}
+.dummy-acceptance .dummy-dps-banner>div>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;align-items:baseline;padding:.4rem 0;border-top:1px solid var(--dummy-edge)}
+.dummy-acceptance .dummy-dps-banner b{font-size:1.35rem;color:#98743a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-wide-report th,.dummy-acceptance .dummy-wide-report td{color:var(--dummy-text)}
+.dummy-acceptance .dummy-wide-report thead{background:#dce6f1}
+.dummy-acceptance .dummy-wide-report th:first-child{width:3rem}
+.dummy-acceptance .dummy-separated-effects{margin:.7rem 0;padding:.6rem .75rem;border:1px solid var(--dummy-edge);border-radius:6px;background:var(--dummy-paper)}
+.dummy-acceptance .dummy-separated-effects h4{margin:.1rem 0 .35rem}
+.dummy-acceptance .dummy-coverage-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:.45rem}
+.dummy-acceptance .dummy-coverage-summary>div{padding:.55rem;background:#f3f1eb;border:1px solid var(--dummy-edge);border-radius:6px;display:grid;gap:.25rem}
+.dummy-acceptance .dummy-coverage-summary strong{font-size:1.2rem;color:#426b9d}
+.dummy-acceptance .dummy-effect-entry{border:1px solid var(--dummy-edge);border-radius:6px;background:#fff;margin:.35rem 0;min-width:0}
+.dummy-acceptance .dummy-effect-entry summary{cursor:pointer;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.65rem .75rem;background:#f3f1eb;color:var(--dummy-text)}
+.dummy-acceptance .dummy-effect-entry summary small{font-weight:400}
+.dummy-acceptance .dummy-effect-body{padding:.65rem .75rem;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-effect-body label{display:grid;gap:.3rem}
+.dummy-acceptance .dummy-coverage-badge{font-size:.8rem;font-weight:600;color:#426b9d}
+.dummy-acceptance .dummy-effect-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:.35rem}
+.dummy-acceptance .dummy-effect-params div{padding:.4rem;border:1px solid var(--dummy-edge);border-radius:5px}
+.dummy-acceptance .dummy-effect-params dd{margin:.2rem 0 0;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.dummy-acceptance .dummy-header label{width:100%}.dummy-acceptance .dummy-wide-report th:first-child{width:2.1rem}.dummy-acceptance .dummy-wide-report th,.dummy-acceptance .dummy-wide-report td{padding:.35rem .2rem;font-size:.76rem}.dummy-acceptance .dummy-page-tabs button{min-width:0;font-size:.84rem}.dummy-acceptance .dummy-dps-banner b{font-size:1.1rem}}

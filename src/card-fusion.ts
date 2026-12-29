@@ -3,7 +3,7 @@ import {formatPrice} from './format-price.ts';
 import fusion from './data/hans-card-fusion.json' with {type:'json'};
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {cardEffects,isRaidOnlyCard} from './laps.ts';
-import type {Card,LapRules} from './types';
+import type {Card,LapRules,Stage} from './types';
 import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
 import {chapter4CardMultiplier} from './chapter4-live.ts';
 export {BOSS_GROUP} from './boss-damage.ts';
@@ -29,6 +29,28 @@ const STAT_PRIORITY=[BOSS_GROUP,'critMult','critChance','damageMult','haste','ca
 
 export function fusionTier(card:Card):FusionTier{
   return hiddenIds.has(card.id)?'hidden':mvpIds.has(card.id)?'mvp':miniIds.has(card.id)?'mini':'normal';
+}
+
+/** Jerry's material type is distinct from the historical HANS stat multiplier
+ * tier. Do not infer hidden status from an ordinary MVP/Boss rank or a name.
+ * The audited hidden table is an explicit classification; otherwise require
+ * an explicit verified hidden/intruder source matched to this card. */
+export function jerryHiddenCard(card:Card,stages?:ReadonlyMap<string,Stage>):boolean{
+ if(card.raidVariant)return false;
+ if(hiddenIds.has(card.id)||card.tags?.some(tag=>tag==='隱藏王'))return true;
+ return card.sources?.some(source=>{
+  if(source.verificationState!=='official'||!['monsterDrop','bossDrop'].includes(source.sourceType))return false;
+  if(/隱藏王|闖入\s*boss/i.test([source.label,source.detail].filter(Boolean).join(' ')))return true;
+  return !!source.monsterId&&source.stageRefs.some(ref=>{
+   if(!ref.verified||!ref.boss)return false;
+   const stage=stages?.get(ref.stageId);
+   return stage?.intruderBossId===source.monsterId||!!stage?.bossSchedule?.some(boss=>boss.intruder===true&&boss.id===source.monsterId);
+  });
+ })??false;
+}
+
+export function jerryFusionTier(card:Card,stages?:ReadonlyMap<string,Stage>):FusionTier{
+ return jerryHiddenCard(card,stages)?'hidden':card.raidVariant?(card.bossRank==='mini'?'mini':'mvp'):fusionTier(card);
 }
 
 export function plusMax():number{

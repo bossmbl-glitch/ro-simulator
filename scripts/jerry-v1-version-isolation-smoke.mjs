@@ -1,3 +1,4 @@
+import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {CURRENT_MODEL,modelDifficulty} from '../src/equipment-comparison.ts';
@@ -29,6 +30,7 @@ await withPreview({},async(browser,base)=>{
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('合成副本');
    await click('新增模擬角色');
+   await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const metrics=page.locator('.dummy-metrics');
    await metrics.first().waitFor();
    const live=await metrics.allTextContents();
@@ -92,6 +94,7 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(saved.history[1].valueKeys,['difficulty:5']);
    assert.equal(saved.history[1].from,CURRENT_MODEL);assert.equal(saved.history[1].to,changed.id);
    await page.goto(url,{waitUntil:'networkidle'});
+   await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    await metrics.first().waitFor();
    assert.deepEqual(await metrics.allTextContents(),live);
    await profiles.getByText('歷史快照（1）',{exact:true}).click();

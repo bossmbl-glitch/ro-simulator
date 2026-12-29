@@ -181,7 +181,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
  await page.goto(base+'?page=stages',{waitUntil:'networkidle'});
  assert.equal(Number((await page.locator('.heading-count').innerText()).trim()),stageCount,'By default all stages including events and story appear');
  assert.equal(await page.locator('.stage-chapter-section').count(),stageGroups.length,'All chapters are explicitly grouped');
- assert.equal(await page.locator('.stage-chapter-heading h2').first().innerText(),stageChapterLabels[stageGroups[0].chapter],'The latest chapter is shown first');
+ assert.equal(await page.locator('.stage-chapter-heading h2').first().innerText(),stageChapterLabels[stageGroups[0].chapter],'The first chapter is shown first; Boundless is last');
  assert.equal(await page.locator('.stage-chapter-section').first().locator('.stage-entry').count(),stageGroups[0].stages.length);
  const chapterPicker=page.getByRole('group',{name:'選擇章節'});
  await chapterPicker.getByRole('button',{name:new RegExp('^第二章\\s*（'+chapter2Count+'）$')}).click();
@@ -511,7 +511,7 @@ await withPreview({args:['--disable-extensions','--no-first-run','--no-default-b
   });
   // A transparent talent area shows the section's shared surface underneath.
   assert.ok(themeColors.talent===themeColors.wiki||(themeColors.talent==='rgba(0, 0, 0, 0)'&&themeColors.insideSection),'Talent area matches site shared surface '+JSON.stringify(themeColors));
-  assert.ok(themeColors.wiki==='rgb(255, 255, 255)','V1 A+D uses a white panel');
+  assert.ok(themeColors.wiki==='rgb(36, 50, 63)','V1 acceptance uses a dusk slate panel');
   checks.push({page:'talent-theme',...themeColors});
   const desktopFlame=desktop.locator('[data-talent="mage.0.firebolt_dmg"]');
   await desktopFlame.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}));

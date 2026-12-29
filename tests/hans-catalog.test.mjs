@@ -66,7 +66,7 @@ test('Chapter 2 tab, chapter grouping and legacy stage type filters preserve all
  assert.equal(parseStageChapter('4'),'4');
  assert.equal(parseStageChapter('3'),'3');
  assert.equal(parseStageChapter('2'),'2');
- assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[60,13],[5,6],[4,6],[3,4],[2,5],[1,12]]);
+ assert.deepEqual(groups('all','all').map(g=>[g.chapter,g.stages.length]),[[1,12],[2,5],[3,4],[4,6],[5,6],[60,13]]);
  assert.deepEqual(groups('60','all').map(g=>[g.chapter,g.stages.length]),[[60,13]]);
  assert.deepEqual(groups('5','all').map(g=>[g.chapter,g.stages.length]),[[5,6]]);
  assert.deepEqual(groups('4','all').map(g=>[g.chapter,g.stages.length]),[[4,6]]);
@@ -74,7 +74,7 @@ test('Chapter 2 tab, chapter grouping and legacy stage type filters preserve all
  assert.deepEqual(groups('1','all').map(g=>[g.chapter,g.stages.length]),[[1,12]]);
  assert.deepEqual(groups('2','event'),[]);
  assert.deepEqual(groups('2','normal').map(g=>g.stages.length),[5]);
- assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[13,4,4,4,5,9]);
+ assert.deepEqual(groups('all',parseStageType(null,'1')).map(g=>g.stages.length),[9,5,4,4,4,13]);
 });
 test('equipment drop refs derive only from HANS monster pools',()=>{
  const stages=new Map(catalog.stages.map(s=>[s.id,s]));

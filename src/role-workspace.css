@@ -1,0 +1,58 @@
+/* Role workspace only. Inherit wiki surfaces; don't mutate global theme. */
+.loadout:has(.loadout-scheme-bar){gap:8px}
+.loadout-scheme-bar{display:grid;gap:5px;padding:7px;border:1px solid var(--wiki-border);border-radius:8px;background:var(--wiki-raised)}
+.loadout-scheme-bar .loadout-weapon-plans{grid-template-columns:repeat(4,minmax(0,1fr))}
+.loadout-scheme-bar .loadout-weapon-plans button{padding:5px 7px;font-size:.84rem}
+.loadout-scheme-bar .loadout-weapon-plans button[aria-pressed=true]{outline:2px solid var(--wiki-accent);outline-offset:-2px}
+.loadout-scheme-bar .loadout-weapon-plans button:hover,.loadout-gear-slot:hover{border-color:var(--wiki-accent)}
+.loadout-scheme-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.loadout-scheme-actions label{display:flex;align-items:center;gap:6px}
+.loadout-scheme-actions select{max-width:11rem;background:var(--wiki-field);color:var(--wiki-text);border:1px solid var(--wiki-border);border-radius:5px;padding:5px}
+.loadout-scheme-comparison{overflow:auto}
+.loadout-scheme-comparison table{width:100%;border-collapse:collapse;font-size:.85rem}
+.loadout-scheme-comparison :is(td,th){text-align:left;padding:5px;border-bottom:1px solid var(--wiki-border)}
+.loadout-gear-view .loadout-gear-board{grid-template-columns:minmax(0,1fr) minmax(96px,.35fr) minmax(0,1fr);gap:6px}
+.loadout-gear-view .loadout-gear-column{gap:5px}
+.loadout-gear-view .loadout-gear-portrait{padding:4px}
+.loadout-gear-view .loadout-gear-portrait img{max-height:220px}
+.loadout-gear-view .loadout-gear-slot{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:4px}
+.loadout-gear-view .loadout-gear-select{padding:2px;min-height:0;gap:5px}
+.loadout-gear-select strong{font-size:.88rem;line-height:1.25}
+.loadout-gear-select small,.loadout-gear-sockets small{font-size:.73rem;line-height:1.15}
+.loadout-gear-view .loadout-gear-icon{height:29px;width:27px;flex-basis:27px}
+.loadout-gear-view .loadout-gear-sockets{display:flex;align-items:center;gap:4px;justify-content:space-between;min-width:0}
+.loadout-gear-view .loadout-gear-sockets small{flex:none}
+.loadout-gear-view .loadout-gear-sockets .loadout-holes{gap:2px;justify-content:flex-end}
+.loadout .loadout-gear-view .loadout-gear-sockets .loadout-hole,.loadout .loadout-card-column .loadout-hole{width:auto;min-height:27px;padding:2px 4px;line-height:1.1;font-size:.7rem;overflow-wrap:anywhere;max-width:100%}
+.loadout .loadout-card-column .loadout-hole{min-height:38px;font-size:.8rem}
+.loadout-panel.loadout-panel-side{position:fixed;inset:0 0 0 auto;margin:0;width:min(94vw,620px);height:100dvh;max-height:none;border-radius:12px 0 0 12px;box-sizing:border-box}
+.loadout-panel-side>header{position:sticky;top:-14px;z-index:2;background:var(--wiki-surface);padding:8px 0}
+.loadout-editor-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+.loadout-editor-tabs button[aria-pressed=true]{border:2px solid var(--wiki-accent);background:var(--wiki-accent-soft)}
+.loadout-advanced-gs>section{margin:6px 0;padding:6px;border-bottom:1px solid var(--wiki-border)}
+.loadout-points-layout .loadout-stat-bonuses{font-size:.85rem}
+[aria-label="配裝天賦樹"] .tg-learnable:not(.tg-taken){outline:1px dashed var(--wiki-accent);outline-offset:-1px}
+[aria-label="配裝天賦樹"] .tg-detail-actions{display:flex;gap:8px;margin-top:5px}
+@media(max-width:860px){
+ .loadout-gear-view .loadout-gear-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .loadout-gear-view .loadout-gear-portrait img{max-height:96px}
+ .loadout-gear-view .loadout-gear-sockets{align-items:start;flex-direction:column}
+ .loadout-gear-view .loadout-gear-sockets .loadout-holes{justify-content:flex-start}
+}
+@media(max-width:600px){
+ .loadout-scheme-bar .loadout-weapon-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .loadout-panel.loadout-panel-side{inset:0;margin:0;width:100%;max-width:none;border-radius:0}
+}
+.loadout-role-header{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.loadout-role-header strong{margin-inline-end:auto;font-size:.92rem}
+.loadout .loadout-role-header button,.loadout-scheme-actions button{min-height:31px;padding:3px 7px;font-size:.8rem}
+.loadout .loadout-role-fields{margin:0;gap:8px}
+.loadout-role-fields label{display:flex;align-items:center;gap:5px}
+.loadout .loadout-role-fields select{min-height:30px;padding:3px 5px}
+#loadout-role-manager{scroll-margin-top:16px}
+@media(min-width:861px){
+ .loadout-scheme-bar{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .loadout-scheme-bar>small,.loadout-scheme-comparison{grid-column:1/-1}
+ .loadout .loadout-gear-total strong{font-size:1.3rem}
+ .loadout-gear-view{gap:5px}
+}

@@ -7,7 +7,7 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,matchingGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,observedGearVersion,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,matchingGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
@@ -186,7 +186,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
      <div className="loadout-fields">
       <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>onChange({...gear,actualGs:undefined,version:event.currentTarget.value})}>
        {!versions.length&&<option value="">版本未確認</option>}
-       {versions.map(option=><option value={gearVersionKey(option)} key={gearVersionKey(option)}>{gearVersionLabel(option)}</option>)}
+       {versions.map(option=><option value={gearVersionKey(option)} key={gearVersionKey(option)}>{gearVersionLabel(option)}{observedGearVersion(item,option)?"（Jerry 面板回報）":""}</option>)}
       </select></label>
       <label>品質<select aria-label="品質" value={gear.quality} onChange={event=>onChange({...gear,actualGs:undefined,quality:Number(event.currentTarget.value)})}>
        {EQUIPMENT_QUALITIES.map((quality,index)=><option value={index} key={quality}>{quality}</option>)}
@@ -198,6 +198,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
        {levels(MAX_STARS,'★')}
       </select></label>}
      </div>
+     {result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
      {affixOptions&&(affixOptions.ordinary.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}
        hasDifficulty={!!(result?.version?.difficulty || result?.version?.enhanced)}
@@ -271,7 +272,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
      {result?.version?.enhancedChapter===4&&<p className="loadout-effects">第四章強化版的取得方式待確認。</p>}
      {!!result?.effects.length&&<details className="loadout-gear-panel">
       <summary>裝備效果明細</summary>
-      <ul className="loadout-gear-effects">{result.effects.map((effect,index)=><li key={index}>{effect}</li>)}</ul>
+      <ul className="loadout-gear-effects">{result.effects.map((effect,index)=><li key={index}>{effect.replace(/^(ATK|MATK) \+(\d+(?:\.\d+)?)$/,(_,label,value)=>label+' +'+formatValue(Number(value)))}</li>)}</ul>
      </details>}
     </>}
    </div>

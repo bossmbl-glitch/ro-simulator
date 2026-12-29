@@ -1,3 +1,4 @@
+import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 await withPreview({},async(browser,base)=>{
@@ -7,11 +8,12 @@ await withPreview({},async(browser,base)=>{
   try{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
+   await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('測試法師');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    const original=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
-   await page.getByText('其他職業／技能：實測命中模型',{exact:true}).click();
+   await openDummyDetails(page.getByText('其他職業／技能：實測命中模型',{exact:true}));
    const region=page.getByRole('region',{name:'其他技能實測命中模型',exact:true});
    const skill=region.getByRole('combobox',{name:'實測技能',exact:true});
    await skill.waitFor();await skill.selectOption('firebolt');
@@ -64,9 +66,11 @@ await withPreview({},async(browser,base)=>{
    assert.match(await archived.innerText(),/手填實測.*200/s);assert.deepEqual((await getState()).characters.profiles[state.characters.activeId].snapshots[0].result.dps,frozen);
    // Existing v2 pair may also be explicitly saved, only with a confirmed current role.
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');
+   await dummyCompare(dummy);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
-   await dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}).click();
-   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();
+   await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
+   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
    for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','90'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
    await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
    await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
