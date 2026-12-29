@@ -1,9 +1,21 @@
 import {useEffect,useMemo,useState} from 'react';
-import {jobSkillReference} from './job-skill-reference';
+import {jobSkillReference,referenceSkillFields,unmatchedSkillIds} from './job-skill-reference';
 import {formatValue} from './card-loadout';
 import {skillBonusRows,type GearSkillBonus} from './job-skill-bonuses';
 import type {loadoutTalentEffects} from './loadout-talents';
 import {localizedSkillName,RANK_LABELS,SKILL_TAGS,type SkillCatalog} from './skills';
+
+function SkillReferenceFields({id,skill,version}:{id:string;skill:SkillCatalog['skills'][number];version:unknown}){
+ const fields=referenceSkillFields(id,skill,version);
+ return <details><summary>圖鑑基礎資料（唯讀）</summary>
+  <dl className="loadout-status-breakdown" data-skill-reference-fields>
+   <div><dt>圖鑑來源版</dt><dd>{fields.version??'待核'}</dd></div>
+   <div><dt>圖鑑基傷</dt><dd>{fields.baseDamage??'待核'}</dd></div>
+   <div><dt>圖鑑冷卻</dt><dd>{fields.cooldown===null?'待核':fields.cooldown+' 秒'}</dd></div>
+   <div><dt>升級描述</dt><dd>{fields.upgradeDescription??'待核'}</dd></div>
+  </dl><small>圖鑑基礎值不代表目前已學等級、實戰傷害或實際冷卻。</small>
+ </details>;
+}
 
 export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onLevel}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void}){
  const [open,setOpen]=useState(false);
@@ -23,6 +35,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
  },[open,catalog]);
  const bonuses=skillBonusRows(gearSkillDamage,talents.applied);
  const groups=useMemo(()=>{try{return catalog?jobSkillReference(catalog,job):null}catch{return null}},[catalog,job]);
+ const unmatched=groups?unmatchedSkillIds(groups,bonuses.keys()):[];
  return <details className="loadout-stat-baseline" onToggle={e=>setOpen(e.currentTarget.open)}>
   <summary>目前職業技能與被動參照</summary>
   <section aria-label="目前職業技能參照">
@@ -40,13 +53,18 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
       {skill.tags.includes('passive')&&<small> · 圖鑑標記被動</small>}
       <small> · {Array.from(new Set(skill.tags.filter(t=>t!=='passive').map(t=>SKILL_TAGS[t]).filter(Boolean))).join('、')||'類型待核'}</small>
       <label style={{display:'inline-flex',alignItems:'center',gap:4,flexWrap:'wrap',marginInlineStart:8}}>手填等級 <input aria-label={'手填等級 '+localizedSkillName(skill)} style={{width:74,maxWidth:'100%'}} type="number" inputMode="numeric" min={0} step={1} placeholder="未記錄" value={Object.hasOwn(levels,id)?levels[id]:''} onChange={event=>{if(!event.currentTarget.validity.badInput)onLevel(id,event.currentTarget.value)}}/></label>
+       <SkillReferenceFields id={id} skill={skill} version={catalog.source.version}/>
       </>:<span>{id} · 資料缺失待確認</span>}
-      {bonuses.get(id)&&<details>
+      {skill&&bonuses.get(id)&&<details>
        <summary>已計專屬增傷 {formatValue(bonuses.get(id)!.value)}%</summary>
        <dl className="loadout-status-breakdown">{bonuses.get(id)!.sources.map(({label,value},index)=><div key={label+':'+index}><dt>{label}</dt><dd>{value>0?'+':''}{formatValue(value)}%</dd></div>)}</dl>
       </details>}
      </li>)}</ul>
     </div>)}
+    {!!unmatched.length&&<section aria-label="目前職業未匹配專屬加成">
+     <h3>目前職業未匹配專屬加成</h3><p className="loadout-effects">已計詞綴或天賦來源，但目前職業圖鑑無法核對精確技能 ID；不代表適用、已學或單招 DPS。</p>
+     <ul>{unmatched.map(id=><li key={id}>{id} · {formatValue(bonuses.get(id)!.value)}%<dl className="loadout-status-breakdown">{bonuses.get(id)!.sources.map(({label,value},i)=><div key={label+':'+i}><dt>{label}</dt><dd>{value>0?'+':''}{formatValue(value)}%</dd></div>)}</dl></li>)}</ul>
+    </section>}
     {Object.entries(levels).filter(([id])=>!groups.some(group=>group.entries.some(entry=>entry.id===id&&entry.skill))).map(([id,value])=><p key={id} className="loadout-effects">舊紀錄 {id}：{value}（圖鑑無法核對，此值保留但未套用） <button type="button" onClick={()=>onLevel(id,'')}>清除這筆紀錄</button></p>)}
    </>)}
   </section>

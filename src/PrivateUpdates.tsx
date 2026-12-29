@@ -47,7 +47,7 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
  const consumers=affectedConsumers([{id:'裝備比較／難度顯示',keys:trackedKeys}],comparison.values);
  function inspect(){
   try{
-   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(!raw)return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
+   const raw=localStorage.getItem('ro-simulator:card-loadout:v1');if(raw===null)return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
    const data=JSON.parse(raw);if(isFavoritesOnly(data))return {valid:true,empty:true,profiles:[] as {id:string;name:string;version:string;refs:ReturnType<typeof roleDifficultyReferences>}[],history:0,legacy:false};
    const valid=isBackup(data,rules);
    return {valid,empty:false,profiles:valid?Object.values(data.characters?.profiles??{}).map(profile=>({id:profile.id,name:profile.name,version:profile.rulesVersionId,

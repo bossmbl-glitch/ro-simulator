@@ -25,3 +25,18 @@ export function jobSkillReference(catalog:SkillCatalog,requestedJob:string):JobS
   listed.add(id);return [{id,skill:skills.get(id)??null}];
  })}));
 }
+
+/** Exact catalog reference only; do not treat missing fields as numeric zero or
+ * use a different skill's parameters. This record is never a learned skill. */
+export function referenceSkillFields(id:string,skill:Skill|null,sourceVersion:unknown){
+ const version=typeof sourceVersion==='string'&&sourceVersion.trim()?sourceVersion:null;
+ const valid=version!==null&&skill?.id===id;
+ const numeric=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
+ return {version:valid?version:null,baseDamage:valid?numeric(skill?.baseDamage):null,
+  cooldown:valid?numeric(skill?.cooldown):null,
+  upgradeDescription:valid&&typeof skill?.upgradeDescription==='string'&&skill.upgradeDescription.trim()?skill.upgradeDescription:null};
+}
+export function unmatchedSkillIds(groups:JobSkillReference,ids:Iterable<string>){
+ const matched=new Set(groups.flatMap(group=>group.entries.filter(entry=>entry.skill?.id===entry.id).map(entry=>entry.id)));
+ return [...ids].filter(id=>!matched.has(id));
+}

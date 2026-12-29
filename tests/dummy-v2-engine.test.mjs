@@ -52,3 +52,29 @@ test('actual v2 adapter freezes paired reports, rejects incomplete, trial and ov
  scene.abilities[0].params.n=999;
  assert.equal(pair.jerry.scene.abilities[0].params.n,10);
 });
+
+test('v2 firework uses separate bounce/solo cooldowns in mixed geometry; legacy remains unchanged',()=>{
+ // Same version model fixture only. The center has no neighbor within 4m,
+ // while outer targets can chain. Neither the queue ownership nor damage
+ // amounts are claimed to have been measured in the game.
+ const scene={duration:1,gap:.2,targetCount:8,targetsHit:2,radius:4.5,hurtGap:0,crit:45,
+  critMultiplier:1,dotBonus:0,hpBonus:0,burnMultiplier:1,incomingDamage:0,playerHp:100,
+  primaryHp:100,primaryBoss:false,rawGearCardFlee:0,playerMaxHp:100,catalogIds:[4997],direct:()=>100,
+  abilities:[{effect:'firework',params:cardAbilities[4997].levels[6],level:7,hero:false}],newer:true};
+ const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
+ const trace=s=>{const events=[];const report=v2.simulateTrainingDummy(s,(source,target,amount,time)=>{if(source==='firework')events.push({target,amount,time:Math.round(time*10)/10});});return {events,report};};
+ const old=v1.simulateTrainingDummy(scene).firework;
+ close(old.damage,3899.747635);close(old.primary,183.33967736);
+ const mixed=trace(scene);
+ assert.deepEqual(mixed.events.filter(e=>e.target===0).map(e=>e.time),[.4]);
+ assert.deepEqual([...new Set(mixed.events.filter(e=>e.target!==0).map(e=>e.time))],[.2,.8]);
+ close(mixed.events.reduce((sum,e)=>sum+e.amount,0),mixed.report.firework.damage);
+ const simultaneous=trace({...scene,crit:100});
+ assert.deepEqual(simultaneous.events.filter(e=>e.target===0).map(e=>e.time),[0,.6]);
+ assert.deepEqual([...new Set(simultaneous.events.filter(e=>e.target!==0).map(e=>e.time))],[0,.6]);
+ assert.equal(simultaneous.report.firework.activations,4);
+ const unchanged=v1.simulateTrainingDummy({...scene,crit:100}).firework;
+ close(unchanged.damage,7522.688678400002);close(unchanged.primary,394.8405216000001);
+ const legacy=trace({...scene,crit:100,newer:false});
+ assert.equal(legacy.report.firework.primary,0);close(legacy.report.firework.damage,2576);
+});
