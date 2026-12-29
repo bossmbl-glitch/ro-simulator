@@ -23,7 +23,7 @@ test('same display name, exact saved item and tier, evidence only and unrelated 
  const drafts={affected:entry(90001,'raid:6:5'),other:entry(90001,'raid:6:4'),
   wrongTier:entry(90001,'raid:7:5'),wrongItem:entry(90002,'raid:6:5'),empty:{}};
  const consumers=Object.entries(drafts).map(([id,draft])=>{
-  const refs=roleDifficultyReferences(draft,items,new Map(),new Set([key,'difficulty:4']));
+  const refs=roleDifficultyReferences(draft,items,new Map(),new Set([key,'difficulty:4']),CURRENT_MODEL);
   return {id,keys:refs.some(r=>r.status==='unknown')?null:refs.map(r=>r.key)};
  });
  const preview=value=>previewCandidate(equipmentVersions,CURRENT_MODEL,candidate({[key]:known(value)}));
