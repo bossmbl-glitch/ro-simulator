@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {openDummyDetails} from './dummy-acceptance-helpers.mjs';
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 
 await withPreview({},async(browser,base)=>{
  for(const width of [360,390,1280]){
@@ -9,7 +10,9 @@ await withPreview({},async(browser,base)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
+   await returnToDummy(page);
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
    const summary=dummy.getByText('其他職業／技能：實測命中模型',{exact:true});
