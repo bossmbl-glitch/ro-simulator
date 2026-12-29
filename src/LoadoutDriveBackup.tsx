@@ -71,6 +71,7 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
  };
  const signIn=()=>run(async signal=>{
   if(!api)return;
+  const before=latest.current.snapshot;
   const access=await requestDriveAccess(api);
   if(signal.aborted)return;
   const next=await listDriveSnapshots(access.token,signal);
@@ -79,8 +80,7 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
   const file=next[0];
   if(!file){setMessage('這個 Google 帳號還沒有配裝存檔。');return;}
   setMessage('已找到雲端存檔。');
-  if(!latest.current.pristine)return;
-  const before=latest.current.snapshot;
+  if(!latest.current.pristine||latest.current.snapshot!==before)return;
   const backup=await readDriveSnapshot(access.token,file,signal);
   if(!signal.aborted&&latest.current.pristine&&latest.current.snapshot===before)apply(backup,false);
  });
@@ -112,8 +112,14 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
    <button type="button" disabled={busy||!file} onClick={()=>void run(async signal=>{
     if(!file)return;
     const {token}=currentSession();
+    const before=latest.current.snapshot;
     const backup=await readDriveSnapshot(token,file,signal);
-    if(!signal.aborted)apply(backup,!latest.current.pristine);
+    if(signal.aborted)return;
+    if(latest.current.snapshot!==before){
+     setMessage('下載期間本機資料已變更，未套用雲端存檔。請核對後重新載入。');
+     return;
+    }
+    apply(backup,!latest.current.pristine);
    })}>載入雲端存檔</button>
    <button type="button" disabled={busy} onClick={()=>{resetAccount();setMessage('已中斷本次 Google Drive 連線。');}}>中斷連線</button>
   </>}
