@@ -44,6 +44,16 @@ await withPreview({},async(browser,base)=>{
    await region.getByText(/共享卡冊試算的升階材料缺口/).click();
    assert.equal(await region.locator('[data-material-key="4997:0:6"]').getAttribute('data-material-missing'),'5');
    assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),before);
+   // A structurally valid legacy import can carry a nonexistent dormant socket.
+   // Do not silently turn an unknown slot into a definitive demand total.
+   await page.evaluate(key=>{const d=JSON.parse(localStorage.getItem(key));d.characters.profiles.b.draft.selected['unknown:0']='4678:0:6';localStorage.setItem(key,JSON.stringify(d));},key);
+   await page.reload({waitUntil:'networkidle'});await page.getByRole('button',{name:'我的庫存',exact:true}).click();
+   const invalidBefore=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+   await page.getByText('跨模擬角色卡片需求與升階缺口',{exact:true}).click();
+   await b.selectOption('0');await compute.click();
+   await region.getByRole('alert').getByText(/孔位無法核對/).waitFor();
+   assert.equal(await demand.count(),0);
+   assert.deepEqual(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),invalidBefore);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    console.log('PASS multi-role demand '+width+'px: active live, selected alternatives, shared cardbook once, exact current/ascension deficits, unchanged records');
   }finally{await context.close();}
