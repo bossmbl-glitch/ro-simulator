@@ -461,7 +461,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     !validLevel?<p>請填寫 1–30 級整數。</p>:!previewBase?<p>請選擇十字斬首者或在上方填寫實測單次暴擊。</p>:!validShared?<p>請核對上方技能等級、時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>載入 v2 模型…</p>}>
      <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,equipped.map(c=>c.key),panel.hp])}
-      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot}/>
+      base={previewBase} cards={equipped} cardStep={cardStep} measured={measured} panelHp={panel.hp} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot}
+      compareConfig={trialId?undefined:{identity:weaponKey,cardStep,slots,skillBonus,compareWeapons,panelFor}}/>
     </Suspense>)}
   </details>
  </section>;
