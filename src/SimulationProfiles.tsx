@@ -77,9 +77,9 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
   <summary>模擬角色與歷史快照</summary>
   <p>模擬角色獨立於原四存檔／四武器方案；不代表實際角色占用，不複製或扣除共用卡冊。</p>
   <p className="tier-note">職業、裝備、素質與天賦沿用下方現有面板。木樁僅使用已支援模型／實測輸入；其他技能與條件被動尚未接入者仍待查。</p>
-  <div className="loadout-fields"><label>模擬角色<select aria-label="模擬角色" value={workspace.activeId??''} onChange={e=>select(e.target.value)}><option value="">目前工作區（未另存）</option>{Object.values(workspace.profiles).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>角色名稱<input aria-label="角色名稱" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label></div>
+  <div className="loadout-fields"><label>模擬角色<select aria-label="模擬角色" value={workspace.activeId??''} onChange={e=>select(e.target.value)}><option value="">目前工作區（未另存）</option>{Object.values(workspace.profiles).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>角色名稱<input aria-label="角色名稱" maxLength={80} value={name} disabled={readOnly} onChange={e=>setName(e.target.value)}/></label></div>
   {!currentResult&&<p role="alert">模型結果無法核對，暫停保存與還原歷史快照。</p>}
-  {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。下方工作區數值只是現行模型試算，不代表此舊版角色結果。</p>}
+  {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。目前配裝編輯、四格存檔及庫存操作已停用，請切換至現行角色或未另存工作區後再編輯。</p>}
   <div className="loadout-summary-actions">
    <button type="button" disabled={readOnly||!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();const next=saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft));if(!onCommitWorkspace(next)){setMessage('無法保存新角色；原角色與草稿未變。');return;}setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
    <button type="button" disabled={!active||readOnly||!!name&&!name.trim()} onClick={()=>{if(active){setMessage(onCommitWorkspace(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)))?'已儲存角色設定。':'無法保存角色設定；原角色與草稿未變。');}}}>儲存角色設定</button>

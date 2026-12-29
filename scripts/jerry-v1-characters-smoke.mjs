@@ -146,10 +146,22 @@ await withPreview({},async(browser,base)=>{
     localStorage.setItem(key,JSON.stringify(v));
     return v.characters;
    },backup.data.characters);
+   const historicalRaw=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    await page.reload({waitUntil:'networkidle'});
    await profiles.getByText(/只能查閱/).waitFor();
    for(const name of ['新增模擬角色','儲存角色設定','保存角色快照'])
     assert.ok(await profiles.getByRole('button',{name,exact:true}).isDisabled());
+   // An active unsupported profile can occur in a restored valid v1 backup.
+   // It is historical-only: no card/gear editing or four-slot save controls,
+   // no inventory writes, and no silent save merely for viewing the role.
+   for(const name of ['手動配裝','裝備插卡','儲存配裝','我的庫存'])
+    assert.equal(await page.getByRole('button',{name,exact:true}).count(),0,name);
+   assert.equal(await page.getByRole('combobox',{name:'配裝職業',exact:true}).count(),0);
+   const oldBackup=page.getByRole('region',{name:'配裝存檔碼',exact:true});
+   assert.equal(await oldBackup.getByRole('button',{name:'帶入代碼',exact:true}).count(),0);
+   await oldBackup.getByRole('button',{name:'產生代碼',exact:true}).click();
+   await page.waitForFunction(()=>document.querySelector('textarea[aria-label="存檔碼"]')?.value.length>0);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),historicalRaw);
    const readRoles=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters);
    page.once('dialog',dialog=>dialog.dismiss());
    await roleSelect.selectOption('');
@@ -160,6 +172,12 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.activeId===null);
    assert.deepEqual(await readRoles(),{...original,activeId:null});
    assert.ok(await profiles.getByRole('button',{name:'新增模擬角色'}).isEnabled());
+   const afterLeave=JSON.parse(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')));
+   const historicalData=JSON.parse(historicalRaw);
+   assert.deepEqual(afterLeave.saves,historicalData.saves);
+   assert.deepEqual(afterLeave.owned,historicalData.owned);
+   assert.deepEqual(afterLeave.inventoryJournal,historicalData.inventoryJournal);
+   assert.equal(await page.getByRole('button',{name:'我的庫存',exact:true}).count(),1);
    // Unsupported saved roles must remain reviewable after leaving them, without loading
    // their draft into the current model or modifying the workspace/card book.
    const rawBeforeReview=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
