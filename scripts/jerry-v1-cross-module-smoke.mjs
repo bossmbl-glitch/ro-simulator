@@ -139,6 +139,8 @@ await withPreview({},async(browser,base)=>{
   await tab('手動配裝');await click('武器方案 3');
   await tab('角色狀態');await verifySkill(25);
   await tab('傷害木樁');
+  // A new scheme mounts the default single-model workspace; compare is explicit.
+  await dummyCompare(dummy);
   await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
   assert.equal(await table.count(),0);
   await verifyDps(8);
