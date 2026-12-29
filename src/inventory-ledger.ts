@@ -3,6 +3,7 @@ import {checkSocket,type ObservedSocket} from './observed-socket.ts';
 import {assertKey,canonicalJson,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
 import {isObservedCraft,type ObservedCraft} from './observed-craft.ts';
+import {checkCraftSocket,type ObservedCraftSocket} from './observed-craft-socket.ts';
 
 export type Counts=Readonly<Record<string,number>>;
 export type Occupancy=Readonly<{ownerId:string;cardKey:string}>;
@@ -19,7 +20,8 @@ export type InventoryOperation =
  | {kind:'reconcile';bag:Counts;occupied:Occupied;confirmed?:true}
  | ObservedSwap
  | ObservedSocket
- | ObservedCraft;
+ | ObservedCraft
+ | ObservedCraftSocket;
 export type InventoryRequest = Readonly<{
  id:string;at:string;operations:readonly InventoryOperation[];acceptUnknownFees?:boolean;
 }> | Readonly<{id:string;at:string;undo:string}>;
@@ -125,7 +127,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
   }
  }else{
   if(!request.operations.length)throw Error('Empty transaction');
-  if(request.operations.some(op=>op.kind==='observe-craft')&&request.operations.length!==1)throw Error('Observed craft must be a separate transaction');
+  if(request.operations.some(op=>op.kind==='observe-craft'||op.kind==='observe-craft-socket')&&request.operations.length!==1)throw Error('Observed craft must be a separate transaction');
   for(const op of request.operations){
    if(op.kind==='income'||op.kind==='set-bag'){
     if(!replaying&&op.kind==='income'&&!Object.keys(op.counts).length)throw Error('Empty income');
@@ -159,6 +161,15 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     // This is a confirmed observation of bag changes, not an execution of a
     // gameplay craft rule or a reconciliation of physical equipment.
     adjust(op.sourceKey,-op.consumed);adjust(op.outputKey,op.produced);
+   }else if(op.kind==='observe-craft-socket'){
+    checkCraftSocket(state,op);
+    resources.add('socket:'+op.socketId);
+    resources.add('reconciliation:required');
+    adjust(op.sourceKey,-op.consumed);
+    const remaining=op.produced-1;
+    if(remaining===0)resources.add('bag:'+op.outputKey); // Read even when the net bag change is zero.
+    else adjust(op.outputKey,remaining);
+    occupied[op.socketId]={ownerId:op.ownerId,cardKey:op.outputKey};
    }else if(op.kind==='reconcile'){
     if(!reconciliationRequired)throw Error('Already reconciled');
     checkCounts(op.bag);checkOccupied(op.occupied);

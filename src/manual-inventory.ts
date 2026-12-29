@@ -20,6 +20,11 @@ function manualRequest(request:InventoryRequest,versionId:string,state:Inventory
  if(!replay&&state.history.some(r=>r.id===request.id))return; // ledger checks the complete signature before any preconditions
  if('operations' in request&&request.operations.length===1){
   const op=request.operations[0];
+  if(op.kind==='observe-craft-socket'){
+   if(versionId!==MANUAL_CONTRACT||(!replay&&!known))throw Error('Invalid physical craft contract');
+   if(known&&(unknownPhysical(state,known).length||!known.has(op.sourceKey)||!known.has(op.outputKey)))throw Error('卡片版本待查，無法登記合成與插卡。');
+   return;
+  }
   if(op.kind==='reconcile'||op.kind==='observe-socket'||op.kind==='observe-swap'){
    if(versionId!==MANUAL_CONTRACT||'undo' in request||(!replay&&!known))throw Error('Invalid physical contract');
    if(op.kind==='reconcile')checkPhysical(op,state,known);
