@@ -1,3 +1,4 @@
+import {AttackerAmbushReferencePanel} from './AttackerAmbushReferencePanel';
 import {ExplicitTargetReferencePanel} from './ExplicitTargetReferencePanel';
 import IndependentAdditionPanel from './IndependentAdditionPanel';
 import {useMemo,useState,type ReactNode} from 'react';
@@ -12,6 +13,8 @@ import {automaticJerrySetAudit,setAutoStatusText} from './jerry-set-auto-audit';
 import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
 import {EVENT_REFERENCE_IDS,DOCUMENTED_ONLY_IDS} from './effect-v3-coverage-registry';
 import {v2CoverageEvidence} from './effect-v2-coverage-limitations';
+import {classifyAutomaticEffect} from './effect-v3-automatic-reference';
+import {automaticCatalogCounts,automaticCatalogLabels,automaticCatalogStatusOrder,automaticCatalogStatusFilter,automaticOperandTopics} from './effect-v3-catalog-classification';
 import {EffectV3RepeatScenarioPanel} from './EffectV3RepeatScenarioPanel';
 const referenceUiIds=new Set<number>(EVENT_REFERENCE_IDS);
 const referenceIds=new Set<number>(EVENT_REFERENCE_IDS);
@@ -31,15 +34,25 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
  const card=group.versions.find(c=>c.key===version)??group.defaultCard;
  const c=cardCoverage(card,cardStep);
  const effect=c.model;
+ const autoBase=classifyAutomaticEffect(group.base,cardStep);
+ const autoExact=classifyAutomaticEffect(card.card.id,cardStep);
+ const topics=automaticOperandTopics(autoExact.required);
  const referenced=referenceIds.has(c.base),referenceUi=referenceUiIds.has(c.base);
  const isExact=current.some(x=>x.key===card.key);
  const evidence=effect?v2CoverageEvidence(c.id,c.level):undefined;
- return <details className="dummy-effect-entry" data-card-id={c.id} data-coverage={c.status}>
+ return <details className="dummy-effect-entry" data-card-id={c.id} data-coverage={c.status} data-auto-category={autoBase.status} data-auto-base={autoBase.canonicalId}>
   <summary><span>{group.defaultCard.card.name} <small>#{group.id} {current.length?'· 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">{effect?statuses[c.status]:referenced?referenceUi?'事件參考介面':'事件參考核心／待接介面':documentedIds.has(c.base)?'規則文字／數值待核':statuses[c.status]}</span></summary>
   <div className="dummy-effect-body">
    <label>效果版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
    <p><strong>觸發類型：</strong>{c.trigger} · 效果階級 {c.level}</p>
    <ul>{card.special.map((text,i)=><li key={i}>{text}</li>)}</ul>
+   <details className="dummy-detail" data-auto-classification={autoExact.status}>
+    <summary>自動／待明示事件：{automaticCatalogLabels[autoBase.status]}</summary>
+    <p>圖鑑觸發類型：{c.trigger}。{autoExact.status==='already-v2'?'已由 V2 部分計算，不重複加入傷害；仍須另查交互。':autoExact.status==='automatic-partial'?'基底有部分本場自動參考；精確版本、裝配與條件仍需核對，不代表已觸發或證實實戰傷害。':autoExact.status==='unsupported'?'完整數值契約或精確版本待核，不以其他版本推算。':'V2 模型直擊不等同實際事件；此卡須另外明示事件與操作數，不自動推算。'}</p>
+    {autoExact.status!==autoBase.status&&<p>所選版本分類：{automaticCatalogLabels[autoExact.status]}，不直接套用基底結果。</p>}
+    <p><strong>尚需核對：</strong>{topics.join('、')}。</p>
+    <details><summary>精確技術條件（登錄欄位）</summary><ul>{autoExact.required.map(q=><li key={q}>{q}</li>)}</ul></details>
+   </details>
    <p>{c.reason}</p>{referenced&&<p>{referenceUi?'基底卡種已有獨立事件參考入口；所選精確版本及事件條件仍由模型核對，不計入共用 DPS。':'基底卡種已有參考核心，仍待接介面與整體驗證；不計入共用 DPS。'}</p>}
    {c.params&&<details><summary>已收錄參數（圖鑑原值，不代表實測）</summary><dl className="dummy-effect-params">
     {Object.entries(c.params).map(([key,val])=><div key={key}><dt>{paramLabels[key]??key} <small>{key}</small></dt><dd>{typeof val==='number'?num(val):String(val)}</dd></div>)}
@@ -55,6 +68,7 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
    {(referenced||documentedIds.has(c.base))&&renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
    <EffectV3RepeatScenarioPanel key={card.key} card={card} cardStep={cardStep}/>
    <ExplicitTargetReferencePanel key={card.key+':targets'} card={card} equipped={equippedSlots}/>
+   <AttackerAmbushReferencePanel key={card.key+':attacker-ambush'} card={card} equipped={equippedSlots}/>
    {effect&&isExact&&runs.length>0?<div className="dummy-effect-result">
     {runs.map(run=>{
      const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
@@ -84,15 +98,22 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
  const [setThresholdFilter,setSetThresholdFilter]=useState('all');
  const exactSets=useMemo(()=>automaticJerrySetAudit(equipped,cardStep,setSceneMode,unresolvedSetSlots),[equipped,cardStep,setSceneMode,unresolvedSetSlots]);
  const equippedIds=new Set(equipped.map(c=>c.card.id%cardStep));
- const statusesAtDefault=groups.map(g=>({group:g,status:cardCoverage(g.defaultCard,cardStep).status}));
+ const autoCounts=useMemo(automaticCatalogCounts,[]);
+ const statusesAtDefault=useMemo(()=>groups.map(g=>{
+  const coverage=cardCoverage(g.defaultCard,cardStep);
+  const auto=classifyAutomaticEffect(g.base,cardStep);
+  return {group:g,status:coverage.status,auto,trigger:coverage.trigger,topics:automaticOperandTopics(auto.required).join(' ')};
+ }),[groups,cardStep]);
  const baseCount=new Set(groups.map(g=>g.base)).size;
  const modeledCount=new Set(statusesAtDefault.filter(g=>g.status==='modeled-partial').map(g=>g.group.base)).size;
  const referenceBases=new Set(groups.filter(g=>referenceIds.has(g.base)).map(g=>g.base));
  const referenceUiBases=new Set(groups.filter(g=>referenceUiIds.has(g.base)).map(g=>g.base));
  const knownBases=new Set(statusesAtDefault.filter(g=>g.status==='modeled-partial'||referenceBases.has(g.group.base)).map(g=>g.group.base));
  const q=search.trim().toLocaleLowerCase('zh-TW');
- const shown=statusesAtDefault.filter(({group,status})=>(filter==='all'||filter==='equipped'&&equippedIds.has(group.id)||filter==='event-reference'&&referenceBases.has(group.base)||filter==='unmodeled'&&status==='missing'&&!knownBases.has(group.base)||filter===status)&&
-  (!q||String(group.id).includes(q)||group.versions.some(v=>(v.name+' '+v.special.join(' ')).toLocaleLowerCase('zh-TW').includes(q))));
+ const autoFilter=automaticCatalogStatusFilter(filter);
+ const shown=statusesAtDefault.filter(({group,status,auto,trigger,topics})=>(autoFilter?auto.status===autoFilter:filter==='all'||filter==='equipped'&&equippedIds.has(group.id)||filter==='event-reference'&&referenceBases.has(group.base)||filter==='unmodeled'&&status==='missing'&&!knownBases.has(group.base)||filter===status)&&
+  (!q||String(group.id).includes(q)||group.versions.some(v=>(v.name+' '+v.special.join(' ')).toLocaleLowerCase('zh-TW').includes(q))||
+   (trigger+' '+topics+' '+automaticCatalogLabels[auto.status]+' '+auto.required.join(' ')).toLocaleLowerCase('zh-TW').includes(q)));
  shown.sort((a,b)=>Number(equippedIds.has(b.group.id))-Number(equippedIds.has(a.group.id)));
  const name=(id:number)=>groups.find(g=>g.id===id)?.defaultCard.card.name??options.find(c=>c.card.id%cardStep===id)?.card.name??'#'+id;
  return <section aria-label="完整卡片及套裝特效圖鑑">
@@ -106,12 +127,14 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
    <div><strong>{baseCount-knownBases.size}</strong><span>僅規則文字／數值待核</span></div>
   </div>
   <p>依實際模型登記計數，共用 DPS 與獨立事件參考可能重疊；獨立事件參考不計入戰報 DPS。按已裝備優先排序；可搜尋全部圖鑑特效與精確版本。圖鑑有文字或參數不等於已完成遊戲公式；未建模、未觸發、輔助與傷害分開。</p>
+  <p data-auto-catalog-summary><strong>自動／待明示事件（基底分類）：</strong>{automaticCatalogStatusOrder.map(status=>automaticCatalogLabels[status]+' '+autoCounts[status]).join(' · ')}。英雄與精確版本沿用原圖鑑入口，並非所有版本都能自動計算；不加到 DPS。</p>
   <div className="loadout-fields dummy-fields">
-   <label>卡片特效搜尋<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(35)}} placeholder="卡名、ID、效果文字"/></label>
+   <label>卡片特效搜尋<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setLimit(35)}} placeholder="卡名、ID、效果或待核條件"/></label>
    <label>模型涵蓋篩選<select value={filter} onChange={e=>{setFilter(e.target.value);setLimit(35)}}><option value="all">全部特效</option><option value="equipped">目前已裝備</option>
-    <option value="modeled-partial">部分模型接入</option><option value="event-reference">獨立事件參考</option><option value="unmodeled">未接入兩類模型</option><option value="missing">無共用 DPS 模型</option><option value="support">輔助效果</option></select></label>
+    <option value="modeled-partial">部分模型接入</option><option value="event-reference">獨立事件參考</option><option value="unmodeled">未接入兩類模型</option><option value="missing">無共用 DPS 模型</option><option value="support">輔助效果</option>
+    <optgroup label="自動／待明示事件">{automaticCatalogStatusOrder.map(status=><option key={status} value={'auto:'+status}>{automaticCatalogLabels[status]}（{autoCounts[status]} 基底）</option>)}</optgroup></select></label>
   </div>
-  <p>符合 {shown.length} 個 ID；目前顯示 {Math.min(limit,shown.length)} 個。</p>
+  <p>符合 {shown.length} 個 ID{autoFilter?'（'+new Set(shown.map(row=>row.auto.canonicalId)).size+' 基底）':''}；目前顯示 {Math.min(limit,shown.length)} 個。</p>
   {shown.slice(0,limit).map(({group})=><CardDetail key={group.id} group={group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference}/>)}
   {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length-limit}）</button>}
   <IndependentAdditionPanel options={options} equipped={equipped} cardStep={cardStep}/>

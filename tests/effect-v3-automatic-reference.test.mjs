@@ -26,14 +26,15 @@ test('validated actual V2 positive direct stream, source IDs and both models; al
   assert.equal(result.directStream.expectedTargetHitEvaluations,24);assert.equal(result.directStream.capturedPositiveHitCount,24);
   assert.equal(result.addedDamage,null);
   assert.deepEqual(result.v2Totals,{allDps:traced.pair[model].allDps,primaryDps:traced.pair[model].primaryDps});
-  assert.deepEqual(rows(result,4988,'opening-immunity')[0].detail,{kind:'opening-immunity',duration:10,from:0,modelWindowEnd:6,nonDps:true});
+  assert.equal(rows(result,4988,'opening-immunity')[0].status,'conditional-reference');
+  assert.deepEqual(rows(result,4988,'opening-immunity')[0].detail,{kind:'opening-immunity',duration:10,from:0,modelWindowEnd:6,openingConfirmed:false,modeConfirmed:false,conditional:true,nonDps:true});
   assert.equal(rows(result,4134,'passive-rate')[0].detail.rate,.02);assert.equal(rows(result,4134,'passive-rate')[0].detail.alreadyInCardPanel,true);
   const direct=traced[model].events.filter(e=>e.effectId===null);
   const boss=direct.filter(e=>e.targetId==='target:0');
   assert.deepEqual(rows(result,4357,'boss-exclusion').map(x=>x.sourceEventId),boss.map(x=>x.id));
   assert.ok(rows(result,4357,'note').some(x=>x.status==='unknown'));
   const shock=rows(result,4472,'counter-threshold');
-  assert.deepEqual(shock.map(x=>x.detail.directCount),[10,20]);assert.deepEqual(shock.map(x=>x.sourceEventId),[direct[9].id,direct[19].id]);
+  assert.deepEqual(shock.map(x=>x.detail.directCount),[10]);assert.deepEqual(shock.map(x=>x.sourceEventId),[direct[9].id]);
   assert.ok(shock.every(x=>x.status==='conditional-reference'));
   const rock=rows(result,4458,'counter-threshold'),next=rows(result,4458,'counter-next-hit');
   assert.equal(rock.length,1);assert.equal(rock[0].sourceEventId,direct[9].id);
@@ -94,4 +95,14 @@ test('all existing card registrations get explicit classification, V2 sources ar
  assert.ok(classifyAutomaticEffect(4131).required.some(x=>x.includes('cast')));
  assert.equal(classifyAutomaticEffect(300195).status,'manual-required');
  assert.ok(classifyAutomaticEffect(300195).required.some(x=>x.includes('timer')));
+});
+
+test('raid and expedition V2 model labels prove neither real opening nor game-mode eligibility',()=>{
+ for(const mode of ['raid','expedition']){
+  const {input}=fixture([c(4988)],{mode});
+  const row=rows(automaticEffectReference(input()),4988,'opening-immunity')[0];
+  assert.equal(row.status,'conditional-reference');
+  assert.equal(row.detail.openingConfirmed,false);
+  assert.equal(row.detail.modeConfirmed,false);
+ }
 });

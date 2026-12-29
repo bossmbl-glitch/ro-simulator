@@ -93,7 +93,7 @@ function reference(input:ObservedAutomaticInput,cards:EffectV3CardInput[],model:
   const c=group.slice().sort((a,b)=>b.level-a.level||a.slotId.localeCompare(b.slotId))[0];
   if(id===4988){
    for(const other of group)if(other!==c)emit(other,0,null,'excluded',{kind:'note',reason:'Non-stacking identical opening-immunity duration.'});
-   emit(c,0,null,'modeled',{kind:'opening-immunity',duration:c.params.secs,from:0,modelWindowEnd:Math.min(scene.duration,c.params.secs),nonDps:true});
+   emit(c,0,null,'conditional-reference',{kind:'opening-immunity',duration:c.params.secs,from:0,modelWindowEnd:Math.min(scene.duration,c.params.secs),openingConfirmed:false,modeConfirmed:false,conditional:true,nonDps:true});
   }else if(id===4134){
    emit(c,0,null,'modeled',{kind:'passive-rate',mechanic:'lifesteal',rate:c.params.ls,capRatePerSecond:.03,alreadyInCardPanel:true,nonDps:true});
   }else if(id===4357){
@@ -103,7 +103,7 @@ function reference(input:ObservedAutomaticInput,cards:EffectV3CardInput[],model:
    const n=c.params.n;
    if(!complete||!Number.isSafeInteger(n)||n<=0){emit(c,0,null,'unknown',{kind:'note',reason:'Incomplete positive target-hit stream or threshold unknown; no counters.'});continue;}
    const threshold=(i:number)=>{const e=direct[i];if(e)emit(c,e.time,e.id,'conditional-reference',{kind:'counter-threshold',mechanic:id===4472?'Bradium shock':'rock slam',directCount:i+1,threshold:n,conditional:true,scope:'one modeled fixed-observed target-hit evaluation',candidateEffectOnly:true});};
-   if(id===4472){for(let i=n-1;i<direct.length;i+=n)threshold(i);}
+   if(id===4472){threshold(n-1);}
    else {
     threshold(n-1);
     const e=direct[n-1],next=direct[n];
@@ -116,7 +116,7 @@ function reference(input:ObservedAutomaticInput,cards:EffectV3CardInput[],model:
   comparison:input.comparison??'rules',rows,classification,sourceScope:[
    'Generated atomically from one confirmed current slot selection and fixed measured-input scene; historical snapshots are not accepted.',
    'Fixed hit values are user-confirmed inputs; this ledger is modeled cadence and critical selection, not an actual game hit log, basic attacks or casts.',
-   'Opening immunity and passive lifesteal only reference baseline registry values; no HP progression or healing calculated. No newer V3 parameters inferred on either side of V2 comparisons.',
+   'Opening immunity is conditional on a real eligible encounter start and game mode, neither confirmed by fixed observed inputs. Passive lifesteal references baseline registry values; no HP progression or healing calculated. No newer V3 parameters inferred on either side of V2 comparisons.',
    'Only explicitly boss-labelled primary can be excluded. Normal/elite type, per-hit HP, kills and all other trigger operands are unknown.',
    'Conditional counters count only complete direct target-hit evaluations from zero. Extra effects, basic attack, actual skill eligibility, reset priority and real trigger semantics are not inferred.',
    'No damage added. Existing fixed-observed model totals and snapshots unchanged.',

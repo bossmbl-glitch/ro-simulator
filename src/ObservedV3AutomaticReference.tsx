@@ -8,15 +8,15 @@ const time=(n:number)=>fmt(n)+' 秒';
 function summary(row:Row):string {
  const d=row.detail;
  switch(d.kind){
- case 'opening-immunity':return '開場免疫 '+time(d.duration)+'（本次模型涵蓋 '+time(d.modelWindowEnd)+'；未模擬生存結果）';
+ case 'opening-immunity':return '條件式開場免疫 '+time(d.duration)+'（若模型 0 秒確為合格進場且模式適用，假設窗口涵蓋 '+time(d.modelWindowEnd)+'；進場與模式未確認，不代表已免疫）';
  case 'passive-rate':return '靜態吸血 '+fmt(d.rate*100)+'%；每秒上限 '+fmt(d.capRatePerSecond*100)+'%（已屬卡片面板，不另算）';
  case 'boss-exclusion':return '主目標確認為首領，排除斬殺';
- case 'counter-threshold':return '第 '+d.directCount+' 次模型直傷評估達 '+d.threshold+' 次條件門檻';
+ case 'counter-threshold':return '第 '+d.directCount+' 次模型直傷評估達首次 '+d.threshold+' 次條件門檻（未推定重置或後續輪次）';
  case 'counter-next-hit':return '達門檻後下一次模型直傷評估（第 '+d.directCount+' 次；未計傷害）';
  case 'note':
   return row.status==='excluded'?'同效果相同免疫時間，不重複計算。':
    row.card.canonicalId===4357?'缺逐擊目標 HP 及其他目標類型，不推定斬殺、擊殺或層數。':
-   row.card.canonicalId===4472||row.card.canonicalId===4458?'實際技能命中資格、特效計數、重置、傷害基礎及目標範圍未核對；只提供直傷評估條件點。':
+   row.card.canonicalId===4472||row.card.canonicalId===4458?'實際技能命中資格、特效計數、重置、後續輪次、傷害基礎及目標範圍未核對；只提供首次直傷評估條件點。':
    '疊加、優先順序或必要條件未核對，保持未知。';
  }
 }
@@ -40,7 +40,8 @@ export default function ObservedV3AutomaticReference({references,slots,failed}:{
      for(const row of rows){const group=groups.get(row.detail.kind);if(group)group.push(row);else groups.set(row.detail.kind,[row]);}
      return <div key={slot.slotId}>
       <p><strong>{slot.card.name}</strong> · {slot.slotId}</p>
-      {!rows.length?<p>無可核對參考。</p>:<ul>{[...groups.entries()].map(([kind,group])=>
+      {(!rows.length||rows.every(r=>r.status==='unknown'))&&<p role="status">本次沒有可核對的自動參考，保持未知。</p>}
+      {rows.length>0&&<ul>{[...groups.entries()].map(([kind,group])=>
        <li key={kind}>{group.length===1?summary(group[0]):kind==='boss-exclusion'?'排除首領斬殺 '+group.length+' 次':kind==='counter-threshold'?'條件門檻 '+group.length+' 次':summary(group[0])+'（'+group.length+' 筆）'}
         {group.some(r=>r.sourceEventId)&&<details><summary>查看模型事件（{group.length} 筆）</summary><ul>{group.slice(0,20).map((r,j)=><li key={j}>{time(r.time)} · {r.sourceEventId} · {summary(r)}</li>)}</ul>
         {group.length>20&&<p>僅顯示前 20 筆，完整計數如上。</p>}</details>}

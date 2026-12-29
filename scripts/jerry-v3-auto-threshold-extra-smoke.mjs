@@ -47,7 +47,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(text,/第 8 筆模型直擊是首次 8 擊門檻候選（登錄階級）/);
    assert.match(text,/第 6 筆模型直擊是首次 6 擊門檻候選（登錄階級）/);
    assert.match(text,/第 20 筆模型直擊是首次 20 擊門檻候選（登錄階級）/);
-   assert.match(text,/首筆機率條件候選：圖鑑機率 5%/);
+   assert.match(text,/首筆機率條件候選：登錄機率 5%/);
    assert.equal((text.match(/首筆機率條件候選/g)||[]).length,2);
    assert.equal((text.match(/是首次 .* 擊門檻候選/g)||[]).length,10);
    assert.match(text,/套裝重複及計數回饋未知/);

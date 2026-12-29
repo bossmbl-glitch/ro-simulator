@@ -46,7 +46,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(text,/搭檔 4365 Lv.6 head-mid:0/);
    assert.match(text,/第 12 筆模型直擊是首次 12 擊門檻候選（登錄階級）/);
    assert.match(text,/第 8 筆模型直擊是首次 8 擊門檻候選（圖鑑文字與登錄交叉核對）/);
-   assert.match(text,/首筆機率條件候選：圖鑑機率 15%/);assert.match(text,/首筆機率條件候選：圖鑑機率 8%/);assert.match(text,/類型未知/);
+   assert.match(text,/首筆機率條件候選：登錄機率 15%/);assert.match(text,/首筆機率條件候選：登錄機率 8%/);assert.match(text,/類型未知/);
    assert.equal((text.match(/首筆機率條件候選/g)||[]).length,4);
    assert.equal((text.match(/是首次 .* 擊門檻候選/g)||[]).length,6);
    assert.match(text,/已由原 v2 來源傷害分列，自動參考不重複計算/);

@@ -54,7 +54,7 @@ export function automaticMoreReference({source,cards,cardStep,direct,complete,ma
   }
   const targetKind=first.targetId===mainTargetId?(primaryBoss?'primary-boss':'primary-nonboss'):'unknown';
   rows.push({time:first.time,sourceEventId:first.id,status:'conditional-reference',detail:{kind:'roll-required-candidate',mechanic:id===4305?'explosion':'freeze',chance,targetId:first.targetId,targetKind,requiresRoll:true,eligibilityConfirmed:false,readinessConfirmed:false,conditional:true,candidateEffectOnly:true}});
-  note(id===4305?'First direct-evaluation candidate only; source does not provide eligible-hit readiness or an RNG result, actual effect/targets/basis unresolved. No later cooldown state inferred.':'First direct-evaluation candidate only; actual nonboss target, eligible hit, prior frozen state and RNG result not established. No freeze or damage inferred.');
+  note(id===4305?'First direct-evaluation candidate only; chance is the registered parameter, not independently crosschecked or runtime measured. Source does not provide eligible-hit readiness or an RNG result, actual effect/targets/basis unresolved. No later cooldown state inferred.':'First direct-evaluation candidate only; actual nonboss target, eligible hit, prior frozen state and RNG result not established. No freeze or damage inferred.');
  }
  return rows;
 }

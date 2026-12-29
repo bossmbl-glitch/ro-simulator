@@ -47,8 +47,8 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(text,/登錄基礎技能冷卻代價 \+8%/);
    assert.match(text,/目標 target:1（類型未知）首次 6 筆模型直擊發生於 2.5 秒內/);
    assert.match(text,/目標 target:0（主目標首領）首次 5 筆模型直擊發生於 2 秒內/);
-   assert.match(text,/首筆機率條件候選：圖鑑機率 6%/);
-   assert.match(text,/首筆機率條件候選：圖鑑機率 10%/);
+   assert.match(text,/首筆機率條件候選：登錄機率 6%/);
+   assert.match(text,/首筆機率條件候選：登錄機率 10%/);
    assert.equal((text.match(/首筆機率條件候選/g)||[]).length,4);
    assert.equal((text.match(/僅為條件式層數上限／門檻候選/g)||[]).length,4);
    assert.match(text,/未確認實際層數、刷新、控場或傷害/);

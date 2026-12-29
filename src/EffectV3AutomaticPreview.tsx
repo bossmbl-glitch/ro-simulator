@@ -7,15 +7,15 @@ const statusLabels={'modeled':'參考數值','conditional-reference':'條件參�
 const coverageLabels={'automatic-partial':'可自動呈現部分條件','manual-required':'須補事件／操作數','already-v2':'已由 v2 分列','unsupported':'數值待查'};
 const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊',4367:'鷹眼／獵鷹',300272:'墮天審判',300148:'潮汐召喚',4305:'怒爆',4318:'冰凍',27298:'岩甲重擊',4526:'深淵潮湧',4582:'狂笑震地',4592:'死亡翻滾',4698:'鑽頭',4529:'蠻牛衝撞',4392:'監視哨',4590:'夢魘標記',27209:'女王之針',4674:'女僕長的命令',27360:'煉獄鐮刃',4686:'假寶箱代價',4683:'受傷代價',4688:'自然／移動回復代價'};
 const missing:Readonly<Record<number,string>>={
- 4988:'實際受擊、無敵與其他保護的優先順序尚未核對。',
+ 4988:'缺少實際進場事件、適用遊戲模式、實際受擊與無敵／其他保護優先順序；不推定本場已無敵。',
  4134:'缺少真正普攻、機率抽樣、連鎖目標、當擊傷害與回血前血量。',
  4357:'缺少每次斬殺檢查時的目標血量、確切類型、擊殺與嗜血狀態。',
- 4472:'缺少實戰命中計數定義、確切傷害基礎、效果中心、目標與控場條件。',
+ 4472:'缺少實戰命中計數定義、重置與後續輪次、確切傷害基礎、效果中心、目標與控場條件。',
  4458:'缺少實戰命中計數定義、護甲與倍率組合、強化命中後的計數刷新。',
  4367:'缺少實戰合格計數、玩家距離、活目標當前 HP、平均傷害、共用冷卻與套裝狀態。',
  300272:'缺少實戰合格計數與刷新、主擊及濺射各自的傷害基準、範圍目標。',
  300148:'缺少實戰合格計數、範圍屬性單位、鑰匙狀態、傷害基準及實際目標。',
- 4305:'缺少實戰命中資格、冷卻狀態、實際機率抽樣、爆炸中心和傷害基準。',
+ 4305:'機率來自登錄參數，未實測或獨立核對；缺少實戰命中資格、冷卻狀態、實際機率抽樣、爆炸中心和傷害基準。',
  4318:'缺少實戰命中資格、非首領目標、先前冰凍狀態、機率抽樣與傷害或擊殺實證。',
  27298:'缺少實戰合格計數、護甲、當擊傷害基準與特效刷新；不推定傷害倍率。',
  4526:'缺少實戰合格計數、傷害基準、效果中心與實際目標；搭檔倍率未知，不套用。',
@@ -36,13 +36,13 @@ const precision=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:3});
 function explain(row:AutomaticReferenceResult['rows'][number]){
  const d=row.detail;
  switch(d.kind){
-  case 'opening-immunity':return `開場無敵 ${precision(d.duration)} 秒；本次木樁時間內涵蓋 0–${precision(d.modelWindowEnd)} 秒。屬生存參考，未扣除任何受傷。`;
+  case 'opening-immunity':return `條件式開場無敵 ${precision(d.duration)} 秒；只有模型 0 秒確為合格遊戲進場且模式適用，假設窗口才涵蓋 0–${precision(d.modelWindowEnd)} 秒。進場與模式均未確認；不代表已無敵或扣除受傷。`;
   case 'passive-rate':return `吸血 +${precision(d.rate*100)}%；每秒上限為最大 HP 的 ${precision(d.capRatePerSecond*100)}%。已在面板，不再加算，未模擬回血。`;
   case 'boss-exclusion':return '主目標為首領，該次模型直擊不符合斬殺資格。';
-  case 'counter-threshold':return `第 ${d.directCount} 筆模型直擊達到 ${d.threshold} 的條件式計數。不是已觸發特效或額外傷害。`;
+  case 'counter-threshold':return `第 ${d.directCount} 筆模型直擊達到首次 ${d.threshold} 的條件式計數。不是已觸發特效，不推定重置、後續輪次或額外傷害。`;
   case 'counter-next-hit':return `第 ${d.directCount} 筆模型直擊為首次門檻後下一擊候選。門檻來源 ${d.armedBy}；不計增傷。`;
   case 'first-counter-candidate':return `第 ${d.directCount} 筆模型直擊是首次 ${d.threshold} 擊門檻候選（${d.thresholdSource==='exact-set-registry'?'精確魔弓搭檔':d.thresholdSource==='display-crosschecked'?'圖鑑文字與登錄交叉核對':'登錄階級'}）。${d.relatedPartner?' 搭檔 '+d.relatedPartner.catalogId+' Lv.'+d.relatedPartner.level+' '+d.relatedPartner.slotId+'。':''} 不是已觸發特效，不推算下一輪或 DPS。`;
-  case 'roll-required-candidate':return `首筆機率條件候選：圖鑑機率 ${precision(d.chance*100)}%，目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）。須核對合格命中及實際 roll，${d.mechanic==='freeze'?'非首領資格與先前冰凍狀態':d.mechanic==='charm'?'非首領活目標及魅惑容量':'冷卻狀態'}仍未知；未抽樣、未觸發、未計傷害。`;
+  case 'roll-required-candidate':return `首筆機率條件候選：登錄機率 ${precision(d.chance*100)}%（未實測），目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）。須核對合格命中及實際 roll，${d.mechanic==='freeze'?'非首領資格與先前冰凍狀態':d.mechanic==='charm'?'非首領活目標及魅惑容量':'冷卻狀態'}仍未知；未抽樣、未觸發、未計傷害。`;
   case 'target-count-candidate':return `目標 ${d.targetId}（${d.targetKind==='primary-boss'?'主目標首領':d.targetKind==='primary-nonboss'?'主目標非首領':'類型未知'}）首次 ${d.targetDirectCount} 筆模型直擊發生於 ${precision(d.elapsedSeconds)} 秒內，低於登錄 ${precision(d.registeredDuration)} 秒期限。僅為條件式層數上限／門檻候選；未確認實際層數、刷新、控場或傷害。`;
   case 'static-turret-reference':return `登錄每張常駐 ${d.perCard} 座，同階級 ${d.copies} 張，一般模式上限 ${d.registeredOrdinaryCap} 座、每座每秒最多顯示 ${d.visualLimitPerSecond} 發。${d.baseCount===null?' S2或版本條件未知，不選實際台數。':' 基礎宣告台數 '+d.baseCount+'；不是已觀測砲台。'} 不產生發射或DPS。`;
   case 'static-penalty-reference':return `登錄基礎${d.mechanic==='incoming-damage'?'受到傷害':d.mechanic==='natural-movement-regen'?'自然／移動HP回復量':'技能冷卻'}代價 ${d.mechanic==='natural-movement-regen'?'−':'+'}${precision(d.registeredFraction*100)}%。${d.baseOnlyFraction===null?' S8代價調整未知，不選有效值。':' 目前不足S8門檻，只列基礎代價。'} ${d.mechanic==='incoming-damage'?'不推定受擊或反傷。':d.mechanic==='natural-movement-regen'?'不含其他治療，不推定回血或護盾。':'不改技能冷卻、施放或DPS。'}`;
@@ -70,13 +70,15 @@ export function EffectV3AutomaticPreview({capture,bindingError}:{capture:Automat
      {capture.cards.filter(c=>c.hasSpecial).length===0&&<p>目前沒有插入特效卡片。</p>}
      {capture.cards.map((c,i)=>{
       if(!c.hasSpecial)return null;
-      const classification=r.classification[i],rows=r.rows.filter(row=>row.card.slotId===c.slotId),short=rows.slice(0,12);
+      const classification=r.classification[i],rows=r.rows.filter(row=>row.card.slotId===c.slotId),notes=rows.filter(row=>row.status==='unknown'),events=rows.filter(row=>row.status!=='unknown'),short=events.slice(0,12);
       return <details key={c.slotId} className="dummy-effect-entry" data-auto-slot={c.slotId} data-auto-card-key={c.key}>
        <summary><span>{c.name} · {c.version} · Lv.{c.level} <small>（{c.slotId}）</small></span><span className="dummy-coverage-badge">{coverageLabels[classification.status]}</span></summary>
        <p>精確版本 {c.key} · {titles[classification.canonicalId]??'特效卡片'}。</p>
        <p>{classification.status==='already-v2'?'已由原 v2 來源傷害分列，自動參考不重複計算。':missing[classification.canonicalId]??'尚缺獨立事件或操作數，不以固定木樁命中替代。'}</p>
-       {rows.length>0&&<ul>{short.map((row,j)=><li key={j}>{statusLabels[row.status]} · {precision(row.time)} 秒 · {explain(row)}{row.sourceEventId&&<small>　模型來源 {row.sourceEventId}</small>}</li>)}</ul>}
-       {rows.length>12&&<p>參考共 {rows.length} 筆，先列前 12 筆；不代表額外傷害總額。</p>}
+       {classification.status==='automatic-partial'&&!events.length&&<p role="status">本次未取得可用自動參考數值或排除條件，保持未知。</p>}
+       {notes.length>0&&<ul data-auto-unknown>{notes.map((row,j)=><li key={j}>{statusLabels[row.status]} · {explain(row)}</li>)}</ul>}
+       {short.length>0&&<ul>{short.map((row,j)=><li key={j}>{statusLabels[row.status]} · {precision(row.time)} 秒 · {explain(row)}{row.sourceEventId&&<small>　模型來源 {row.sourceEventId}</small>}</li>)}</ul>}
+       {events.length>12&&<p>參考事件共 {events.length} 筆，先列前 12 筆；未知附註完整顯示，不代表額外傷害總額。</p>}
        <details><summary>尚缺條件（技術欄位）</summary><ul>{classification.required.map(q=><li key={q}>{q}</li>)}</ul></details>
       </details>
      })}

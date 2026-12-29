@@ -82,7 +82,7 @@ test('current-only 22 prior routes; actual observed model/old five preserved, un
  const observed=runObservedSkillWithAutomaticReference(input,'jerry');
  assert.deepEqual(observed.value,runObservedSkillRun('jerry',skills,input.job,input.skillId,scene,slots.map(s=>s.card),input.cardStep,true));
  const ref=observed.references[0];for(const id of [...EFFECT_V3_AUTO_STATIC_EXTRA_IDS,...EFFECT_V3_AUTO_STATIC_COST_IDS]){assert.equal(ref.classification.find(x=>x.catalogId===id).status,'manual-required');assert.equal(ref.rows.filter(x=>x.card.canonicalId===id).length,0);}
- assert.equal(rows(ref,4988,'opening-immunity').length,1);assert.equal(rows(ref,4472,'counter-threshold').length,2);
+ assert.equal(rows(ref,4988,'opening-immunity').length,1);assert.equal(rows(ref,4472,'counter-threshold').length,1);
 });
 
 test('two additional ongoing owner costs only, independent from hurt/regen/count and frozen observed',()=>{

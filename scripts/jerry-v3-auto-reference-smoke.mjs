@@ -22,7 +22,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    await dummyCompare(dummy);
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('boss');
-   for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','6'],['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','.5']])await dummy.getByLabel(label,{exact:true}).fill(value);
+   for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','8'],['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','.5']])await dummy.getByLabel(label,{exact:true}).fill(value);
    await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
    await preview.getByText(/已裝備 5 張卡/).waitFor();
@@ -42,9 +42,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
     for(const entry of await entries.all())await entry.locator('summary').first().click();
    }
    const text=await auto.innerText();
-   assert.match(text,/開場無敵 10 秒/);assert.match(text,/吸血 .+已在面板/);assert.match(text,/首領，該次模型直擊不符合斬殺資格/);
+   assert.match(text,/條件式開場無敵 10 秒/);assert.match(text,/進場與模式均未確認/);assert.match(text,/吸血 .+已在面板/);assert.match(text,/首領，該次模型直擊不符合斬殺資格/);
    assert.match(text,/條件參考.+達到/);assert.match(text,/首次門檻後下一擊候選/);
-   assert.match(text,/24／24 筆正傷害模型直擊/);
+   assert.match(text,/32／32 筆正傷害模型直擊/);
+   const shock=auto.locator('[data-auto-slot="main:1"]');for(const entry of await shock.all())assert.equal(await entry.getByText(/達到首次/).count(),1);
+   const boss=auto.locator('[data-auto-slot="head-top:0"]');for(const entry of await boss.all()){assert.match(await entry.innerText(),/參考事件共 16 筆/);assert.match(await entry.locator('[data-auto-unknown]').innerText(),/缺少每次斬殺檢查/);}
    assert.equal(await preview.getByText(/^全場 DPS：Jerry/).innerText(),totals);
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),raw);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -61,6 +63,19 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await auto.waitFor({state:'detached'});assert.equal(await auto.count(),0,'trial has no automatic reference panel');
    await chooseDummyTrial(dummy,'');
    assert.equal(await auto.count(),0,'return from trial requires new capture');
+   await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('normal');
+   await openV2Fields(preview);
+   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
+   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   await auto.getByText('V3 本場自動參考（不計入 DPS）',{exact:true}).click();
+   await auto.locator('[data-auto-reference="ready"]').waitFor();
+   for(const entry of await auto.locator('[data-auto-slot="head-top:0"]').all()){
+    await entry.locator('summary').first().click();
+    assert.match(await entry.innerText(),/本次未取得可用自動參考數值或排除條件，保持未知/);
+    assert.doesNotMatch(await entry.innerText(),/該次模型直擊不符合斬殺資格/);
+    assert.match(await entry.locator('[data-auto-unknown]').innerText(),/缺少每次斬殺檢查/);
+   }
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),raw);
    assert.deepEqual(errors,[]);
    console.log('PASS V3 auto reference '+width+'px');

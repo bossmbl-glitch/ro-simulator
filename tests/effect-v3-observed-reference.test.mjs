@@ -29,9 +29,12 @@ test('current actual catalog slot binding produces reference-only rows and uncha
   assert.ok(Object.isFrozen(ref.rows));
   assert.deepEqual(ref.v2Totals,{allDps:run.allDps,primaryDps:run.primaryDps});
   assert.equal(rows(ref,4988,'opening-immunity')[0].detail.modelWindowEnd,6);
+  assert.equal(rows(ref,4988,'opening-immunity')[0].status,'conditional-reference');
+  assert.equal(rows(ref,4988,'opening-immunity')[0].detail.openingConfirmed,false);
+  assert.equal(rows(ref,4988,'opening-immunity')[0].detail.modeConfirmed,false);
   assert.equal(rows(ref,4134,'passive-rate')[0].detail.rate,.02);
   assert.deepEqual(rows(ref,4357,'boss-exclusion').map(r=>r.sourceEventId),direct.filter(e=>e.targetId==='target:0').map(e=>e.id));
-  assert.deepEqual(rows(ref,4472,'counter-threshold').map(r=>r.sourceEventId),[direct[9].id,direct[19].id]);
+  assert.deepEqual(rows(ref,4472,'counter-threshold').map(r=>r.sourceEventId),[direct[9].id]);
   assert.equal(rows(ref,4458,'counter-next-hit')[0].sourceEventId,direct[10].id);
   assert.ok(run.ledger.events.some(e=>e.effectId==='ifrit'));
   assert.ok(ref.rows.every(r=>!['damage','kill','cast','basic-hit','heal'].includes(r.detail.kind)));

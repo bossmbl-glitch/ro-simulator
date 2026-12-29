@@ -29,7 +29,7 @@ type Classification=Readonly<{
  reason:string;required:readonly string[];
 }>;
 type Detail=
- | {kind:'opening-immunity';duration:number;from:0;modelWindowEnd:number;nonDps:true}
+ | {kind:'opening-immunity';duration:number;from:0;modelWindowEnd:number;openingConfirmed:false;modeConfirmed:false;conditional:true;nonDps:true}
  | {kind:'passive-rate';mechanic:'lifesteal';rate:number;capRatePerSecond:number;alreadyInCardPanel:true;nonDps:true}
  | {kind:'boss-exclusion';targetId:string;executions:0;eligible:false}
  | {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;scope:'one modeled direct contribution per actual V2 target-hit evaluation';candidateEffectOnly:true}
@@ -52,15 +52,15 @@ const limits=[
  'Verified direct model evaluations only. Direct contributions are neither actual combat observations, basic attacks, nor cast events. Other leaf damage and rollups are not counted as direct hits.',
  'A complete positive direct stream is required for conditional direct-only counter checkpoints. Unknown/zero model hits, count mismatch, missing source details or event timing invalidate checkpoint generation.',
  'Count checkpoints assume zero at model encounter start and this card counts only the proven direct-hit stream. Game side-proc inclusion, reset and ordering are not verified.',
- 'Opening immunity and lifesteal are survival/passive references, boss exclusion applies only to the explicitly boss-labelled primary. No health evolution, kills, dodge, RNG, damage basis, armor or target geometry inferred.',
+ 'Opening immunity is a conditional reference only: neither encounter start nor applicable game mode is confirmed by raid/expedition model selection. Lifesteal is passive; boss exclusion applies only to the explicitly boss-labelled primary. No health evolution, kills, dodge, RNG, damage basis, armor or target geometry inferred.',
  'Additional first-threshold and roll-required candidates never advance an RNG, cooldown or later-cycle counter. Exact source/partner and displayed threshold provenance retained.',
  'No V3 damage is added; existing V2 totals, snapshots and history unchanged.',
 ] as const;
 const specific:Readonly<Record<number,readonly string[]>>={
- 4988:['actual incoming event/immunity priority (no survival simulation)'],
+ 4988:['actual eligible encounter start','actual game mode (not PvP/guild-war/battlefield/world-boss)','actual incoming event/immunity priority (no survival simulation)'],
  4134:['basic-hit identity','roll','ordered targets','triggering-hit basis','heal HP'],
  4357:['exact per-hit target HP','target kind','confirmed execute kill','buff/reset timing'],
- 4472:['actual eligible-hit semantics','effect-specific damage basis','effect origin/targets','control eligibility'],
+ 4472:['actual eligible-hit semantics','counter reset and later cycles','effect-specific damage basis','effect origin/targets','control eligibility'],
  4458:['actual eligible-hit semantics','armor points/composition','post-empowered hit counter reset'],
  4145:['explicit cast/skill','observed interval opportunity','remaining cooldown'],
  4144:['actual revival','average-hit basis','targets'],
@@ -103,7 +103,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4681:['confirmed kill','RNG','actual summon/attack','base/targets'],
  4242:['confirmed reactive hit','trigger count/cooldown','actual damage basis/targets'],
  4342:['confirmed reactive/cast condition','cooldown/proc eligibility','actual effect basis/targets'],
- 4354:['confirmed reactive/cast condition','cooldown/proc eligibility','actual effect basis/targets'],
+ 4354:['successful dodge or actual qualifying hit','pre-hit count and readiness / cooldown state','S2 context, flee copy composition, actual effect basis and targets'],
  4407:['confirmed kills','actual threshold and target mark/overlap','damage base/targets'],
  4698:['actual eligible-hit counter/phase','ordered forward piercing path/origin','selected live targets and damage basis'],
  4683:['S8 effective owner cost','actual positive hurt and attacker kind','protection priority and reflection damage basis'],
@@ -234,7 +234,7 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
    for(const reference of automaticMoreReference({source:c,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
   }else if(id===4988){
    for(const other of group)if(other!==c)emit(other,0,null,'excluded',{kind:'note',reason:'Documented non-stacking opening immunity; identical registered durations, one reference selected.'});
-   emit(c,0,null,'modeled',{kind:'opening-immunity',duration:c.params.secs,from:0,modelWindowEnd:Math.min(run.scene.duration,c.params.secs),nonDps:true});
+   emit(c,0,null,'conditional-reference',{kind:'opening-immunity',duration:c.params.secs,from:0,modelWindowEnd:Math.min(run.scene.duration,c.params.secs),openingConfirmed:false,modeConfirmed:false,conditional:true,nonDps:true});
   }else if(id===4134){
    emit(c,0,null,'modeled',{kind:'passive-rate',mechanic:'lifesteal',rate:c.params.ls,capRatePerSecond:.03,alreadyInCardPanel:true,nonDps:true});
   }else if(id===4357){
@@ -249,13 +249,13 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
    const threshold=c.params.n;
    if(!Number.isSafeInteger(threshold)||threshold<=0){emit(c,0,null,'unknown',{kind:'note',reason:'Exact counter threshold unavailable.'});continue;}
    if(id===4472){
-    for(let i=threshold-1;i<direct.length;i+=threshold){const e=direct[i];emit(c,e.time,e.id,'conditional-reference',{kind:'counter-threshold',mechanic:'Bradium shock',directCount:i+1,threshold,conditional:true,scope:'one modeled direct contribution per actual V2 target-hit evaluation',candidateEffectOnly:true});}
+    const e=direct[threshold-1];if(e)emit(c,e.time,e.id,'conditional-reference',{kind:'counter-threshold',mechanic:'Bradium shock',directCount:threshold,threshold,conditional:true,scope:'one modeled direct contribution per actual V2 target-hit evaluation',candidateEffectOnly:true});
    }else{
     const e=direct[threshold-1],next=direct[threshold];
     if(e)emit(c,e.time,e.id,'conditional-reference',{kind:'counter-threshold',mechanic:'rock slam',directCount:threshold,threshold,conditional:true,scope:'one modeled direct contribution per actual V2 target-hit evaluation',candidateEffectOnly:true});
     if(e&&next){emit(c,next.time,next.id,'conditional-reference',{kind:'counter-next-hit',mechanic:'rock slam',directCount:threshold+1,threshold,armedBy:e.id,conditional:true,candidateEffectOnly:true});}
    }
-   emit(c,0,null,'unknown',{kind:'note',reason:id===4472?'Direct-only start-zero threshold checkpoints, not proven game proc/reset. Exact damage basis, effect-center targets, control eligibility missing.':'Direct-only first threshold and next target-hit checkpoints. Armor/composition and following-cycle counting unknown; no damage calculated.'});
+   emit(c,0,null,'unknown',{kind:'note',reason:id===4472?'Direct-only start-zero first threshold candidate. No later cycles, actual reset or proc inferred. Exact damage basis, effect-center targets, control eligibility missing.':'Direct-only first threshold and next target-hit checkpoints. Armor/composition and following-cycle counting unknown; no damage calculated.'});
   }
  }
  return immutableJson({schema:EFFECT_V3_AUTO_SCHEMA,referenceOnly:true,sourceVersionId:ledger.versionId,duration:ledger.duration,model,rows,classification,sourceScope:limits,
