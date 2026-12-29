@@ -1,3 +1,4 @@
+import {checkPhysical} from './physical-inventory.ts';
 import {createVersionRegistry,canonicalJson,immutableJson} from './version-core.ts';
 import {createInventoryLedger,previewInventory,commitInventory,matchesInventoryHistory} from './inventory-ledger.ts';
 import type {Counts,InventoryLedger,InventoryRequest,InventoryRule,InventoryPreview} from './inventory-ledger.ts';
@@ -14,25 +15,30 @@ export function createManualInventory(bag:Counts):ManualInventoryJournal{
  const state=createInventoryLedger(bag,{},true);
  return immutableJson({format:'ro-manual-inventory-v1',origin:state,state});
 }
-function manualRequest(request:InventoryRequest,versionId=MANUAL_CONTRACT):void {
+function manualRequest(request:InventoryRequest,versionId:string,state:InventoryLedger,known?:ReadonlySet<string>):void {
+ if('operations' in request&&request.operations.length===1&&request.operations[0].kind==='reconcile'){
+  if(versionId!==MANUAL_CONTRACT||'undo' in request)throw Error('Invalid reconciliation contract');
+  checkPhysical(request.operations[0],state,known);
+  return;
+ }
  if('operations' in request&&request.operations.some(op=>op.kind!=='income'&&op.kind!=='set-bag'&&(op.kind!=='observe-craft'||versionId!==MANUAL_CONTRACT)))throw Error('Gameplay transfer rules not verified');
 }
-export function previewManualInventory(journal:ManualInventoryJournal,request:InventoryRequest){
- manualRequest(request);return previewInventory(journal.state,request,registry,MANUAL_CONTRACT);
+export function previewManualInventory(journal:ManualInventoryJournal,request:InventoryRequest,known?:ReadonlySet<string>){
+ manualRequest(request,MANUAL_CONTRACT,journal.state,known);return previewInventory(journal.state,request,registry,MANUAL_CONTRACT);
 }
-export function commitManualInventory(journal:ManualInventoryJournal,preview:InventoryPreview):ManualInventoryJournal{
- manualRequest(preview.request);
+export function commitManualInventory(journal:ManualInventoryJournal,preview:InventoryPreview,known?:ReadonlySet<string>):ManualInventoryJournal{
+ manualRequest(preview.request,preview.versionId,journal.state,known);
  return immutableJson({...journal,state:commitInventory(journal.state,preview,registry)});
 }
 const sameBag=(a:Counts,b:Counts)=>canonicalJson(Object.fromEntries(Object.entries(a).filter(([,n])=>n!==0)))===canonicalJson(Object.fromEntries(Object.entries(b).filter(([,n])=>n!==0)));
 /** Replays manual requests; stored after-values/undo changes are never trusted on restore. */
-export function isManualInventory(value:unknown,bag:Counts):value is ManualInventoryJournal{
+export function isManualInventory(value:unknown,bag:Counts,known?:ReadonlySet<string>):value is ManualInventoryJournal{
  try{
   canonicalJson(value);const journal=value as ManualInventoryJournal;
   if(journal.format!=='ro-manual-inventory-v1'||!Array.isArray(journal.state.history))return false;
   const state=createInventoryLedger(journal.origin.bag,{},true);
   if(canonicalJson(state)!==canonicalJson(journal.origin))return false;
-  return matchesInventoryHistory(state,journal.state,registry,manualRequest)&&sameBag(journal.state.bag,bag);
+  return matchesInventoryHistory(state,journal.state,registry,(request,version,current)=>manualRequest(request,version,current,known))&&sameBag(journal.state.bag,bag);
  }catch{return false;}
 }
 export type IncomeOption=Readonly<{key:string;name:string;baseName:string;version:string}>;

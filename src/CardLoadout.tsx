@@ -1,3 +1,4 @@
+import {PhysicalInventory} from './PhysicalInventory';
 import {InventoryIncome} from './InventoryIncome';
 import {CardbookValuation} from './CardbookValuation';
 import {MultiRoleDemand} from './MultiRoleDemand';
@@ -249,9 +250,9 @@ function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
    validWeaponPlan(draft);
 }
-export function isBackup(value:unknown,rules:LapRules):value is Backup {
+export function isBackup(value:unknown,rules:LapRules,known?:ReadonlySet<string>):value is Backup {
  const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
- return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
+ return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>,known)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
   (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
@@ -378,7 +379,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  },[]);
  const [readError,setReadError]=useState(stored.readError??'');
  const initial = stored.draft;
- const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
@@ -493,6 +493,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   .map(option => [option.key,UNQUOTED_FIFTH_TIER_POINTS])),[options,rules.max]);
  const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
+ const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{},new Set(byKey.keys()))?stored.inventoryJournal:null;}catch{return null;}});
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
@@ -1027,7 +1028,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
-  if(!isBackup(backup,rules))return 'invalid';
+  if(!isBackup(backup,rules,new Set(byKey.keys())))return 'invalid';
   const currentCount=Object.keys(characters.profiles).length,nextCount=Object.keys(backup.characters?.profiles??{}).length;
   let localFavorites:GearFavorite[]=[];let invalidFavorites=false;
   try{localFavorites=readFavoriteEnvelope(localStorage).favorites;}catch{invalidFavorites=true;}
@@ -1194,6 +1195,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
+   {inventoryJournal&&<PhysicalInventory journal={inventoryJournal} options={byKey} onCommit={commitInventoryState}/>}
    <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
    <CardbookValuation journal={inventoryJournal} options={options} manualPrices={cardPrices}/>
    <MultiRoleDemand roles={Object.values(characters.profiles).map(role=>({...role,draft:role.id===characters.activeId?draft:role.draft}))}

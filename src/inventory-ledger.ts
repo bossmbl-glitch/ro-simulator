@@ -14,7 +14,7 @@ export type InventoryOperation =
  | {kind:'equip';socketId:string;ownerId:string;cardKey:string}
  | {kind:'unequip';socketId:string;ownerId:string}
  | {kind:'craft';recipeKey:string;quantity:number}
- | {kind:'reconcile';bag:Counts;occupied:Occupied}
+ | {kind:'reconcile';bag:Counts;occupied:Occupied;confirmed?:true}
  | ObservedCraft;
 export type InventoryRequest = Readonly<{
  id:string;at:string;operations:readonly InventoryOperation[];acceptUnknownFees?:boolean;
@@ -140,6 +140,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     resources.add('ledger:ownership');resources.add('reconciliation:required');
     for(const key of new Set([...Object.keys(bag),...Object.keys(op.bag)]))resources.add('bag:'+key);
     for(const key of new Set([...Object.keys(occupied),...Object.keys(op.occupied)]))resources.add('socket:'+key);
+    if(op.confirmed)for(const {cardKey} of Object.values(op.occupied))resources.add('bag:'+cardKey);
     bag={...op.bag};occupied={...op.occupied};reconciliationRequired=false;
    }else{
     if(reconciliationRequired)throw Error('Legacy occupancy requires explicit reconciliation');
@@ -186,6 +187,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
   }
  }
  const mutable={...state,bag,occupied,reconciliationRequired};
+ if(!reconciliationRequired)actualCardTotals(mutable);
  const changes=changesBetween(state,mutable);
  // A priced or unpriced craft still has a fee to acknowledge even if item counts balance.
  if(!replaying&&!changes.length&&!fees.some(f=>f.amount!==0))throw Error('No inventory change');
@@ -203,13 +205,13 @@ export function isUndoReceipt(row:Receipt):boolean{
 }
 
 /** Read-only compatibility check. Never return a replay preview or accept it for commit. */
-export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest,versionId:string)=>void):boolean{
+export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest,versionId:string,state:InventoryLedger)=>void):boolean{
  try{
   let state=origin;
   for(const receipt of stored.history){
    const {versionId,request}=JSON.parse(receipt.signature) as {versionId:string;request:InventoryRequest};
    if(!Object.hasOwn(registry.snapshots,versionId))return false;
-   validate(request,versionId);
+   validate(request,versionId,state);
    const preview=derivePreview(state,request,registry,versionId,true);
    if(preview.duplicate)return false;
    state=preview.after;
