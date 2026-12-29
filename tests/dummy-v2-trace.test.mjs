@@ -126,7 +126,7 @@ test('synthetic unequal hits in one wave capture exact thunder parents without g
  assert.equal(report.direct.damage+report.thunder.damage,1200);
  assert.equal(report.direct.primary+report.thunder.primary,400);
 });
-test('four additional immediate hit effects preserve exact causes and operands without tracing same-name modifier damage',()=>{
+test('four additional immediate hit effects preserve exact causes and distinguish same-name modifier damage',()=>{
  const quiet={...controls,hurtGap:'0',incomingDamage:'0'};
  const expectations={
   burrow:{times:[2,5,8,11,14],parents:[1],targets:[0,1],multiplier:4.0825},
@@ -141,14 +141,14 @@ test('four additional immediate hit effects preserve exact causes and operands w
   for(const model of ['jerry','reference']){
    const ledger=traced[model],run=traced.pair[model];
    const direct=ledger.events.filter(e=>e.effectId===null);
-   const triggered=ledger.events.filter(e=>e.effectId===effect&&e.formula!==null);
-   const modifiers=ledger.events.filter(e=>e.effectId===effect&&e.formula===null);
+   const triggered=ledger.events.filter(e=>e.effectId===effect&&e.formula?.formulaKey.endsWith(':hit-multiplier'));
+   const modifiers=ledger.events.filter(e=>e.effectId===effect&&e.formula?.formulaKey.endsWith(':conditional-increment'));
    assert.equal(direct.length,32,effect);
    assert.deepEqual([...new Set(triggered.map(e=>e.time))],times,effect);
    assert.deepEqual([...new Set(triggered.map(e=>e.parentId))],times.flatMap(time=>parents.map(target=>direct.find(e=>e.time===time&&e.targetId==='target:'+target).id)),effect);
    if(effect==='frostBite'){
     assert.ok(modifiers.length>0);
-    assert.ok(modifiers.every(e=>e.parentId===undefined&&e.reason.includes('formula operands not captured')));
+    assert.ok(modifiers.every(e=>direct.some(d=>d.id===e.parentId&&d.time===e.time&&d.targetId===e.targetId)));
    }else assert.equal(modifiers.length,0,effect);
    for(const time of times)for(const target of parents){
     const parent=direct.find(e=>e.time===time&&e.targetId==='target:'+target);
@@ -158,7 +158,7 @@ test('four additional immediate hit effects preserve exact causes and operands w
     const parentIndex=ledger.events.indexOf(parent);
     const nextDirect=ledger.events.findIndex((e,i)=>i>parentIndex&&e.effectId===null);
     const beforeNextHit=ledger.events.slice(parentIndex+1,nextDirect===-1?undefined:nextDirect);
-    const extra=beforeNextHit.filter(e=>e.effectId===effect&&e.formula===null);
+    const extra=beforeNextHit.filter(e=>e.effectId===effect&&e.formula?.formulaKey.endsWith(':conditional-increment'));
     const hit=extra.reduce((amount,e)=>amount+e.amount,parent.amount);
     for(const child of children){
      assert.equal(child.time,parent.time);
@@ -174,6 +174,72 @@ test('four additional immediate hit effects preserve exact causes and operands w
    for(const [scope,dps] of [['all',run.allDps],['main',run.primaryDps]])
     assert.ok(Math.abs(aggregateDamage(ledger,'effect',scope).knownDamage/scene.duration-dps)<1e-8,effect);
   }
+ }
+});
+test('conditional increments are sequential and ambush records main increment separately from full splash',()=>{
+ const quiet={...controls,hurtGap:'0',incomingDamage:'0',measured:'100',primaryHp:'1'};
+ const base={...fixture(['execute','ambush']),duration:1,gap:2,targetCount:5,targetsHit:1,radius:1.5,hurtGap:0,incomingDamage:0,primaryHp:1,
+  direct:{basis:'measured-input-estimate',measuredCrit:100,overflow:0}};
+ const scene={...base,abilities:base.abilities.map(a=>({...a,level:a.effect==='execute'?17:7,
+  params:cardAbilities[dummyCardIds[a.effect]].levels[a.effect==='execute'?16:6]}))};
+ const traced=traceDummyV2(scene,quiet);
+ assert.deepEqual(traced.pair,previewDummyV2(scene,quiet));
+ for(const side of ['jerry','reference']){
+  const ledger=traced[side],direct=ledger.events.find(e=>e.effectId===null);
+  const increment=ledger.events.find(e=>e.effectId==='execute');
+  const main=ledger.events.find(e=>e.effectId==='ambush'&&e.targetId==='target:0');
+  const splash=ledger.events.filter(e=>e.effectId==='ambush'&&e.targetId!=='target:0');
+  assert.equal(direct.amount,100);
+  assert.equal(increment.amount,100);assert.equal(increment.parentId,direct.id);
+  assert.equal(increment.formula.formulaKey,'dummy-v2:execute:conditional-increment');
+  assert.deepEqual(increment.formula.trace.inputs,{hit:100,multiplier:1});
+  assert.equal(main.amount,384);assert.equal(main.parentId,direct.id);
+  assert.equal(main.formula.formulaKey,'dummy-v2:ambush:ambush-increment');
+  assert.deepEqual(main.formula.trace.inputs,{before:200,multiplier:2.92});
+  assert.equal(splash.length,4);
+  for(const event of splash){
+   assert.equal(event.parentId,direct.id);
+   assert.equal(event.amount,584*.8);
+   assert.equal(event.formula.formulaKey,'dummy-v2:ambush:ambush-splash');
+   assert.deepEqual(event.formula.trace.inputs,{hit:584,multiplier:.8});
+  }
+  assert.equal(aggregateDamage(ledger,'effect','main').knownDamage,584);
+  assert.ok(Math.abs(aggregateDamage(ledger).knownDamage-2452.8)<1e-8);
+ }
+ const modifiers={...fixture(['samurai','highHp']),duration:1,gap:1,targetCount:1,targetsHit:1,hurtGap:0,incomingDamage:0,playerHp:90,
+  direct:{basis:'measured-input-estimate',measuredCrit:100,overflow:0}};
+ const values={...controls,hurtGap:'0',incomingDamage:'0',measured:'100',playerHp:'90'};
+ const pair=traceDummyV2(modifiers,values);
+ for(const model of ['jerry','reference']){
+  const [direct,first,second]=pair[model].events;
+  assert.equal(first.effectId,'samurai');assert.equal(second.effectId,'highHp');
+  assert.equal(first.parentId,direct.id);assert.equal(second.parentId,direct.id);
+  assert.deepEqual(first.formula.trace.inputs,{hit:100,multiplier:.03});
+  assert.deepEqual(second.formula.trace.inputs,{hit:103,multiplier:.08});
+  assert.equal(first.amount,3);assert.equal(second.amount,103*.08);
+  assert.ok(Math.abs(aggregateDamage(pair[model]).knownDamage-111.24)<1e-8);
+ }
+});
+test('energy link and frost bite use the same post-increment hit but distinct phase formulas',()=>{
+ const scene={...fixture(['energyLink','frostBite']),duration:7,gap:1.2,targetCount:3,targetsHit:1,hurtGap:0,incomingDamage:0,crit:0,primaryBoss:false,
+  direct:{basis:'measured-input-estimate',measuredCrit:400,overflow:0}};
+ const values={...controls,hurtGap:'0',incomingDamage:'0',measured:'400'};
+ const traced=traceDummyV2(scene,values);
+ assert.deepEqual(traced.pair,previewDummyV2(scene,values));
+ for(const side of ['jerry','reference']){
+  const ledger=traced[side],events=ledger.events.filter(e=>e.time===6);
+  const [direct,modifier,linkA,linkB,frostA,frostB]=events;
+  assert.equal(events.length,6);assert.equal(direct.amount,200);
+  assert.equal(modifier.effectId,'frostBite');assert.equal(modifier.amount,35.5);
+  assert.equal(modifier.formula.formulaKey,'dummy-v2:frostBite:conditional-increment');
+  assert.deepEqual(modifier.formula.trace.inputs,{hit:200,multiplier:.0355*5});
+  for(const [event,effect,amount,multiplier] of [[linkA,'energyLink',117.0435,.497],[linkB,'energyLink',117.0435,.497],[frostA,'frostBite',200.646,.852],[frostB,'frostBite',200.646,.852]]){
+   assert.equal(event.effectId,effect);assert.equal(event.parentId,direct.id);
+   assert.equal(event.formula.formulaKey,'dummy-v2:'+effect+':hit-multiplier');
+   assert.deepEqual(event.formula.trace.inputs,{hit:235.5,multiplier});assert.ok(Math.abs(event.amount-amount)<1e-8);
+  }
+  assert.equal(modifier.parentId,direct.id);
+  assert.ok(Math.abs(aggregateDamage(ledger).knownDamage-1941.879)<1e-8);
  }
 });
 test('all 39 individual effects reconcile and unknown cards cannot become a known total',()=>{

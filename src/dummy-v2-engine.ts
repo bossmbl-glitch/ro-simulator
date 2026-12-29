@@ -46,7 +46,9 @@ const EPSILON=1e-8;
 type ReportLine = {damage:number;primary:number;activations:number;hits:number};
 
 // Accounting metadata is captured at the producing event, never inferred from timing.
-export type DamageCalculation={kind:'direct';critical:boolean}|{kind:'hit-multiplier';hit:number;multiplier:number};
+export type DamageCalculation={kind:'direct';critical:boolean}|
+ {kind:'hit-multiplier'|'conditional-increment'|'ambush-splash';hit:number;multiplier:number}|
+ {kind:'ambush-increment';before:number;multiplier:number};
 export type DamageObservation={ordinal:number;parentOrdinal?:number;calculation?:DamageCalculation};
 export type DamageObserver=(source:DummySource,target:number,amount:number,time:number,observation:DamageObservation)=>void;
 export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
@@ -157,14 +159,15 @@ export function simulateTrainingDummy(s:DummyScenario,observe?:DamageObserver) {
    hits++;
    report.direct.activations++;
    const triggerOrdinal=deal('direct',target,ordinary,eventTime,{calculation:{kind:'direct',critical}});
-   hit=extras.modify(target,time,hit);
+   hit=extras.modify(target,time,hit,triggerOrdinal);
    if(ambush&&time-Math.max(previousAmbush,lastHurt)>=ambush.still-EPSILON) {
     previousAmbush=time;
     const before=hit;
     hit*=ambush.mult;
     report.ambush.activations++;
-    deal('ambush',target,hit-before);
-    for(const other of nearby(target,ambush.r))if(other!==target)deal('ambush',other,hit*ambush.splash);
+    deal('ambush',target,hit-before,eventTime,{parentOrdinal:triggerOrdinal,calculation:{kind:'ambush-increment',before,multiplier:ambush.mult}});
+    for(const other of nearby(target,ambush.r))if(other!==target)
+     deal('ambush',other,hit*ambush.splash,eventTime,{parentOrdinal:triggerOrdinal,calculation:{kind:'ambush-splash',hit,multiplier:ambush.splash}});
    }
    average=hits===1?hit:average*.97+hit*.03;
    extras.hit(target,time,hit,hits,triggerOrdinal);
