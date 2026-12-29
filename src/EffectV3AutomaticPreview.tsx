@@ -75,7 +75,7 @@ export function EffectV3AutomaticPreview({capture,bindingError}:{capture:Automat
        <summary><span>{c.name} · {c.version} · Lv.{c.level} <small>（{c.slotId}）</small></span><span className="dummy-coverage-badge">{coverageLabels[classification.status]}</span></summary>
        <p>精確版本 {c.key} · {titles[classification.canonicalId]??'特效卡片'}。</p>
        <p>{classification.status==='already-v2'?'已由原 v2 來源傷害分列，自動參考不重複計算。':missing[classification.canonicalId]??'尚缺獨立事件或操作數，不以固定木樁命中替代。'}</p>
-       {classification.status==='automatic-partial'&&!events.length&&<p role="status">本次未取得可用自動參考數值或排除條件，保持未知。</p>}
+       {classification.status==='automatic-partial'&&!events.length&&<p role="status">本次無已核對有效值或排除條件；若有已登錄基礎值，下方仍列出，實際效果未知。</p>}
        {notes.length>0&&<ul data-auto-unknown>{notes.map((row,j)=><li key={j}>{statusLabels[row.status]} · {explain(row)}</li>)}</ul>}
        {short.length>0&&<ul>{short.map((row,j)=><li key={j}>{statusLabels[row.status]} · {precision(row.time)} 秒 · {explain(row)}{row.sourceEventId&&<small>　模型來源 {row.sourceEventId}</small>}</li>)}</ul>}
        {events.length>12&&<p>參考事件共 {events.length} 筆，先列前 12 筆；未知附註完整顯示，不代表額外傷害總額。</p>}

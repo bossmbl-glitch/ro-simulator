@@ -72,7 +72,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await auto.locator('[data-auto-reference="ready"]').waitFor();
    for(const entry of await auto.locator('[data-auto-slot="head-top:0"]').all()){
     await entry.locator('summary').first().click();
-    assert.match(await entry.innerText(),/本次未取得可用自動參考數值或排除條件，保持未知/);
+    assert.match(await entry.innerText(),/本次無已核對有效值或排除條件/);
     assert.doesNotMatch(await entry.innerText(),/該次模型直擊不符合斬殺資格/);
     assert.match(await entry.locator('[data-auto-unknown]').innerText(),/缺少每次斬殺檢查/);
    }

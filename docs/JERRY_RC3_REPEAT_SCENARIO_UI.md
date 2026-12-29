@@ -1,6 +1,8 @@
-# RC3 repeated explicit-event UI (first usable slice)
+# Repeated explicit-event UI — RC7 candidate (e18d3d7)
 
-A new collapsed panel **明確重複事件（情境假設／不加入總 DPS）** is attached as a sibling underneath existing card-effect detail entries. Existing 85 V3 reference entrances, V2 evidence and event/trace panels are not modified. The user may select a precise card version and configure one assumed event, an explicit count and interval, or an explicit interval until the selected scenario's end. First event time, duration, mode and actor are deliberate choices; conditional inputs left blank are not replaced with defaults.
+This document retains the historical batches below. The current candidate exports 64 unique canonical repeat execution bridges (`REPEAT_REFERENCE_RUN_IDS`), each only for compatible explicit event choices. The independent reference registry has 84 executable canonical bases plus one documented-only base (300009); the latter has no numeric event replay. Repeat references are a separate axis from the 24 current-V2 automatic routes, not an additive coverage or damage total.
+
+A new collapsed panel **明確重複事件（情境假設／不加入總 DPS）** is attached as a sibling underneath existing card-effect detail entries. Existing 84 executable V3 reference entrances and one documented-only entry, V2 evidence and event/trace panels are not modified. The user may select a precise card version and configure one assumed event, an explicit count and interval, or an explicit interval until the selected scenario's end. First event time, duration, mode and actor are deliberate choices; conditional inputs left blank are not replaced with defaults.
 
 ## Actual standalone repeat handlers
 
@@ -45,10 +47,10 @@ Verification commands: `npm run typecheck`, `npm test`, public-mode build and `n
 |4458|命中|由零開始的情境合法命中計數至門檻，下一擊才強化；明確零護甲可算，非零護甲合成未知；後續計數不擅自重置。|
 |4472|命中|震擊傷害基準由使用者獨立指定，絕非已核實戰公式；缺基準不顯示傷害，範圍控制獨立。|
 
-輸入單一範圍候選目標可清楚重現個別命中，不聲稱範圍全部敵人或總傷害。未參照其他卡、未累加 V2。原有 85 個單事件入口不被取代。共享 projector 的唯一擴充為 4472 指定 card-scoped 獨立基準，無欄位即維持 undefined；事件證據仍為 scenario。所有欄位均由情境使用者明確輸入。
+輸入單一範圍候選目標可清楚重現個別命中，不聲稱範圍全部敵人或總傷害。未參照其他卡、未累加 V2。原有 84 個可執行單事件入口及 1 個文字待證入口不被取代。共享 projector 的唯一擴充為 4472 指定 card-scoped 獨立基準，無欄位即維持 undefined；事件證據仍為 scenario。所有欄位均由情境使用者明確輸入。
 
 ### 未來候選第三批（以已凍結 RC3 498c6af 為基礎，24 個相容入口）
-此批不動 RC3 共享版本；保留原 14 張與 85 單事件入口。新 10 張依下表執行既有同版本處理器。
+此批不動 RC3 共享版本；保留原 14 張與 84 可執行單事件入口及 1 文字待證入口。新 10 張依下表執行既有同版本處理器。
 
 |卡 ID|重複事件|明確情境／限制|
 |---|---|---|
@@ -98,7 +100,7 @@ Verification commands: `npm run typecheck`, `npm test`, public-mode build and `n
 |27308|致死|明示致死、效果選擇、共用剩餘冷卻、作用前 HP/傷害；與4996的優先順序不猜。|
 |4692|致死|明示致死、資格、冷卻就緒與相容的 HP/傷害；僅不死窗口、吸血率及門檻，未生成治療或到期結果。|
 
-全部運算仍是單卡情境隔離且不與 V2/DPS/歷史互相累加。原先 85 單事件入口及不相容事件的 generic projection 不受影響。明確共享冷卻及保護選擇是各自獨立欄位，未由其他任何冷卻/資格字段代替。
+全部運算仍是單卡情境隔離且不與 V2/DPS/歷史互相累加。原先 84 可執行單事件入口及 1 文字待證入口及不相容事件的 generic projection 不受影響。明確共享冷卻及保護選擇是各自獨立欄位，未由其他任何冷卻/資格字段代替。
 
 ### 第六批未來候選（RC5 aba680d 後，54 個相容入口）
 沿用原 44 卡，新增 10 卡明示事件。每一列為獨立情境，未改已凍結版本。不新增定時自動觸發、戰報或 DPS。

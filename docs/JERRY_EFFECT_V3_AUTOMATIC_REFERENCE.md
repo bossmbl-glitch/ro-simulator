@@ -1,18 +1,32 @@
-# JERRY V3 automatic reference adapter — RC3
+# JERRY V3 automatic reference adapter — RC7 candidate (e18d3d7)
 
 Separate read-only `automaticEffectReference({run,ledger,cards,binding:'same-current-capture-selection',cardStep})` for the currently bound frozen V2 model capture. This is **not** a full V3 DPS engine, ledger extension, game parity result, or a modification of the original V2 total. The adapter returns immutable reference rows, a copy of original V2 DPS, and `addedDamage:null`. It requires no external game code.
 
-## What can be automatic
+## Current scope and counts
+
+As of the isolated RC7 candidate e18d3d7 (after Muse-48), the current rolling-cutter V2 adapter supports 24 canonical partial-reference routes. The separate fixed-observed current-skill adapter supports only the original five. These are not interchangeable ledgers or historical migrations. Registry classification is computed by `classifyAutomaticEffect` and `automaticCatalogCounts`, not by adding the counts of independent panels.
+
+| Canonical classification | Current V2 | Fixed-observed current skill |
+|---|---:|---:|
+| Partial automatic reference | 24 | 5 |
+| Already in shared V2 (partially modeled) | 39 | 39 |
+| Explicit event / operands required | 60 | 79 |
+| Numeric contract unavailable (300009) | 1 | 1 |
+| Total canonical bases | 124 | 124 |
+
+The registry contains 141 ability registrations including 17 aliases; precise catalog versions and socket legality are separate. The 84 executable independent event-reference bases plus one documented-only base (300009) are a different classification axis; the 64 repeated explicit-scenario bridges at this checkpoint are a subset of those 84. No count establishes in-game parity, complete damage coverage or an actual trigger.
+
+## Five common partial-reference routes
 
 | Card | Safe reference output | Explicit boundary |
 |---|---|---|
-| 4988 Opening immunity | Registered immunity window at encounter start, clipped reference visibility to model duration. Identical-duration nonstacking copies only one. | No actual incoming damage prevented, no DPS, no survival simulation; differing duplicate durations unknown. Current scene raid/expedition ordinary only. |
+| 4988 Opening immunity | Conditional registered opening duration, hypothetically clipped to model duration if model time zero really is an eligible encounter start and game mode is applicable. Identical-duration nonstacking copies only one. | Neither adapter confirms game start or game mode: V2 raid/expedition are model labels, not proof of eligible mode; fixed-observed has no mode. PvP, guild-war, battlefield, world-boss excluded by card text. Explicit `openingConfirmed:false`, `modeConfirmed:false`, `conditional:true`; no confirmed immunity, prevented damage, survival result or DPS. Differing duplicate durations unknown. |
 | 4134 Bat lifesteal | Existing registered passive rate and 3% max HP per-second cap; clearly already in panel. | Basic attack/proc identity, RNG, chain targets and healing missing. No HP update or damage. |
 | 4357 Execute | Exclude actual captured primary direct contributions when scene explicitly labels primary boss. | Static scene primary HP does not prove HP at an execution check. Secondary target kind is absent. No inferred kill, execute stacks or damage. |
-| 4472 Bradium shock | Present each threshold checkpoint of a **complete positive modeled direct-only** stream, with exact source event ID. | Conditional start-zero direct count reference, not a game proc. Exact effect basis, center/targets/control and game hit/reset semantics absent, no damage. |
+| 4472 Bradium shock | Present **only the first** threshold candidate of a **complete positive modeled direct-only** stream, with exact source event ID. | Conditional start-zero direct count reference, not a game proc. No assumed reset or later cycle; exact effect basis, center/targets/control and actual hit qualification absent, no damage. |
 | 4458 Rock slam | Present first direct-only threshold and immediately following target-hit checkpoint, if present. | Conditional only; armor points/composition and post-empowered counter participation unknown, no subsequent threshold assumed and no damage. |
 
-The last two use distinct status `conditional-reference`. A V2 direct target-hit evaluation is **not** a basic attack, cast, or observed game hit. Model wave order is proved from the exact engine loop and actual ledger contributions; no conversion of a damage entry into another event type. A zero-damage evaluation is omitted by V2 `deal`; therefore if positive contribution count/order cannot account for every expected target-hit evaluation, do not run either counter. Effect leaf contributions, pooled burns, causal children, and rollups never count as additional direct hits.
+4988 and the two counter routes use status `conditional-reference`, rather than asserting an actual trigger. A V2 direct target-hit evaluation is **not** a basic attack, cast, or observed game hit. Model wave order is proved from the exact engine loop and actual ledger contributions; no conversion of a damage entry into another event type. A zero-damage evaluation is omitted by V2 `deal`; therefore if positive contribution count/order cannot account for every expected target-hit evaluation, do not run either counter. Effect leaf contributions, pooled burns, causal children, and rollups never count as additional direct hits.
 
 ## Integrity gates
 
@@ -22,9 +36,9 @@ The last two use distinct status `conditional-reference`. A V2 direct target-hit
 - All rows preserve actual source event IDs and exact selected registered card parameters/provenance. No source model operation mutates HP or feeds a hypothetical output back to V2.
 - Duplicate source priority/stacking remains unknown except documented identical nonstacking immunity.
 
-## Coverage and next integration
+## Coverage and missing evidence
 
-`classifyAllAutomaticEffects()` returns an explicit classification for every current card ability registration (including hero aliases). Existing frozen V2 effects are `already-v2`, with no duplicate contribution. Selected five are `automatic-partial` only; the remaining registered effects have an explicit manual-required or unsupported classification and a list of missing operands. Generic fallback uses the registered trigger type when no individually audited category exists. This is a separate coverage list, not a claim of complete V3 modeling.
+`classifyAllAutomaticEffects()` returns an explicit classification for every current card ability registration (including hero aliases). Existing frozen V2 effects are `already-v2`, with no duplicate contribution. The current-V2 24 and fixed-observed five are `automatic-partial` only; each scope classifies the remaining registrations as already V2, manual-required or unsupported with missing operands. Generic fallback uses the registered trigger type when no individually audited category exists. This is a separate coverage list, not a claim of complete V3 modeling.
 
 Smallest next controls:
 1. Record actual skill cast/basic attack/eligible hit identity and per-source hit counters rather than duplicating the existing direct ledger. For any cast-derived effect record actual skill cooldown before/after, not damage-wave counts.
@@ -34,15 +48,21 @@ Smallest next controls:
 
 `node --test tests/effect-v3-automatic-reference.test.mjs` verifies actual synthetic V2 runs for both model versions, 24 direct target-evaluations despite additional pooled burn events, zero omitted direct evaluation, boss-only exclusion and no inferred death from static HP, duplicates, frozen input unchanged, fail-closed mismatch/source provenance, and complete registration classification. No real user character data.
 
-## RC3 current preview UI binding
+## Current rolling-cutter preview UI binding (introduced RC3)
 
 `LoadoutTrainingDummy` passes the real resolved active FitSlot list (not catalog choice or counterfactual slots) to `DummyV2Preview`. At calculation time `bindAutomaticPreviewCards` requires every active selected slot key and CardOption identity/order to match the original model cards, preserves socket ID, exact catalog ID, ordinary lap/ascension/raid level and display key, and fails closed on unresolved active slots. The same calculation closure stores the result run and conditions. Expanding **V3 本場自動參考（不計入 DPS）** lazily captures the matching V2 ledger, compares the complete frozen run with the displayed one, and memoizes that trace for the auto reference and the effect catalog. Both selected models run only in comparison mode; single model stays single.
 
-The expandable section shows hit-stream completeness, original totals (unchanged), per-slot exact reference and required missing conditions. Source rows remain reference-only and are bounded in the quick display. Binding/trace failure never deletes the V2 report or fills a numerical effect. The auto panel is not part of V2 saved snapshots, history reader, trial, counterfactual comparison or other-skill models. Any change to active slot IDs/version keys, role, weapon, scene/model, or advanced condition invalidates the captured reference; changing back requires a fresh calculation. Switching trial out and back also drops the capture. No storage or automatic write.
+The expandable section shows hit-stream completeness, original totals (unchanged), per-slot exact reference and required missing conditions. Source rows remain reference-only. At most the first 12 non-unknown rows per slot are shown, with the total event count; unknown notes remain visible separately and are never truncated by that limit. If only unknown rows are returned (e.g. 4357 in a nonboss scene without event HP), the panel explicitly states that no usable automatic result was obtained. Binding/trace failure never deletes the V2 report or fills a numerical effect. This rolling-cutter auto panel is not part of V2 saved snapshots, history reader, trial, counterfactual comparison or other-skill models. Other-skill models use the separate current fixed-observed panel below. Any change to active slot IDs/version keys, role, weapon, scene/model, or advanced condition invalidates the captured reference; changing back requires a fresh calculation. Switching trial out and back also drops the capture. No storage or automatic write.
 
 Focused validation: `node --test tests/effect-v3-automatic-preview.test.mjs tests/effect-v3-automatic-reference.test.mjs` tests real catalog option versions and fail-closed selection binding. `node scripts/jerry-v3-auto-reference-smoke.mjs` uses an isolated synthetic five-card current loadout at 390/1280px, checks actual slot binding, unchanged stored state/totals, invalidation and trial exclusion. No production data.
 
-## RC3 five additional current-V2 direct-only condition checkpoints
+## Current other-skill fixed-observed UI binding
+
+`ObservedSkillDummy` passes the exact current resolved slots and selected socket-key map, confirmed scene inputs, job/skill and exact card step to `runObservedSkillWithAutomaticReference` (`effect-v3-observed-reference.ts`). The wrapper generates the original observed result and its matching direct-input ledger together, never accepts an external/historical ledger, and returns the unchanged V2 value separately from the five V3 reference routes. If exact slot binding or reference validation fails, the original V2 calculation remains available and V3 is explicitly unknown.
+
+The collapsed `固定命中 V3 自動參考（不計入 DPS）` panel summarizes references and bounded source-event samples; uncertainty notes remain visible. Both V2 sides are run only in comparison mode, a single side stays single. V3 uses the same project baseline registry on each side; the pure V2 parameter A/B is not a HANS V3 parameter comparison. Fixed hit values are manually confirmed inputs passed through modeled cadence and critical selection, not a verified real-game hit log. No actual cast, basic attack, kill, opening, mode or HP progression is inferred. Inputs, role/loadout identity, slot version/selection, source skill, comparison mode and rules version invalidate the current capture; there is no V3 save or history field. Focused tests: `tests/effect-v3-observed-reference.test.mjs`; original observed history remains V2-only.
+
+## RC3 five additional current-V2 direct-only condition checkpoints (historical expansion)
 
 `effect-v3-automatic-more.ts` adds five **conditional-reference** routes to the same immutable current V2 adapter and UI, using `EFFECT_V3_CURRENT_AUTO_IDS`. The original `EFFECT_V3_AUTO_IDS` remains exactly five; the fixed-observed adapter explicitly classifies with `fixed-observed` scope, its row detail union excludes the two new kinds, and it does not run the new counters/RNG candidates. No fixed-observed damage or renderer behavior is changed. Only the already validated complete positive model direct stream is used; no conversion of damage to actual hits/casts/basic attacks.
 
@@ -51,14 +71,14 @@ Focused validation: `node --test tests/effect-v3-automatic-preview.test.mjs test
 | 4367 鷹眼／獵鷹 | First sealed level n checkpoint; exact unique ordinary 4365 partner enables same sealed level setN as manual handler, records partner slot/exact card level. | Hero alias or duplicate partner/primary versions unknown (no fallback to base threshold); actual eligible count, player distance, current target HP, average hit, cooldown, reset/overload interaction. |
 | 300272 墮天審判 | First registered level n checkpoint only. | Exact eligible count/rebase/reset, separate main and splash operands and actual target geometry. |
 | 300148 潮汐召喚 | First n checkpoint from exact displayed level text cross-checked against registered hit mode n/max (structured level object empty). | No damage multiplier calculated here; actual eligible hit, range stat unit, key state, base, targets and reset unknown. |
-| 4305 怒爆 | First recorded positive direct evaluation as an RNG-condition candidate with exact per-level chance. | Actual qualifying hit/readiness/roll/geometry and basis; no sample, trigger or later cooldown inferred. |
+| 4305 怒爆 | First recorded positive direct evaluation as an RNG-condition candidate with the per-level registered chance (not independently crosschecked or runtime measured). | Actual qualifying hit/readiness/roll/geometry and basis; no sample, trigger or later cooldown inferred. |
 | 4318 冰凍 | First direct evaluation not explicitly primary boss as an RNG-condition candidate with exact level chance. Explicit primary nonboss vs secondary unknown preserved. | Boss-only direct target excludes candidate, secondary kind not inferred. Actual qualifying hit/nonboss/previous frozen state/roll/kill/geometry missing. |
 
-Only first thresholds are shown for the three new counters: no assumed subsequent-cycle reset, no actual activation, no additional DPS. RNG candidates are explicitly not roll results, and actual eligibility/readiness are not established. Previous five routes are unchanged. `tests/effect-v3-automatic-more.test.mjs` tests exact first source IDs, exact pair/hero/duplicate ambiguity, target typing, missing/short stream, no RNG/damage, unchanged V2 totals and actual fixed-observed scope isolation. `scripts/jerry-v3-auto-more-smoke.mjs` checks all five new entries plus exact partner in a synthetic current loadout, preserves stale/trial guards.
+Only first thresholds are shown for the three new counters: no assumed subsequent-cycle reset, no actual activation, no additional DPS. RNG candidates are explicitly not roll results, and actual eligibility/readiness are not established. At that expansion the previous five routes were retained; the current Muse-48 corrections above supersede the old opening and repeated 4472 checkpoint behavior. `tests/effect-v3-automatic-more.test.mjs` tests exact first source IDs, exact pair/hero/duplicate ambiguity, target typing, missing/short stream, no RNG/damage, unchanged V2 totals and actual fixed-observed scope isolation. `scripts/jerry-v3-auto-more-smoke.mjs` checks all five new entries plus exact partner in a synthetic current loadout, preserves stale/trial guards.
 
 ## RC4 additional six first checkpoints (current V2 only)
 
-`effect-v3-automatic-threshold-extra.ts` adds six current-only references: the original `EFFECT_V3_AUTO_IDS` stays five for fixed-observed; `EFFECT_V3_CURRENT_AUTO_IDS` grows to sixteen. Existing ten route logic, capture binding and stale/trial invalidation are unchanged. These six use the same already verified complete positive direct stream. They only display first conditional threshold/roll prerequisite; never generate a new game event.
+`effect-v3-automatic-threshold-extra.ts` adds six current-only references: the original `EFFECT_V3_AUTO_IDS` stays five for fixed-observed; `EFFECT_V3_CURRENT_AUTO_IDS` grows to sixteen. At this expansion the earlier routes and capture binding were retained; the current corrections above supersede the old opening and repeated 4472 behavior. Stale/trial invalidation remains. These six use the same already verified complete positive direct stream. They only display first conditional threshold/roll prerequisite; never generate a new game event.
 
 | Card | First model-direct candidate | Missing inputs retained |
 |---|---|---|
@@ -75,7 +95,7 @@ Regression `tests/effect-v3-automatic-threshold-extra.test.mjs` verifies first c
 
 ## RC4 remaining six safe current-only declarations and direct-condition candidates
 
-`effect-v3-automatic-static-extra.ts` expands the current-only adapter to 22 routes. Fixed-observed remains exactly five; its row-detail type excludes the new static and target-count shapes. All previous ten/six routes, exact capture binding, original totals, stale/trial guards remain unchanged.
+`effect-v3-automatic-static-extra.ts` expands the current-only adapter to 22 routes. Fixed-observed remains exactly five; its row-detail type excludes the new static and target-count shapes. Earlier routes were retained at this expansion; the current corrections above supersede the old opening and repeated 4472 behavior. Exact capture binding, original totals and stale/trial guards remain.
 
 | Card | Reference output | Deliberately not applied |
 |---|---|---|
@@ -88,7 +108,7 @@ Regression `tests/effect-v3-automatic-threshold-extra.test.mjs` verifies first c
 
 Static declarations do not require a positive direct stream; dynamic candidates do. Per-target count only uses first n evaluations of each individual target, strictly inside documented duration, presents at most one earliest candidate per card, never infers refresh or finds a later rolling window, and never merges different targets' counts. RNG requires explicit actual hit eligibility and roll; no actual readiness provided. No old or new output is summed into V2 damage.
 
-Remaining nonautomatic sources require actual event evidence, including 4354 (dodge/alternate counter/S2), 4688 (S8 actor/HP and heal/shield state), 27304 (key state and source DPS/penetration units), 4145/4131/300009/4638 (actual cast type, cooldown or double cast), 4001 (actual first entry and context), all movement/kill/hurt/HP/revive/dodge/basic-only handlers and timed effects (explicit opportunity, timer state, target/base). Static reward rate, e.g. discovery, is not a combat DPS source. To validate a condition in game, capture actual trigger/target ID, pre/post relevant counter/status/HP and a matched source effect event with times and version; for damage include the specific pre-effect basis (not total DPS), for RNG provide actual outcome/eligibility, for timed effects record first phase and exact cadence. Existing manual controls are the route for those operands.
+Remaining nonautomatic sources require actual event evidence, including 4354 (dodge/alternate counter/S2), 4688 counted-hit/heal/shield dynamic component (its static owner cost now has a partial current-V2 reference, see RC6 below), 27304 (key state and source DPS/penetration units), 4145/4131/300009/4638 (actual cast type, cooldown or double cast), 4001 (actual first entry and context), all movement/kill/hurt/HP/revive/dodge/basic-only handlers and timed effects (explicit opportunity, timer state, target/base). Static reward rate, e.g. discovery, is not a combat DPS source. To validate a condition in game, capture actual trigger/target ID, pre/post relevant counter/status/HP and a matched source effect event with times and version; for damage include the specific pre-effect basis (not total DPS), for RNG provide actual outcome/eligibility, for timed effects record first phase and exact cadence. Existing manual controls are the route for those operands.
 
 Regression `tests/effect-v3-automatic-static-extra.test.mjs` checks same-rank/ambiguous S2/S8/static declarations, strict target count duration and individual targets, boss/unknown target type, incomplete/zero stream, no actual control/tick/damage and fixed-observed scope isolation. `scripts/jerry-v3-auto-static-extra-smoke.mjs` verifies actual current six-slot UI, both model results, original totals/storage, stale/trial controls at 390/1280px.
 
@@ -96,7 +116,7 @@ Regression `tests/effect-v3-automatic-static-extra.test.mjs` checks same-rank/am
 
 Source verification: `hans-card-abilities.json` exact ordinary card and level; `card-abilities.ts` description; `effect-v3-insanity-batch.ts` registered ongoing cost loop; `hans-card-sets.json` S8. This adds only 4683 (owner incoming damage +6%, field `cHurt`) and 4688 (owner natural/movement HP regeneration −50%, `cRegen`, excludes other healing). It neither models an incoming event, HP, reflection, counted-hit heal, shield nor changes cooldown or DPS. The existing 4686 handler is shared. Unknown duplicate stacking remains fail-closed. Physical S8 selections reaching the possible 3-member threshold show the registered fractions but no effective fraction; S8 5-piece HP replacement is not applied. These are current-capture references only; original five fixed-observed sources and all V2 totals stay unchanged.
 
-Canonical registry audit after these two additions: 24 partial automatic, 39 already V2, 60 manual, 1 unsupported; exact aliases/levels still require separate selection resolution. The following is a **minimal evidence request menu**, not a claim that every mechanic can be computed or that all missing operands can be obtained from an aggregate combat report. For each requested effect capture only the indicated event type first, exact version/skill/target/actor and prestate; provide following causal effects separately if visible. No game access or replay proof is implied.
+Canonical registry audit after these two additions remains 24 partial automatic, 39 already V2, 60 manual, 1 unsupported at e18d3d7; see the current scope table above. The following is a **minimal evidence request menu**, not a claim that every mechanic can be computed or that all missing operands can be obtained from an aggregate combat report. For each requested effect capture only the indicated event type first, exact version/skill/target/actor and prestate; provide following causal effects separately if visible. No game access or replay proof is implied.
 
 | Missing first evidence (single event group) | Remaining canonical IDs | Next essential operands |
 |---|---|---|
@@ -114,3 +134,7 @@ A minimal experiment when the player wants a specific missing trigger: hold exac
 ### Catalog lookup (current-only classification)
 
 The existing 卡片特效 tab retains its card entries, original model filters and 35-ID pagination. Four additional options in 模型涵蓋篩選 derive from the shared automatic classifier's canonical base counts, not a separate per-card list. The result count distinguishes accessible catalog IDs (including aliases) from unique bases. The current classification is not the fixed-observed five-source adapter, and is not evidence of actual game effects or selected variant support. Search includes trigger names, broad translated operand topics, and the exact registry input terms. Expand an individual card's 自動／待明示事件 detail to read the currently selected version's requirements; the technical input list remains separately collapsed. Chinese topic labels are shared vocabulary inferred from the existing documented inputs, not new numeric/trigger rules; exact requirements are shown without translation loss. No state/ledger/DPS modification or scenario creation.
+
+### Separate explicit reference panels (RC6/RC7 candidate)
+
+The card-effect catalog also mounts the single-card explicit repeat scenario panel (64 compatible canonical execution bridges in RC7), the three-card explicit target reference (4374/4972/4485), and the 4673/4678 attacker/ambush explicit comparison. These take independent user-supplied scenario events and operands; they do not turn an automatic V2 candidate into a game trigger. The isolated independent-addition panel has its own narrow three-/four-card schemas. See `JERRY_RC3_REPEAT_SCENARIO_UI.md`, `JERRY_EXPLICIT_TARGET_REFERENCE_UI.md`, `JERRY_ATTACKER_AMBUSH_REFERENCE_UI.md` and `JERRY_INDEPENDENT_ADDITIONS_UI.md`. Do not add their coverage counts or numerical outputs to the 24/39/60/1 classification or shared DPS.
