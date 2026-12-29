@@ -1,6 +1,7 @@
 import type {DamageCalculation,DummySource} from './dummy-v2-engine.ts';
 import type {FormulaResult} from './formula-engine.ts';
 import type {Evidence} from './version-core.ts';
+import type {V2Run} from './dummy-v2-scene.ts';
 
 type Trace=NonNullable<FormulaResult['trace']>;
 /** A delayed burn pool can contain several ignitions, and no activation IDs are retained. */
@@ -48,4 +49,33 @@ export function observedDirectFormula(versionId:string,amount:number,target:numb
   rounding:'None; recorded explicit input.',
   assumptions:['This records input selection and modeled critical cadence, not an inferred skill multiplier or verified game formula.'],
  });
+}
+
+/** Use the frozen resolved run, never current controls or a newer rules registry. */
+export function v2DirectFormula(versionId:string,amount:number,run:V2Run,target:number,critical:boolean):FormulaResult {
+ const {scene,signature,hits}=run,d=scene.direct;
+ if(hits[target]?.[critical?1:0]!==amount)throw Error('Direct model provenance disagrees with captured hit');
+ const evidence:Evidence={reference:'dummy-v2-scene.ts:v2Hit / dummy-v2-adapter.ts:run',sourceVersion:versionId,
+  confidence:'estimated',scope:'Frozen modeled direct hit and resolved signature; not a verified in-game damage formula.'};
+ const assumptions=['The original direct callback value is retained. No game skill or formula parity is inferred.'];
+ if(d.basis==='measured-input-estimate'){
+  const {measuredCrit,overflow}=d,critMultiplier=scene.critMultiplier;
+  const trace=critical
+   ?{expression:'{measuredCrit}',substituted:String(measuredCrit)}
+   :{expression:'{measuredCrit} * (1 + {overflow}) / max(1, {critMultiplier} + {overflow})',
+     substituted:`${measuredCrit} * (1 + ${overflow}) / max(1, ${critMultiplier} + ${overflow})`};
+  return capturedFormula(versionId,'dummy-v2:direct-measured-input',amount,evidence,{
+   domain:'damage',...trace,inputs:{measuredCrit,overflow,critMultiplier,critical,target},
+   inputUnits:{measuredCrit:'damage',overflow:'multiplier',critMultiplier:'multiplier',critical:'boolean',target:'target index'},
+   rounding:'No explicit rounding; use the original callback amount.',assumptions});
+ }
+ const {baseBeforeSignature,bossFactor,overflow}=d;
+ const critFactor=critical?scene.critMultiplier:1;
+ const appliedBossFactor=scene.primaryBoss&&target===0?bossFactor:1;
+ return capturedFormula(versionId,'dummy-v2:direct-model-input',amount,evidence,{
+  domain:'damage',expression:'{baseBeforeSignature} * {signature} * ({critFactor} + {overflow}) * {appliedBossFactor}',
+  substituted:`${baseBeforeSignature} * ${signature} * (${critFactor} + ${overflow}) * ${appliedBossFactor}`,
+  inputs:{baseBeforeSignature,signature,critFactor,overflow,appliedBossFactor,critical,target},
+  inputUnits:{baseBeforeSignature:'damage',signature:'multiplier',critFactor:'multiplier',overflow:'multiplier',appliedBossFactor:'multiplier',critical:'boolean',target:'target index'},
+  rounding:'No explicit rounding; use the original callback amount.',assumptions});
 }

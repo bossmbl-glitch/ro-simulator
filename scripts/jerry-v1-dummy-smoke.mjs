@@ -86,6 +86,10 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await model.inputValue(),'jerry');assert.equal(await scope.inputValue(),'all');
    await diagnostics.getByText(/正傷害命中 120 次/).waitFor();
    assert.equal(await rows.count(),10);
+   const firstTrace=await rows.first().innerText();
+   assert.match(firstTrace,/事件 ID：jerry:0/);
+   assert.match(firstTrace,/模型公式代入：100/);
+   assert.match(firstTrace,/因果父事件 ID：原始直擊，無父事件/);
    await diagnostics.getByText('比較兩個模型的傷害與命中',{exact:true}).click();
    const comparison=diagnostics.getByRole('table',{name:'同場景雙模型比較'});
    const totals=comparison.getByRole('row').filter({hasText:'合計'}).getByRole('cell');
@@ -116,6 +120,7 @@ await withPreview({},async(browser,base)=>{
    await diagnostics.getByText('共 120 筆 · 第 2／12 頁',{exact:true}).waitFor();
    await source.selectOption('direct');
    await diagnostics.getByText('共 120 筆 · 第 1／12 頁',{exact:true}).waitFor();
+   assert.equal(await rows.first().innerText(),firstTrace);
    await checkTimeline(0,120);
    await scope.selectOption('main');await checkTimeline(0,30);
    await model.selectOption('reference');
@@ -127,6 +132,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await totals.nth(2).innerText(),'0／0');
    console.log('PASS v2 same-scene comparison '+width+'px: all and primary hits and deltas');
    assert.ok((await rows.allInnerTexts()).every(line=>line.includes('主目標')&&line.includes('迴旋斬 · 直擊')));
+   assert.match(await rows.first().innerText(),/事件 ID：reference:0/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    await field('主目標固定血量 %').fill('');
    assert.equal(await diagnostics.count(),0);
