@@ -46,7 +46,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await saveDps.isEnabled(),true);
    assert.equal((await snapshots()).length,1);
 
-   // Opt in only after the unchanged default v1 flow. No v2 write path.
+   // Opt in only after the unchanged default v1 flow. No implicit v2 write.
    const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
    assert.equal(await preview.count(),0);
@@ -73,7 +73,8 @@ await withPreview({},async(browser,base)=>{
    await preview.getByText(/^迴旋斬：/).waitFor();
    assert.match(await preview.getByText(/^迴旋斬：/).innerText(),/正傷害 120 次）／.*正傷害 120 次）/);
    await preview.getByText('燃燒・伊芙莉特：未配置／未配置',{exact:true}).waitFor();
-   assert.equal(await preview.getByRole('button',{name:/保存/}).count(),0);
+   assert.equal(await preview.getByRole('button',{name:'保存 v2 木樁歷史',exact:true}).isEnabled(),true);
+   assert.deepEqual(await snapshots(),before,'preview does not implicitly save');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    const diagnostics=preview.getByRole('region',{name:'v2 傷害事件診斷',exact:true});
    const model=diagnostics.getByRole('combobox',{name:'診斷模型',exact:true});

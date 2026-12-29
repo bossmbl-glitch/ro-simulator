@@ -2,6 +2,7 @@ import {isObservedDps,type ObservedDps} from './observed-dps.ts';
 import {dummyV2Engine} from './dummy-v2-report.ts';
 import {isDummyV2Pair,type freezeDummyV2Pair} from './dummy-v2-scene.ts';
 import {assertKey,canonicalJson,immutableJson} from './version-core.ts';
+import {isRecordedObservedDps,matchesObservedHistory,observedSkillEngine,type RecordedObservedDps} from './observed-skill-history.ts';
 import type {DummyScenario,simulateTrainingDummy} from './loadout-training-dummy.ts';
 
 type Report=ReturnType<typeof simulateTrainingDummy>;
@@ -25,7 +26,8 @@ export type RecordedV2=Readonly<{
  status:'recorded-model';engine:typeof dummyV2Engine;modelId:string;pair:Pair;
  cardStep:number;selected:Record<string,string>;
 }>;
-export type HistoricalDps=RecordedV2|Readonly<{status:'not-recorded';reason:'no-frozen-scenario'}>|RecordedDummyDps;
+export type RecordedModelDps=RecordedV2|RecordedDummyDps|RecordedObservedDps;
+export type HistoricalDps=RecordedModelDps|Readonly<{status:'not-recorded';reason:'no-frozen-scenario'}>;
 const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
 const between=(x:unknown,min:number,max:number)=>finite(x)&&x>=min&&x<=max;
@@ -51,6 +53,7 @@ function validRun(value:unknown,newer:boolean):value is FrozenDummyRun{
 export function isHistoricalDps(value:unknown):value is HistoricalDps{
  if(!obj(value))return false;
  if(value.engine===dummyV2Engine)return validV2(value);
+ if(value.engine===observedSkillEngine)return isRecordedObservedDps(value);
  if(value.status==='not-recorded')return !('engine' in value)&&value.reason==='no-frozen-scenario';
  if(value.status!=='recorded-model')return false;
  const v=value as unknown as RecordedDummyDps;
@@ -103,6 +106,7 @@ function validV2(v:Record<string,unknown>):boolean{
 export function matchesHistory(dps:HistoricalDps,rules:string,draft:unknown):boolean{
  if(dps.status!=='recorded-model')return true;
  if(dps.modelId!==rules)return false;
+ if(dps.engine===observedSkillEngine)return matchesObservedHistory(dps,rules,draft);
  if(dps.engine!==dummyV2Engine&&dps.levelSource==='recorded'){
   if(!obj(draft)||draft.job!==dps.job||!obj(draft.recordedSkillLevels))return false;
   const levels=draft.recordedSkillLevels[dps.job];

@@ -11,7 +11,7 @@ import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWit
 import {loadoutWriteBaseline,requireLoadoutBaseline,StaleLoadoutError} from './loadout-write-baseline';
 import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison';
-import type {RecordedDummyDps} from './historical-dps';
+import {matchesHistory,type RecordedModelDps} from './historical-dps';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
@@ -1024,11 +1024,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   setStorageError(false);setDummyPreferences(preferences);return true;
  }:undefined;
  const saveDummySnapshot=activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId===CURRENT_MODEL&&snapshotResult&&!readError
-  ? (dps:RecordedDummyDps):boolean=>{
-   if(dps.job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
-   const next=snapshotSimulationProfile(characters,activeSnapshotProfile.id,crypto.randomUUID(),new Date().toISOString(),
-    JSON.parse(JSON.stringify(draft)),{...snapshotResult,dps});
-   return commitProfileWorkspace(next);
+  ? (dps:RecordedModelDps):boolean=>{
+   const job='job' in dps?dps.job:dps.pair.jerry.scene.job;
+   if(job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
+   try{
+    const frozenDraft=JSON.parse(JSON.stringify(draft)) as Draft;
+    if(!matchesHistory(dps,activeSnapshotProfile.rulesVersionId,frozenDraft))return false;
+    const next=snapshotSimulationProfile(characters,activeSnapshotProfile.id,crypto.randomUUID(),new Date().toISOString(),
+     frozenDraft,{...snapshotResult,dps});
+    return commitProfileWorkspace(next);
+   }catch{return false;}
   }:undefined;
  function packBackup(favorites=favoritesState.favorites) {
   return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
@@ -1469,7 +1474,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
-     <TrainingDummy records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
+     <TrainingDummy records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={saveDummySnapshot}
       skillBonus={skillBonus} compareWeapons={compareWeapons}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
