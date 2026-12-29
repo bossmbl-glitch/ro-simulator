@@ -156,7 +156,7 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('此次命中明確納入審判計數').selectOption('yes');await panel.getByLabel('獨立假設審判主目標基準').fill('100');await panel.getByLabel('獨立假設審判濺射基準').fill('50');
    result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：scenario-target/);assert.match(await result.innerText(),/單次參考傷害：radius-target/);
    ({panel}=await open(4686));await config(panel,'cast');
-   await panel.getByLabel('明確施放技能 ID').fill('skill');await panel.getByLabel('效果前剩餘冷卻（秒）').fill('10');
+   await panel.getByLabel('明確施放技能 ID').fill('skill');await panel.getByLabel('施法原冷卻時間（秒，未加代價）').fill('10');
    result=await clickResult(panel);assert.match(await result.innerText(),/主人代價：技能冷卻/);assert.match(await result.innerText(),/參考變動量/);
    ({panel}=await open(4688));await config(panel,'regen');
    await panel.getByLabel('明確回復來源').selectOption('natural');await panel.getByLabel('效果前回復量').fill('100');
