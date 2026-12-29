@@ -117,6 +117,35 @@ await withPreview({},async(browser,base)=>{
   const edited=await manualDevice.state();manual.released.resolve();
   await manualDevice.cloud.getByRole('status').filter({hasText:'下載期間本機資料已變更'}).waitFor();
   assert.deepEqual(await manualDevice.state(),edited);assert.equal(await manualDevice.job.inputValue(),'warlock');
+  // Another tab can persist a newer role while this tab is downloading.
+  // Snapshot props alone do not observe cross-tab changes; the editor's
+  // persisted baseline must reject even the user's explicit confirmation.
+  const own=manualDevice.page.locator('.simulation-profiles');
+  await own.getByLabel('角色名稱',{exact:true}).fill('還原前角色');
+  await own.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+  await manualDevice.page.waitForFunction(key=>Object.values(JSON.parse(localStorage.getItem(key)).characters.profiles).some(p=>p.name==='還原前角色'),key);
+  const otherTab=await manualDevice.page.context().newPage();
+  await otherTab.goto(site,{waitUntil:'networkidle'});
+  const otherProfiles=otherTab.locator('.simulation-profiles');await otherProfiles.waitFor();
+  const crossTab=gate();manualDevice.holdRead(crossTab);
+  await manualDevice.cloud.getByRole('button',{name:'載入雲端存檔',exact:true}).click();
+  await crossTab.started.promise;
+  await otherProfiles.getByLabel('角色名稱',{exact:true}).fill('另分頁新角色');
+  await otherProfiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+  await otherTab.waitForFunction(key=>Object.values(JSON.parse(localStorage.getItem(key)).characters.profiles).some(p=>p.name==='另分頁新角色'),key);
+  const crossBefore=await manualDevice.state();
+  let crossConfirm='';
+  manualDevice.page.once('dialog',async dialog=>{crossConfirm=dialog.message();await dialog.accept();});
+  crossTab.released.resolve();
+  const backupRegion=manualDevice.page.getByRole('region',{name:'配裝存檔碼',exact:true});
+  await backupRegion.getByRole('status').filter({hasText:'已取消載入，原資料未變'}).waitFor();
+  assert.match(crossConfirm,/載入將取代配裝/);
+  await manualDevice.page.getByText(/其他分頁的配裝或庫存已更新，本頁未保存/).waitFor();
+  assert.deepEqual(await manualDevice.state(),crossBefore,'confirmed delayed cloud restore cannot overwrite newer tab');
+  assert.ok(Object.values(crossBefore.characters.profiles).some(p=>p.name==='另分頁新角色'));
+  assert.equal(await manualDevice.restore.count(),0);
+  await otherTab.close();
+  console.log('PASS Drive delayed manual restore after another tab persists a new role: explicit confirmation refused, newer snapshot intact');
   // The same validated backup reader refuses tampered journal history instead of overwriting pristine local state.
   const broken=await device({invalid:true});const beforeBroken=await broken.state();
   await broken.open();await broken.signIn();

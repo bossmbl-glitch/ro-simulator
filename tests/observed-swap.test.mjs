@@ -52,7 +52,9 @@ test('invalid last row, owner, missing evidence and insufficient bag reject the 
   {counts:[ca,{...cb,after:6}]},{counts:[ca,{...cb,before:4,after:4}]}]){
   assert.throws(()=>apply(start,request({...pair,...patch})));
  }
- assert.throws(()=>apply(fixture(0),request({...single,counts:[single.counts[0],{cardKey:b,before:0,after:-1}]})));
+ const empty=fixture(0),emptyBefore=JSON.stringify(empty);
+ assert.throws(()=>apply(empty,request({...single,counts:[single.counts[0],{cardKey:b,before:0,after:-1}]})));
+ assert.equal(JSON.stringify(empty),emptyBefore,'the exact insufficient-material journal remains unchanged');
  assert.throws(()=>apply(start,{id:'both',at,operations:[pair,single]}));
  assert.throws(()=>parseSwap('甲',slots,a+',23,'));
  assert.equal(JSON.stringify(start),original);
