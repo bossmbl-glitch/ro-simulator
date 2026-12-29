@@ -334,10 +334,10 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(kind==='dodge')return {...m,kind,successful:f.successful,readyBefore:readyMap,maxHp:f.maxHp,hpAtCheck:f.hpAtCheck};
    break;
   case 'dodge':
-   if(kind==='hurt')return eligible===undefined?missingEligible:{...m,kind,eligible,confirmedHpLoss:f.confirmedHpLoss,...commonHp,readyBefore:[4510,4516,4525,4672].includes(canonical)?readyMap:undefined,
+   if(kind==='hurt')return eligible===undefined?missingEligible:canonical===4525&&f.confirmedHurt===undefined?'Explicit actual hurt confirmation required.':{...m,kind,eligible:canonical===4525?eligible&&f.confirmedHurt===true:eligible,confirmedHpLoss:f.confirmedHpLoss,...commonHp,readyBefore:[4510,4516,4525,4672].includes(canonical)?readyMap:undefined,
     rolls:canonical===4525?rollMap:undefined,inkTargets:canonical===4525?targets:undefined};
-   if(kind==='dodge')return eligible===undefined?missingEligible:{...m,kind,eligible,readyBefore:[4510,4516,4525,4672].includes(canonical)?readyMap:undefined,rolls:canonical===4516?rollMap:undefined,
-    bananaTargets:canonical===4516?targets:undefined};
+   if(kind==='dodge')return eligible===undefined?missingEligible:[4510,4516,4672].includes(canonical)&&f.successful===undefined?'Explicit successful dodge confirmation required.':{...m,kind,eligible:[4510,4516,4672].includes(canonical)?eligible&&f.successful===true:eligible,readyBefore:[4510,4516,4525,4672].includes(canonical)?readyMap:undefined,rolls:canonical===4516?rollMap:undefined,
+    bananaTargets:canonical===4516?targets:undefined,bananaBase:canonical===4516&&basis!==undefined?{amount:basis,basis:'independent-observed-base'}:undefined};
    if(kind==='hit')return eligible===undefined?missingEligible:!tid?missingTarget:{...m,kind,eligible,targetId:tid,damageBeforeEffect:f.damageBeforeEffect};
    break;
   case 'hit':

@@ -5,7 +5,7 @@ import type {AutomaticPreviewCard} from './effect-v3-automatic-preview';
 export type AutomaticPreviewCapture={cards:readonly AutomaticPreviewCard[];read:()=>readonly AutomaticReferenceResult[]};
 const statusLabels={'modeled':'參考數值','conditional-reference':'條件參考','excluded':'不符合','unknown':'待核對'};
 const coverageLabels={'automatic-partial':'可自動呈現部分條件','manual-required':'須補事件／操作數','already-v2':'已由 v2 分列','unsupported':'數值待查'};
-const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊',4367:'鷹眼／獵鷹',300272:'墮天審判',300148:'潮汐召喚',4305:'怒爆',4318:'冰凍'};
+const titles:Readonly<Record<number,string>>={4988:'開場無敵',4134:'面板吸血',4357:'斬殺資格',4472:'鈽鐳震擊',4458:'岩甲重擊',4367:'鷹眼／獵鷹',300272:'墮天審判',300148:'潮汐召喚',4305:'怒爆',4318:'冰凍',27298:'岩甲重擊',4526:'深淵潮湧',4582:'狂笑震地',4592:'死亡翻滾',4698:'鑽頭',4529:'蠻牛衝撞'};
 const missing:Readonly<Record<number,string>>={
  4988:'實際受擊、無敵與其他保護的優先順序尚未核對。',
  4134:'缺少真正普攻、機率抽樣、連鎖目標、當擊傷害與回血前血量。',
@@ -17,6 +17,12 @@ const missing:Readonly<Record<number,string>>={
  300148:'缺少實戰合格計數、範圍屬性單位、鑰匙狀態、傷害基準及實際目標。',
  4305:'缺少實戰命中資格、冷卻狀態、實際機率抽樣、爆炸中心和傷害基準。',
  4318:'缺少實戰命中資格、非首領目標、先前冰凍狀態、機率抽樣與傷害或擊殺實證。',
+ 27298:'缺少實戰合格計數、護甲、當擊傷害基準與特效刷新；不推定傷害倍率。',
+ 4526:'缺少實戰合格計數、傷害基準、效果中心與實際目標；搭檔倍率未知，不套用。',
+ 4582:'缺少實戰合格計數、傷害基準、範圍目標、控場資格與攻速重疊；不改攻速或 DPS。',
+ 4592:'缺少實戰合格計數、冷卻、實際四次咬擊及個別傷害基準；套裝重複及計數回饋未知。',
+ 4698:'缺少實戰合格計數、前方穿透路徑、實際目標及獨立傷害基準。',
+ 4529:'缺少實戰命中資格、首次冷卻相位、機率抽樣、衝撞中心及實際傷害基準。',
 };
 const precision=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:3});
 function explain(row:AutomaticReferenceResult['rows'][number]){

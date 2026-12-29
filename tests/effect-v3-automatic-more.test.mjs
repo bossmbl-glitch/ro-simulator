@@ -74,12 +74,12 @@ test('short or incomplete direct stream never invents threshold or RNG opportuni
  assert.equal(incomplete.directStream.status,'incomplete');assert.ok(incomplete.rows.every(x=>x.status==='unknown'&&x.detail.kind==='note'));
 });
 test('only current V2 upgrades classifications; observed existing five fixed and unsupported unchanged',()=>{
- assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.equal(EFFECT_V3_CURRENT_AUTO_IDS.length,10);
+ assert.equal(EFFECT_V3_AUTO_IDS.length,5);assert.deepEqual(EFFECT_V3_CURRENT_AUTO_IDS.slice(0,10),[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS]);
  for(const id of EFFECT_V3_AUTO_MORE_IDS){
   assert.ok(EFFECT_V3_CURRENT_AUTO_IDS.includes(id));assert.equal(classifyAutomaticEffect(id).status,'automatic-partial');
   assert.equal(classifyAutomaticEffect(id,1e6,'fixed-observed').status,'manual-required');
  }
- assert.equal(classifyAutomaticEffect(4430).status,'already-v2');assert.equal(classifyAutomaticEffect(300009).status,'unsupported');assert.equal(classifyAutomaticEffect(27298).status,'manual-required');
+ assert.equal(classifyAutomaticEffect(4430).status,'already-v2');assert.equal(classifyAutomaticEffect(300009).status,'unsupported');assert.equal(classifyAutomaticEffect(27298,1e6,'fixed-observed').status,'manual-required');
  const ids=[...EFFECT_V3_AUTO_MORE_IDS,4988,4472];
  const options=cardOptions(catalog.cards.filter(c=>ids.includes(c.id)),catalog.lapRules,'mage');
  const slots=ids.map(id=>({slotId:'slot-'+id,card:options.find(c=>c.card.id===id&&c.lap===1&&c.plus===0)}));

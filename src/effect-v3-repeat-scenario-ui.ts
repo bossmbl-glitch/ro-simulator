@@ -8,13 +8,16 @@ import {simulateEffectV3CastBatch,EFFECT_V3_CAST_SCHEMA,type CastBatchEvent,type
 import {replayEffectHitBatch,EFFECT_HIT_SCHEMA,type EffectHitEvent,type EffectHitTraceRow} from './effect-v3-hit-batch.ts';
 import {simulateEffectV3FinalBatch,EFFECT_V3_FINAL_SCHEMA,type FinalBatchEvent,type FinalTraceRow} from './effect-v3-final-batch.ts';
 import {simulateEffectV3InsanityBatch,EFFECT_V3_INSANITY_SCHEMA,type InsanityEvent,type InsanityTraceRow} from './effect-v3-insanity-batch.ts';
+import {simulateEffectV3SurvivalBatch,EFFECT_V3_SURVIVAL_SCHEMA,type SurvivalBatchEvent,type SurvivalBatchTrace} from './effect-v3-survival-batch.ts';
+import {replayEffectDodgeBatch,EFFECT_DODGE_SCHEMA,type DodgeEffectEvent,type DodgeEffectTrace} from './effect-v3-dodge-batch.ts';
+import {simulateEffectV3KillBatch,EFFECT_V3_KILL_SCHEMA,type KillBatchEvent,type KillBatchTraceRow} from './effect-v3-kill-batch.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688] as const;
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607] as const;
 export type RepeatChoice=CommonEventKind|'ready-cast';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
  choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
- rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow)[];unresolved:readonly string[];note:string};
+ rows:readonly (EffectV3TraceRow|CastBatchTraceRow|EffectHitTraceRow|FinalTraceRow|InsanityTraceRow|SurvivalBatchTrace|DodgeEffectTrace|KillBatchTraceRow)[];unresolved:readonly string[];note:string};
 export const repeatCanonicalId=(catalogId:number)=>HERO_BASE_CARD[catalogId%1_000_000]??catalogId%1_000_000;
 const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4144:['revive'],4145:['ready-cast','interval','cast'],4357:['hit','kill'],4403:['kill'],4131:['cast'],
@@ -22,6 +25,8 @@ const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4305:['hit'],4318:['hit','kill'],4458:['hit'],4472:['hit'],
  4134:['basic-hit'],4980:['basic-hit'],4638:['double-cast'],4137:['kill'],4146:['kill'],4991:['basic-hit'],
  300199:['interval'],300272:['hit'],4686:['cast'],4688:['hit','regen'],
+ 4143:['health-check'],4372:['health-check'],4197:['hurt'],4490:['dodge'],4983:['dodge'],
+ 4510:['dodge'],4516:['dodge'],4525:['hurt'],4672:['dodge'],4607:['kill'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -69,6 +74,18 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
  if(projection.batch==='insanity'){
   const result=simulateEffectV3InsanityBatch({schema:EFFECT_V3_INSANITY_SCHEMA,mode:projection.mode,cards:[{...card,equippedBy:input.actor}],cardStep,setPolicy:'external',events:projection.events as readonly InsanityEvent[]});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張情境（不含套裝），主人代價非傷害；未改變角色或戰報。'};
+ }
+ if(projection.batch==='survival'){
+  const result=simulateEffectV3SurvivalBatch({schema:EFFECT_V3_SURVIVAL_SCHEMA,mode:projection.mode,cards:[card],cardStep,events:projection.events as readonly SurvivalBatchEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張生存參考（不含套裝），未生成治療或攻擊事件；未改變角色或戰報。'};
+ }
+ if(projection.batch==='dodge'){
+  const result=replayEffectDodgeBatch({schema:EFFECT_DODGE_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly DodgeEffectEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張閃避／受傷參考，未生成閃避、攻擊或替身爆炸事件；未改變角色或戰報。'};
+ }
+ if(projection.batch==='kill'){
+  const result=simulateEffectV3KillBatch({schema:EFFECT_V3_KILL_SCHEMA,mode:projection.mode,cards:[card],cardStep,pairPolicy:'external',events:projection.events as readonly KillBatchEvent[]});
+  return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張擊殺參考，僅使用明示死者及獨立基準；未生成擊殺或傷害戰報。'};
  }
  return {plan,projection,runner:'preview-only',rows:[],unresolved:[],note:'本重複事件入口尚無此處理器；僅顯示投影。'};
 }

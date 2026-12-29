@@ -10,10 +10,11 @@ import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
 import {immutableJson} from './version-core.ts';
 import {EFFECT_V3_AUTO_MORE_IDS,automaticMoreReference,type AutomaticMoreDetail} from './effect-v3-automatic-more.ts';
+import {EFFECT_V3_AUTO_EXTRA_IDS,automaticExtraReference,type AutomaticExtraDetail} from './effect-v3-automatic-threshold-extra.ts';
 
 export const EFFECT_V3_AUTO_SCHEMA='jerry-effect-automatic-reference-v3.1' as const;
 export const EFFECT_V3_AUTO_IDS=[4988,4134,4357,4472,4458] as const;
-export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS] as const;
+export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS,...EFFECT_V3_AUTO_EXTRA_IDS] as const;
 const autoIds=EFFECT_V3_CURRENT_AUTO_IDS as readonly number[];
 /** The frozen V2 scene retains only modulo registration IDs for unmodeled cards,
  * not their exact versions. Caller must bind the original live capture's exact
@@ -32,7 +33,8 @@ type Detail=
  | {kind:'boss-exclusion';targetId:string;executions:0;eligible:false}
  | {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;scope:'one modeled direct contribution per actual V2 target-hit evaluation';candidateEffectOnly:true}
  | {kind:'counter-next-hit';mechanic:'rock slam';directCount:number;threshold:number;armedBy:string;conditional:true;candidateEffectOnly:true}
- | AutomaticMoreDetail;
+ | AutomaticMoreDetail
+ | AutomaticExtraDetail;
 type ReferenceRow=Readonly<{
  card:EffectV3Card;time:number;sourceEventId:string|null;status:'modeled'|'conditional-reference'|'excluded'|'unknown';
  detail:Detail;
@@ -101,7 +103,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  4342:['confirmed reactive/cast condition','cooldown/proc eligibility','actual effect basis/targets'],
  4354:['confirmed reactive/cast condition','cooldown/proc eligibility','actual effect basis/targets'],
  4407:['confirmed kills','actual threshold and target mark/overlap','damage base/targets'],
- 4698:['confirmed reactive hit','actual damage/status/targets'],
+ 4698:['actual eligible-hit counter/phase','ordered forward piercing path/origin','selected live targets and damage basis'],
  4683:['actual positive hurt','HP/penalty/state','damage basis'],
  4684:['confirmed kills','transform/weakness state','actual basic hit and splash'],
  4685:['confirmed kill/RNG','actual summon and owner HP cost','linked tick / average hit'],
@@ -219,7 +221,9 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
   if(!group.length)continue;
   if(group.length>1&&(id!==4988||new Set(group.map(c=>c.params.secs)).size!==1)){for(const c of group)emit(c,0,null,'unknown',{kind:'note',reason:'Duplicate source versions and stacking/priority unresolved.'});continue;}
   const c=group.slice().sort((a,b)=>(b.params.secs??0)-(a.params.secs??0)||b.level-a.level||a.slotId.localeCompare(b.slotId))[0];
-  if(EFFECT_V3_AUTO_MORE_IDS.some(x=>x===id)){
+  if(EFFECT_V3_AUTO_EXTRA_IDS.some(x=>x===id)){
+   for(const reference of automaticExtraReference({source:c,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
+  }else if(EFFECT_V3_AUTO_MORE_IDS.some(x=>x===id)){
    for(const reference of automaticMoreReference({source:c,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
   }else if(id===4988){
    for(const other of group)if(other!==c)emit(other,0,null,'excluded',{kind:'note',reason:'Documented non-stacking opening immunity; identical registered durations, one reference selected.'});

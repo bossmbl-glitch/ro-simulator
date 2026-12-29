@@ -55,3 +55,20 @@ Focused validation: `node --test tests/effect-v3-automatic-preview.test.mjs test
 | 4318 冰凍 | First direct evaluation not explicitly primary boss as an RNG-condition candidate with exact level chance. Explicit primary nonboss vs secondary unknown preserved. | Boss-only direct target excludes candidate, secondary kind not inferred. Actual qualifying hit/nonboss/previous frozen state/roll/kill/geometry missing. |
 
 Only first thresholds are shown for the three new counters: no assumed subsequent-cycle reset, no actual activation, no additional DPS. RNG candidates are explicitly not roll results, and actual eligibility/readiness are not established. Previous five routes are unchanged. `tests/effect-v3-automatic-more.test.mjs` tests exact first source IDs, exact pair/hero/duplicate ambiguity, target typing, missing/short stream, no RNG/damage, unchanged V2 totals and actual fixed-observed scope isolation. `scripts/jerry-v3-auto-more-smoke.mjs` checks all five new entries plus exact partner in a synthetic current loadout, preserves stale/trial guards.
+
+## RC4 additional six first checkpoints (current V2 only)
+
+`effect-v3-automatic-threshold-extra.ts` adds six current-only references: the original `EFFECT_V3_AUTO_IDS` stays five for fixed-observed; `EFFECT_V3_CURRENT_AUTO_IDS` grows to sixteen. Existing ten route logic, capture binding and stale/trial invalidation are unchanged. These six use the same already verified complete positive direct stream. They only display first conditional threshold/roll prerequisite; never generate a new game event.
+
+| Card | First model-direct candidate | Missing inputs retained |
+|---|---|---|
+| 27298 古代伍坦防禦者 | First 10 count, exact per-level displayed text cross-checked against raw mechanic n/max; numeric rows empty. | Armor points, actual eligible hit and triggering-hit basis, status and reset. No damage coefficient application. |
+| 4526 深淵潮湧 | First registered n. | Independent damage basis, center/targets, 4591 pair damage composition not used. |
+| 4582 狂笑震地 | First registered n. | Actual condition, effect center/targets, damage basis, nonboss control and attack haste overlap. No stun/haste output. |
+| 4592 死亡翻滾 | First registered n. | Actual readiness, four linked bite events/bases/live targets, S11 repeat RNG/feedback. No bite or repeat scheduling. |
+| 4698 鑽頭 | First registered n. | Actual eligible hit, ordered forward path/origin and independent basis. No circular area or inferred target selection. |
+| 4529 蠻牛衝撞 | First positive direct evaluation as conditional exact per-level chance requiring actual roll and readiness. | First cooldown phase, actual qualifying hit, RNG, impact origin/targets and basis. No proc or later timer. |
+
+Other candidates not added: 4354 (dodge OR hit with ambiguous S2 overclock/counter rules, synchronization and actual dodge readiness missing), 4688 (S8 rage count/penalty plus actor/HP/recipient state missing); timed, cast/basic, kill, hurt and HP handlers cannot be inferred from direct damage contributions. Extra passive/discovery/recovery costs are not treated as new DPS. All six retain exact registered source, first direct ordinal and explicit candidate status; no later cycles or totals added.
+
+Regression `tests/effect-v3-automatic-threshold-extra.test.mjs` verifies first checkpoints on both models, level-dependent chance, duplicate/incomplete/short stream, no inferred partner damage/bite/feedback, unchanged V2 sums, and actual fixed-observed run remaining at the original five. `scripts/jerry-v3-auto-threshold-extra-smoke.mjs` checks all six synthetic current slots at 390/1280px, stale input/trial exclusion, and unchanged storage/DPS.

@@ -136,3 +136,60 @@ test('S8 single-card owner costs and drain reference, no set or actual recovery 
  assert.equal(hit.rows.filter(x=>x.detail.kind==='survival').length,1);
  assert.equal(r(4688,'hit',{maxHp:100,hpBefore:50},{kind:'count',firstAt:1,every:1,count:8}).rows.filter(x=>x.detail.kind==='shield').length,0);
 });
+test('repeated low-HP checks and fatal protection require explicit readiness and fatal confirmation',()=>{
+ const plan={kind:'count',firstAt:1,count:2,every:50};
+ const low={confirmedCheck:true,hpAtCheck:20,maxHp:100,readyByCard:{4143:true}};
+ const angel=r(4143,'health-check',low,plan,{duration:100});
+ assert.equal(angel.rows.filter(x=>x.detail.kind==='heal-rate').length,2);
+ assert.equal(angel.projection.events.filter(x=>x.kind==='heal-tick').length,0);
+ assert.ok(r(4143,'health-check',{...low,readyByCard:undefined}).rows.every(x=>x.status==='unknown'));
+ const shield=r(4372,'health-check',{...low,readyByCard:{4372:true},averageHit:100,geometryFor:4372,radiusTargets:[target]},plan,{duration:100});
+ assert.equal(shield.rows.filter(x=>x.detail.kind==='shield').length,2);
+ assert.equal(shield.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4372,'health-check',{...low,hpAtCheck:70,readyByCard:{4372:true}}).rows.filter(x=>x.detail.kind==='shield').length,0);
+ const fatal=r(4197,'hurt',{hpBefore:20,maxHp:100,damageBeforeEffect:30,fatalCheckConfirmed:true,readyByCard:{4197:true}});
+ assert.equal(fatal.rows.filter(x=>x.detail.retainedHp===1).length,1);
+ assert.ok(fatal.rows.some(x=>x.status==='unknown'));
+ assert.ok(r(4197,'hurt',{hpBefore:20,damageBeforeEffect:30,readyByCard:{4197:true}}).rows.every(x=>x.status==='unknown'));
+});
+test('repeated successful dodge grants documented survival benefit but no implicit fox hit',()=>{
+ const data={successful:true,readyByCard:{4490:true}},schedule={kind:'count',firstAt:1,count:2,every:7};
+ const fox=r(4490,'dodge',data,schedule);
+ assert.equal(fox.rows.filter(x=>x.detail.kind==='charges').length,1);
+ assert.ok(fox.rows.some(x=>x.status==='unknown'));
+ assert.equal(fox.rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.ok(r(4490,'dodge',{successful:false,readyByCard:{4490:true}}).rows.every(x=>x.status==='excluded'));
+ const heal=r(4983,'dodge',{successful:true,readyByCard:{4983:true},hpAtCheck:50,maxHp:100});
+ assert.equal(heal.rows.filter(x=>x.detail.kind==='survival').length,2);
+ assert.ok(r(4983,'dodge',{successful:true,readyByCard:{4983:true}}).rows.every(x=>x.status==='unknown'));
+});
+test('dodge windows require explicit success, readiness and eligibility; no spawned/follow-up attack',()=>{
+ for(const id of [4510,4672]){
+  const fields={successful:true,eligible:true,readyByCard:{[id]:true}};
+  const out=r(id,'dodge',fields,{kind:'count',firstAt:1,count:2,every:7});
+  assert.equal(out.rows.filter(x=>x.detail.kind==='state').length,2);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,'dodge',{...fields,successful:undefined}).runner,'preview-only');
+  assert.ok(r(id,'dodge',{...fields,successful:false}).rows.every(x=>x.status==='excluded'));
+ }
+});
+test('banana damage requires independent basis, readiness and RNG; ink needs confirmed hurt and targets',()=>{
+ const banana={successful:true,eligible:true,readyByCard:{4516:true},rollByCard:{4516:0},basisFor:4516,damageBasis:100,geometryFor:4516,radiusTargets:[target]};
+ assert.equal(r(4516,'dodge',banana).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(4516,'dodge',{...banana,damageBasis:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(4516,'dodge',{...banana,rollByCard:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const ink={confirmedHurt:true,eligible:true,readyByCard:{4525:true},rollByCard:{4525:0},geometryFor:4525,radiusTargets:[target]};
+ assert.equal(r(4525,'hurt',ink,{kind:'count',firstAt:1,count:2,every:7}).rows.filter(x=>x.detail.kind==='control').length,2);
+ assert.equal(r(4525,'hurt',{...ink,confirmedHurt:undefined}).runner,'preview-only');
+ assert.ok(r(4525,'hurt',{...ink,confirmedHurt:false}).rows.every(x=>x.status==='excluded'));
+});
+test('explicit kill corpse damage requires independent basis and never infers recursive death',()=>{
+ const fields={targetKind:'normal',cause:'ordinary',basisFor:4607,damageBasis:100,geometryFor:4607,radiusTargets:[target],maxHp:100,hpBefore:50};
+ const corpse=r(4607,'kill',fields);
+ assert.equal(corpse.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(corpse.rows.filter(x=>x.detail.kind==='survival').length,2);
+ assert.equal(corpse.projection.events.filter(x=>x.kind==='kill').length,2);
+ assert.equal(corpse.projection.addedDamage,null);
+ assert.equal(r(4607,'kill',{...fields,damageBasis:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.ok(r(4607,'kill',{...fields,cause:'corpse4607'}).rows.every(x=>x.status==='unknown'));
+});
