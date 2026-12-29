@@ -49,7 +49,7 @@ function HistoricalSkillLevels({levels}:{levels?:RecordedSkillLevels}){
   </details>}
  </div>;
 }
-export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkillLevels}>({workspace,draft,currentResult,snapshotBlocked,onCommitSnapshot,onChange,onLoad}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitSnapshot:(w:SimulationWorkspace<T>,restored?:T)=>boolean;onChange:(w:SimulationWorkspace<T>)=>void;onLoad:(d:T)=>void}){
+export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkillLevels}>({workspace,draft,currentResult,snapshotBlocked,onCommitWorkspace}:{workspace:SimulationWorkspace<T>;draft:T;currentResult?:SimulationSnapshotResult;snapshotBlocked:boolean;onCommitWorkspace:(w:SimulationWorkspace<T>,restored?:T)=>boolean}){
  const [name,setName]=useState(''),[message,setMessage]=useState('');
  // Use the existing v1 JSON representation, which omits empty optional socket fields.
  const copy=(value:T):T=>JSON.parse(JSON.stringify(value));
@@ -63,13 +63,12 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
   if(readOnly){
    if(!window.confirm('此角色版本尚未接入。切換不會保存目前編輯內容至舊版角色，請先匯出存檔碼。仍要切換？'))return;
    const next=selectSimulationProfile(workspace,id||null);
-   onChange(next);
-   onLoad(copy(profile?.draft??next.unassignedDraft??draft));
+   if(!onCommitWorkspace(next,copy(profile?.draft??next.unassignedDraft??draft))){setMessage('無法保存角色切換；原角色與草稿未變。');return;}
    setName('');setMessage('已切換，舊版角色與歷史快照未變。');
    return;
   }
-  const next=switchSimulationDraft(workspace,id||null,copy(draft));onChange(next.workspace);onLoad(copy(next.draft));
-  setMessage('已切換模擬角色，卡冊不變。');
+  const next=switchSimulationDraft(workspace,id||null,copy(draft));
+  setMessage(onCommitWorkspace(next.workspace,copy(next.draft))?'已切換模擬角色，卡冊不變。':'無法保存角色切換；原角色與草稿未變。');
  }
  return <details className="loadout-section simulation-profiles" open>
   <summary>模擬角色與歷史快照</summary>
@@ -79,18 +78,18 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
   {!currentResult&&<p role="alert">模型結果無法核對，暫停保存與還原歷史快照。</p>}
   {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。下方工作區數值只是現行模型試算，不代表此舊版角色結果。</p>}
   <div className="loadout-summary-actions">
-   <button type="button" disabled={readOnly||!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();onChange(saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft)));setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
-   <button type="button" disabled={!active||readOnly||!!name&&!name.trim()} onClick={()=>{if(active){onChange(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)));setMessage('已儲存角色設定。');}}}>儲存角色設定</button>
+   <button type="button" disabled={readOnly||!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();const next=saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft));if(!onCommitWorkspace(next)){setMessage('無法保存新角色；原角色與草稿未變。');return;}setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
+   <button type="button" disabled={!active||readOnly||!!name&&!name.trim()} onClick={()=>{if(active){setMessage(onCommitWorkspace(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)))?'已儲存角色設定。':'無法保存角色設定；原角色與草稿未變。');}}}>儲存角色設定</button>
    <button type="button" disabled={!active||snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL} onClick={()=>{if(active){
     const next=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
-    setMessage(onCommitSnapshot(next)?'已保存配裝快照與當時模型 GS，未記入實際庫存。':'無法保存快照；原紀錄與配裝未變。');
+    setMessage(onCommitWorkspace(next)?'已保存配裝快照與當時模型 GS，未記入實際庫存。':'無法保存快照；原紀錄與配裝未變。');
    }}}>保存角色快照</button>
   </div>
   {active&&<details><summary>歷史快照（{active.snapshots.length}）</summary><p>新快照凍結當時模型 GS 及資料覆蓋率，非遊戲實測；DPS 缺場景紀錄不填 0，既有快照無資料不回算。</p><ul>{active.snapshots.map(s=><li key={s.id}><button type="button" disabled={snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL||s.rulesVersionId!==CURRENT_MODEL} onClick={()=>{
    if(!window.confirm('還原此快照並取代目前角色草稿？還原前配置會另存快照，卡冊不變。'))return;
    const saved=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
    const restored=copy(s.draft),next=saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,restored);
-   setMessage(onCommitSnapshot(next,restored)?'已明確還原歷史配置；還原前草稿及模型 GS 另存快照。':'無法保存還原前快照或還原配置；原紀錄與配裝未變。');
+   setMessage(onCommitWorkspace(next,restored)?'已明確還原歷史配置；還原前草稿及模型 GS 另存快照。':'無法保存還原前快照或還原配置；原紀錄與配裝未變。');
   }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button><small>規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/><HistoricalSkillLevels levels={s.draft.recordedSkillLevels}/></li>)}</ul></details>}
   {!!archived.length&&<details><summary>未接入版本的歷史紀錄</summary>
    <p className="tier-note">僅顯示已保存快照；不切換工作區、不使用現行規則回算、不還原配裝。</p>

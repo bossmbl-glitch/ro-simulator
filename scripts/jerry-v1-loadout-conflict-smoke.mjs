@@ -23,6 +23,13 @@ await withPreview({},async(browser,base)=>{
   const former=await select.inputValue();
   const other=options.find(v=>v!==former);assert.ok(other);await select.selectOption(other);
   assert.equal(await stored(),updated,'stale automatic editor save cannot overwrite A');
+  const profiles=b.locator('.simulation-profiles'),profileName=profiles.getByLabel('角色名稱',{exact:true});
+  await profileName.fill('陳舊分頁角色');
+  await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+  await profiles.getByText('無法保存新角色；原角色與草稿未變。',{exact:true}).waitFor();
+  assert.equal(await profileName.inputValue(),'陳舊分頁角色');
+  assert.equal(await profiles.getByLabel('模擬角色',{exact:true}).inputValue(),'');
+  assert.equal(await stored(),updated,'stale explicit profile creation cannot overwrite A');
   await b.getByRole('button',{name:'我的庫存',exact:true}).click();
   const row=b.locator('tr[data-inventory-key="4678:0:6"]');
   await row.getByRole('button',{name:/修改.*卡冊張數/}).click();

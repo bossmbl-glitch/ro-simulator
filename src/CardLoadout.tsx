@@ -994,7 +994,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   loadDraft(save.draft);
   setNotice('已載入 '+save.name);
  }
- function commitProfileSnapshot(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
+ function commitProfileWorkspace(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
   if(readError)return false;
   try{persistEditor({draft:restored??draft,saves,owned,raidRecipes,cardPrices,characters:next,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
   catch{setStorageError(true);return false;}
@@ -1008,7 +1008,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    if(dps.job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
    const next=snapshotSimulationProfile(characters,activeSnapshotProfile.id,crypto.randomUUID(),new Date().toISOString(),
     JSON.parse(JSON.stringify(draft)),{...snapshotResult,dps});
-   return commitProfileSnapshot(next);
+   return commitProfileWorkspace(next);
   }:undefined;
  function packBackup(favorites=favoritesState.favorites) {
   return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
@@ -1303,7 +1303,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   {readError&&<p role="alert">{readError} 請至頁尾私人更新管理匯出本機原始資料，再還原有效備份。此時的編輯不會自動保存。</p>}
   {externalConflict ? <p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。先匯出未保存草稿，再重新載入；不要直接覆蓋新存檔。</p> : storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
-  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitSnapshot={commitProfileSnapshot} onChange={setCharacters} onLoad={loadDraft}/>
+  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <div className="loadout-summary-actions">
