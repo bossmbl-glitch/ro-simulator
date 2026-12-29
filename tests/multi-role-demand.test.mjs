@@ -42,3 +42,12 @@ test('unconfigured alternative, unavailable version and invalid occupied socket 
  assert.throws(()=>calc([a,a],{a:0},{}),/無法核對/);
  assert.throws(()=>calc([a],{},{}),/至少一個/);
 });
+test('only canonical physically possible inactive sockets can be ignored, without rejecting ordinary hidden settings',()=>{
+ const withSelected=selected=>({...a,draft:{...a.draft,selected}});
+ const hidden=calc([withSelected({'garment:3':'4678:0:6','off:weapon:5':'4997:0:6','main:7':'4997:0:6'})],{a:0},{});
+ assert.equal(hidden.roles[0].hidden,3);
+ assert.equal(hidden.roles[0].current,0);
+ for(const selected of [{'unknown:0':'4678:0:6'},{'garment:4':'4678:0:6'},{'main:08':'4997:0:6'},{'garment:3':'4997:0:6'},{'garment:3':'999999:0:6'}]){
+  assert.throws(()=>calc([withSelected(selected)],{a:0},{}),/孔位無法核對/);
+ }
+});

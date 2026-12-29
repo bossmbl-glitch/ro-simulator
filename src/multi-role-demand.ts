@@ -1,7 +1,7 @@
-import {cardOptions,type CardOption,type FitSlot} from './card-loadout.ts';
+import {cardOptions,parts,type CardOption,type FitSlot} from './card-loadout.ts';
 import {loadoutCostEstimator,loadoutRecipes,type CostRecipe} from './loadout-cost.ts';
 import {resolveAscensionSelection,defaultAscensionTargets,type AscensionTargets} from './loadout-ascension.ts';
-import {resolveEquipment,weaponCandidates,type WeaponPlan,type WeaponPlans} from './weapon-plans.ts';
+import {resolveEquipment,socketCaps,socketLayout,weaponCandidates,type WeaponPlan,type WeaponPlans} from './weapon-plans.ts';
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import type {Card,Equipment,LapRules,Stage} from './types';
 import type {Counts} from './inventory-ledger.ts';
@@ -14,6 +14,12 @@ type RoleDemand={id:string;name:string;plan:number;current:number;target:number;
 const defaultPlans:WeaponPlans={active:0,stored:[null,null,null,null]};
 const count=(n:number)=>{if(!Number.isSafeInteger(n)||n<0)throw Error('Invalid card demand');return n;};
 const increment=(map:Map<string,number>,key:string,n=1)=>map.set(key,count((map.get(key)??0)+n));
+// Reuse legal socket layout with every possible grip and maximum holes. A valid
+// hidden socket can reappear after grip/opening changes; arbitrary stored keys cannot.
+const maximumExtra=Object.fromEntries([...parts.map(([id])=>id),'off:weapon','off:shield'].map(id=>[id,socketCaps.twoHand]));
+const possibleSlots=new Map(([['weapon',false],['shield',false],['shield',true]] as const).flatMap(([off,twoHanded])=>
+ socketLayout({off,extra:maximumExtra},twoHanded).flatMap(part=>part.holes.map(hole=>[hole.id,hole.type] as const))));
+
 export function rolePlanOptions(role:DemandRole){
  const plans=role.draft.weaponPlans??defaultPlans;
  return [0,1,2,3].map(index=>({index,active:index===plans.active,available:role.rulesVersionId===CURRENT_MODEL&&(index===plans.active||!!plans.stored[index])}));
@@ -41,8 +47,9 @@ export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection
   if(candidate.gearLoadout?.main&&!gearItems.has(candidate.gearLoadout.main.itemId))throw Error('主手武器版本或雙手孔位無法核對：'+role.name);
   const resolved=resolveEquipment(candidate,gearItems,byKey,stages,gearClass);
   const validIds=new Set(resolved.slots.map(slot=>slot.id));
-  const hidden=Object.entries(candidate.selected).filter(([slot,key])=>!!key&&!validIds.has(slot)).length;
-  const invalid=resolved.slots.some(slot=>!!candidate.selected[slot.id]&&(!slot.current||slot.current.card.equipSlot!==slot.type));
+  const selected=Object.entries(candidate.selected).filter(([,key])=>!!key);
+  const hidden=selected.filter(([slot])=>!validIds.has(slot)).length;
+  const invalid=selected.some(([slot,key])=>!possibleSlots.has(slot)||byKey.get(key!)?.card.equipSlot!==possibleSlots.get(slot));
   if(invalid)throw Error('已選卡片版本或孔位無法核對：'+role.name);
   const goals=roleDraft.ascensionTargets??defaultAscensionTargets;
   const selection=resolveAscensionSelection(resolved.slots,byKey,recipes,goals.defaultGoal,goals.byCard,goals.bySlot);
