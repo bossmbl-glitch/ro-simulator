@@ -13,6 +13,7 @@ import {CURRENT_MODEL} from './equipment-comparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import {parseObservedDps} from './observed-dps';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
+import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import bossSkills from './data/hans-boss-skill-multipliers.json';
 import balance from './data/hans-job-balance-layers.json';
 import signatures from './data/hans-v0370-advanced-signatures.json';
@@ -25,6 +26,8 @@ type Props = {
  weaponKey:string;
  compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
  panelFor:(cards:(CardOption|null)[])=>Panel;
+ ascensionInputKey:string;
+ ascensionPlan:()=>{cards:(CardOption|null)[];cost:ReturnType<typeof ascensionEfficiency>};
  saveSnapshot?:(dps:RecordedDummyDps)=>boolean;
 };
 
@@ -54,7 +57,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot}:Props) {
+export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,saveSnapshot,ascensionInputKey,ascensionPlan}:Props) {
  const [targetCount,setTargetCount]=useState('4');
  const [targetsHit,setTargetsHit]=useState('');
  const [spread,setSpread]=useState('1');
@@ -201,6 +204,33 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
   }catch{setCounterfactual(null);setCounterError('模型輸入或結果無法核對，未產生單卡差值。');}
  }
 
+
+ // Explicit counterfactual only. Same existing target resolution, card panel,
+ // scenario, and v1 engines as the other comparison tools.
+ type AscensionResult={cost:ReturnType<typeof ascensionEfficiency>;models:{allBefore:number;allAfter:number;primaryBefore:number;primaryAfter:number}[]|null;unmodeled:boolean};
+ const [ascension,setAscension]=useState<{key:string;result:AscensionResult|null}|null>(null);
+ const ascensionKey=previewProfile!==null&&!trialId?JSON.stringify([weaponKey,previewProfile,ascensionInputKey,comparisonKey,measured,job]):'';
+ const ascensionResult=ascensionKey&&ascension?.key===ascensionKey?ascension:null;
+ useEffect(()=>{setAscension(null);},[ascensionKey]);
+ function compareAscension(){
+  if(!ascensionKey)return;
+  try{
+   const {cards,cost}=ascensionPlan();
+   const active=cards.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[]});
+   const unmodeled=equipped.some(card=>card.special.length&&!abilityFor(card))||cards.some(card=>card?.special.length&&!abilityFor(card));
+   const models=countersAllowed&&previous&&next&&cost.changed?(()=>{
+    const stats=panelFor(cards);
+    return [false,true].map((newer,index)=>{
+     const before=index?next:previous;const after=run(newer,stats,active).report;
+     const row={allBefore:total(before,'damage')/seconds,allAfter:total(after,'damage')/seconds,
+      primaryBefore:total(before,'primary')/seconds,primaryAfter:total(after,'primary')/seconds};
+     if(Object.values(row).some(n=>!Number.isFinite(n)||n<0))throw Error('Invalid DPS model');
+     return row;
+    });
+   })():null;
+   setAscension({key:ascensionKey,result:{cost,models,unmodeled}});
+  }catch{setAscension({key:ascensionKey,result:null});}
+ }
 
  const previewBase=showPreview&&previousRun&&!trialId&&previewProfile!==null?{
   modelId:CURRENT_MODEL,job,skill:'rolling_cutter' as const,level:skillLevel,mode,skillBonus,trial:false as const,
@@ -360,6 +390,31 @@ export default function LoadoutTrainingDummy({previewProfile,job,cardStep,slots,
       </tbody></table>
      </div>:removedSocket&&<p>選擇或條件變更後，需重新按下計算。</p>}
     </>}
+   </section>
+  </details>
+  <details className="dummy-box dummy-detail">
+   <summary>升階 GS／DPS／材料成本效益</summary>
+   <section aria-label="升階效益試算">
+    <p className="loadout-effects">沿用上方「升階目標」設定、同一份卡冊與現有配方。只重新試算，不套用配裝或扣材料。DPS 使用相同場景和固定命中間隔，僅目前已支援的迴旋斬 v1 模型；不代表遊戲實測。</p>
+    {!ascensionKey?<p>角色規則未核對或正在試用卡片，暫不試算。</p>:<button type="button" onClick={compareAscension}>試算目前升階目標效益</button>}
+    {ascensionResult&&(ascensionResult.result?(()=>{
+     const {cost,models,unmodeled}=ascensionResult.result;
+     const ratio=(delta:number|null)=>{const value=efficiencyPerMillion(delta,cost.total);return value===null?'待核／不適用':signedDps(value);};
+     return <section aria-label="升階效益結果">
+      <p>變更 {cost.changed} 孔；GS 差額 <strong data-ascension-gs={cost.gs??'unknown'}>{cost.gs===null?'待核':signedDps(cost.gs)}</strong>。{cost.limited>0&&(' '+cost.limited+' 孔目標階級尚未達成，僅試算已知可達階級。')}</p>
+      <p>缺少材料 {cost.missing} 張（其中 {cost.unpriced} 張價格待核）；已知合成費 {compact(cost.fee)} 點{cost.unknownFees>0&&('，另有 '+cost.unknownFees+' 次費用待核')}；已涵蓋缺卡參考小計 {cost.materialPoints===null?'待核':compact(cost.materialPoints)+' 點'}。</p>
+      <p>由登記卡冊取得目標完整配置之新增支出參考 <strong data-ascension-cost={cost.total??'unknown'}>{cost.total===null?'待核':compact(cost.total)+' 點'}</strong>。含補齊原模擬配裝缺卡，不是單純升階費；不含已有卡片機會成本，歷史掛價不外推，非即時交易價格。每百萬點 GS 差額：{ratio(cost.gs)}。</p>
+      {cost.changed===0?<p>目前無可核對的升階變更。</p>:models?<><p>{unmodeled?'部分卡片特效未納入，DPS 僅已建模部分。':'DPS 為模型推估，未驗證實戰聯動。'}</p>
+       <table className="dummy-report" aria-label="升階前後 DPS 比較"><thead><tr><th scope="col">模型／範圍</th><th scope="col">升階前／後</th><th scope="col">差額／每百萬點</th></tr></thead>
+        <tbody>{models.flatMap((model,i)=>(['all','primary'] as const).map(scope=>{
+         const before=scope==='all'?model.allBefore:model.primaryBefore,after=scope==='all'?model.allAfter:model.primaryAfter;
+         const delta=after-before;
+         return <tr key={i+'-'+scope}><th scope="row">{i?'參考新版':'Jerry 舊版'} · {scope==='all'?'全場':'主目標'}</th>
+          <td>{compact(before)}／{compact(after)}</td><td data-ascension-dps={delta}>{signedDps(delta)}<small>{unmodeled?'未完整建模':ratio(delta)}</small></td></tr>;
+        }))}</tbody></table>
+      </>:<p>DPS 未知：僅支援有效十字斬首者的迴旋斬，並需清空實測單次暴擊。不以原配裝實測值推算升階後。</p>}
+     </section>;
+    })():<p role="alert">升階目標、價格或模型輸入無法核對，未產生試算。</p>)}
    </section>
   </details>
   <details className="dummy-box dummy-detail" onToggle={e=>setShowPreview(e.currentTarget.open)}>
