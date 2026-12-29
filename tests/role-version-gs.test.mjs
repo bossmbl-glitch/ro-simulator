@@ -30,3 +30,29 @@ test('same saved configuration uses shared normal GS/refine/affixes/cards with e
  const invalid={...draft,selected:{'garment:0':'not-a-card'}};
  assert.equal(compareRoleGs(invalid,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0].status,'unknown');
 });
+
+import {defaultStatPlan,liveStatPlan} from '../src/loadout-attributes.ts';
+import {defaultDummyPreferences} from '../src/dummy-preferences.ts';
+import {dummyInputs} from '../src/weapon-plans.ts';
+import {cutterDirect} from '../src/rolling-cutter.ts';
+test('same version panel and recorded rolling-cutter direct model reuse current panel and direct formula; unknown stays unknown',()=>{
+ const saved={...draft,statPlan:{...defaultStatPlan,panel:{meleeAtk:999999}},
+  recordedSkillLevels:{guillotine_cross:{rolling_cutter:7}},dummyPreferences:{...defaultDummyPreferences,level:'25'}};
+ const before=JSON.stringify(saved);
+ const row=compareRoleGs(saved,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(row.status,'modeled');assert.equal(row.panel.status,'modeled');
+ const current=resolveEquipment(saved,items,new Map(cardOptions(cards,rules,draft.job).map(o=>[o.key,o])),stages,'melee');
+ const expected=dummyInputs(current,liveStatPlan(saved.statPlan,draft.job),new Map(),draft.job);
+ assert.equal(row.panel.values['近戰 ATK'].a,expected.panel.meleeAtk);
+ assert.ok(row.panel.values['STR'].b>row.panel.values['STR'].a);
+ assert.equal(row.panel.direct.status,'modeled');assert.equal(row.panel.direct.level,7);
+ const hit=cutterDirect({modelId:CURRENT_MODEL,job:draft.job,skill:'rolling_cutter',level:7,mode:'raid',stats:expected.panel,bonus:expected.skillBonus,signature:1,boss:true,measuredHit:0});
+ assert.equal(row.panel.direct.critical.a,hit.direct(0,true));assert.ok(row.panel.direct.critical.b>row.panel.direct.critical.a);
+ assert.equal(JSON.stringify(saved),before);
+ const missing=compareRoleGs({...saved,statPlan:undefined},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(missing.panel.status,'unknown');
+ const talent=compareRoleGs({...saved,talentBuilds:{guillotine_cross:'not-a-build'}},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(talent.panel.status,'unknown');
+ const sign=compareRoleGs({...saved,dummyPreferences:{...saved.dummyPreferences,signature:true}},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(sign.panel.direct.status,'unknown');
+});

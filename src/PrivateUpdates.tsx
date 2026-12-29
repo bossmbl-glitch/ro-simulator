@@ -1,5 +1,6 @@
 import {exportManagement,previewManagementBackup} from './management-backup';
 import {useState} from 'react';
+import {useTalentCatalog} from './useTalentCatalog';
 import {isBackup} from './CardLoadout';
 import {isFavoritesOnly} from './gear-favorites';
 import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
@@ -37,17 +38,29 @@ function RoleBaseComparison({entry,items,stages,registry,from,to}:{entry:ReturnT
 function RoleGsModel({draft,version,rules,items,stages,cards,registry,from,to}:{draft:RoleVersionDraft;version:string;rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;cards:Card[];registry:VersionRegistry<unknown>;from:string;to:string}){
  const [open,setOpen]=useState(false);
  const [result,setResult]=useState<{key:string;rows:ReturnType<typeof compareRoleGs>|null}|null>(null);
- const key=open?JSON.stringify([from,to,registry.snapshots[from],registry.snapshots[to],draft]):'';
+ const {data:talentCatalog,error:talentError}=useTalentCatalog(open&&!!draft.talentBuilds?.[draft.job]);
+ const key=open?JSON.stringify([from,to,registry.snapshots[from],registry.snapshots[to],draft,!!talentCatalog]):'';
  const rows=result?.key===key?result.rows:undefined;
  return <details onToggle={e=>{setOpen(e.currentTarget.open);if(!e.currentTarget.open)setResult(null);}}>
   <summary>同配置四武器方案 GS 差異</summary>
   {open&&<section aria-label="同配置角色GS版本試算">
-   <p>這是固定當前模型其餘規則，只代入兩版整件／額外難度係數的 GS 敏感度。精煉、升星、已選詞綴、卡片及武器握法沿用共用計算；手填詞綴固定、不帶入實測 GS 覆寫。不代表完整遊戲版本角色總 GS 或 DPS，也不變更配裝。未配裝部位只列模型小計。</p>
-   <button type="button" onClick={()=>{try{setResult({key,rows:compareRoleGs(draft,version,cards,rules,items,stages,registry,from,to)});}catch{setResult({key,rows:null});}}}>試算同配置四方案 GS</button>
+   <p>這是固定當前模型其餘規則，只代入兩版整件／額外難度係數的 GS 敏感度。精煉、升星、已選詞綴、卡片及武器握法沿用共用計算；手填詞綴固定、不帶入實測 GS 覆寫。不代表完整遊戲版本角色總 GS 或 DPS，也不變更配裝。未配裝部位只列模型小計。面板另外採用已保存素質與可核對的天賦，不使用實測面板與裝備能力覆寫，未知的條件效果未計入。</p>
+   <button type="button" onClick={()=>{try{setResult({key,rows:compareRoleGs(draft,version,cards,rules,items,stages,registry,from,to,talentCatalog)});}catch{setResult({key,rows:null});}}}>試算同配置四方案 GS</button>
+   {open&&draft.talentBuilds?.[draft.job]&&!talentCatalog&&<p role="status">{talentError||'載入已保存天賦的現行圖鑑；完成後可試算面板。'}</p>}
    {rows===null?<p role="alert">版本或模型輸入無法核對。</p>:rows&&<div className="equipment-comparison-scroll"><table aria-label="同配置四方案GS差異"><thead><tr><th scope="col">方案</th><th scope="col">A 模型 GS</th><th scope="col">B 模型 GS</th><th scope="col">差值</th></tr></thead>
     <tbody>{rows.map(row=><tr key={row.plan}><th scope="row">方案 {row.plan+1}</th>{row.status==='modeled'?<>
      <td>{row.a.toLocaleString('zh-TW')}</td><td>{row.b.toLocaleString('zh-TW')}</td><td data-role-model-delta={row.delta}>{row.delta>0?'+':''}{row.delta.toLocaleString('zh-TW')}<small> · 裝備 {row.knownGear}/{row.slots}{row.partial?'（小計）':''}{row.manual?'；含固定手填／不使用實測覆寫':''}</small></td></>:<td colSpan={3}>{row.reason}</td>}</tr>)}</tbody>
    </table></div>}
+   {rows&&rows.filter(row=>row.status==='modeled').map(row=>row.status==='modeled'&&<details key={row.plan}>
+    <summary>方案 {row.plan+1} 面板與技能敏感度{row.partial?'（部分配裝）':''}</summary>
+    {row.panel.status==='unknown'?<p>{row.panel.reason}</p>:<>
+     <p>同一份角色素質、已計卡片及天賦固定；未納入 {row.panel.conditional} 筆條件天賦，實際面板仍待核對。</p>
+     <div className="equipment-comparison-scroll"><table aria-label={'方案 '+(row.plan+1)+' 面板差異'}><thead><tr><th scope="col">項目</th><th scope="col">A</th><th scope="col">B</th><th scope="col">差值</th></tr></thead>
+     <tbody>{Object.entries(row.panel.values).map(([label,v])=><tr key={label}><th scope="row">{label}</th>{[v.a,v.b,v.delta].map((n,i)=><td key={i}>{i===2&&n>0?'+':''}{n.toLocaleString('zh-TW',{maximumFractionDigits:4})}</td>)}</tr>)}</tbody></table></div>
+     {row.panel.direct.status==='unknown'?<p>{row.panel.direct.reason}</p>:<><p>迴旋斬 {row.panel.direct.level} 級（角色記錄；不使用木樁手動覆寫），{row.panel.direct.mode==='raid'?'副本':'遠征'}／{row.panel.direct.boss?'首領':'普通目標'}；無簽名及實測傷害覆寫。僅比較舊版共用直接命中模型，不含特效、觸發頻率或 DPS。</p>
+      <div className="equipment-comparison-scroll"><table aria-label={'方案 '+(row.plan+1)+' 迴旋斬單次命中差異'}><thead><tr><th scope="col">項目</th><th scope="col">A</th><th scope="col">B</th><th scope="col">差值</th></tr></thead><tbody>{([['一般命中',row.panel.direct.normal],['暴擊命中',row.panel.direct.critical]] as const).map(([label,v])=><tr key={label}><th scope="row">{label}</th>{[v.a,v.b,v.delta].map((n,i)=><td key={i}>{i===2&&n>0?'+':''}{n.toLocaleString('zh-TW',{maximumFractionDigits:2})}</td>)}</tr>)}</tbody></table></div></>}
+    </>}
+   </details>)}
   </section>}
  </details>;
 }

@@ -94,7 +94,7 @@ await withPreview({},async(browser,base)=>{
    // Saved role references only, with synthetic browser storage separate from real user records.
    await page.evaluate(()=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
-    const draft={...value.draft,gearLoadout:{'head-top':{itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:0,affixes:[]}}};
+    const draft={...value.draft,job:'guillotine_cross',statPlan:{mode:'current',rebirths:0,budget:0,base:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},planned:{str:1,agi:1,vit:1,int:1,dex:1,luk:1},other:{str:0,agi:0,vit:0,int:0,dex:0,luk:0},reference:{},panel:{}},recordedSkillLevels:{guillotine_cross:{rolling_cutter:7}},dummyPreferences:{schema:1,targetCount:'4',targetsHit:'',spread:'1',duration:'30',gap:'',hurtGap:'',level:'1',mode:'raid',boss:true,signature:false,jerrySignature:'',burnCrit:false,ranking:'all'},gearLoadout:{'head-top':{itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:0,affixes:[]}}};
     value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]},'fixture-legacy':{id:'fixture-legacy',name:'合成未支援版本',rulesVersionId:'fixture:older-rules',draft,snapshots:[]}}};
     localStorage.setItem(key,JSON.stringify(value));
    });
@@ -139,6 +139,13 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await roleTable.getByRole('row').count(),5);
    assert.ok(Number(await roleTable.locator('[data-role-model-delta]').getAttribute('data-role-model-delta'))>0);
    assert.match(await roleTable.innerText(),/裝備 1\/.*小計/);
+   await roleGs.getByText('方案 1 面板與技能敏感度（部分配裝）',{exact:true}).click();
+   const modelPanel=roleGs.getByRole('table',{name:'方案 1 面板差異',exact:true});
+   await modelPanel.waitFor();assert.ok(Number((await modelPanel.getByRole('row').filter({hasText:'DEF'}).getByRole('cell').last().innerText()).replaceAll(',',''))>0);
+   await roleGs.getByRole('table',{name:'方案 1 迴旋斬單次命中差異',exact:true}).waitFor();
+   assert.match(await roleGs.innerText(),/迴旋斬 7 級/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.equal(await baseTable.getByRole('row').count(),7);
    for(const label of ['DEF','基礎 GS（近戰）']){
     const delta=baseTable.getByRole('row').filter({hasText:label}).locator('[data-base-gs-delta]');

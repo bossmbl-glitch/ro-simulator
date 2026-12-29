@@ -29,7 +29,10 @@ await withPreview({},async(browser,base)=>{
    const before=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
    await page.getByText('實體占用與單一模擬方案差異',{exact:true}).click();
    const region=page.getByRole('region',{name:'實體方案差異'});
-   const [owner,role,plan]=await region.getByRole('combobox').all();
+   const owner=region.getByRole('combobox',{name:'實體角色',exact:true}),role=region.getByRole('combobox',{name:'模擬角色',exact:true}),plan=region.getByRole('combobox',{name:'比對武器方案',exact:true});
+   // The details toggle mounts the controls asynchronously. Wait for the actual
+   // named controls rather than reading a one-time possibly empty Locator.all().
+   await owner.waitFor();await role.waitFor();await plan.waitFor();
    assert.equal(await owner.inputValue(),'');assert.equal(await role.inputValue(),'');
    await owner.selectOption('甲');await role.selectOption('current:a');
    const row=k=>region.locator('[data-comparison-key="'+k+'"]');
