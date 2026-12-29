@@ -1059,6 +1059,17 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  function packBackup(favorites=favoritesState.favorites) {
   return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
  }
+ function readCurrentDriveSnapshot(){
+  if(readError||!inventoryJournal)throw Error('原始存檔或卡冊歷史尚待修復，未上傳。');
+  try{assertEditorCurrent();}
+  catch(error){throw Error(error instanceof StaleLoadoutError?'其他分頁的配裝或庫存已更新，本頁未上傳。請匯出未保存草稿後重新載入。':'本機存檔無法完整核對，未上傳。');}
+  let serialized:string;
+  try{serialized=packBackup(readFavoriteEnvelope(localStorage).favorites);}
+  catch{throw Error('本機收藏或配裝資料無法讀取，未上傳。');}
+  const parsed:unknown=JSON.parse(serialized);
+  if(!isRecord(parsed)||parsed.format!==backupFormat||!isBackup(parsed.data,rules))throw Error('目前配裝、角色或卡冊歷史無法完整核對，未上傳。');
+  return serialized;
+ }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
   if(!isBackup(backup,rules))return 'invalid';
@@ -1900,7 +1911,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <summary>Google Drive 雲端存檔</summary>
    <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
    {driveOpened&&favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
-   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
+   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup} readCurrentSnapshot={readCurrentDriveSnapshot}/>}
   </details>
   <section className="loadout-section" aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>

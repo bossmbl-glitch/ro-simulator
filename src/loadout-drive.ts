@@ -14,6 +14,12 @@ type OAuth = {
 };
 type DriveWindow = Window & {google?:{accounts?:{oauth2?:OAuth}}};
 export type DriveSnapshot = {id:string;createdTime:string;size?:string};
+function validDriveSnapshot(value:unknown):value is DriveSnapshot {
+ if(!value||typeof value!=='object'||Array.isArray(value))return false;
+ const file=value as Partial<DriveSnapshot>;
+ return typeof file.id==='string'&&!!file.id.trim()&&file.id.trim()===file.id&&typeof file.createdTime==='string'&&Number.isFinite(Date.parse(file.createdTime))&&
+  (file.size===undefined||typeof file.size==='string'&&/^\d+$/.test(file.size));
+}
 export class DriveError extends Error {
  constructor(message:string,readonly status?:number) { super(message); }
 }
@@ -88,9 +94,13 @@ export async function listDriveSnapshots(token:string,signal:AbortSignal):Promis
   spaces:'appDataFolder',q:"name = '"+saveName+"'",
   orderBy:'createdTime desc',fields:'files(id,createdTime,size)',pageSize:'10',
  });
- const result=await (await driveRequest('/drive/v3/files?'+query,token,signal)).json();
- if(!Array.isArray(result.files))throw new DriveError('無法讀取 Google Drive 存檔列表。');
- return result.files;
+ const response=await driveRequest('/drive/v3/files?'+query,token,signal);
+ let result:unknown;
+ try{result=await response.json();}catch{throw new DriveError('無法讀取 Google Drive 存檔列表。');}
+ const files=result&&typeof result==='object'&&'files' in result?result.files:null;
+ if(!Array.isArray(files)||!files.every(validDriveSnapshot)||new Set(files.map(file=>file.id)).size!==files.length)
+  throw new DriveError('無法讀取 Google Drive 存檔列表。');
+ return files;
 }
 
 export async function readDriveSnapshot(token:string,file:DriveSnapshot,signal:AbortSignal):Promise<unknown> {
@@ -115,5 +125,11 @@ export async function saveDriveSnapshot(token:string,backup:string,signal:AbortS
  const response=await driveRequest('/upload/drive/v3/files?uploadType=multipart&fields=id,createdTime,size',token,signal,{
   method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body,
  });
- return await response.json();
+ // HTTP success alone does not identify the newly created backup. A
+ // malformed response may mean the upload actually completed; do not claim
+ // success or encourage duplicate upload before checking the remote list.
+ let created:unknown;
+ try{created=await response.json();}catch{throw new DriveError('Google Drive 已回應上傳，但未能核對新備份身分；請先更新存檔列表確認，勿重複上傳。');}
+ if(!validDriveSnapshot(created))throw new DriveError('Google Drive 已回應上傳，但未能核對新備份身分；請先更新存檔列表確認，勿重複上傳。');
+ return created;
 }

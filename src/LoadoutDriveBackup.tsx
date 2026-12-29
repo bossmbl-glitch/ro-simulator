@@ -6,14 +6,14 @@ import {
 import {driveSaveDecision,type DriveConflict} from './drive-save-conflict';
 
 type Props = {
- snapshot:string; pristine:boolean;
+ snapshot:string; pristine:boolean;readCurrentSnapshot:()=>string;
  onRestore:(backup:unknown,confirmReplace:boolean)=>'restored'|'invalid'|'cancelled';
 };
 type Session = Awaited<ReturnType<typeof requestDriveAccess>>;
 const formatDate=(date:string)=>new Date(date).toLocaleString('zh-TW');
 const describe=(error:unknown)=>error instanceof DriveError?error.message:'Google Drive 存取失敗，請稍後再試。';
 
-export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
+export function LoadoutDriveBackup({snapshot,pristine,onRestore,readCurrentSnapshot}:Props){
  const [api,setApi]=useState<Awaited<ReturnType<typeof loadGoogleIdentity>>>();
  const [session,setSession]=useState<Session|null>(null);
  const [files,setFiles]=useState<DriveSnapshot[]>([]);
@@ -25,8 +25,8 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
  const [conflict,setConflict]=useState<DriveConflict|null>(null);
  const knownHead=useRef<string|null>(null);
  const lifetime=useRef<AbortController|null>(null);
- const latest=useRef({snapshot,pristine,onRestore});
- useEffect(()=>{latest.current={snapshot,pristine,onRestore};},[snapshot,pristine,onRestore]);
+ const latest=useRef({snapshot,pristine,onRestore,readCurrentSnapshot});
+ useEffect(()=>{latest.current={snapshot,pristine,onRestore,readCurrentSnapshot};},[snapshot,pristine,onRestore,readCurrentSnapshot]);
  useEffect(()=>{
   const controller=new AbortController();
   lifetime.current=controller;
@@ -70,6 +70,7 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
    setSavedSnapshot(JSON.stringify(backup));setMessage('已載入雲端存檔。');
   }
   if(result==='invalid')setMessage('這份雲端存檔不符合目前的配裝格式。');
+  if(result==='cancelled')setMessage('雲端存檔未套用：已取消或本機資料／覆蓋前備份未能核對，原存檔未覆蓋。');
   return result;
  };
  const signIn=()=>run(async signal=>{
@@ -92,13 +93,19 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
   setConflict({head:next[0]?.id??null,snapshot:data});showFiles(next);
   setMessage('另一裝置的雲端最新備份已變更，未上傳。請先核對，或明確另存本機為新備份。');
  };
+ function checkedSnapshot(){
+  try{return latest.current.readCurrentSnapshot();}
+  catch(error){setConflict(null);throw new DriveError(error instanceof Error?error.message:'本機存檔無法核對，未上傳。');}
+ }
  function save(confirmed?:DriveConflict){return run(async signal=>{
   const {token}=currentSession();
-  const data=latest.current.snapshot;
+  // A new cloud file can become the auto-restore head. Never upload a stale
+  // editor solely because its React props and remote head have not changed.
+  const data=checkedSnapshot();
   const next=await listDriveSnapshots(token,signal);
   if(signal.aborted)return;
   const head=next[0]?.id??null;
-  const decision=driveSaveDecision(knownHead.current,head,data,latest.current.snapshot,confirmed);
+  const decision=driveSaveDecision(knownHead.current,head,data,checkedSnapshot(),confirmed);
   if(decision==='local-changed'){
    setConflict(null);showFiles(next);
    setMessage('核對雲端期間本機資料已變更，未上傳。請重新確認存檔。');return;
@@ -106,9 +113,14 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore}:Props){
   if(decision==='remote-changed'){changedHead(next,data);return;}
   const created=await saveDriveSnapshot(token,data,signal);
   if(signal.aborted)return;
+  if(next.some(file=>file.id===created.id))throw new DriveError('Google Drive 已回應上傳，但未能核對新備份身分；請先更新存檔列表確認，勿重複上傳。');
   knownHead.current=created.id;setConflict(null);setSavedSnapshot(data);
   showFiles([created,...next].slice(0,10));
-  setMessage(latest.current.snapshot===data?'已儲存到 Google Drive。':'先前快照已儲存到 Google Drive；本機有新變更，尚未儲存。');
+  // A change while POST is already in flight cannot retract a created file.
+  // Report exactly which snapshot is saved, never claim the newer tab is synced.
+  try{
+   setMessage(checkedSnapshot()===data?'已儲存到 Google Drive。':'先前快照已儲存到 Google Drive；本機有新變更，尚未儲存。');
+  }catch{setMessage('先前快照已儲存到 Google Drive；其他分頁或本機存檔有未核對的新變更，尚未同步。');}
  });}
 
  if(!driveConfigured)return <p className="loadout-effects">Google Drive 雲端存檔尚未啟用。你仍可使用配裝存檔碼。</p>;
