@@ -95,6 +95,7 @@ export function previewLoadoutAscension(
   rows:[...rows].map(([id,row])=>({id,...row,materials:byCard.get(id) ?? [],
    missing:materials.missing.filter(({key})=>versions.get(key)?.card.id===id)})),
   delta:unknownDelta ? null : loadoutCardGs(slots,proposed)-loadoutCardGs(slots,slots.map(slot=>slot.current)),
+  proposed,
   replacementCount:targets.filter(target=>target==='replace').length,
   projectedCardGs:proposed.some(card=>card?.gs===null) ? null : loadoutCardGs(slots,proposed),materials,
  };

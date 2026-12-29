@@ -21,6 +21,7 @@ import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
 import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
+import {ascensionEfficiency} from './ascension-efficiency';
 import {defaultAscensionTargets,previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {groupInventoryRows,inventoryShortages,inventoryReferenceGroups} from './inventory-view';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
@@ -47,7 +48,7 @@ import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, Equipment, LapRules, Stage} from './types';
-import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {observedCardPrice,MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
@@ -1430,7 +1431,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
      <TrainingDummy previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
-      skillBonus={skillBonus} compareWeapons={compareWeapons} weaponKey={JSON.stringify([draft,panel,skillBonus,!!talentCatalog])}
+      skillBonus={skillBonus} compareWeapons={compareWeapons}
+      ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
+       if(slots.some(slot=>selected[slot.id]&&!slot.current)||equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
+       const result=previewLoadoutAscension(slots,byKey,available,recipes,ascensionTargets.defaultGoal,ascensionTargets.byCard,ascensionTargets.bySlot);
+       return {cards:result.proposed,cost:ascensionEfficiency(result,slots,new Set(byKey.keys()),cardPrices,observedCardPrice)};
+      }}
+      weaponKey={JSON.stringify([draft,panel,skillBonus,!!talentCatalog])}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>
    </div>}
