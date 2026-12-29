@@ -16,8 +16,10 @@ import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficie
 import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
 import {dummyModelEvidence} from './dummy-model-evidence';
 import type {DummyModelMode} from './dummy-v2-adapter';
-import {DummyEffectCatalog,type CoverageCapture} from './DummyEffectCatalog';
+import {DummyEffectCatalog,type CoverageCapture,type EffectCatalogNavigation} from './DummyEffectCatalog';
 import {EffectV3ReferencePanel} from './EffectV3ReferencePanel';
+import {currentConfigCoverage} from './dummy-current-config-coverage';
+import {DummyCurrentConfigCoverage} from './DummyCurrentConfigCoverage';
 import {DummyBattleReport} from './DummyBattleReport';
 import {excludedEffects} from './dummy-v2-status';
 import './dummy-acceptance.css';
@@ -75,6 +77,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const tabs=[['report','傷害戰報'],['effects','卡片特效'],['trial','試用卡片']] as const;
  type Tab=typeof tabs[number][0];
  const [tab,setTab]=useState<Tab>('report');
+ const [catalogNavigation,setCatalogNavigation]=useState<EffectCatalogNavigation|undefined>();
+ function openCoverageDetail(target:EffectCatalogNavigation){setCatalogNavigation(target);setTab('effects');}
  const [chosenSkill,setChosenSkill]=useState(job==='guillotine_cross'?'rolling_cutter':'');
  const [skillCatalog,setSkillCatalog]=useState<SkillCatalog|null>(null),[skillCatalogError,setSkillCatalogError]=useState(false);
  useEffect(()=>{
@@ -293,6 +297,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const observedCaptureIdentity=JSON.stringify([previewProfile,weaponKey,ascensionInputKey,packedTalent,selected,gearSkillDamage,skillLinkage?.rows,slots.map(slot=>[slot.id,slot.current?.key??null])]);
  const coverageKey=JSON.stringify([weaponKey,previewProfile,job,chosenSkill,modelMode,trialId,currentSlotKey,observedCaptureIdentity,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
  const currentCoverage=coverage?.key===coverageKey?coverage.capture:null;
+ const configCoverage=useMemo(()=>currentConfigCoverage(slots.flatMap(slot=>slot.current?[slot.current]:[]),slots,selected,cardStep,isCutter?mode:'unknown',previewProfile===null),[slots,selected,cardStep,isCutter,mode,previewProfile]);
  useEffect(()=>{setCoverage(previous=>previous?.key===coverageKey?previous:null);setTraceError('')},[coverageKey]);
  function captureCoverage(capture:CoverageCapture|null){setCoverage(capture?{key:coverageKey,capture}:null);setTraceError('')}
  function selectSkill(id:string){
@@ -376,8 +381,9 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     }}>{label}</button>)}
   </nav>
   <section role="tabpanel" aria-labelledby="dummy-tab-report" id="dummy-panel-report" hidden={tab!=='report'}>
+   <DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>
    {!isCutter&&<p>此職業／技能不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
-  <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>setShowObservedSkill(e.currentTarget.open)}>
+  <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>{setShowObservedSkill(e.currentTarget.open);if(!e.currentTarget.open)captureCoverage(null)}}>
    <summary>其他職業／技能：實測命中模型</summary>
    {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],chosenSkill,modelMode])}
@@ -502,7 +508,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    </>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
-   {tab==='effects'&&<><DummyEffectCatalog options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
+   {tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>

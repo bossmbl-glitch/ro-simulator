@@ -139,3 +139,16 @@ test('all ten exact pair declarations use sealed level inputs and preserve selec
  assert.equal(evaluate([c(4487)],'K4487')[0].status,'inactive');
  assert.equal(pair(4487,4430,{mode:'world-boss'})[0].status,'unknown');
 });
+
+test('exact hero membership never substitutes base unless the set declares it; version ambiguity remains unknown',()=>{
+ // Model-only regression: same-server runtime rules are still unverified.
+ assert.equal(member([c(4971),c(4990)],'S6').count,1);
+ assert.equal(member([c(4971),c(4990),c(4690)],'S6').count,2);
+ assert.equal(member([c(4367),c(4975)],'K4367').count,1);
+ assert.equal(member([c(4367),c(4365),c(4975)],'K4367').count,2);
+ assert.equal(member([c(4367),c(4367)],'K4367').count,1);
+ const pair=member([c(4367,5),c(4367,6),c(4365)],'K4367');
+ assert.equal(pair.count,2);
+ assert.ok(evaluateJerrySetEffects([pair],{mode:'expedition'}).every(x=>x.status==='unknown'));
+ assert.equal(member([c(4346),c(4352),c(4351),c(4675),c(4651)],'S1').count,2);
+});

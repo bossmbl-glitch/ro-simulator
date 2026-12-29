@@ -78,7 +78,7 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
     if(autoInput)try{const captured=runObservedSkillWithAutomaticReference(autoInput,'compare');value=captured.value;setAutomatic(captured.references)}catch{setAutomaticFailed(true)}
     else setAutomaticFailed(true);
     value??=runObservedSkill(...args);setResult(value);
-    onCoverage({runs:[{key:'jerry',label:comparison==='rules'?'Jerry 現行模型':'基礎參數',report:value.old.report,primaryBoss:value.scene.primaryBoss,ledger:value.old.ledger},{key:'reference',label:'HANS 先行參考模型',report:value.reference.report,primaryBoss:value.scene.primaryBoss,ledger:value.reference.ledger}]});
+    onCoverage({runs:[{key:'jerry',label:comparison==='rules'?'Jerry 現行模型':'基礎參數',report:value.old.report,primaryBoss:value.scene.primaryBoss,ledger:value.old.ledger},{key:'reference',label:comparison==='rules'?'HANS 先行參考模型':'HANS 12/29 參數',report:value.reference.report,primaryBoss:value.scene.primaryBoss,ledger:value.reference.ledger}]});
    }else{
     let value:ReturnType<typeof runObservedSkillRun>|undefined;
     if(autoInput)try{const captured=runObservedSkillWithAutomaticReference(autoInput,modelMode);value=captured.value;setAutomatic(captured.references)}catch{setAutomaticFailed(true)}

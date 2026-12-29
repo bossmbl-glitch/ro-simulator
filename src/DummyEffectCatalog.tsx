@@ -21,6 +21,7 @@ const referenceUiIds=new Set<number>(EVENT_REFERENCE_IDS);
 const referenceIds=new Set<number>(EVENT_REFERENCE_IDS);
 const documentedIds=new Set<number>(DOCUMENTED_ONLY_IDS);
 
+export type EffectCatalogNavigation={kind:'card';id:string;key?:string}|{kind:'set';id:string};
 export type CoverageRun={key:'jerry'|'reference';label:string;report:V2Report;primaryBoss:boolean;ledger?:DamageLedger};
 export type CoverageCapture={runs:CoverageRun[];trace?:()=>CoverageRun[]};
 export type EquippedEffectSlot={slotId:string;card:CardOption};
@@ -37,9 +38,9 @@ function SetLinks({links,onOpen}:{links:readonly SetLink[];onOpen:(id:string)=>v
   <p>列為成員不代表目前達成門檻；參考不加到 DPS。</p>
  </div>;
 }
-function StatOnlyMemberDetail({group,equipped,cardStep,links,onOpenSet}:{group:EffectGroup;equipped:readonly CardOption[];cardStep:number;links:readonly SetLink[];onOpenSet:(id:string)=>void}){
+function StatOnlyMemberDetail({group,equipped,cardStep,links,onOpenSet,initialVersion}:{initialVersion?:string;group:EffectGroup;equipped:readonly CardOption[];cardStep:number;links:readonly SetLink[];onOpenSet:(id:string)=>void}){
  const current=equipped.filter(c=>c.card.id%cardStep===group.id);
- const [version,setVersion]=useState(current[0]?.key??group.defaultCard.key);
+ const [version,setVersion]=useState(initialVersion??current[0]?.key??group.defaultCard.key);
  const card=group.versions.find(c=>c.key===version)??group.defaultCard;
  return <details className="dummy-effect-entry" data-card-id={group.id} data-stat-only-set-member>
   <summary><span>{group.defaultCard.card.name} <small>#{group.id}{current.length?' · 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">套裝成員／無單卡特效</span></summary>
@@ -51,9 +52,9 @@ function StatOnlyMemberDetail({group,equipped,cardStep,links,onOpenSet}:{group:E
   </div>
  </details>;
 }
-function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderReference,links,onOpenSet}:{links:readonly SetLink[];onOpenSet:(id:string)=>void;group:EffectGroup;cardStep:number;equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
+function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderReference,links,onOpenSet,initialVersion}:{initialVersion?:string;links:readonly SetLink[];onOpenSet:(id:string)=>void;group:EffectGroup;cardStep:number;equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
  const current=equipped.filter(c=>c.card.id%cardStep===group.id);
- const [version,setVersion]=useState(current[0]?.key??group.defaultCard.key);
+ const [version,setVersion]=useState(initialVersion??current[0]?.key??group.defaultCard.key);
  const card=group.versions.find(c=>c.key===version)??group.defaultCard;
  const c=cardCoverage(card,cardStep);
  const effect=c.model;
@@ -115,15 +116,15 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
   </div>
  </details>;
 }
-export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference,setSceneMode='unknown',unresolvedSetSlots=false}:{options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode;setSceneMode?:SetMode;unresolvedSetSlots?:boolean}){
- const [search,setSearch]=useState(''),[filter,setFilter]=useState('all'),[limit,setLimit]=useState(35);
+export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference,setSceneMode='unknown',unresolvedSetSlots=false,initialNavigation,onNavigationHandled}:{initialNavigation?:EffectCatalogNavigation;onNavigationHandled?:()=>void;options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode;setSceneMode?:SetMode;unresolvedSetSlots?:boolean}){
+ const [search,setSearch]=useState(initialNavigation?.kind==='card'?initialNavigation.id:''),[filter,setFilter]=useState('all'),[limit,setLimit]=useState(35);
  const groups=useMemo(()=>effectGroups(options,cardStep),[options,cardStep]);
  const sets=useMemo(()=>setCoverage(equipped,cardStep),[equipped,cardStep]);
  const [setThresholdFilter,setSetThresholdFilter]=useState('all');
  const memberGroups=useMemo(()=>statOnlySetGroups(options,cardStep,sets,groups),[options,cardStep,sets,groups]);
  const memberBaseIds=useMemo(()=>new Set([...groups,...memberGroups].map(g=>g.id)),[groups,memberGroups]);
  const sectionRef=useRef<HTMLElement>(null);
- const [jump,setJump]=useState<{kind:'card'|'set';id:string}|null>(null);
+ const [jump,setJump]=useState<EffectCatalogNavigation|null>(initialNavigation??null);
  const openSet=(id:string)=>{setSetThresholdFilter('all');setJump({kind:'set',id});};
  const openCard=(id:number)=>{setFilter('set-member');setSearch(String(id));setLimit(35);setJump({kind:'card',id:String(id)});};
  useEffect(()=>{
@@ -136,7 +137,8 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
    entry.scrollIntoView({block:'start'});
   }
   setJump(null);
- },[jump]);
+  if(initialNavigation)onNavigationHandled?.();
+ },[jump,initialNavigation,onNavigationHandled]);
  const exactSets=useMemo(()=>automaticJerrySetAudit(equipped,cardStep,setSceneMode,unresolvedSetSlots),[equipped,cardStep,setSceneMode,unresolvedSetSlots]);
  const equippedIds=new Set(equipped.map(c=>c.card.id%cardStep));
  const autoCounts=useMemo(automaticCatalogCounts,[]);
@@ -177,8 +179,8 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
     <optgroup label="自動／待明示事件">{automaticCatalogStatusOrder.map(status=><option key={status} value={'auto:'+status}>{automaticCatalogLabels[status]}（{autoCounts[status]} 基底）</option>)}</optgroup></select></label>
   </div>
   <p>符合 {shown.length+shownMembers.length} 個 ID{shownMembers.length?'（其中 '+shownMembers.length+' 個僅套裝成員）':''}{autoFilter?'（'+new Set(shown.map(row=>row.auto.canonicalId)).size+' 基底）':''}；目前顯示 {Math.min(limit,shown.length+shownMembers.length)} 個。</p>
-  {shown.slice(0,limit).map(({group})=><CardDetail key={group.id} group={group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference} links={exactSetLinks(sets,group.id)} onOpenSet={openSet}/>)}
-  {limit>shown.length&&shownMembers.length>0&&<><h4>套裝成員（無單卡特效）</h4>{shownMembers.slice(0,limit-shown.length).map(group=><StatOnlyMemberDetail key={group.id} group={group} equipped={equipped} cardStep={cardStep} links={exactSetLinks(sets,group.id)} onOpenSet={openSet}/>)}</>}
+  {shown.slice(0,limit).map(({group})=><CardDetail key={group.id} group={group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference} links={exactSetLinks(sets,group.id)} onOpenSet={openSet} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(group.id)?initialNavigation.key:undefined}/>)}
+  {limit>shown.length&&shownMembers.length>0&&<><h4>套裝成員（無單卡特效）</h4>{shownMembers.slice(0,limit-shown.length).map(group=><StatOnlyMemberDetail key={group.id} group={group} equipped={equipped} cardStep={cardStep} links={exactSetLinks(sets,group.id)} onOpenSet={openSet} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(group.id)?initialNavigation.key:undefined}/>)}</>}
   {shown.length+shownMembers.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length+shownMembers.length-limit}）</button>}
   <IndependentAdditionPanel options={options} equipped={equipped} cardStep={cardStep}/>
   <h3>卡片套裝（{sets.length} 組）</h3>
