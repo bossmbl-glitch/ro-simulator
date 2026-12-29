@@ -1,5 +1,5 @@
 import {difficultyDisplayOnly} from './difficulty-rule-comparison.ts';
-import {canonicalJson,createVersionRegistry,immutableJson,resolveRule} from './version-core.ts';
+import {assertKey,canonicalJson,createVersionRegistry,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry,RuleSnapshot} from './version-core.ts';
 
 /** Original v1 comparison retained for strict backup replay. */
@@ -59,8 +59,28 @@ export function readManagement(raw:string|null,base:VersionRegistry<unknown>){
   typeof r.id!=='string'||!['site','game-rules'].includes(r.kind)||typeof r.at!=='string'||!Number.isFinite(Date.parse(r.at))||typeof r.title!=='string'||
   typeof r.from!=='string'||typeof r.to!=='string'||!Array.isArray(r.valueKeys)||!Array.isArray(r.evidenceKeys)||
   ![...r.valueKeys,...r.evidenceKeys].every(k=>typeof k==='string')))throw Error('本機管理紀錄格式無效');
+ // Local reads and writes must enforce the same replay contract as backups.
+ // Allow zero candidates, but never append to a shape-valid broken history.
+ if(data.snapshots.length!==data.history.length)throw Error('沒有完整的候選快照與歷史。');
  let registry=base;
- for(const snapshot of data.snapshots)registry=stageRuleSnapshot(registry,snapshot);
+ const ids=new Set<string>();
+ for(const [i,snapshot] of data.snapshots.entries()){
+  const row=data.history[i];
+  assertKey(row.id);
+  if(ids.has(row.id))throw Error('歷史編號重複。');
+  ids.add(row.id);
+  if(!Object.hasOwn(registry.snapshots,row.from))throw Error('候選基準版本不存在。');
+  registry=stageRuleSnapshot(registry,snapshot);
+  const keys=comparisonKeys(registry);
+  const impact=versionImpact(registry,row.from,snapshot.id,keys);
+  const expected={id:row.id,kind:'game-rules',at:row.at,title:'候選快照 '+snapshot.id,from:row.from,to:snapshot.id,
+   valueKeys:impact.values,evidenceKeys:impact.evidence};
+  if(canonicalJson(row)!==canonicalJson(expected)){
+   // Honor only the exact earlier history format, including name/suffix value changes.
+   const legacy=rawVersionImpact(registry,row.from,snapshot.id,keys);
+   if(canonicalJson(row)!==canonicalJson({...expected,valueKeys:legacy.values}))throw Error('候選與歷史差異不一致。');
+  }
+ }
  return {raw,data,registry};
 }
 export function comparisonKeys(registry:VersionRegistry<unknown>){

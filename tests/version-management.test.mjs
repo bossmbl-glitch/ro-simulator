@@ -58,3 +58,17 @@ test('write checks raw bytes inside the exclusive lock and rejects stale, corrup
  }
  assert.equal(writes,1);
 });
+
+test('local management load and write reject shape-valid but inconsistent candidate history',async()=>{
+ const registry=createVersionRegistry([base],base.id),state=readManagement(null,registry);
+ const snapshot={id:'local:history',channel:'history',evidence:e,baseVersionId:base.id,entries:{gear:cell(1.15)}};
+ const next=appendCandidate(state,previewCandidate(registry,base.id,snapshot),'row-history','2026-12-29T01:00:00Z');
+ assert.deepEqual(readManagement(JSON.stringify(next),registry).data,next);
+ for(const edit of [d=>d.history.pop(),d=>d.history[0].to=base.id,d=>d.history[0].valueKeys=[],d=>d.history[0].title='inconsistent',d=>d.history[0].from='absent']){
+  const broken=structuredClone(next);edit(broken);const raw=JSON.stringify(broken);
+  assert.throws(()=>readManagement(raw,registry),/歷史|基準/);
+  let writes=0;const storage={getItem:()=>raw,setItem(){writes++}};
+  await assert.rejects(async()=>saveManagement(storage,{request:async(k,o,fn)=>fn({})},registry,raw,broken));
+  assert.equal(writes,0);
+ }
+});
