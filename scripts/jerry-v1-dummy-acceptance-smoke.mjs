@@ -42,6 +42,8 @@ await withPreview({},async(browser,base)=>{
    assert.ok(await table.locator('[data-damage]').count()>=1);
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});await effects.waitFor();
+   await openDummyDetails(effects.locator('[data-effect-audit]>summary'));
+   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
    assert.match(await effects.innerText(),/141.*圖鑑特效卡 ID/s);
    assert.match(await effects.innerText(),/124.*基底卡種/s);
    assert.equal(await effects.locator('[data-set-id]').count(),27);

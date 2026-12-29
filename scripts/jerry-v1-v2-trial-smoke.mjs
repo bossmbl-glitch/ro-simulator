@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
@@ -17,9 +18,11 @@ await withPreview({},async(browser,base)=>{
     localStorage.setItem(key,JSON.stringify(data));
    },storageKey);
    await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('合成 v2 試卡');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await returnToDummy(page);
    const raw=()=>page.evaluate(key=>localStorage.getItem(key),storageKey);
    await page.waitForFunction(k=>!!JSON.parse(localStorage.getItem(k)).characters.activeId,storageKey);
    const before=await raw();

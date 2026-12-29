@@ -3,12 +3,18 @@ import {runDummyV2Trial,type TrialBase,type TrialConfiguration,type TrialSelecti
 import {dummyV2Sources} from './dummy-v2-report';
 import {sourceNames} from './dummy-v2-labels';
 import type {DummyModelMode} from './dummy-v2-adapter';
+import './dummy-trial-results.css';
 
 const fields:Record<keyof TrialConditions,string>={
  playerHp:'角色固定血量 %',primaryHp:'主目標固定血量 %',hurtGap:'受擊間隔（秒）',incomingDamage:'每次受到的傷害',jerrySignature:'Jerry 倍率',
  currentMaxHp:'目前配裝最大 HP',trialMaxHp:'試用配裝最大 HP',currentRawFlee:'目前配裝原始裝備與卡片迴避 %',trialRawFlee:'試用配裝原始裝備與卡片迴避 %',
 };
 const keys=Object.keys(fields) as (keyof TrialConditions)[];
+const groups=[
+ {id:'shared',label:'共同戰鬥條件',keys:['playerHp','primaryHp','hurtGap','incomingDamage','jerrySignature']},
+ {id:'current',label:'目前配裝條件',keys:['currentMaxHp','currentRawFlee']},
+ {id:'trial',label:'試用配裝條件',keys:['trialMaxHp','trialRawFlee']},
+] as const satisfies readonly {id:string;label:string;keys:readonly (keyof TrialConditions)[]}[];
 const empty=():TrialConditions=>Object.fromEntries(keys.map(key=>[key,''])) as TrialConditions;
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 const signed=(n:number)=>(n>0?'+':'')+format(n);
@@ -37,37 +43,53 @@ export default function DummyV2Trial({base,current,candidate,selection,cardStep,
   try{setResult(runDummyV2Trial(base,current,candidate,selection,cardStep,values,modelMode));setError('');}
   catch(e){setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、試用卡或模型資料無法核對，未產生預覽。');}
  }
- return <section aria-label="v2 試卡唯讀比較" style={{overflowWrap:'anywhere'}}>
-  <p>比較 39 特效 v2 模型；僅依目前與試用配裝的獨立面板基礎估算迴旋斬，並非實測或實戰保證。不移用原配裝實測單次暴擊，不會實際裝卡、扣卡冊或保存歷史。</p>
-  <p>試用 {selection.name}（{selection.key}） · {selection.replacement?'替換孔位 '+selection.replacement.slotId+'（'+selection.replacement.cardKey+'）':'額外試用（不視為合規實際配裝）'}</p>
-  <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 固定間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
-  <p>共用場景（血量比例、受擊、Jerry 倍率）固定；兩套實際最大 HP 和裝備／卡片原始迴避可能不同，請分別確認；不可將面板總迴避當作原始裝備／卡片迴避。</p>
-  <p>目前配置暴擊率 {format(current.panel.crit)}% · 試用暴擊率 {format(candidate.panel.crit)}%。
-   {current.panel.hp!==undefined?' 目前面板估計 HP '+format(current.panel.hp)+'。':''}
-   {candidate.panel.hp!==undefined?' 試用面板估計 HP '+format(candidate.panel.hp)+'。':''}</p>
-  <div className="loadout-fields dummy-fields">
-   {keys.map(k=><label key={k}>{fields[k]}<input type="number" inputMode="decimal" step="any" required value={values[k]} onChange={e=>edit(k,e.target.value)}/></label>)}
+ return <section className="dummy-trial-results" aria-label="v2 試卡唯讀比較">
+  <h3>試用比較</h3>
+  <p className="dummy-trial-notice">迴旋斬 · 39 特效 v2 模型（非實測，不扣卡冊、不修改或保存配裝）</p>
+  <p className="dummy-trial-selection">試用 {selection.name}（{selection.key}） · {selection.replacement?'替換孔位 '+selection.replacement.slotId+'（'+selection.replacement.cardKey+'）':'額外試用（不視為合規實際配裝）'}</p>
+  <p className="dummy-trial-scene">{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 固定間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
+  <details className="dummy-trial-explanation"><summary>模型限制與面板參考</summary>
+   <p>比較 39 特效 v2 模型；僅依目前與試用配裝的獨立面板基礎估算迴旋斬，並非實測或實戰保證。不移用原配裝實測單次暴擊，不會實際裝卡、扣卡冊或保存歷史。</p>
+   <p>目前配置暴擊率 {format(current.panel.crit)}% · 試用暴擊率 {format(candidate.panel.crit)}%。
+    {current.panel.hp!==undefined?' 目前面板估計 HP '+format(current.panel.hp)+'。':''}
+    {candidate.panel.hp!==undefined?' 試用面板估計 HP '+format(candidate.panel.hp)+'。':''}</p>
+  </details>
+  <div className="dummy-trial-condition-groups">
+   {groups.map(group=><fieldset className={'dummy-trial-condition dummy-trial-condition-'+group.id} key={group.id}>
+    <legend>{group.label}</legend>
+    {group.id==='shared'?<p>同一血量比例、受擊與 Jerry 倍率套用兩組配裝。</p>:<p>分別確認各自的最大 HP 與原始裝備／卡片迴避，不用面板總迴避替代。</p>}
+    <div className="loadout-fields dummy-fields">{group.keys.map(k=><label key={k}>{fields[k]}<input type="number" inputMode="decimal" step="any" required value={values[k]} onChange={e=>edit(k,e.target.value)}/></label>)}</div>
+   </fieldset>)}
   </div>
   {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
   <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
    onChange={e=>{setConfirmed(e.target.checked);setResult(undefined);setError('');}}/>我已確認兩套配裝條件，僅使用模型基礎試算</label>
   <button className="loadout-primary" type="button" disabled={!confirmed||!!missing.length} onClick={calculate}>計算 v2 試卡差值</button>
   {error&&<p role="alert">{error}</p>}
-  {result&&<section aria-label="v2 試卡比較結果">
+  {!result&&!error&&<p className="dummy-trial-empty">尚未試算；填完兩套配裝條件並確認後，才會顯示 DPS 比較。</p>}
+  {result&&<section className="dummy-trial-result" aria-label="v2 試卡比較結果" aria-live="polite">
+   <h4>傷害比較（DPS）</h4>
    <p>模型結果（非遊戲實測） · 正值代表試用配置較高。</p>
-   {(['current','candidate'] as const).map(side=><div key={side}>
-    <strong>{side==='current'?'目前配裝':'試用配裝'}</strong>
-    {result[side].unknown.length>0&&<p>未建模（實際傷害未知）：{result[side].unknown.join('、')}</p>}
-    {result[side].support.length>0&&<p>未模擬選技輔助：{result[side].support.join('、')}</p>}
-   </div>)}
-   <table aria-label="v2 試卡 DPS 差值" className="dummy-report">
-    <thead><tr><th>模型／範圍</th><th>目前／試用</th><th>試用差值</th></tr></thead>
+   <table aria-label="v2 試卡 DPS 差值" className="dummy-report dummy-trial-result-table" role="table">
+    <thead><tr role="row"><th scope="col" role="columnheader">模型／範圍</th><th scope="col" role="columnheader">目前配裝</th><th scope="col" role="columnheader">試用配裝</th><th scope="col" role="columnheader">試用差值</th></tr></thead>
     <tbody>{models.flatMap(model=>(['allDps','primaryDps'] as const).map(scope=>{
-     const a=result.current[model]![scope],b=result.candidate[model]![scope];
-     return <tr key={model+scope}><th scope="row">{model==='jerry'?'Jerry':'參考'} · {scope==='allDps'?'全場':'主目標'}</th>
-      <td>{format(a)}／{format(b)}</td><td data-trial-dps-delta={b-a}>{signed(b-a)}</td></tr>;
+     const a=result.current[model]![scope],b=result.candidate[model]![scope],delta=b-a;
+     const percent=a>0?(delta/a)*100:null;
+     return <tr role="row" key={model+scope}><th role="rowheader" scope="row">{model==='jerry'?'Jerry':'參考'} · {scope==='allDps'?'全場':'主目標'}</th>
+      <td role="cell" className="dummy-trial-result-side" data-trial-current-dps={a}><small className="dummy-trial-mobile-label" aria-hidden="true">目前配裝</small><strong>{format(a)}</strong></td>
+      <td role="cell" className="dummy-trial-result-side" data-trial-candidate-dps={b}><small className="dummy-trial-mobile-label" aria-hidden="true">試用配裝</small><strong>{format(b)}</strong></td>
+      <td role="cell" className="dummy-trial-result-delta" data-trial-dps-delta={delta} data-direction={delta>0?'up':delta<0?'down':'equal'}><small className="dummy-trial-mobile-label" aria-hidden="true">試用差值</small><strong>{signed(delta)}</strong>
+       <small>{percent!==null&&Number.isFinite(percent)?<span data-trial-dps-percent={percent}>{signed(percent)}%</span>:a===0?'基準為 0，不計百分比':'百分比無法表示'}</small></td></tr>;
     }))}</tbody>
    </table>
+   <details className="dummy-trial-model-status"><summary>未建模特效與輔助效果（目前 {result.current.unknown.length+result.current.support.length}／試用 {result.candidate.unknown.length+result.candidate.support.length}）</summary>
+    <div className="dummy-trial-model-status-grid">{(['current','candidate'] as const).map(side=><div key={side}>
+     <strong>{side==='current'?'目前配裝':'試用配裝'}</strong>
+     {result[side].unknown.length>0&&<p>未建模（實際傷害未知）：{result[side].unknown.join('、')}</p>}
+     {result[side].support.length>0&&<p>未模擬選技輔助：{result[side].support.join('、')}</p>}
+     {!result[side].unknown.length&&!result[side].support.length&&<p>無上述未建模或輔助項目列入本次清單。</p>}
+    </div>)}</div>
+   </details>
    <details><summary>試卡傷害來源（目前／試用）</summary>
     <ul>{models.map(model=><li key={model}>{model==='jerry'?'Jerry':'參考'}
      <ul>{dummyV2Sources.filter(source=>source==='direct'||[result.current,result.candidate].some(side=>side.activeEffects.some(effect=>effect===(source==='pillarBurn'?'pillar':source))))

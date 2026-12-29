@@ -10,7 +10,7 @@ await withPreview({},async(browser,base)=>{
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   await page.goto(new URL('?page=card-loadout',base).href,{waitUntil:'networkidle'});
    const profiles=page.locator('.simulation-profiles');await profiles.waitFor();
    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')));
    const job=page.getByRole('combobox',{name:'配裝職業',exact:true});

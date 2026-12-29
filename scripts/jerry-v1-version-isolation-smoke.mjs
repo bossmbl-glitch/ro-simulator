@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
@@ -28,9 +29,11 @@ await withPreview({},async(browser,base)=>{
     localStorage.setItem(key,JSON.stringify(data));
    },storageKey);
    await page.reload({waitUntil:'networkidle'});
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('合成副本');
    await click('新增模擬角色');
+   await returnToDummy(page);
    await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const metrics=page.locator('.dummy-metrics');
    await metrics.first().waitFor();
@@ -98,6 +101,7 @@ await withPreview({},async(browser,base)=>{
    await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    await metrics.first().waitFor();
    assert.deepEqual(await metrics.allTextContents(),live);
+   await openDummyManagement(page);
    await profiles.getByText('歷史快照（1）',{exact:true}).click();
    const history=await profiles.innerText();
    assert.ok(history.includes('當時 GS：'+gs.value.toLocaleString('zh-TW')));

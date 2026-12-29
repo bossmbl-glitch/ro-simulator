@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import {wrapDummyV2} from '../src/historical-dps.ts';
 import {captureDummyV2} from '../src/dummy-v2-adapter.ts';
@@ -11,15 +12,17 @@ await withPreview({},async(browser,base)=>{
   try{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummy.waitFor();
-   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await dummyCompare(dummy);
+   await openDummyManagement(page);
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await returnToDummy(page);await dummyCompare(dummy);
    const bag=await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    const saveDps=dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true});
    assert.equal(await saveDps.isEnabled(),false);
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('木樁歷史測試');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
-   await dummyCompare(dummy);
+   await returnToDummy(page);await dummyCompare(dummy);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    assert.equal(await saveDps.isEnabled(),true);
    const initialRaw=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
@@ -177,6 +180,8 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('combobox',{name:/^排名依據/}).selectOption('all');assert.deepEqual(await amounts(),all);
    await dummy.getByLabel('測試時間（秒）',{exact:true}).fill('1');assert.notDeepEqual(await amounts(),all);
    assert.deepEqual((await snapshots())[0].result.dps,frozen);
+   assert.doesNotMatch(await dummy.innerText(),/hans-ro-fanwiki|ro\.hans-webgametw\.com/);
+   await openDummyManagement(page);
    await profiles.getByRole('button',{name:'保存角色快照',exact:true}).click();
    const ordinary=(await snapshots())[1].result.dps;
    assert.equal(ordinary.status,'not-recorded','ordinary GS snapshot must not reuse stale DPS');
@@ -190,7 +195,6 @@ await withPreview({},async(browser,base)=>{
 
 
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
-   assert.doesNotMatch(await dummy.innerText(),/hans-ro-fanwiki|ro\.hans-webgametw\.com/);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    // Exercise the real reader in this isolated context only. Keep the v1 and GS snapshots.
    const first=(await snapshots())[0];
@@ -260,10 +264,11 @@ async function checkMixedTrace(browser,base,width){
    localStorage.setItem(key,JSON.stringify(state));
   },{key,selected});
   await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
+  await openDummyManagement(page);
   const profiles=page.locator('.simulation-profiles');
   await profiles.getByLabel('角色名稱',{exact:true}).fill('合成特效追溯驗收');
   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
-  await dummyCompare(dummy);
+  await returnToDummy(page);await dummyCompare(dummy);
   for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','6'],
    ['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','1']]){
    await dummy.getByLabel(label,{exact:true}).fill(value);

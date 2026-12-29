@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import talents from '../public/data/talents.json' with {type:'json'};
@@ -20,7 +21,9 @@ await withPreview({},async(browser,base)=>{
    const chooser=role.getByRole('combobox',{name:'目前角色技能',exact:true});
    assert.equal(await chooser.locator('option[value="cross_ripper_slasher"]').isDisabled(),true);
    assert.equal(await chooser.locator('option[value="rolling_cutter"]').isDisabled(),false);
+   await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
+   await returnToDummy(page);
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
    const measured=observed.getByRole('combobox',{name:'實測技能',exact:true});
    await measured.waitFor();await measured.selectOption('firebolt');

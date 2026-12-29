@@ -1,0 +1,47 @@
+/* RC14 trial comparison: only this transient, read-only component. */
+.dummy-acceptance .dummy-trial-results {
+ display:grid;gap:.65rem;min-width:0;max-width:100%;overflow-wrap:anywhere;
+}
+.dummy-acceptance .dummy-trial-results :is(h3,h4,p){margin:0}
+.dummy-acceptance .dummy-trial-results h3{font-size:1.17rem;color:var(--dummy-text)}
+.dummy-acceptance .dummy-trial-notice,.dummy-acceptance .dummy-trial-scene{font-size:.86rem;color:var(--dummy-muted)}
+.dummy-acceptance .dummy-trial-selection{font-weight:600;color:var(--dummy-text)}
+.dummy-acceptance .dummy-trial-explanation{font-size:.85rem;color:var(--dummy-muted)}
+.dummy-acceptance .dummy-trial-explanation p{margin:.4rem 0}
+.dummy-acceptance .dummy-trial-condition-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;min-width:0}
+.dummy-acceptance .dummy-trial-condition{border:1px solid var(--dummy-edge);border-radius:8px;min-width:0;margin:0;padding:.65rem;background:var(--dummy-paper)}
+.dummy-acceptance .dummy-trial-condition-shared{grid-column:1/-1}
+.dummy-acceptance .dummy-trial-condition legend{font-weight:600;color:var(--dummy-gold);padding:0 .35rem}
+.dummy-acceptance .dummy-trial-condition p{font-size:.8rem;color:var(--dummy-muted);margin:0 0 .5rem}
+.dummy-acceptance .dummy-trial-condition .dummy-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
+.dummy-acceptance .dummy-trial-condition-shared .dummy-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dummy-acceptance .dummy-trial-condition label{min-width:0;font-size:.83rem;display:grid;gap:.25rem}
+.dummy-acceptance .dummy-trial-condition input{min-width:0;width:100%;box-sizing:border-box;min-height:38px}
+.dummy-acceptance .dummy-trial-results .loadout-primary{min-height:44px;width:100%;margin:0}
+.dummy-acceptance .dummy-trial-results .dummy-check{margin:.1rem 0;align-items:flex-start}
+.dummy-acceptance .dummy-trial-empty{color:var(--dummy-muted);padding:.75rem;border:1px solid var(--dummy-edge);border-radius:8px}
+.dummy-acceptance .dummy-trial-result{display:grid;gap:.55rem;min-width:0}
+.dummy-acceptance .dummy-trial-result h4{font-size:1.1rem;color:var(--dummy-gold)}
+.dummy-acceptance .dummy-trial-result-table{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:.3rem;min-width:0}
+.dummy-acceptance .dummy-trial-result-table th:first-child{width:23%}
+.dummy-acceptance .dummy-trial-result-table th{background:var(--dummy-paper);color:var(--dummy-text);font-size:.86rem;text-align:center;border:0}
+.dummy-acceptance .dummy-trial-result-table tbody th{text-align:start}
+.dummy-acceptance .dummy-trial-result-table td{border:1px solid var(--dummy-edge);border-radius:7px;background:var(--dummy-raised);vertical-align:middle;text-align:center;padding:.55rem .35rem}
+.dummy-acceptance .dummy-trial-result-table td strong{display:block;font-size:1.08rem;color:var(--dummy-gold);font-variant-numeric:tabular-nums}
+.dummy-acceptance .dummy-trial-result-table td[data-direction=up] strong{color:var(--jerry-success,#a3ceb4)}
+.dummy-acceptance .dummy-trial-result-table td[data-direction=down] strong{color:var(--jerry-danger,#dda59c)}
+.dummy-acceptance .dummy-trial-result-table td small{font-size:.75rem;margin-top:.2rem}
+.dummy-acceptance .dummy-trial-result-table td .dummy-trial-mobile-label{display:none}
+.dummy-acceptance .dummy-trial-model-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;padding:.55rem 0}
+.dummy-acceptance .dummy-trial-model-status-grid>div{border:1px solid var(--dummy-edge);border-radius:7px;background:var(--dummy-paper);padding:.55rem;min-width:0}
+.dummy-acceptance .dummy-trial-model-status-grid p{margin:.3rem 0}
+@media(max-width:680px){
+ .dummy-acceptance .dummy-trial-condition-groups,.dummy-acceptance .dummy-trial-model-status-grid{grid-template-columns:minmax(0,1fr)}
+ .dummy-acceptance .dummy-trial-condition-shared .dummy-fields{grid-template-columns:minmax(0,1fr)}
+ .dummy-acceptance .dummy-trial-result-table,.dummy-acceptance .dummy-trial-result-table tbody{display:block}
+ .dummy-acceptance .dummy-trial-result-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .dummy-acceptance .dummy-trial-result-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin-bottom:.65rem}
+ .dummy-acceptance .dummy-trial-result-table tbody th:first-child{grid-column:1/-1;width:auto;text-align:start;padding:.3rem}
+ .dummy-acceptance .dummy-trial-result-table td .dummy-trial-mobile-label{display:block;margin:0 0 .2rem}
+ .dummy-acceptance .dummy-trial-result-table td.dummy-trial-result-delta{grid-column:1/-1}
+}

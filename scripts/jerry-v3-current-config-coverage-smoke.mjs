@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {dummyCompare,openDummyDetails,openV2Fields,chooseDummyTrial} from './dummy-acceptance-helpers.mjs';
@@ -12,9 +13,10 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const selected={'main:0':'4487:0:6','main:1':'300009:0:6','main:2':'4688:0:6','garment:0':'4988:0:6','armor:0':'4220:0:6','head-top:0':'4311:0:6','accessory-left:0':'4430:0:6','accessory-right:0':'4430:0:5'};
    await page.evaluate(({key,selected})=>{const state=JSON.parse(localStorage.getItem(key));state.draft={...state.draft,job:'guillotine_cross',off:'shield',selected,statPlan:{...state.draft.statPlan,other:{...state.draft.statPlan.other,luk:400}}};localStorage.setItem(key,JSON.stringify(state));},{key,selected});
    await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('RC10目前配裝涵蓋驗收');
-   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();await dummyCompare(dummy);
+   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();await returnToDummy(page);await dummyCompare(dummy);
    const summary=dummy.locator('[data-current-config-coverage]');await openDummyDetails(summary.locator('summary').first());
    assert.match(await summary.innerText(),/本場未完成現行 V2／固定命中計算/);
    for(const [category,n] of [['shared-v2',3],['reference',2],['panel-only',2],['unknown',1]]){
@@ -60,7 +62,9 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    // Fixed-hit path also uses same current configuration summary, no role data write.
+   await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
+   await returnToDummy(page);
    await dummyCompare(dummy);
    await openDummyDetails(dummy.getByText('其他職業／技能：實測命中模型',{exact:true}));
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});

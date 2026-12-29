@@ -110,6 +110,8 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   }
  }
  return <section aria-label="v2 唯讀試算" style={{overflowWrap:'anywhere'}}>
+  <p className="loadout-effects">模型試算，非實戰；不自動保存、不扣庫存。已建模特效 {abilities.length} 張，未建模與輔助效果不計入傷害。</p>
+  <details className="dummy-detail"><summary>本次模型條件、卡片與來源說明</summary>
   <p>模型不自動保存；單側只運算所選模型，同條件雙側比較才可保存完整 v2 歷史。伊芙莉特刷新在 v2 會把剩餘傷害重分六跳，遊戲實際規則待確認。 火山爆竹在 v2 依圖鑑分開處理彈跳及單獨打回的冷卻；併發累積的實戰結算尚未確認。</p>
   <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
   <p>暴擊率 {base.crit}% · 暴擊倍率 ×{base.critMultiplier} · 持續傷害加成 {base.dotBonus}% · HP 加成 {base.hpBonus}% · 燃燒暴擊 {base.burnCrit?'開':'關'} · 參考招牌 ×{reference}</p>
@@ -117,6 +119,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
   {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}
+  </details>
   <p>下列條件只供 v2 使用，請依已知數值填寫。無受擊請將間隔與傷害填 0，未套用 Jerry 招牌請填 1。{panelHp!==undefined&&'面板估計最大 HP 為 '+panelHp+'。'}</p>
   <details className="dummy-detail"><summary>進階觸發與場景條件（必須核對）</summary>
   <div className="loadout-fields dummy-fields">
@@ -129,6 +132,9 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
    onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>我已核對本次場景與 v2 條件</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>計算 v2 預覽</button>
   {error&&<p role="alert">{error}</p>}
+  {!pair&&!single&&<div className="dummy-empty-metrics" aria-label="尚未試算結果">
+   {['全場 DPS','主目標 DPS','總傷害'].map(label=><div key={label}><span>{label}</span><strong>—</strong><small>尚未試算</small></div>)}
+  </div>}
   {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
    [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
    configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="v2 模型傷害排名"/>}

@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {withPreview} from './preview-browser.mjs';
+import {dummyCompare,chooseDummyTrial,openDummyDetails} from './dummy-acceptance-helpers.mjs';
+
+// RC14 layout regression: compare actual data with exact side-specific conditions;
+// no role/profile/inventory writes from trial view. All values are synthetic.
+await withPreview({},async(browser,base)=>{
+ for(const width of [360,390,1280]){
+  const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
+   const storageKey='ro-simulator:card-loadout:v1';
+   await dummy.waitFor();await page.waitForFunction(k=>!!localStorage.getItem(k),storageKey);
+   await page.evaluate(key=>{
+    const data=JSON.parse(localStorage.getItem(key));data.draft.job='guillotine_cross';
+    data.draft.selected={...data.draft.selected,'accessory-left:0':'4430:0:6'};
+    localStorage.setItem(key,JSON.stringify(data));
+   },storageKey);
+   await page.reload({waitUntil:'networkidle'});
+   await dummyCompare(dummy);const before=await page.evaluate(k=>localStorage.getItem(k),storageKey);
+   await chooseDummyTrial(dummy,'4238');
+   const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
+   await compare.waitFor();
+   const currentGroup=compare.getByRole('group',{name:'目前配裝條件',exact:true});
+   const candidateGroup=compare.getByRole('group',{name:'試用配裝條件',exact:true});
+   const sharedGroup=compare.getByRole('group',{name:'共同戰鬥條件',exact:true});
+   assert.equal(await sharedGroup.getByRole('spinbutton').count(),5);
+   assert.equal(await currentGroup.getByRole('spinbutton').count(),2);
+   assert.equal(await candidateGroup.getByRole('spinbutton').count(),2);
+   const calculate=compare.getByRole('button',{name:'計算 v2 試卡差值',exact:true});
+   const confirm=compare.getByRole('checkbox',{name:'我已確認兩套配裝條件，僅使用模型基礎試算',exact:true});
+   const report=compare.getByRole('region',{name:'v2 試卡比較結果',exact:true});
+   assert.equal(await report.count(),0);assert.equal(await calculate.isEnabled(),false);
+   for(const [label,value] of [
+    ['角色固定血量 %','100'],['主目標固定血量 %','100'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1'],
+    ['目前配裝最大 HP','500'],['試用配裝最大 HP','600'],
+    ['目前配裝原始裝備與卡片迴避 %','0'],['試用配裝原始裝備與卡片迴避 %','0'],
+   ]) await compare.getByLabel(label,{exact:true}).fill(value);
+   assert.equal(await calculate.isEnabled(),false);
+   await confirm.check();await calculate.click();await report.waitFor();
+   const table=report.getByRole('table',{name:'v2 試卡 DPS 差值',exact:true});await table.waitFor();
+   const rows=await table.locator('tbody tr').evaluateAll(nodes=>nodes.map(row=>{
+    const a=row.querySelector('[data-trial-current-dps]'),b=row.querySelector('[data-trial-candidate-dps]'),d=row.querySelector('[data-trial-dps-delta]');
+    return {a:Number(a.dataset.trialCurrentDps),b:Number(b.dataset.trialCandidateDps),delta:Number(d.dataset.trialDpsDelta),
+     percent:d.querySelector('[data-trial-dps-percent]')?.dataset.trialDpsPercent,
+     currentRect:a.getBoundingClientRect().toJSON(),candidateRect:b.getBoundingClientRect().toJSON()};
+   }));
+   assert.equal(rows.length,4);
+   for(const row of rows){
+    assert.ok(Number.isFinite(row.a)&&Number.isFinite(row.b)&&Number.isFinite(row.delta));
+    assert.equal(row.delta,row.b-row.a);
+    if(row.a>0)assert.equal(Number(row.percent),(row.delta/row.a)*100);else assert.equal(row.percent,undefined);
+    assert.ok(row.currentRect.width>0&&row.candidateRect.width>0,'both DPS values visible');
+    assert.ok(row.candidateRect.left>=row.currentRect.right-1,'baseline and trial are side-by-side, not overlapping');
+   }
+   await openDummyDetails(report.getByText('試卡傷害來源（目前／試用）',{exact:true}));
+   assert.equal(await report.getByText(/連鎖閃電：未配置／.*正傷害/).count(),2);
+   await openDummyDetails(report.getByText(/未建模特效與輔助效果（目前/));
+   assert.equal(await report.getByRole('button',{name:/保存/}).count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   await sharedGroup.getByLabel('主目標固定血量 %',{exact:true}).fill('90');
+   assert.equal(await report.count(),0,'any condition edit invalidates previous result');
+   assert.equal(await calculate.isEnabled(),false);
+   assert.equal(await confirm.isChecked(),false);
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),storageKey),before);
+   assert.deepEqual(errors,[]);
+   console.log('PASS trial workbench '+width+'px: grouped nine required fields, paired actual DPS, exact delta/percent, no overlap/overflow, stale result cleared/no writes');
+  }finally{await context.close();}
+ }
+});

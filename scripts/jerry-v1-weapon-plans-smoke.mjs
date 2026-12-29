@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy,compactRoleSelector} from './dummy-role-navigation.mjs';
 import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
@@ -41,7 +42,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await raw(),before);
    await compare.click();await table.waitFor();
    const click=name=>page.getByRole('button',{name,exact:true}).click();
-   await click('手動配裝');await click('武器方案 3');await click('傷害木樁');await dummyCompare(dummy);
+   await click('武器方案 3');await dummyCompare(dummy);
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await table.count(),0);
    const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();
@@ -57,19 +58,21 @@ await withPreview({},async(browser,base)=>{
    assert.equal((await stored()).draft.dummyPreferences.duration,'10');
    assert.equal((await stored()).draft.dummyPreferences.gap,'1');
    assert.deepEqual((await stored()).owned,prior.owned);
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('場景 A');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    await profiles.getByLabel('角色名稱',{exact:true}).fill('場景 B');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await returnToDummy(page);
    if(!await saveScene.isVisible())await dummy.getByText('木樁場景偏好',{exact:true}).click();
    await duration.fill('20');await measured.fill('123');await saveScene.click();
    const second=await stored();
    assert.equal(second.draft.dummyPreferences.duration,'20');
    assert.equal(Object.hasOwn(second.draft.dummyPreferences,'measured'),false);
-   await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).selectOption({label:'場景 A'});
+   await compactRoleSelector(page).selectOption({label:'場景 A'});
    assert.equal(await duration.inputValue(),'10');
-   await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).selectOption({label:'場景 B'});
+   await compactRoleSelector(page).selectOption({label:'場景 B'});
    assert.equal(await duration.inputValue(),'20');
    await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
    assert.equal(await duration.inputValue(),'20');assert.equal(await measured.inputValue(),'');

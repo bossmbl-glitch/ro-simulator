@@ -11,7 +11,7 @@ import {parseRoleImport,prepareRoleImportWorkspace,roleImportDuplicates,roleImpo
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
 import {loadoutWriteBaseline,requireLoadoutBaseline,StaleLoadoutError} from './loadout-write-baseline';
-import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile} from './simulation-workspace.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile,switchSimulationDraft} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison';
 import {matchesHistory,type RecordedModelDps} from './historical-dps';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
@@ -57,6 +57,7 @@ import {observedCardPrice,MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_D
 import './card-loadout.css';
 import './inventory-accept.css';
 import './role-workspace.css';
+import './dummy-role-header.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
 import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPlanNames,socketCaps,socketLayout,switchPlan,migrateFullSchemes,copyScheme,resolveEquipment,dummyInputs,weaponCandidates} from './weapon-plans';
@@ -418,6 +419,24 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'|'dummy'>(()=>
   TrainingDummy&&new URLSearchParams(location.search).get('dummy')==='1'?'dummy':vitLink||observedPanel?'stats':'gear');
  const [dummyOpened,setDummyOpened]=useState(workspaceView==='dummy');
+ const roleManagerJump=useRef(false);
+ useEffect(()=>{
+  if(workspaceView==='dummy'||!roleManagerJump.current)return;
+  roleManagerJump.current=false;
+  const manager=document.getElementById('loadout-role-manager');
+  if(manager){
+   const details=manager.querySelector<HTMLDetailsElement>('details.simulation-profiles');
+   if(details)details.open=true;
+   manager.scrollIntoView({block:'start'});
+   manager.querySelector('summary')?.focus({preventScroll:true});
+  }
+ },[workspaceView]);
+ function openRoleManager(){
+  if(workspaceView==='dummy'){
+   roleManagerJump.current=true;
+   setWorkspaceView('gear');
+  } else document.getElementById('loadout-role-manager')?.scrollIntoView({block:'start'});
+ }
  useEffect(()=>{
   if(!TrainingDummy)return;
   const url=new URL(location.href);
@@ -1058,6 +1077,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   if(restored)loadDraft(restored);
   return true;
  }
+ function switchDummyRole(id:string){
+  const profile=characters.profiles[id];
+  if(id&&(!profile||profile.rulesVersionId!==CURRENT_MODEL)){
+   setNotice('此角色規則版本尚未接入，請至角色與歷史管理查看。');
+   return;
+  }
+  if((characters.activeId??'')===id)return;
+  // Same transaction as the full role manager: capture the old draft, then
+  // explicitly switch to the target workspace. No inventory mutation.
+  const copy=(value:Draft):Draft=>JSON.parse(JSON.stringify(value));
+  const next=switchSimulationDraft(characters,id||null,copy(draft));
+  setNotice(commitProfileWorkspace(next.workspace,copy(next.draft))?'已切換模擬角色，卡冊不變。':'無法保存角色切換；原角色與草稿未變。');
+ }
  const activeSnapshotProfile=characters.activeId?characters.profiles[characters.activeId]:undefined;
  const saveDummyPreferences=(!readError&&(!activeSnapshotProfile||activeSnapshotProfile.rulesVersionId===CURRENT_MODEL))?(preferences:DummyPreferences):boolean=>{
   if(!isDummyPreferences(preferences))return false;
@@ -1463,13 +1495,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">
-  <div className="loadout-role-header">
+  {workspaceView!=='dummy'&&<div className="loadout-role-header">
    <strong>{characters.activeId?characters.profiles[characters.activeId]?.name:'目前工作區（未另存）'}</strong>
-   <button type="button" onClick={()=>document.getElementById('loadout-role-manager')?.scrollIntoView({block:'start'})}>角色與歷史管理</button>
+   <button type="button" onClick={openRoleManager}>角色與歷史管理</button>
    <button type="button" onClick={()=>setShowInventory(true)}>我的庫存</button>
    <button type="button" onClick={()=>setShowAscension(true)}>升階目標</button>
    <button type="button" className="loadout-primary" onClick={()=>{setFit(null);setShowFit(true);}}>自動配卡</button>
-  </div>
+  </div>}
   {readError&&<p role="alert">{readError} 請至頁尾私人更新管理匯出本機原始資料，再還原有效備份。此時的編輯不會自動保存。</p>}
   {externalConflict ? <p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。先匯出未保存草稿，再重新載入；不要直接覆蓋新存檔。</p> : storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
@@ -1481,7 +1513,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </Panel>
    {renderInventoryEditor()}
   </>}
-  <section className="loadout-scheme-bar" aria-label="完整配裝方案">
+  {workspaceView!=='dummy'&&<section className="loadout-scheme-bar" aria-label="完整配裝方案">
    <div className="loadout-workspace-nav loadout-weapon-plans" role="group" aria-label="配裝方案">
     {weaponPlanNames.map((name,index)=>{
      const chosen=index===weaponPlans.active;
@@ -1516,7 +1548,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     {TrainingDummy&&<button type="button" onClick={()=>{setDummyOpened(true);setWorkspaceView('dummy');}}>前往同條件傷害木樁比較</button>}
    </div>}
    <small>四方案各自保存全身裝備、插卡、孔位、職業、素質與天賦；實際卡冊共用，不扣庫存。</small>
-  </section>
+  </section>}
   <div className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
    <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>setWorkspaceView('gear')}>手動配裝</button>
    <button type="button" aria-pressed={workspaceView==='cards'} onClick={()=>setWorkspaceView('cards')}>裝備插卡</button>
@@ -1525,15 +1557,38 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <button type="button" aria-pressed={workspaceView==='stats'} onClick={()=>setWorkspaceView('stats')}>角色狀態</button>
    {TrainingDummy&&<button type="button" aria-pressed={workspaceView==='dummy'} onClick={()=>{setDummyOpened(true);setWorkspaceView('dummy');}}>傷害木樁</button>}
   </div>
-  <div className="loadout-fields loadout-role-fields">
+  {workspaceView==='dummy'&&<section className="dummy-role-header" aria-label="木樁角色與配裝方案">
+   <label className="dummy-role-picker"><span>模擬角色</span>
+    <select aria-label="目前木樁模擬角色" value={characters.activeId??''} disabled={!!readError||externalConflict} onChange={event=>switchDummyRole(event.target.value)}>
+     <option value="">目前工作區（未另存）</option>
+     {Object.values(characters.profiles).map(p=><option key={p.id} value={p.id} disabled={p.rulesVersionId!==CURRENT_MODEL}>{p.name}{p.rulesVersionId!==CURRENT_MODEL?'（歷史版本）':''}</option>)}
+    </select>
+    <small title={rules.jobs.find(j=>j.id===context.job)?.name??context.job}>{rules.jobs.find(j=>j.id===context.job)?.name??context.job}</small>
+   </label>
+   <div className="dummy-role-schemes">
+    <span>配裝方案</span>
+    <div role="group" aria-label="配裝方案" className="dummy-role-scheme-buttons">
+     {weaponPlanNames.map((name,index)=>{
+      const chosen=index===weaponPlans.active;
+      const label=weaponPlans.names?.[index]??name;
+      return <button type="button" key={index} aria-label={'武器'+name} aria-pressed={chosen}
+       title={label+(!chosen&&!weaponPlans.stored[index]?'（未設定，切換時複製目前配裝）':'')} disabled={!!readError||externalConflict}
+       onClick={()=>switchWeaponPlan(index)}>{index+1}</button>;
+     })}
+    </div>
+    <small title={weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]}>{weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]} · 使用中</small>
+   </div>
+   <button type="button" className="dummy-role-management-link" onClick={openRoleManager}>角色與歷史管理<span aria-hidden="true"> ↗</span></button>
+  </section>}
+  {workspaceView!=='dummy'&&<div className="loadout-fields loadout-role-fields">
    <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
    </select></label>
    <label>職業<select aria-label="配裝職業" value={context.job} onChange={event => {changeJob(event.target.value);update('baselineCardGs',null);}}>
     {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
    </select></label>
-  </div>
-  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
+  </div>}
+  {workspaceView!=='dummy'&&undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   {workspaceView==='gear'&&<section className="loadout-gear-view" aria-label="手動配裝">
    <div className="loadout-gear-total" aria-live="polite">
     <span>預估總 GS</span> <strong>{gearTotal.toLocaleString('zh-TW')}</strong>
@@ -1954,6 +2009,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </aside>}
   </div>
 
+  <div className="loadout-management-area" hidden={workspaceView==='dummy'}>
   <div id="loadout-role-manager">
   <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
   <details className="loadout-section" aria-label="新增角色匯入">
@@ -2011,6 +2067,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </label>
    {backupStatus && <p role="status">{backupStatus}</p>}
   </section>
+  </div>
   {showCompare && left && right && <Panel title="比較存檔" onClose={() => setShowCompare(false)}>
    <div className="loadout-fields">{compare.map((value,side) =>
     <label key={side}>{side === 0 ? '左側配裝' : '右側配裝'}<select value={value} onChange={event => {

@@ -1,3 +1,4 @@
+import {openDummyManagement} from './dummy-role-navigation.mjs';
 import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
@@ -28,6 +29,7 @@ await withPreview({},async(browser,base)=>{
    localStorage.setItem(k,JSON.stringify(data));
   },key);
   await page.reload({waitUntil:'networkidle'});
+  await openDummyManagement(page);
   const profiles=page.locator('.simulation-profiles');
   await profiles.getByLabel('角色名稱',{exact:true}).fill('跨模組合成角色');
   await click('新增模擬角色');

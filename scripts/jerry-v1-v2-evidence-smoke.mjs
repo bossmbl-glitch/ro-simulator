@@ -14,6 +14,7 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
    await effects.waitFor();
+   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
    for(const id of ids){
     await effects.getByLabel('卡片特效搜尋').fill(String(id));
     const card=effects.locator('[data-card-id="'+id+'"]');

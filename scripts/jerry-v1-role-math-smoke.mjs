@@ -11,7 +11,7 @@ await withPreview({},async(browser,base)=>{
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   try{
-   await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   await page.goto(new URL('?page=card-loadout',base).href,{waitUntil:'networkidle'});
    await page.locator('.simulation-profiles').waitFor();
    await page.evaluate(packed=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));

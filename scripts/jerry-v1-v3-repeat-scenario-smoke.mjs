@@ -10,6 +10,7 @@ await withPreview({},async(browser,base)=>{
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummy.waitFor();
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});await effects.waitFor();
+   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
    const before=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    async function open(id){
     await effects.getByLabel('卡片特效搜尋').fill(String(id));

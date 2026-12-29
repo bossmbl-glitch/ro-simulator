@@ -17,6 +17,8 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});await effects.waitFor();
    const search=effects.getByLabel('卡片特效搜尋'),filter=effects.getByLabel('模型涵蓋篩選');
    assert.equal(await effects.locator('[data-stat-only-set-member]').count(),0,'default special-only list unchanged');
+   await openDummyDetails(effects.locator('[data-effect-audit]>summary'));
+   await openDummyDetails(effects.locator('[data-effect-sets]>summary'));
    assert.match(await effects.locator('[data-auto-catalog-summary]').innerText(),/部分自動參考 24.*既有共用 V2 39.*須明示事件 60.*數值待證 1/);
    const setFilter=effects.getByRole('combobox',{name:'套裝門檻篩選',exact:true});
    for(const set of sets){
@@ -47,7 +49,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    }
    // A direct set-name search finds stat-only membership without classifying it as a special effect.
    await filter.selectOption('all');await search.fill('龜甲陣');
-   assert.equal(await effects.locator('[data-stat-only-set-member]').count(),4);
+   assert.equal(await effects.locator('[data-choice-stat-only=true]').count(),4);
    await filter.selectOption('auto:automatic-partial');assert.equal(await effects.locator('[data-stat-only-set-member]').count(),0);
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
    assert.deepEqual(errors,[]);

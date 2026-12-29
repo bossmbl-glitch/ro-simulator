@@ -23,6 +23,7 @@ import {DummyCurrentConfigCoverage} from './DummyCurrentConfigCoverage';
 import {DummyBattleReport} from './DummyBattleReport';
 import {excludedEffects} from './dummy-v2-status';
 import './dummy-acceptance.css';
+import './dummy-workbench.css';
 import type {TalentCatalog} from './talents';
 import type {SkillCatalog} from './skills';
 import type {loadoutTalentEffects} from './loadout-talents';
@@ -327,14 +328,25 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   </details>
  );
  return <section className="loadout-section loadout-training-dummy dummy-acceptance" aria-label="傷害木樁">
-  <header className="dummy-header"><div><h2>傷害木樁</h2><p>目前角色職業 {job} · 目前武器方案與精確卡片 · 已記錄技能 {Object.keys(records[job]??{}).length} 筆（已學及被動生效仍依證據核對）</p></div>
+  <header className="dummy-header"><div><h2>傷害木樁</h2><p>先選技能與場景，再查看模型傷害及觸發詳情。</p></div>
    <label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');captureCoverage(null);setCaptureNotice('');}}>
     <option value="jerry">Jerry 現行模型（預設）</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
    </select></label>
   </header>
-  <p className="loadout-effects">選擇單側只計算該模型，雙側比較才運算兩組。來源、卡片完整機制與實測未知均明示，不拿其他職業倍率填補。</p>
+  <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
+   {tabs.map(([id,label],index)=><button type="button" role="tab" id={'dummy-tab-'+id} aria-selected={tab===id} aria-controls={'dummy-panel-'+id}
+    tabIndex={tab===id?0:-1} key={id} onClick={()=>setTab(id)} onKeyDown={event=>{
+     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+     const at=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length;
+     setTab(tabs[at][0]);document.getElementById('dummy-tab-'+tabs[at][0])?.focus();
+    }}>{label}</button>)}
+  </nav>
+  <section role="tabpanel" aria-labelledby="dummy-tab-report" id="dummy-panel-report" hidden={tab!=='report'}>
+   <div className={'dummy-workbench'+(isCutter?' dummy-workbench-cutter':'')}>
+    <div className="dummy-workbench-settings">
+     <h3 className="dummy-workbench-heading">01　試算設定</h3>
   {skillCatalogError?<p role="alert">技能圖鑑載入失敗，暫停角色技能模型。</p>:!skillLinkage?<p role="status">正在核對角色技能…</p>:<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={isCutter}/>}
-  {isCutter&&<>  <p className="loadout-effects">目前角色迴旋斬模型 · 讀取武器方案、角色數值、天賦與插卡；模型推估非實戰。</p>
+  {isCutter&&<>  <p className="loadout-effects">迴旋斬配裝推估（非實戰）。</p>
   <p data-level-source={levelSource}>{levelSource==='recorded'?'採用角色手填記錄':'獨立手動試算'} · 迴旋斬 {validLevel?'Lv.'+skillLevel:'請填 1–30 整數'}。{record.reason}（不判定已學）。{measuredHit>0&&'單次暴擊已手填，直傷不套用等級倍率。'}</p>
   <div className="dummy-box dummy-scene-card">
     <h3>戰鬥環境</h3>
@@ -372,16 +384,9 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     </details>
   </div>
 </>}
-  <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
-   {tabs.map(([id,label],index)=><button type="button" role="tab" id={'dummy-tab-'+id} aria-selected={tab===id} aria-controls={'dummy-panel-'+id}
-    tabIndex={tab===id?0:-1} key={id} onClick={()=>setTab(id)} onKeyDown={event=>{
-     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
-     const at=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length;
-     setTab(tabs[at][0]);document.getElementById('dummy-tab-'+tabs[at][0])?.focus();
-    }}>{label}</button>)}
-  </nav>
-  <section role="tabpanel" aria-labelledby="dummy-tab-report" id="dummy-panel-report" hidden={tab!=='report'}>
-   <DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>
+    </div>
+    <div className="dummy-workbench-results">
+     <h3 className="dummy-workbench-heading">02　傷害結果</h3>
    {!isCutter&&<p>此職業／技能不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
   <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>{setShowObservedSkill(e.currentTarget.open);if(!e.currentTarget.open)captureCoverage(null)}}>
    <summary>其他職業／技能：實測命中模型</summary>
@@ -506,13 +511,20 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
 
     </details>
    </>}
+   <DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>
+    </div>
+   </div>
+   <details className="dummy-box dummy-detail dummy-advanced-note"><summary>模型規則與來源限制</summary>
+    <p className="loadout-effects">選擇單側只計算該模型，雙側比較才運算兩組。來源、卡片完整機制與實測未知均明示，不拿其他職業倍率填補。</p>
+   </details>
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
    {tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
-   <div className="dummy-box"><h3>試用卡片與替換</h3><p>只做模型試用，不會改實際配裝、庫存或角色歷史。</p>
+   <div className="dummy-trial-workbench">
+   <div className="dummy-box dummy-trial-controls"><h3>01　試用卡片與替換</h3><p>只做模型試用，不會改實際配裝、庫存或角色歷史。</p>
     <label>搜尋特效卡<input type="search" value={trialQuery} onChange={event=>setTrialQuery(event.target.value)} placeholder="輸入卡名或特效名稱"/></label>
     <label>試用未裝備卡片<select value={trialId} onChange={event=>{setTrialId(event.target.value);setTrialKey('');setReplacement('');setShowPreview(true);captureCoverage(null);}}>
      <option value="">不試用</option>
@@ -532,8 +544,16 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      {replacementSlots.map(slot=><option key={slot.id} value={slot.id}>替換 {slot.current?.name}（{slot.id}）</option>)}
     </select></label>}
 
+   </div>
+   <div className="dummy-box dummy-trial-output"><h3>02　試用比較</h3>
+    <div className="dummy-trial-pair" aria-label="基準與試用配裝">
+     <section><h4>原配裝</h4><p>{equipped.length} 張卡片 · 基準</p><details><summary>查看原配裝的精確卡片</summary><ul>{equipped.map((card,index)=><li key={card.key+':'+index}>{card.name} <small>({card.key})</small></li>)}</ul></details></section>
+     <section><h4>試用配裝</h4>{trial?<><p>{trialCards.filter(Boolean).length} 張卡片 · {replacementSlot?'替換':'額外試用'}</p><strong>{trial.name}</strong><small>精確版本 {trial.key} · 1 張</small>{replacementSlot&&<p>替換 {replacementSlot.current?.name}（{replacementSlot.id}）</p>}<details><summary>查看試用配裝的精確卡片</summary><ul>{trialCards.flatMap((card,index)=>card?[<li key={card.key+':'+index}>{card.name} <small>({card.key})</small></li>]:[])}</ul></details></>:<p>尚未選取試用卡片</p>}</section>
+    </div>
+    {!trial&&<p className="loadout-effects">先選擇卡片及版本，再做比較；沒有試用結果時不顯示推估數值。</p>}
     {!isCutter&&<p>其他職業／技能的實測基準只屬原配裝，不會套用至試卡後的傷害；請依實際新配裝重新觀測。</p>}
     {isCutter&&trialId&&v2Panel}
+   </div>
    </div>
   </section>
  </section>;

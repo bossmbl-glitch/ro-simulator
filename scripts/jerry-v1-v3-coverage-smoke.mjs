@@ -14,6 +14,8 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
    await effects.waitFor();
+   await openDummyDetails(effects.locator('[data-effect-audit]>summary'));
+   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
    assert.match(await effects.innerText(),/84.*獨立事件參考核心基底/s);
    assert.equal(await effects.locator('[data-set-id]').count(),27);
    for(const id of ids){

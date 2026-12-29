@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
+import {openDummyDetails} from './dummy-acceptance-helpers.mjs';
 await withPreview({},async(browser,base)=>{
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
@@ -14,6 +15,7 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('combobox',{name:'玩法'}).selectOption('raid');
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
+   await openDummyDetails(effects.locator('[data-effect-sets]>summary'));
    const slots=effects.locator('[data-set-id]');assert.equal(await slots.count(),27);
    const initial=await page.evaluate(k=>localStorage.getItem(k),storage);
    const pair=effects.locator('[data-set-id="K4487"]');
@@ -40,6 +42,7 @@ await withPreview({},async(browser,base)=>{
    // Invalid configured active socket must not masquerade as absent.
    await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.draft.selected['accessory-left:0']='unknown:9';localStorage.setItem(k,JSON.stringify(data));},storage);
    await page.reload({waitUntil:'networkidle'});await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
+   await openDummyDetails(effects.locator('[data-effect-sets]>summary'));
    assert.match(await effects.getByRole('alert').innerText(),/所有套裝門檻與效果未知/);
    await effects.getByRole('combobox',{name:'套裝門檻篩選'}).selectOption('unknown');
    assert.equal(await effects.locator('[data-set-id]').count(),27);

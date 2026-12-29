@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy,compactRoleSelector} from './dummy-role-navigation.mjs';
 import {dummyCompare} from './dummy-acceptance-helpers.mjs';
 import {withPreview} from './preview-browser.mjs';
 import assert from 'node:assert/strict';
@@ -14,10 +15,13 @@ await withPreview({},async(browser,base)=>{
    const source=dummy.locator('[data-level-source]'),profiles=page.locator('.simulation-profiles');
    await dummy.waitFor();
    const before=await read();
-   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await source.waitFor();await dummyCompare(dummy);
+   await openDummyManagement(page);
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');await returnToDummy(page);await source.waitFor();await dummyCompare(dummy);
    const add=async name=>{
+    await openDummyManagement(page);
     await profiles.getByLabel('角色名稱',{exact:true}).fill(name);
     await button('新增模擬角色').click();
+    await returnToDummy(page);
    };
    await add('甲');await dummyCompare(dummy);assert.match(await source.innerText(),/角色未記錄/);
    const edit=async value=>{
@@ -47,7 +51,7 @@ await withPreview({},async(browser,base)=>{
    assert.ok(m.jerry.hits[0][0]>0);assert.equal(r.jerry.hits[0][0],2*m.jerry.hits[0][0]);
    assert.equal(data.draft.recordedSkillLevels.guillotine_cross.rolling_cutter,6);
    await add('乙');await edit('9');assert.match(await source.innerText(),/Lv\.9/);
-   await profiles.getByRole('combobox',{name:'模擬角色'}).selectOption({label:'甲'});
+   await compactRoleSelector(page).selectOption({label:'甲'});
    assert.match(await source.innerText(),/角色手填記錄.*Lv\.6/);
    const final=await read();assert.deepEqual(final.characters.profiles[a.id].snapshots,a.snapshots);
    assert.deepEqual(final.owned,before.owned);assert.deepEqual(errors,[]);

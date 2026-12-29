@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
@@ -7,11 +8,15 @@ await withPreview({},async(browser,base)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+   await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
+   await returnToDummy(page);
    await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('測試法師');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await returnToDummy(page);
    await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const original=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    await openDummyDetails(page.getByText('其他職業／技能：實測命中模型',{exact:true}));
@@ -73,6 +78,7 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(frozen.observedDps,{all:200,primary:120});
    assert.deepEqual(state.owned,JSON.parse(original).owned);
    await page.reload({waitUntil:'networkidle'});
+   await openDummyManagement(page);
    await profiles.getByText('歷史快照（1）',{exact:true}).click();
    const archived=profiles.getByRole('region',{name:'歷史固定命中模型',exact:true});await archived.waitFor();
    assert.match(await archived.innerText(),/火箭術.*firebolt/s);
@@ -81,6 +87,7 @@ await withPreview({},async(browser,base)=>{
    // Existing v2 pair may also be explicitly saved, only with a confirmed current role.
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('guillotine_cross');
+   await returnToDummy(page);
    await dummyCompare(dummy);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));

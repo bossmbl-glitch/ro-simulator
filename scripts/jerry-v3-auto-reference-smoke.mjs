@@ -1,3 +1,4 @@
+import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {dummyCompare,openDummyDetails,openV2Fields,chooseDummyTrial} from './dummy-acceptance-helpers.mjs';
@@ -17,9 +18,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
     const state=JSON.parse(localStorage.getItem(key));state.draft={...state.draft,job:'guillotine_cross',selected,statPlan:{...state.draft.statPlan,other:{...state.draft.statPlan.other,luk:400}}};localStorage.setItem(key,JSON.stringify(state));
    },{key,selected});
    await page.reload({waitUntil:'networkidle'});await dummy.waitFor();await dummyCompare(dummy);
+   await openDummyManagement(page);
    const profiles=page.locator('.simulation-profiles');
    await profiles.getByLabel('角色名稱',{exact:true}).fill('V3自動參考合成驗收');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+   await returnToDummy(page);
    await dummyCompare(dummy);
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('boss');
    for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','8'],['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','.5']])await dummy.getByLabel(label,{exact:true}).fill(value);

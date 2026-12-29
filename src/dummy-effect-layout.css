@@ -1,0 +1,25 @@
+/* Card-effect workbench: selected exact card detail is separate from the list.
+ * Keep all secondary engineering evidence available without filling the viewport. */
+.dummy-acceptance .dummy-effect-intro{margin:.3rem 0 .65rem;color:var(--dummy-muted)}
+.dummy-acceptance .dummy-effect-layout{display:grid;grid-template-columns:minmax(230px, .7fr) minmax(0,1.3fr);gap:.8rem;align-items:start;margin:.75rem 0}
+.dummy-acceptance .dummy-effect-sidebar,.dummy-acceptance .dummy-effect-selection{min-width:0;border:1px solid var(--dummy-edge);border-radius:9px;background:var(--dummy-paper);padding:.8rem;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-effect-sidebar h4{font-size:1.1rem;margin:0 0 .6rem;color:var(--dummy-text)}
+.dummy-acceptance .dummy-effect-search{display:grid;gap:.5rem;margin:.55rem 0}
+.dummy-acceptance .dummy-effect-search label{display:grid;gap:.25rem;min-width:0}
+.dummy-acceptance .dummy-effect-search :is(input,select){width:100%;min-width:0;max-width:100%;min-height:42px}
+.dummy-acceptance .dummy-effect-quick-filters{display:flex;flex-wrap:wrap;gap:.4rem}
+.dummy-acceptance .dummy-effect-quick-filters button{flex:1 1 120px;min-height:42px;color:var(--dummy-text);border:1px solid var(--dummy-edge)}
+.dummy-acceptance .dummy-effect-list{list-style:none;display:grid;gap:.35rem;margin:.5rem 0;padding:.15rem;max-height:60vh;overflow:auto}
+.dummy-acceptance .dummy-effect-list li{min-width:0;margin:0}
+.dummy-acceptance .dummy-effect-list button{width:100%;display:grid;gap:.2rem;text-align:start;min-height:46px;background:var(--dummy-field);color:var(--dummy-text);border:1px solid var(--dummy-edge);border-radius:7px;padding:.5rem .65rem;white-space:normal;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-effect-list button strong{font-size:1rem}
+.dummy-acceptance .dummy-effect-list button small{color:var(--dummy-muted);font-size:.85rem}
+.dummy-acceptance :is(.dummy-effect-list,.dummy-effect-quick-filters) button[aria-pressed=true]{background:var(--dummy-selected);border-color:var(--dummy-gold);color:var(--dummy-text)}
+.dummy-acceptance .dummy-effect-selection>.dummy-effect-entry{margin:0;min-width:0}
+.dummy-acceptance .dummy-effect-selection>.dummy-effect-entry>summary{font-size:1.1rem;font-weight:600}
+.dummy-acceptance .dummy-effect-selection :is(input,select,textarea){min-width:0;max-width:100%}
+.dummy-acceptance .dummy-effect-selection :is(pre,table,code){max-width:100%;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-effect-coverage,.dummy-acceptance .dummy-effect-sets{margin:.6rem 0}
+.dummy-acceptance .dummy-effect-coverage>summary,.dummy-acceptance .dummy-effect-sets>summary{font-weight:600;color:var(--dummy-text);padding:.35rem 0}
+@media(max-width:850px){.dummy-acceptance .dummy-effect-layout{grid-template-columns:minmax(0,1fr)}.dummy-acceptance .dummy-effect-list{max-height:38vh}}
+@media(max-width:480px){.dummy-acceptance .dummy-effect-sidebar,.dummy-acceptance .dummy-effect-selection{padding:.5rem}.dummy-acceptance .dummy-effect-selection>.dummy-effect-entry>summary{font-size:1rem}}
