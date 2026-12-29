@@ -140,7 +140,7 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
      const tracked=profile.refs.filter(ref=>ref.status==='tracked'),changed=tracked.filter(ref=>ref.key&&comparison.values.includes(ref.key));
      const evidenceOnly=tracked.filter(ref=>ref.key&&comparison.evidence.includes(ref.key)&&!comparison.values.includes(ref.key));
      return <details key={profile.id} style={{overflowWrap:'anywhere'}}><summary>{profile.name}：{changed.length?'有已追蹤的難度相依變更':tracked.length?'已追蹤難度相依未變':'無已追蹤的難度相依'}；其餘影響待核</summary>
-      <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
+      <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源／顯示變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
       <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}</li>)}</ul>
      </details>;
     })}
