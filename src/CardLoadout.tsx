@@ -63,19 +63,24 @@ import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPl
 const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
  ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
 
-function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=false}:{
+function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=false,navigationKey}:{navigationKey?:string;
  title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;side?:boolean;
 }) {
  const dialog = useRef<HTMLDialogElement>(null);
  useEffect(() => { dialog.current?.showModal(); }, []);
+ useEffect(()=>{
+  if(navigationKey===undefined||!dialog.current)return;
+  const panel=dialog.current;panel.scrollTop=0;
+  if(!panel.contains(document.activeElement))panel.querySelector('h2')?.focus({preventScroll:true});
+ },[navigationKey]);
  const close = <button type="button" aria-label="關閉" onClick={onClose}><X size={20}/></button>;
  return <dialog ref={dialog} className={'loadout-panel'+(wide?' loadout-panel-wide':'')+(side?' loadout-panel-side':'')} aria-label={title} onCancel={onClose}>
   {headerAction ? <header className="loadout-picker-header">
-   <div className="loadout-picker-title"><h2>{title}</h2>
+   <div className="loadout-picker-title"><h2 tabIndex={navigationKey!==undefined?-1:undefined}>{title}</h2>
     {headerNote&&<small title={headerNote}>{headerNote}</small>}
    </div>
    <div className="loadout-picker-actions">{headerAction}{close}</div>
-  </header> : <header><h2>{title}</h2>{close}</header>}
+  </header> : <header><h2 tabIndex={navigationKey!==undefined?-1:undefined}>{title}</h2>{close}</header>}
   {children}
  </dialog>;
 }
@@ -407,7 +412,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [showSchemeCompare,setShowSchemeCompare]=useState(false);
  const [gearTab,setGearTab]=useState<'gear'|'cards'|'combined'>('gear');
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
- useEffect(()=>setGearTab('gear'),[gearEditor?.id]);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
  const [observedPanel,setObservedPanel] = useState(()=>readObservedPanel(location.hash.split('&')[0]));
  const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'|'dummy'>(()=>
@@ -543,6 +547,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const gearTotal = equippedGear.reduce((sum,part)=>sum+(part.scores?.final ?? part.cardGs),0);
  const editedPart = equippedGear.find(part=>part.id===gearEditor?.id);
  const editorOff = gearEditor?.off ?? off;
+ const gearEditorDirty=!!gearEditor&&(gearEditor.off!==off||Object.keys(gearEditor.changes).length>0);
  const editorPartKey = editedPart?.id==='off' ? 'off:'+editorOff : editedPart?.partKey;
  const editedGear = editorPartKey && gearEditor && Object.hasOwn(gearEditor.changes,editorPartKey)
   ? gearEditor.changes[editorPartKey] ?? undefined : editorPartKey ? gearLoadout[editorPartKey] : undefined;
@@ -551,6 +556,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const editorGrip = editorOffGear ? editorOff==='shield' ? 'shield' : 'dual' : 'bare';
  const editedResult = editedItem&&editedGear ? evaluateLoadoutGear(editedItem,editedGear,stages,gearClass,editorGrip) : null;
  const editorTwoHanded = editedPart?.id==='main' ? !!editedItem&&isTwoHandedGear(editedItem) : twoHandedMain;
+ const editorLayoutChanged=editorOff!==off||editorTwoHanded!==twoHandedMain;
  const editorCardGs = socketLayout({...draft,off:editorOff},editorTwoHanded).find(part=>part.partKey===editorPartKey)
   ?.holes.reduce((sum,hole)=>sum+(byKey.get(selected[hole.id] ?? '')?.gs ?? 0),0) ?? 0;
  const offGear = equippedGear.find(part=>part.id==='off')?.item;
@@ -806,14 +812,28 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   setSettings(previous => ({...previous,[key]:value}));
   setFit(null);
  };
- function openPart(partId:string) {
+ function startPartEditor(partId:string,tab:'gear'|'cards'|'combined',initialOff:Draft['off']=off,changes:Record<string,LoadoutGear|null>={}){
   setNotice('');
+  setGearEditor({id:partId,off:initialOff,changes});
+  setGearTab(tab);
   setActive({part:partId,hole:null});
  }
- function returnToPart() {
-  setActive(previous=>previous && {...previous,hole:null});
+ function closePartEditor(){setActive(null);setGearEditor(null);}
+ function changePartEditorTab(tab:'gear'|'cards'|'combined'){
+  setGearTab(tab);
+  setActive(previous=>previous&&{...previous,hole:null});
  }
+ function openPart(partId:string) {
+  if(gearEditor?.id===partId)changePartEditorTab('cards');
+  else startPartEditor(partId,'cards');
+ }
+ function returnToPart() {changePartEditorTab('cards');}
  function openHole(partId:string,hole:number,current:CardOption|null) {
+  // Card edits always address the actual saved socket layout, never a staged
+  // weapon/offhand change. Explicit save or close must resolve that draft first.
+  if(gearEditor?.id===partId&&gearEditorDirty)return;
+  if(gearEditor?.id!==partId)startPartEditor(partId,'cards');
+  else setGearTab('cards');
   setActive({part:partId,hole});
   setExpanded(null);setNotice('');setPickerOwned(true);
   setPick(current?.key ?? '');
@@ -1467,7 +1487,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       const row = equippedGear.find(part=>part.id===id)!;
       const gear = row.gear;
       return <section className="loadout-gear-slot" data-selected={gearEditor?.id===id} key={id}>
-       <button type="button" className="loadout-gear-select" aria-haspopup="dialog" aria-label={'選擇'+row.label+'裝備'} onClick={()=>setGearEditor({id:row.id,off,changes:{}})}>
+       <button type="button" className="loadout-gear-select" aria-haspopup="dialog" aria-label={'選擇'+row.label+'裝備'} onClick={()=>startPartEditor(row.id,'gear')}>
         <span className="loadout-gear-icon">{row.item ? gearArtwork(row.item) : row.type==='weapon' ? <Swords size={20}/> : <Shield size={20}/>}</span>
         <span><small>{row.label}</small><strong>{row.item?.name ?? (row.blocked ? '雙手武器占用' : '未裝備')}</strong>
          {gear&&<small>{[row.result?.version && gearVersionLabel(row.result.version),EQUIPMENT_QUALITIES[gear.quality], '＋'+gear.refine,'★'+gear.stars].filter(Boolean).join(' · ')}</small>}
@@ -1493,12 +1513,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {handoffItem?.gender&&<p className="loadout-effects">此裝備另有性別限制，請自行核對角色。</p>}
    {readError?<p role="alert">{readError}</p>:!handoffSlots.length?<p role="alert">此版本或部位不適用目前角色與武器配置；請先核對職業、雙手武器或副手限制。</p>:<div className="loadout-fields">{handoffSlots.map(slot=><button type="button" key={slot.key} className="loadout-primary" onClick={()=>{
     if(!handoffDraft)return;
-    setWorkspaceView('gear');setGearEditor({id:slot.id,off:slot.off,changes:{[slot.key]:handoffDraft}});onConsumeGearHandoff?.();
+    setWorkspaceView('gear');startPartEditor(slot.id,'gear',slot.off,{[slot.key]:handoffDraft});onConsumeGearHandoff?.();
    }}>預覽{slot.label}（目前：{gearItems.get(gearLoadout[slot.key]?.itemId??-1)?.name??'未裝備'}）</button>)}</div>}
    <button type="button" onClick={()=>onConsumeGearHandoff?.()}>取消帶入</button>
   </Panel>}
-  {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+'｜裝備設定'} wide side onClose={()=>setGearEditor(null)}
-   headerAction={<button type="button" className="loadout-primary" onClick={()=>{
+  {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+(gearTab==='cards'&&!gearEditorDirty?(slot?'｜第 '+(slot.index+1)+' 孔換卡':'｜插卡總覽'):'｜裝備設定')} wide side navigationKey={gearTab+':'+(slot?.id??'overview')} onClose={closePartEditor}
+   headerNote={gearTab==='cards'&&slot&&!gearEditorDirty&&canPick&&picked?'已選 '+picked.name:undefined}
+   headerAction={gearTab==='cards'&&slot&&!gearEditorDirty?<button type="button" className="loadout-primary" disabled={!canPick} onClick={()=>replaceCard(slot,pick)}>確認插卡</button>:gearTab!=='cards'||gearEditorDirty?<button type="button" className="loadout-primary" onClick={()=>{
     setGearLoadout(previous=>{
      const next={...(gearEditor.id==='off' ? rememberMainGrip(previous) : previous)};
      for (const [key,gear] of Object.entries(gearEditor.changes)) {
@@ -1509,21 +1530,172 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     });
     setOff(editorOff);
     update('baselineCardGs',null);
-    setGearEditor(null);
-   }}>儲存裝備</button>}>
+    closePartEditor();
+   }}>儲存裝備</button>:undefined}>
     <div className="loadout-workspace-nav loadout-editor-tabs" role="group" aria-label="裝備編輯分頁">
-     {([['gear','裝備屬性'],['cards','卡片配置'],['combined','綜合屬性']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={gearTab===id} onClick={()=>setGearTab(id)}>{label}</button>)}
+     {([['gear','裝備屬性'],['cards','卡片配置'],['combined','綜合屬性']] as const).map(([id,label])=><button key={id} type="button" aria-pressed={gearTab===id} onClick={()=>changePartEditorTab(id)}>{label}</button>)}
     </div>
     {gearTab==='cards'&&<section aria-label="本部位卡片配置">
-     <p>顯示目前已保存的孔位。若更換了武器／副手，先儲存裝備再調整卡片；實際卡冊不變。</p>
-     <div className="loadout-socket-overview">{editedPart.holes.map(hole=><button type="button" key={hole.id} onClick={()=>openHole(editedPart.id,hole.index,hole.current)}>
-      第 {hole.index+1} 孔 · {hole.current?shortSocketName(hole.current):'空孔'}
-     </button>)}</div>
-     <button type="button" onClick={()=>openPart(editedPart.id)}>管理打孔與副手孔位</button>
+     {gearEditorDirty?<p role="status">有尚未儲存的裝備變更，卡片配置暫停。請先明確按「儲存裝備」或關閉取消裝備變更後重新開啟；不使用未保存的武器／副手試算孔位。</p>:part&&!slot?<>
+   <div className="loadout-fields">
+    {part.id === 'off' && <label>副手類型<select aria-label="副手類型" value={off} onChange={event => {
+     const nextOff = event.target.value as typeof off;
+     if (blocksOffType(nextOff)) return;
+     const hidden = part.holes.filter(hole => hole.current).length;
+     if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
+     setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
+     setUndo(null);
+     setGearLoadout(rememberMainGrip);
+     setFit(null);
+     setOff(nextOff);
+     setGearEditor(previous=>previous&&({...previous,off:nextOff}));
+    }}><option value="weapon" disabled={blocksOffType('weapon')}>武器</option><option value="shield" disabled={blocksOffType('shield')}>盾牌</option></select></label>}
+    {part.blocked ? <p className="loadout-effects">雙手武器已占用副手欄位。</p> : <label>額外打孔<select aria-label="額外打孔" value={part.extra} onChange={event => {
+     const count = Number(event.target.value);
+     const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
+     if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
+     setUndo(null);setFit(null);setExtra({...extra,[part.partKey]:count});
+     setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
+    }}>{Array.from({length:part.max-part.base+1},(_,value)=><option key={value}>{value}</option>)}</select></label>}
+   </div>
+   {notice && <p role="status">{notice}</p>}
+   <div className="loadout-socket-overview" role="group" aria-label="插卡孔位">
+    {part.holes.map(hole=><button type="button" key={hole.id} className="loadout-socket-tile"
+     data-extra={hole.index>=part.base} data-filled={!!hole.current}
+     onClick={()=>openHole(part.id,hole.index,hole.current)}>
+     <span className="loadout-socket-heading"><Diamond size={14} aria-hidden="true" fill={hole.current?'currentColor':'none'}/>
+      第 {hole.index+1} 孔{hole.index>=part.base?' · 額外':''}
+      {locked[hole.id]&&<span className="loadout-socket-locked"><Lock size={13} aria-hidden="true"/>已鎖定</span>}
+     </span>
+     <strong>{hole.current?.card.name ?? '空孔'}</strong>
+     {hole.current&&<small>{inventoryVersion(hole.current)}</small>}
+    </button>)}
+   </div>
+   <section className="loadout-socket-summary" aria-label="本部位卡片總合">
+    <div className="loadout-socket-summary-head">
+     <div><h3>本部位卡片總合</h3><small>{overviewFilled}／{part.holes.length} 孔已插卡</small></div>
+    </div>
+    <StatGrid totals={totalMetrics(overviewCards)}/>
+   </section>
+   {overviewCards.some(card=>card?.special.length)&&<details className="loadout-socket-special">
+    <summary>特殊效果</summary>
+    <CardSpecialEffectList cards={overviewCards}/>
+   </details>}
+     </>:part&&slot?<>
+   <button type="button" className="loadout-socket-back" onClick={returnToPart}><ArrowLeft size={16} aria-hidden="true"/>返回插卡總覽</button>
+   <section className="loadout-current" aria-label="目前插卡">
+    <div>
+     <small>第 {slot.index+1} 孔 · 目前插卡</small>
+     {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
+      : <strong>空孔</strong>}
+    </div>
+    {currentCard&&currentCardLevels.length>1&&<label className="loadout-current-level">
+     <small>同卡合成等級</small>
+     <select aria-label="目前插卡合成等級" value={currentCardLevels.some(option=>option.key===pick)?pick:currentCard.key}
+      onChange={event=>{
+       const next = byKey.get(event.currentTarget.value);
+       if (!next) return;
+       setPick(next.key);
+       setPickerMaxPlus(limit=>Math.max(limit,next.plus));
+       setPickerLap(next.lap ?? rules.max);
+      }}>
+      {currentCardLevels.map(option=><option value={option.key} key={option.key}>
+       {inventoryVersion(option)} · {option.gs ?? '未確認'} GS{option.key===currentCard.key?'（目前）':''}
+      </option>)}
+     </select>
+    </label>}
+    <label className="loadout-check"><input type="checkbox" checked={!!locked[slot.id]}
+     onChange={event => changeSocketLock(slot.id,event.target.checked)}/>{slot.required ? '鎖定指定卡' : '鎖定目前插卡'}</label>
+    {locked[slot.id] && <small>{slot.required ? '自動配卡會固定使用指定卡。' : '自動配卡會保留目前插卡或空孔。'}</small>}
+    {slot.required && <small>指定試算：{slot.required.name}（{slot.required.version}）
+     <button onClick={() => setRequiredCards({...requiredCards,[slot.id]:undefined})}>取消指定</button>
+    </small>}
+   </section>
+   <div className="loadout-status-tabs" role="group" aria-label="換卡來源">
+    <button type="button" aria-pressed={pickerOwned} onClick={()=>{setPickerOwned(true);setExpanded(null);}}>我的庫存</button>
+    <button type="button" aria-pressed={!pickerOwned} onClick={()=>{setPickerOwned(false);setExpanded(null);}}>全圖鑑</button>
+   </div>
+   <div className="loadout-fields">
+    <label>搜尋卡片<input value={query} onChange={event => setQuery(event.target.value)} placeholder="卡片名稱"/></label>
+    <label>屬性<select aria-label="屬性" value={attr} onChange={event => setAttr(event.target.value)}>
+     <option value="all">全部屬性</option>
+     {ATTRIBUTE_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
+      {group.options.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+     </optgroup>)}
+    </select></label>
+    <label>卡片類型<select aria-label="卡片類型" value={kind} onChange={event => {
+     const next = event.currentTarget.value as PickerKind;
+     setKind(next);
+     setExpanded(null);
+     if (picked && !matchesKind(picked.card,next)) setPick('');
+    }}>
+     {cardKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+    </select></label>
+    {!pickerOwned&&<>
+    <label>卡片週目<select aria-label="卡片週目" value={pickerLap} onChange={event => {
+     const value = Number(event.target.value);
+     setPickerLap(value);
+     if (picked?.lap != null && picked.lap !== value) setPick('');
+    }}>
+     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
+    </select></label>
+    <label>最高合成等級<select aria-label="選卡最高合成等級" value={pickerMaxPlus} onChange={event => {
+     const limit = Number(event.target.value);
+     setPickerMaxPlus(limit);
+     if (picked && picked.plus > limit) setPick('');
+    }}>
+     <option value="0">不含＋1～＋5</option>
+     {[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
+    </select></label>
+    </>}
+    <button className="loadout-sort" aria-pressed={sortGs} onClick={() => setSortGs(!sortGs)}>GS 高→低</button>
+   </div>
+   <div className="loadout-options" aria-label="可用卡片">{grouped.length ? grouped.map(({id,versions,top}) =>
+    <div className="loadout-card-group" key={id}>
+     <button className="loadout-option" aria-expanded={expanded === id} onClick={() => {
+      setExpanded(expanded === id ? null : id);
+      if (versions.length === 1) setPick(top.key);
+     }}>
+      <span><strong>{top.card.name}</strong> <small>{versions.length} 個版本</small>
+       <br/><CardTradePrice tradeKey={top.key} average={cardPrices[top.key]} estimate={top.lap === rules.max}/>
+      </span>
+      <span>{top.gs ?? '未確認'} GS · {top.version}{pickerOwned&&<small className="loadout-in-stock"> · 庫存 {versions.reduce((sum,option)=>sum+(owned[option.key] ?? 0),0)} 張</small>}</span>
+     </button>
+     {expanded === id && (sortGs ? versions.slice().sort(byGs) : versions).map(option =>
+      <button key={option.key} className="loadout-option loadout-version" aria-pressed={pick === option.key} onClick={() => setPick(option.key)}>
+       <span>{option.name} <small>{option.version}</small>
+        <br/><CardTradePrice tradeKey={option.key} average={cardPrices[option.key]} estimate={option.lap === rules.max}/>
+       </span><span>{option.gs ?? '未確認'} GS{pickerOwned&&<small className="loadout-in-stock"> · 庫存 {owned[option.key] ?? 0} 張</small>}</span>
+      </button>)}
+    </div>) : <p>沒有符合條件的卡片。</p>}</div>
+   {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
+   <div className="loadout-fields">
+    {picked && <label>該版本卡冊張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
+     onChange={event => {
+      const count = Number(event.target.value);
+      changeOwnedCount(pick,count);
+     }}/></label>}
+   </div>
+   {picked && <div className="loadout-fields">
+    <label>這個版本的最近成交均價（點／張）
+     <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
+      placeholder="輸入點數" onChange={event => changePrice(pick,event.target.value)}/>
+     <CardTradePrice tradeKey={pick} average={cardPrices[pick]} estimate={picked.lap === rules.max}/>
+    </label>
+   </div>}
+   {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
+   <footer>
+    <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
+    <button disabled={!canPick || picked?.gs === null} onClick={() => specifyCard(slot.id,!!locked[slot.id])}>指定給自動配卡</button>
+    <button disabled={!canPick || picked?.gs === null || !!locked[slot.id]} onClick={() => specifyCard(slot.id,true)}>指定並鎖定</button>
+   </footer>
+     </>:<p>目前孔位無法核對。</p>}
     </section>}
     {gearTab==='combined'&&<section aria-label="本部位綜合屬性">
      <h3>編輯中裝備屬性</h3>{editedResult?<StatGrid totals={totalGearMetrics([editedResult.effects])}/>:<p>尚未設定裝備</p>}
      <h3>已保存配置的插卡屬性</h3><StatGrid totals={totalMetrics(editedPart.holes.map(h=>h.current))}/>
+     {editorLayoutChanged?<p role="status">裝備尚未儲存且孔位類型將變更；以上分別顯示編輯中裝備及已保存卡片。請儲存裝備並重新開啟後檢視一致配置的綜合屬性與 GS。</p>:<>
+     {gearEditorDirty&&<p>裝備尚未儲存；以下是編輯中裝備與未變更的已保存卡片孔位之預覽，不修改實際配置。</p>}
      <h3>已知基本屬性合計（裝備＋卡片）</h3>
      {(()=>{const gear=totalGearMetrics(editedResult?[editedResult.effects]:[]),cards=totalMetrics(editedPart.holes.map(h=>h.current));
       const additive=['atk','matk','def','str','agi','vit','int','dex','luk','maxHp'];
@@ -1531,11 +1703,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
      })()}
      <small>只合計可直接相加的已知基本屬性，不將條件特效、乘區、觸發或未確認值當成面板數值。</small>
      <h3>裝備與卡片預估 GS</h3><p>{loadoutGearScores(editedResult,editedGear?.actualGs,editorCardGs).final??'待核'}</p>
+     </>}
      <CardSpecialEffectList cards={editedPart.holes.map(h=>h.current)}/>
     </section>}
-    <div hidden={gearTab!=='gear'}>
+    {gearTab==='gear'&&<div>
     {editedPart.id==='off'&&<div className="loadout-fields">
-     <label>副手類型<select value={editorOff} onChange={event=>setGearEditor({...gearEditor,off:event.currentTarget.value==='weapon'?'weapon':'shield'})}>
+     <label>副手類型<select aria-label="副手類型" value={editorOff} onChange={event=>setGearEditor({...gearEditor,off:event.currentTarget.value==='weapon'?'weapon':'shield'})}>
       <option value="shield" disabled={blocksOffType('shield')}>盾牌</option><option value="weapon" disabled={blocksOffType('weapon')}>武器</option>
      </select></label>
     </div>}
@@ -1550,7 +1723,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       setGearEditor({...gearEditor,changes:{...gearEditor.changes,[editorPartKey]:
        recalculated ? {...next,panelVit:undefined,panelStats:undefined} : next ?? null}});
      }}/>
-    </div>
+    </div>}
   </Panel>}
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
@@ -1747,162 +1920,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </div>
    <small>草稿與庫存保存在這個瀏覽器。四組配裝共用卡冊張數。</small>
   </details>
-  {part && !slot && <Panel title={part.label+'｜插卡總覽'} onClose={() => setActive(null)}>
-   <div className="loadout-fields">
-    {part.id === 'off' && <label>副手類型<select value={off} onChange={event => {
-     const nextOff = event.target.value as typeof off;
-     if (blocksOffType(nextOff)) return;
-     const hidden = part.holes.filter(hole => hole.current).length;
-     if (hidden && !window.confirm('原副手的 '+hidden+' 張卡會暫停計算，切回後會恢復。要切換嗎？')) return;
-     setNotice(hidden ? '原副手有 '+hidden+' 張卡暫停計算，切回後會恢復。' : '');
-     setUndo(null);
-     setGearLoadout(rememberMainGrip);
-     setFit(null);
-     setOff(nextOff);
-    }}><option value="weapon" disabled={blocksOffType('weapon')}>武器</option><option value="shield" disabled={blocksOffType('shield')}>盾牌</option></select></label>}
-    {part.blocked ? <p className="loadout-effects">雙手武器已占用副手欄位。</p> : <label>額外打孔<select value={part.extra} onChange={event => {
-     const count = Number(event.target.value);
-     const hidden = part.holes.slice(part.base+count).filter(hole => hole.current).length;
-     if (hidden && !window.confirm(hidden+' 張卡將暫停計算，重新開孔後會恢復。要減少孔位嗎？')) return;
-     setUndo(null);setFit(null);setExtra({...extra,[part.partKey]:count});
-     setNotice(hidden ? hidden+' 張卡已保留在停用孔位，重新開孔後會恢復。' : '');
-    }}>{Array.from({length:part.max-part.base+1},(_,value)=><option key={value}>{value}</option>)}</select></label>}
-   </div>
-   {notice && <p role="status">{notice}</p>}
-   <div className="loadout-socket-overview" role="group" aria-label="插卡孔位">
-    {part.holes.map(hole=><button type="button" key={hole.id} className="loadout-socket-tile"
-     data-extra={hole.index>=part.base} data-filled={!!hole.current}
-     onClick={()=>openHole(part.id,hole.index,hole.current)}>
-     <span className="loadout-socket-heading"><Diamond size={14} aria-hidden="true" fill={hole.current?'currentColor':'none'}/>
-      第 {hole.index+1} 孔{hole.index>=part.base?' · 額外':''}
-      {locked[hole.id]&&<span className="loadout-socket-locked"><Lock size={13} aria-hidden="true"/>已鎖定</span>}
-     </span>
-     <strong>{hole.current?.card.name ?? '空孔'}</strong>
-     {hole.current&&<small>{inventoryVersion(hole.current)}</small>}
-    </button>)}
-   </div>
-   <section className="loadout-socket-summary" aria-label="本部位卡片總合">
-    <div className="loadout-socket-summary-head">
-     <div><h3>本部位卡片總合</h3><small>{overviewFilled}／{part.holes.length} 孔已插卡</small></div>
-    </div>
-    <StatGrid totals={totalMetrics(overviewCards)}/>
-   </section>
-   {overviewCards.some(card=>card?.special.length)&&<details className="loadout-socket-special">
-    <summary>特殊效果</summary>
-    <CardSpecialEffectList cards={overviewCards}/>
-   </details>}
-  </Panel>}
-  {part && slot && <Panel title={part.label+'｜第 '+(slot.index+1)+' 孔換卡'} onClose={() => setActive(null)}
-   headerNote={canPick && picked ? '已選 '+picked.name : undefined}
-   headerAction={<button type="button" className="loadout-primary" disabled={!canPick} onClick={() => replaceCard(slot,pick)}>確認插卡</button>}>
-   <button type="button" className="loadout-socket-back" onClick={returnToPart}><ArrowLeft size={16} aria-hidden="true"/>返回插卡總覽</button>
-   <section className="loadout-current" aria-label="目前插卡">
-    <div>
-     <small>第 {slot.index+1} 孔 · 目前插卡</small>
-     {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
-      : <strong>空孔</strong>}
-    </div>
-    {currentCard&&currentCardLevels.length>1&&<label className="loadout-current-level">
-     <small>同卡合成等級</small>
-     <select aria-label="目前插卡合成等級" value={currentCardLevels.some(option=>option.key===pick)?pick:currentCard.key}
-      onChange={event=>{
-       const next = byKey.get(event.currentTarget.value);
-       if (!next) return;
-       setPick(next.key);
-       setPickerMaxPlus(limit=>Math.max(limit,next.plus));
-       setPickerLap(next.lap ?? rules.max);
-      }}>
-      {currentCardLevels.map(option=><option value={option.key} key={option.key}>
-       {inventoryVersion(option)} · {option.gs ?? '未確認'} GS{option.key===currentCard.key?'（目前）':''}
-      </option>)}
-     </select>
-    </label>}
-    <label className="loadout-check"><input type="checkbox" checked={!!locked[slot.id]}
-     onChange={event => changeSocketLock(slot.id,event.target.checked)}/>{slot.required ? '鎖定指定卡' : '鎖定目前插卡'}</label>
-    {locked[slot.id] && <small>{slot.required ? '自動配卡會固定使用指定卡。' : '自動配卡會保留目前插卡或空孔。'}</small>}
-    {slot.required && <small>指定試算：{slot.required.name}（{slot.required.version}）
-     <button onClick={() => setRequiredCards({...requiredCards,[slot.id]:undefined})}>取消指定</button>
-    </small>}
-   </section>
-   <div className="loadout-status-tabs" role="group" aria-label="換卡來源">
-    <button type="button" aria-pressed={pickerOwned} onClick={()=>{setPickerOwned(true);setExpanded(null);}}>我的庫存</button>
-    <button type="button" aria-pressed={!pickerOwned} onClick={()=>{setPickerOwned(false);setExpanded(null);}}>全圖鑑</button>
-   </div>
-   <div className="loadout-fields">
-    <label>搜尋卡片<input value={query} onChange={event => setQuery(event.target.value)} placeholder="卡片名稱"/></label>
-    <label>屬性<select aria-label="屬性" value={attr} onChange={event => setAttr(event.target.value)}>
-     <option value="all">全部屬性</option>
-     {ATTRIBUTE_GROUPS.map(group => <optgroup key={group.label} label={group.label}>
-      {group.options.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
-     </optgroup>)}
-    </select></label>
-    <label>卡片類型<select aria-label="卡片類型" value={kind} onChange={event => {
-     const next = event.currentTarget.value as PickerKind;
-     setKind(next);
-     setExpanded(null);
-     if (picked && !matchesKind(picked.card,next)) setPick('');
-    }}>
-     {cardKinds.map(([id,label])=><option key={id} value={id}>{label}</option>)}
-    </select></label>
-    {!pickerOwned&&<>
-    <label>卡片週目<select aria-label="卡片週目" value={pickerLap} onChange={event => {
-     const value = Number(event.target.value);
-     setPickerLap(value);
-     if (picked?.lap != null && picked.lap !== value) setPick('');
-    }}>
-     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
-    </select></label>
-    <label>最高合成等級<select aria-label="選卡最高合成等級" value={pickerMaxPlus} onChange={event => {
-     const limit = Number(event.target.value);
-     setPickerMaxPlus(limit);
-     if (picked && picked.plus > limit) setPick('');
-    }}>
-     <option value="0">不含＋1～＋5</option>
-     {[1,2,3,4,5].map(level => <option key={level} value={level}>最高＋{level}</option>)}
-    </select></label>
-    </>}
-    <button className="loadout-sort" aria-pressed={sortGs} onClick={() => setSortGs(!sortGs)}>GS 高→低</button>
-   </div>
-   <div className="loadout-options" aria-label="可用卡片">{grouped.length ? grouped.map(({id,versions,top}) =>
-    <div className="loadout-card-group" key={id}>
-     <button className="loadout-option" aria-expanded={expanded === id} onClick={() => {
-      setExpanded(expanded === id ? null : id);
-      if (versions.length === 1) setPick(top.key);
-     }}>
-      <span><strong>{top.card.name}</strong> <small>{versions.length} 個版本</small>
-       <br/><CardTradePrice tradeKey={top.key} average={cardPrices[top.key]} estimate={top.lap === rules.max}/>
-      </span>
-      <span>{top.gs ?? '未確認'} GS · {top.version}{pickerOwned&&<small className="loadout-in-stock"> · 庫存 {versions.reduce((sum,option)=>sum+(owned[option.key] ?? 0),0)} 張</small>}</span>
-     </button>
-     {expanded === id && (sortGs ? versions.slice().sort(byGs) : versions).map(option =>
-      <button key={option.key} className="loadout-option loadout-version" aria-pressed={pick === option.key} onClick={() => setPick(option.key)}>
-       <span>{option.name} <small>{option.version}</small>
-        <br/><CardTradePrice tradeKey={option.key} average={cardPrices[option.key]} estimate={option.lap === rules.max}/>
-       </span><span>{option.gs ?? '未確認'} GS{pickerOwned&&<small className="loadout-in-stock"> · 庫存 {owned[option.key] ?? 0} 張</small>}</span>
-      </button>)}
-    </div>) : <p>沒有符合條件的卡片。</p>}</div>
-   {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
-   <div className="loadout-fields">
-    {picked && <label>該版本卡冊張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
-     onChange={event => {
-      const count = Number(event.target.value);
-      changeOwnedCount(pick,count);
-     }}/></label>}
-   </div>
-   {picked && <div className="loadout-fields">
-    <label>這個版本的最近成交均價（點／張）
-     <input type="number" min="0" step="0.1" value={cardPrices[pick] ?? ''}
-      placeholder="輸入點數" onChange={event => changePrice(pick,event.target.value)}/>
-     <CardTradePrice tradeKey={pick} average={cardPrices[pick]} estimate={picked.lap === rules.max}/>
-    </label>
-   </div>}
-   {picked?.card.raidVariant && picked.plus > 0 && <p className="loadout-effects">副本＋值的效果與 GS 為試算。</p>}
-   <footer>
-    <button disabled={!slot.current} onClick={() => replaceCard(slot)}>拔除卡片</button>
-    <button disabled={!canPick || picked?.gs === null} onClick={() => specifyCard(slot.id,!!locked[slot.id])}>指定給自動配卡</button>
-    <button disabled={!canPick || picked?.gs === null || !!locked[slot.id]} onClick={() => specifyCard(slot.id,true)}>指定並鎖定</button>
-   </footer>
-  </Panel>}
   <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
    <summary>Google Drive 雲端存檔</summary>
    <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>

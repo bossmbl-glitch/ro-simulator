@@ -59,8 +59,8 @@ await withPreview({},async(browser,base)=>{
    // Right-side editor and tabs; gear page shows all ten slots, no GS input in insert view.
    assert.equal(await page.locator('.loadout-gear-slot').count(),10);
    await page.getByRole('button',{name:/選擇披肩裝備/}).click();
-   const editor=page.getByRole('dialog',{name:/披肩｜裝備設定/});await editor.waitFor();
-   await editor.getByRole('button',{name:'卡片配置',exact:true}).click();await editor.getByRole('region',{name:'本部位卡片配置'}).waitFor();
+   await page.getByRole('dialog',{name:/披肩｜裝備設定/}).waitFor();const editor=page.locator('dialog.loadout-panel-side[open]');
+   await editor.getByRole('button',{name:'卡片配置',exact:true}).click();await editor.getByRole('region',{name:'本部位卡片配置'}).waitFor();assert.equal(await page.locator('dialog[open]').count(),1);
    await editor.getByRole('button',{name:'綜合屬性',exact:true}).click();await editor.getByRole('region',{name:'本部位綜合屬性'}).waitFor();
    await editor.getByRole('button',{name:'關閉',exact:true}).click();
    await button('裝備插卡').click();
