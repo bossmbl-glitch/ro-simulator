@@ -41,7 +41,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await raw(),before);
    await compare.click();await table.waitFor();
    const click=name=>page.getByRole('button',{name,exact:true}).click();
-   await click('手動配裝');await click('武器方案 3');await click('傷害木樁');
+   await click('手動配裝');await click('武器方案 3');await click('傷害木樁');await dummyCompare(dummy);
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await table.count(),0);
    const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();

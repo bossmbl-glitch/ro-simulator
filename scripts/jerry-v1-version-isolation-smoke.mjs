@@ -19,6 +19,7 @@ await withPreview({},async(browser,base)=>{
   const url=new URL('?page=card-loadout&dummy=1',base).href;
   try{
    await page.goto(url,{waitUntil:'networkidle'});
+   await page.waitForFunction(k=>{const data=JSON.parse(localStorage.getItem(k));return typeof data?.draft?.job==='string'&&Array.isArray(data.saves)&&data.saves.length===4;},storageKey);
    await page.evaluate(key=>{
     const data=JSON.parse(localStorage.getItem(key));
     data.draft.job='guillotine_cross';

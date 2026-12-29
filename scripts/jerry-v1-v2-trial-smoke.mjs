@@ -23,6 +23,7 @@ await withPreview({},async(browser,base)=>{
    const raw=()=>page.evaluate(key=>localStorage.getItem(key),storageKey);
    await page.waitForFunction(k=>!!JSON.parse(localStorage.getItem(k)).characters.activeId,storageKey);
    const before=await raw();
+   await dummyCompare(dummy);
    const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
    await openDummyDetails(toggle);
    const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});
@@ -30,6 +31,7 @@ await withPreview({},async(browser,base)=>{
    const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
    await compare.waitFor();
    await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
+   await openDummyDetails(dummy.getByText('舊版相容戰報／保存與比較工具',{exact:true}));
    assert.equal(await dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true}).isEnabled(),false);
    await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    const selectVersion=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
