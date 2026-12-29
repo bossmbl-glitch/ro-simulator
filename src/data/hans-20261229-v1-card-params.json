@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "source": {
+    "checkedAt": "2026-12-29T05:29:39.824Z",
+    "mainFile": "main-BNOcv2PN.hz961db821.js",
+    "mainSha256": "3bd9cc2d735a4b3c34f88e8fab955e0501a8f7761da0001f0c575f66f5cf36dc",
+    "soulFile": "soul_linker-DllBVIRO.hz79eb5811.js",
+    "soulSha256": "e89abb2669386aaf890bf938b48e77776df3c0eb8a6a1efbe51ffac76d110f67",
+    "version": null,
+    "scope": "Current public HANS registered numeric tables only. Not verified current Jerry runtime, legality or trigger mechanics."
+  },
+  "baselineSha256": "af61b56281bf14056fed02d1b9766f54022ea6abc29967bb10cc2285fee23a9d",
+  "counts": {
+    "base": 39,
+    "identities": 48,
+    "levelRows": 1056,
+    "changedCards": 4,
+    "changedFields": 18,
+    "outsideNewIds": 30
+  },
+  "coverage": [
+    4121,
+    4128,
+    4147,
+    4148,
+    4168,
+    4236,
+    4238,
+    4243,
+    4263,
+    4276,
+    4330,
+    4352,
+    4359,
+    4365,
+    4374,
+    4386,
+    4430,
+    4441,
+    4456,
+    4462,
+    4485,
+    4487,
+    4488,
+    4534,
+    4601,
+    4651,
+    4673,
+    4675,
+    4677,
+    4678,
+    4679,
+    4682,
+    4689,
+    4691,
+    4968,
+    4970,
+    4971,
+    4972,
+    4975,
+    4976,
+    4978,
+    4979,
+    4985,
+    4989,
+    4990,
+    4992,
+    4993,
+    4997
+  ],
+  "delta": [
+    {
+      "id": 4456,
+      "level": 13,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3056
+    },
+    {
+      "id": 4456,
+      "level": 14,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3168
+    },
+    {
+      "id": 4456,
+      "level": 15,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3279
+    },
+    {
+      "id": 4456,
+      "level": 16,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3391
+    },
+    {
+      "id": 4456,
+      "level": 16,
+      "field": "dmg",
+      "before": 0.35,
+      "after": 0.384
+    },
+    {
+      "id": 4456,
+      "level": 17,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3466
+    },
+    {
+      "id": 4456,
+      "level": 17,
+      "field": "dmg",
+      "before": 0.35,
+      "after": 0.4267
+    },
+    {
+      "id": 4456,
+      "level": 18,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3168
+    },
+    {
+      "id": 4456,
+      "level": 19,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3481
+    },
+    {
+      "id": 4456,
+      "level": 20,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.3861
+    },
+    {
+      "id": 4456,
+      "level": 21,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.4203
+    },
+    {
+      "id": 4456,
+      "level": 22,
+      "field": "red",
+      "before": 0.3,
+      "after": 0.45
+    },
+    {
+      "id": 4534,
+      "level": 17,
+      "field": "chance",
+      "before": 0.3,
+      "after": 0.3333
+    },
+    {
+      "id": 4601,
+      "level": 16,
+      "field": "per",
+      "before": 0.08,
+      "after": 0.096
+    },
+    {
+      "id": 4601,
+      "level": 17,
+      "field": "per",
+      "before": 0.08,
+      "after": 0.1067
+    },
+    {
+      "id": 4985,
+      "level": 15,
+      "field": "boss",
+      "before": 2,
+      "after": 2.2
+    },
+    {
+      "id": 4985,
+      "level": 16,
+      "field": "boss",
+      "before": 2,
+      "after": 2.44
+    },
+    {
+      "id": 4985,
+      "level": 17,
+      "field": "boss",
+      "before": 2,
+      "after": 2.6
+    }
+  ]
+}

@@ -22,6 +22,16 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    await jobReference.click();
+   const cardReference=page.getByText('原39特效卡參數版本 A/B（HANS 公開來源）',{exact:true});await cardReference.click();
+   const cardParams=page.getByRole('region',{name:'卡片參數來源差異',exact:true});
+   const params=cardParams.getByRole('table',{name:'卡片指定階參數比較'});
+   await params.waitFor();assert.match(await cardParams.innerText(),/22 階已核登錄數值相同/);
+   await cardParams.getByRole('combobox',{name:'參數比較卡片'}).selectOption('4985');
+   await cardParams.getByRole('combobox',{name:'卡片參數階'}).selectOption('17');
+   assert.match(await params.getByRole('row').filter({hasText:'boss'}).innerText(),/2.*2.6/s);
+   assert.equal(await cardParams.getByRole('table',{name:'卡片全部參數差異'}).getByRole('row').count(),4);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),original);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));await cardReference.click();
    const candidate={id:'synthetic:local-smoke',channel:'history',baseVersionId:'jerry:legacy-baseline-d744708',evidence:{reference:'synthetic smoke only',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'},entries:{'synthetic-only':{status:'unknown',reason:'no game evidence',evidence:{reference:'synthetic smoke only',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'}}}};
    await page.getByLabel('候選規則JSON').fill(JSON.stringify(candidate));await page.getByRole('button',{name:'預覽候選',exact:true}).click();
    assert.match(await page.locator('.private-updates').innerText(),/no game evidence/);
