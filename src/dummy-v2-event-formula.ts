@@ -18,7 +18,7 @@ function capturedFormula(versionId:string,formulaKey:string,amount:number,eviden
 }
 
 export function hitMultiplierFormula(versionId:string,source:DummySource,amount:number,calculation?:DamageCalculation):FormulaResult|null {
- if(calculation?.kind!=='hit-multiplier'||(source!=='thunder'&&source!=='pharaoh'))return null;
+ if(calculation?.kind!=='hit-multiplier'||!['thunder','pharaoh','burrow','phantom','energyLink','frostBite'].includes(source))return null;
  const {hit,multiplier}=calculation;
  const formulaKey='dummy-v2:'+source+':hit-multiplier';
  return capturedFormula(versionId,formulaKey,amount,{

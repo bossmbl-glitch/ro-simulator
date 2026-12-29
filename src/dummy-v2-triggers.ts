@@ -264,16 +264,16 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
     const projection=px*cos+py*sin;
     return projection>=-EPSILON&&projection<=burrow.len+EPSILON&&Math.abs(py*cos-px*sin)<=burrow.w+EPSILON?[index]:[];
    });
-   recordGroup('burrow',targets,damage*burrow.mult);
+   recordGroup('burrow',targets,damage*burrow.mult,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:burrow.mult}});
   }
   if(areaBurn&&time>=memory.burnReady-EPSILON) {
    memory.burnReady=time+areaBurn.cd;
    ignite('areaBurn',target,time,damage*areaBurn.pct);
   }
-  if(phantom&&time<phantomUntil)recordGroup('phantom',[target],damage*phantom.pct);
+  if(phantom&&time<phantomUntil)recordGroup('phantom',[target],damage*phantom.pct,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:phantom.pct}});
   if(link&&time<linkUntil&&time>=linkReady-EPSILON&&linked.includes(target)) {
    linkReady=time+link.cd;
-   recordGroup('energyLink',linked.filter(index=>index!==target),damage*link.pct);
+   recordGroup('energyLink',linked.filter(index=>index!==target),damage*link.pct,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:link.pct}});
   }
   if(curse&&s.primaryBoss&&target===0) {
    memory.curse=Math.min(curse.max,(memory.curseUntil>time?memory.curse:0)+1);
@@ -291,7 +291,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
      other.wolf=Math.min(wolf.stacks,(other.wolfUntil>time?other.wolf:0)+1);
      other.wolfUntil=time+wolf.secs;
     }
-    recordGroup('frostBite',neighbors,damage*wolf.pct);
+    recordGroup('frostBite',neighbors,damage*wolf.pct,{parentOrdinal,calculation:{kind:'hit-multiplier',hit:damage,multiplier:wolf.pct}});
    }
   }
  }
