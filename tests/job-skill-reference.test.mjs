@@ -45,3 +45,38 @@ test('reference fields preserve explicit zero and do not use absent, mismatched 
  const groups=jobSkillReference(catalog,'mage');
  assert.deepEqual(unmatchedSkillIds(groups,['firebolt','comet','unknown']),['comet','unknown']);
 });
+
+import {talentSkillNodeLinks,talentSkillPathLinks,roleTalentSkillLinks} from '../src/job-skill-reference.ts';
+import {createCareer,encodeCareer} from '../src/talents.ts';
+import {localizeTalentCatalog} from '../src/talent-zh.ts';
+const talentCatalog=JSON.parse(readFileSync(new URL('../public/data/talents.json',import.meta.url),'utf8'));
+test('all published talent learning nodes have a unique registered skill identity; mismatched and duplicate registration stay unknown',()=>{
+ const all=talentCatalog.jobs.flatMap(job=>talentSkillNodeLinks(catalog,job));
+ assert.equal(all.length,182);assert.ok(all.every(link=>link.skillId!==null));
+ const paths=talentCatalog.jobs.flatMap(job=>talentSkillPathLinks(catalog,job));
+ assert.equal(paths.length,960);assert.ok(paths.every(path=>path.skillId!==null));
+ assert.equal(paths.find(path=>path.nodeId==='guillotine_cross.0.s1a1').skillId,'rolling_cutter');
+ assert.deepEqual(localizeTalentCatalog(talentCatalog,catalog).jobs.flatMap(job=>talentSkillNodeLinks(catalog,job)).map(x=>x.skillId),all.map(x=>x.skillId));
+ const job=structuredClone(talentCatalog.jobs.find(j=>j.job==='guillotine_cross'));
+ const node=job.branches[0].talents.find(n=>n.learn);
+ node.icon='not-an-audited-icon';
+ assert.equal(talentSkillNodeLinks(catalog,job).find(x=>x.nodeId===node.id).skillId,null);
+ node.icon='gc_rollingcutter';job.skills.push(job.skills[0]);
+ assert.equal(talentSkillNodeLinks(catalog,job).find(x=>x.nodeId===node.id).skillId,null);
+});
+test('saved talent nodes distinguish chosen rank, unchosen, absent and corrupt; no claim of learned game skill',()=>{
+ const job=talentCatalog.jobs.find(j=>j.job==='guillotine_cross');
+ const node=job.branches[0].talents.find(n=>n.learn);
+ const career=createCareer(talentCatalog,job,{[node.id]:1,'guillotine_cross.0.p0':4,'guillotine_cross.0.s1a1':1});
+ const packed=encodeCareer(talentCatalog,career);
+ const get=(p,j='guillotine_cross')=>roleTalentSkillLinks(catalog,talentCatalog,j,p);
+ const selected=get(packed),row=selected.rows.find(r=>r.nodeId===node.id);
+ assert.equal(selected.problem,null);assert.equal(row.skillId,'rolling_cutter');assert.equal(row.state,'selected');assert.equal(row.rank,1);
+ assert.deepEqual(row.selectedPaths.map(p=>[p.nodeId,p.rank]),[['guillotine_cross.0.s1a1',1]]);
+ assert.equal(selected.rows.find(r=>r.skillId==='cross_ripper_slasher').selectedPaths.length,0);
+ assert.equal(selected.rows.find(r=>r.skillId==='cross_ripper_slasher').state,'not-selected');
+ assert.equal(get('').rows.find(r=>r.skillId==='rolling_cutter').state,'unrecorded');
+ assert.equal(get('invalid').rows.find(r=>r.skillId==='rolling_cutter').state,'unknown');
+ assert.ok(get(packed,'warlock').problem);assert.ok(get(packed,'warlock').rows.every(r=>r.state==='unknown'));
+ assert.equal(get('').rows.some(r=>r.jobId==='warlock'),false);
+});

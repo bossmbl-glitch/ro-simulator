@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
-import {jobSkillReference,referenceSkillFields,unmatchedSkillIds} from './job-skill-reference';
+import {jobSkillReference,referenceSkillFields,unmatchedSkillIds,roleTalentSkillLinks} from './job-skill-reference';
+import {useTalentCatalog} from './useTalentCatalog';
 import {formatValue} from './card-loadout';
 import {skillBonusRows,type GearSkillBonus} from './job-skill-bonuses';
 import type {loadoutTalentEffects} from './loadout-talents';
@@ -17,10 +18,11 @@ function SkillReferenceFields({id,skill,version}:{id:string;skill:SkillCatalog['
  </details>;
 }
 
-export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onLevel}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void}){
+export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onLevel,packedTalent}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void;packedTalent:string}){
  const [open,setOpen]=useState(false);
  const [catalog,setCatalog]=useState<SkillCatalog|null>(null);
  const [error,setError]=useState(false);
+ const {data:talentData,error:talentError}=useTalentCatalog(open);
  useEffect(()=>{
   if(!open||catalog)return;
   const controller=new AbortController();
@@ -36,6 +38,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
  const bonuses=skillBonusRows(gearSkillDamage,talents.applied);
  const groups=useMemo(()=>{try{return catalog?jobSkillReference(catalog,job):null}catch{return null}},[catalog,job]);
  const unmatched=groups?unmatchedSkillIds(groups,bonuses.keys()):[];
+ const learned=useMemo(()=>catalog&&talentData?roleTalentSkillLinks(catalog,talentData,job,packedTalent):null,[catalog,talentData,job,packedTalent]);
  return <details className="loadout-stat-baseline" onToggle={e=>setOpen(e.currentTarget.open)}>
   <summary>目前職業技能與被動參照</summary>
   <section aria-label="目前職業技能參照">
@@ -46,12 +49,24 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
     <p className="loadout-effects">目前已計入的裝備詞綴與天賦專屬增傷以同一計算來源顯示。未列出不等於零；條件效果、通用傷害和實際技能等級仍未換算為單招 DPS。</p>
     <p className="loadout-effects">可記錄你手填的目前角色／職業技能等級；空白代表未記錄，0 為明確手填值。未驗證遊戲學習門檻，不改面板。現行十字斬首者木樁會採用迴旋斬 1–30 級記錄，可手動覆寫。切換角色保存其各自紀錄。</p>
     {talents.error&&<p role="status">天賦資料未能核對，現有貢獻不包含該天賦配點。</p>}
+    {talentError?<p role="status">天賦學習節點無法載入；不推定角色已學。</p>:!learned?<p role="status">核對天賦學習節點…</p>:<>
+     <p className="loadout-effects">天賦學習節點依 HANS 天賦快照 {talentData?.sourceCommit}（{talentData?.sourceDate}）及上述技能圖鑑的職業註冊、原名和圖示對應；兩份快照來源分開，僅表示本機天賦模擬配點，不代表遊戲實際已學或技能等級。</p>
+     {learned.problem&&<p role="status">{learned.problem}</p>}
+     {learned.rows.some(row=>!row.skillId)&&<details><summary>無法核對的學習節點</summary><ul>{learned.rows.filter(row=>!row.skillId).map(row=><li key={row.nodeId}>{row.label} · {row.nodeId}（待核）</li>)}</ul></details>}
+     {!!learned.unlinkedPaths.length&&<details><summary>無法核對技能關聯的進階路線</summary><ul>{learned.unlinkedPaths.map(row=><li key={row.nodeId}>{row.label} · {row.nodeId}（待核）</li>)}</ul></details>}
+    </>}
     {groups.map(({job:entry,entries})=><div key={entry.id} data-skill-job={entry.id}>
      <h3>{RANK_LABELS[entry.rank]??'階段待核'} · {entry.name}</h3>
      <ul>{entries.map(({id,skill})=><li key={id} data-skill-id={id}>
       {skill?<><a href={'?page=skills&sj='+encodeURIComponent(entry.id)+'&sk='+encodeURIComponent(id)}>{localizedSkillName(skill)}</a>
       {skill.tags.includes('passive')&&<small> · 圖鑑標記被動</small>}
       <small> · {Array.from(new Set(skill.tags.filter(t=>t!=='passive').map(t=>SKILL_TAGS[t]).filter(Boolean))).join('、')||'類型待核'}</small>
+      {learned?.rows.filter(row=>row.skillId===id).map(row=><small key={row.nodeId} data-talent-skill-state={row.state}> · 學習節點 {row.state==='selected'?'已選（天賦 '+row.rank+' 點）':row.state==='not-selected'?'未選':row.state==='unrecorded'?'未保存配點':'待核'}</small>)}
+      {learned?.rows.filter(row=>row.skillId===id&&row.selectedPaths.length).map(row=><details key={'paths:'+row.nodeId}>
+       <summary>已選進階技能路線節點（{row.selectedPaths.length} 筆）</summary>
+       <p className="loadout-effects">依已審核三轉天賦同分支的明確路線關聯顯示目前配點；只讀來源描述，不由描述猜測傷害、冷卻、觸發或實戰數值。</p>
+       <ul>{row.selectedPaths.map(path=><li key={path.nodeId} data-talent-skill-path={path.nodeId}>{path.label} · {path.rank} 點 · {path.summary}</li>)}</ul>
+      </details>)}
       <label style={{display:'inline-flex',alignItems:'center',gap:4,flexWrap:'wrap',marginInlineStart:8}}>手填等級 <input aria-label={'手填等級 '+localizedSkillName(skill)} style={{width:74,maxWidth:'100%'}} type="number" inputMode="numeric" min={0} step={1} placeholder="未記錄" value={Object.hasOwn(levels,id)?levels[id]:''} onChange={event=>{if(!event.currentTarget.validity.badInput)onLevel(id,event.currentTarget.value)}}/></label>
        <SkillReferenceFields id={id} skill={skill} version={catalog.source.version}/>
       </>:<span>{id} · 資料缺失待確認</span>}
