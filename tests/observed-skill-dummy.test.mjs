@@ -43,3 +43,17 @@ test('all 40 catalog jobs can select an explicit non-passive registered skill wi
   assert.ok(r.reference.ledger.events.every(x=>x.skillId===options[0].id));
  }
 });
+test('pure card parameter A/B keeps v2 behavior and explicit hits fixed; uses only audited level changes',()=>{
+ // Raid level 17: the same registered 4985 boss parameter is 2 -> 2.6.
+ const card={key:'4985:0:5',card:{id:4985,raidVariant:true,raidDifficulty:5},name:'測試卡',special:['低血增傷'],lap:6,plus:0};
+ const a=runObservedSkill(catalog,'mage','firebolt',{...s,primaryBoss:true,primaryHp:1},[card],100000,true,'card-parameters');
+ assert.equal(a.comparison,'card-parameters');
+ assert.equal(a.old.report.direct.damage,a.reference.report.direct.damage);
+ assert.equal(a.old.report.execute.primary,200);
+ assert.ok(Math.abs(a.reference.report.execute.primary-320)<1e-9);
+ assert.notEqual(a.old.ledger.versionId,a.reference.ledger.versionId);
+ const ifrit={key:'4430',card:{id:4430},name:'伊芙莉特',special:['燃燒'],lap:6,plus:0};
+ const b=runObservedSkill(catalog,'mage','firebolt',s,[ifrit],100000,true,'card-parameters');
+ assert.deepEqual(b.old.report,b.reference.report);
+ assert.throws(()=>runObservedSkill(catalog,'mage','firebolt',s,[],100000,true,'unknown'));
+});
