@@ -22,7 +22,7 @@ export type ObservedAutomaticInput=Readonly<{
  selected:Readonly<Record<string,string>>;cardStep:number;confirmed:boolean;
  comparison?:ObservedComparison;
 }>;
-type Detail=Exclude<AutomaticReferenceResult['rows'][number]['detail'],{kind:'counter-threshold'}>|
+type Detail=Exclude<AutomaticReferenceResult['rows'][number]['detail'],{kind:'counter-threshold'|'first-counter-candidate'|'roll-required-candidate'}>|
  {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;
  scope:'one modeled fixed-observed target-hit evaluation';candidateEffectOnly:true};
 type Row=Omit<AutomaticReferenceResult['rows'][number],'detail'>&{detail:Detail};
@@ -75,10 +75,10 @@ function reference(input:ObservedAutomaticInput,cards:EffectV3CardInput[],model:
  for(let wave=0;wave*scene.gap<scene.duration-1e-8;wave++)for(let t=0;t<scene.targetsHit;t++)expected.push({time:wave*scene.gap,targetId:'target:'+t});
  if(run.report.direct.activations!==expected.length||run.report.direct.hits!==direct.length||direct.length>expected.length)throw Error('Observed evaluation count mismatch');
  const complete=expected.length===direct.length&&direct.every((e,i)=>e.time===expected[i].time&&e.targetId===expected[i].targetId);
- const rows:Row[]=[],classification=cards.map(c=>classifyAutomaticEffect(c.catalogId,input.cardStep));
+ const rows:Row[]=[],classification=cards.map(c=>classifyAutomaticEffect(c.catalogId,input.cardStep,'fixed-observed'));
  const groups=new Map<number,EffectV3Card[]>();
  for(const c of cards){
-  if(classifyAutomaticEffect(c.catalogId,input.cardStep).status!=='automatic-partial')continue;
+  if(classifyAutomaticEffect(c.catalogId,input.cardStep,'fixed-observed').status!=='automatic-partial')continue;
   const card=resolveEffectV3Card(c,input.cardStep);
   if(!card)throw Error('Missing exact automatic observed card parameters');
   groups.set(card.canonicalId,[...(groups.get(card.canonicalId)??[]),card]);

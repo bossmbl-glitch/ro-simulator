@@ -9,10 +9,12 @@ import {plusLimit,RAID_GS_RULES} from './card-gs-rules.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {RAID_FUSION_PREVIEW} from './raid-fusion-preview.ts';
 import {immutableJson} from './version-core.ts';
+import {EFFECT_V3_AUTO_MORE_IDS,automaticMoreReference,type AutomaticMoreDetail} from './effect-v3-automatic-more.ts';
 
 export const EFFECT_V3_AUTO_SCHEMA='jerry-effect-automatic-reference-v3.1' as const;
 export const EFFECT_V3_AUTO_IDS=[4988,4134,4357,4472,4458] as const;
-const autoIds=EFFECT_V3_AUTO_IDS as readonly number[];
+export const EFFECT_V3_CURRENT_AUTO_IDS=[...EFFECT_V3_AUTO_IDS,...EFFECT_V3_AUTO_MORE_IDS] as const;
+const autoIds=EFFECT_V3_CURRENT_AUTO_IDS as readonly number[];
 /** The frozen V2 scene retains only modulo registration IDs for unmodeled cards,
  * not their exact versions. Caller must bind the original live capture's exact
  * selected slots/levels. This cannot be inferred for an arbitrary old record. */
@@ -30,7 +32,7 @@ type Detail=
  | {kind:'boss-exclusion';targetId:string;executions:0;eligible:false}
  | {kind:'counter-threshold';mechanic:'Bradium shock'|'rock slam';directCount:number;threshold:number;conditional:true;scope:'one modeled direct contribution per actual V2 target-hit evaluation';candidateEffectOnly:true}
  | {kind:'counter-next-hit';mechanic:'rock slam';directCount:number;threshold:number;armedBy:string;conditional:true;candidateEffectOnly:true}
- | {kind:'note';reason:string};
+ | AutomaticMoreDetail;
 type ReferenceRow=Readonly<{
  card:EffectV3Card;time:number;sourceEventId:string|null;status:'modeled'|'conditional-reference'|'excluded'|'unknown';
  detail:Detail;
@@ -47,6 +49,7 @@ const limits=[
  'A complete positive direct stream is required for conditional direct-only counter checkpoints. Unknown/zero model hits, count mismatch, missing source details or event timing invalidate checkpoint generation.',
  'Count checkpoints assume zero at model encounter start and this card counts only the proven direct-hit stream. Game side-proc inclusion, reset and ordering are not verified.',
  'Opening immunity and lifesteal are survival/passive references, boss exclusion applies only to the explicitly boss-labelled primary. No health evolution, kills, dodge, RNG, damage basis, armor or target geometry inferred.',
+ 'Additional first-threshold and roll-required candidates never advance an RNG, cooldown or later-cycle counter. Exact source/partner and displayed threshold provenance retained.',
  'No V3 damage is added; existing V2 totals, snapshots and history unchanged.',
 ] as const;
 const specific:Readonly<Record<number,readonly string[]>>={
@@ -123,6 +126,7 @@ const specific:Readonly<Record<number,readonly string[]>>={
  27360:['eligible hit, ready and RNG','effect origin/targets/base','pair applicability'],
  300009:['exact cast/target','DPS basis/stat unit','duration/cadence/key effect'],
  300019:['observed timer opportunity','forward geometry/target selection','basis/pair applicability'],
+ 300272:['actual counted-hit eligibility and phase/counter reset','independent main/splash basis','radius targets'],
  300148:['actual eligible hit counter','range stat unit/key state','targets/base'],
  300195:['actual timer opportunity/indexed ticks','first phase and origin','targets/base'],
 };
@@ -140,12 +144,12 @@ const generic:Readonly<Record<string,readonly string[]>>={
  move:['confirmed movement path/distance/time','trigger state/target'],
  revive:['actual revival','target/HP context'],
 };
-export function classifyAutomaticEffect(catalogId:number,step=1_000_000):Classification{
+export function classifyAutomaticEffect(catalogId:number,step=1_000_000,scope:'current-v2'|'fixed-observed'='current-v2'):Classification{
  if(step!==1_000_000||!Number.isSafeInteger(catalogId)||catalogId<=0)throw Error('Invalid automatic card identity');
  const registry=catalogId%step,canonical=HERO_BASE_CARD[registry]??registry;
  if(registry<=0||catalogId!==registry&&(!RAID_GS_RULES[registry]||!RAID_DIFFICULTIES.some(d=>d.idOffset*step+registry===catalogId)))return {catalogId,canonicalId:canonical,status:'unsupported',reason:'Unrecognized catalog version identity; no modulo substitution.',required:['exact catalog version']};
  if(isV2EffectCard(registry))return {catalogId,canonicalId:canonical,status:'already-v2',reason:'Frozen V2 already has this source; do not add a second reference contribution.',required:['unverified interactions require separate review']};
- if(autoIds.includes(canonical))return {catalogId,canonicalId:canonical,status:'automatic-partial',reason:'Only the explicitly documented partial reference derived by this adapter; remaining operands not present.',required:specific[canonical]};
+ if((scope==='fixed-observed'?(EFFECT_V3_AUTO_IDS as readonly number[]):autoIds).includes(canonical))return {catalogId,canonicalId:canonical,status:'automatic-partial',reason:'Only the explicitly documented partial reference derived by this adapter; remaining operands not present.',required:specific[canonical]};
  const trigger=cardAbilityDetails[registry]?.trigger;
  const unsupported=canonical===300009||!trigger;
  return {catalogId,canonicalId:canonical,status:unsupported?'unsupported':'manual-required',reason:unsupported?'No complete numeric or registered automatic reference available.':'The current V2 damage ledger does not carry these event/operand contracts.',required:specific[canonical]??generic[trigger??'']??['exact documented trigger and operands']};
@@ -210,12 +214,14 @@ export function automaticEffectReference(input:AutomaticReferenceInput):Automati
   groups.set(source.canonicalId,[...(groups.get(source.canonicalId)??[]),source]);
  }
  const emit=(card:EffectV3Card,time:number,sourceEventId:string|null,status:ReferenceRow['status'],detail:Detail)=>rows.push({card,time,sourceEventId,status,detail});
- for(const id of EFFECT_V3_AUTO_IDS){
+ for(const id of EFFECT_V3_CURRENT_AUTO_IDS){
   const group=groups.get(id)??[];
   if(!group.length)continue;
   if(group.length>1&&(id!==4988||new Set(group.map(c=>c.params.secs)).size!==1)){for(const c of group)emit(c,0,null,'unknown',{kind:'note',reason:'Duplicate source versions and stacking/priority unresolved.'});continue;}
   const c=group.slice().sort((a,b)=>(b.params.secs??0)-(a.params.secs??0)||b.level-a.level||a.slotId.localeCompare(b.slotId))[0];
-  if(id===4988){
+  if(EFFECT_V3_AUTO_MORE_IDS.some(x=>x===id)){
+   for(const reference of automaticMoreReference({source:c,cards,cardStep:step,direct,complete,mainTargetId:ledger.mainTargetId,primaryBoss:run.scene.primaryBoss}))emit(c,reference.time,reference.sourceEventId,reference.status,reference.detail);
+  }else if(id===4988){
    for(const other of group)if(other!==c)emit(other,0,null,'excluded',{kind:'note',reason:'Documented non-stacking opening immunity; identical registered durations, one reference selected.'});
    emit(c,0,null,'modeled',{kind:'opening-immunity',duration:c.params.secs,from:0,modelWindowEnd:Math.min(run.scene.duration,c.params.secs),nonDps:true});
   }else if(id===4134){
