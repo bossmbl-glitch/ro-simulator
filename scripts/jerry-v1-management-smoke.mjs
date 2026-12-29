@@ -95,7 +95,7 @@ await withPreview({},async(browser,base)=>{
    await page.evaluate(()=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
     const draft={...value.draft,gearLoadout:{'head-top':{itemId:5170,version:'raid:10:5',quality:4,refine:0,stars:0,affixes:[]}}};
-    value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]}}};
+    value.characters={schemaVersion:1,activeId:'fixture-role',profiles:{'fixture-role':{id:'fixture-role',name:'合成難度角色',rulesVersionId:'jerry:legacy-baseline-d744708',draft,snapshots:[]},'fixture-legacy':{id:'fixture-legacy',name:'合成未支援版本',rulesVersionId:'fixture:older-rules',draft,snapshots:[]}}};
     localStorage.setItem(key,JSON.stringify(value));
    });
    const fixtureLoadout=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
@@ -108,6 +108,11 @@ await withPreview({},async(browser,base)=>{
    await roleImpact.getByText(/合成難度角色：有已追蹤的難度相依變更/).click();
    assert.match(await roleImpact.innerText(),/數值相依變更 1 筆/);
    assert.match(await roleImpact.innerText(),/羽毛貝雷帽 #5170.*raid:10:5.*需重新核對/s);
+   await roleImpact.getByText(/合成未支援版本：角色保存規則未接入/).click();
+   const older=roleImpact.locator('details').filter({hasText:'合成未支援版本'});
+   assert.match(await older.innerText(),/追蹤 0 筆引用，數值相依變更 0 筆/);
+   assert.match(await older.innerText(),/裝備 5170 #5170.*raid:10:5.*待核/s);
+   assert.doesNotMatch(await older.innerText(),/羽毛貝雷帽|此難度規則未變|難度規則數值相依已變更/);
    await page.getByText('難度係數 A/B 數學差異',{exact:true}).click();
    const deltas=page.getByRole('region',{name:'難度係數數學差異',exact:true});
    const difficulty5=deltas.getByRole('row').filter({hasText:'difficulty:5'});
