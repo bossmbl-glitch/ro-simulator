@@ -1,0 +1,127 @@
+import {useEffect,useState} from 'react';
+import type {CardOption} from './card-loadout';
+import type {projectedPanel} from './loadout-attributes';
+import type {SkillCatalog} from './skills';
+import {localizedSkillName} from './skills';
+import {observedSkillOptions,runObservedSkill,type ObservedScene,type ObservedComparison} from './observed-skill-dummy';
+import {sourceNames} from './dummy-v2-labels';
+import {dummyModelEvidence} from './dummy-model-evidence';
+import type {RecordedSkillLevels} from './recorded-skill-levels';
+import {wrapObservedSkillHistory} from './observed-skill-history';
+import type {RecordedModelDps} from './historical-dps';
+import {parseObservedDps} from './observed-dps';
+import {ObservedDpsComparison} from './ObservedDpsComparison';
+
+type Field=Exclude<keyof ObservedScene,'primaryBoss'|'burnCrit'>;
+const labels:Record<Field,string>={
+ duration:'測試秒數',gap:'每波實測命中間隔（秒）',targetCount:'目標總數',targetsHit:'每波命中目標數',radius:'小怪距主目標（公尺）',
+ primaryNormal:'主目標普通單次直傷',primaryCritical:'主目標暴擊單次直傷',otherNormal:'其他目標普通單次直傷',otherCritical:'其他目標暴擊單次直傷',
+ crit:'原始暴擊率 %（含溢出）',critMultiplier:'面板暴擊倍率',dotBonus:'持續傷害加成 %',hpBonus:'HP 加成 %（不含 VIT）',
+ hurtGap:'受擊間隔（秒）',incomingDamage:'每次受到的傷害',playerHp:'角色固定血量 %',primaryHp:'主目標固定血量 %',playerMaxHp:'角色最大 HP',rawGearCardFlee:'裝備／卡片原始迴避 %',
+};
+const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
+const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
+const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+export default function ObservedSkillDummy({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot}:{job:string;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean}){
+ const [catalog,setCatalog]=useState<SkillCatalog|null>(null),[catalogError,setCatalogError]=useState(false);
+ useEffect(()=>{
+  const signal=new AbortController();
+  fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:signal.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Skills unavailable');return r.json()})
+   .then((data:SkillCatalog)=>{if(data.server!=='hans'||data.schemaVersion!==1||!Array.isArray(data.jobs)||!Array.isArray(data.skills)||!data.source?.sha256)throw Error('Invalid skill registry');setCatalog(data)})
+   .catch(e=>{if(e.name!=='AbortError')setCatalogError(true)});
+  return ()=>signal.abort();
+ },[]);
+ const [skill,setSkill]=useState('');
+ const [comparison,setComparison]=useState<ObservedComparison>('rules');
+ const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
+  duration:'30',gap:'',targetCount:'1',targetsHit:'1',radius:'0',crit:String(panel.crit),critMultiplier:String(panel.critMult),
+  dotBonus:String(panel.dot),hpBonus:String(Math.max(0,panel.hpBonus-panel.vitHpBonus)),hurtGap:'',incomingDamage:'',
+  playerHp:'',primaryHp:'',playerMaxHp:panel.hp===undefined?'':String(panel.hp),rawGearCardFlee:'',
+ });
+ const [primaryBoss,setBoss]=useState(false),[burnCrit,setBurnCrit]=useState(false),[confirmed,setConfirmed]=useState(false);
+ const [result,setResult]=useState<ReturnType<typeof runObservedSkill>|null>(null),[error,setError]=useState('');
+ const [actualAll,setActualAll]=useState(''),[actualPrimary,setActualPrimary]=useState('');
+ const [actualConfirmed,setActualConfirmed]=useState(false),[captureNotice,setCaptureNotice]=useState('');
+ function clearObservation(){setActualAll('');setActualPrimary('');setActualConfirmed(false);setCaptureNotice('')}
+ const observedDps=parseObservedDps(actualAll,actualPrimary);
+ const observationBlocked=observedDps===undefined||observedDps!==null&&!actualConfirmed;
+ const skills=catalog?observedSkillOptions(catalog,job):[];
+ const selected=skills.find(s=>s.id===skill),level=records[job]?.[skill];
+ function invalidate(){setConfirmed(false);setResult(null);setError('');clearObservation()}
+ const other=Number(values.targetsHit)>1;
+ const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
+ const missing=required.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
+ function calculate(){
+  setResult(null);setError('');clearObservation();
+  if(!catalog||!selected||!confirmed||missing.length)return;
+  const numbers=Object.fromEntries(required.map(k=>[k,Number(values[k])])) as Record<Field,number>;
+  if(!other){numbers.otherNormal=0;numbers.otherCritical=0;}
+  try{setResult(runObservedSkill(catalog,job,skill,{...numbers,primaryBoss,burnCrit},cards,cardStep,confirmed,comparison))}
+  catch(e){setError(e instanceof Error&&e.message==='Observed event limit exceeded'?'事件超過 20,000 筆，請縮短時間或降低頻率。':'資料、傷害或情境無法核對；請檢查必填、命中數、傷害及受擊條件。')}
+ }
+ function input(k:Field){return <label key={k}>{labels[k]}<input type="number" step="any" inputMode="decimal" value={values[k]}
+  onChange={e=>{setValues(v=>({...v,[k]:e.target.value}));invalidate()}}/></label>}
+ if(catalogError)return <p role="alert">技能圖鑑載入失敗，無法核對職業技能。</p>;
+ if(!catalog)return <p role="status">讀取目前職業技能圖鑑…</p>;
+ return <section aria-label="其他技能實測命中模型" style={{overflowWrap:'anywhere'}}>
+  <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型比較兩組規則。這不是該技能的自動傷害公式；不推算實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
+  <label>實測技能<select aria-label="實測技能" value={skill} onChange={e=>{setSkill(e.target.value);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}>
+    <option value="">請選擇此職業圖鑑技能</option>{skills.map(s=><option key={s.id} value={s.id}>{localizedSkillName(s)}（{s.id}）</option>)}
+   </select></label>
+  <label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
+   <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
+  </select></label>
+  {comparison==='card-parameters'&&<p>只比較已核對的既有卡片數值與 HANS 公開 12/29 參數；兩欄使用相同參考 v2 行為及實測直傷、間隔和條件。不推定 Jerry 新規則或實戰 DPS。</p>}
+ {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
+  {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。僅識別，未代入命中傷害。</p>}
+  <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
+  <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>
+  <details><summary>面板與受擊條件（必須核對）</summary>
+   <p>已預填可讀的角色模擬面板，仍須自行核對。無受擊時請填受擊間隔、傷害皆 0。</p>
+   <div className="loadout-fields dummy-fields">{advanced.map(input)}</div>
+   <label className="dummy-check"><input type="checkbox" checked={primaryBoss} onChange={e=>{setBoss(e.target.checked);invalidate()}}/>主目標為首領</label>
+   <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={e=>{setBurnCrit(e.target.checked);invalidate()}}/>燃燒採用已填暴擊倍率（模型選項）</label>
+  </details>
+  {missing.length>0&&<p>待填：{missing.map(k=>labels[k]).join('、')}</p>}
+  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
+  <button type="button" className="loadout-primary" disabled={!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
+  {error&&<p role="alert">{error}</p>}
+  {result&&<div role="status">
+    <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>
+    <p>全場 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.allDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.allDps)}</p>
+    <p>主目標 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.primaryDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.primaryDps)}</p>
+    {result.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{result.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
+    {result.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{result.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
+    <details><summary>實測 DPS 與模型誤差（固定命中）</summary>
+     <p>可選填同一角色、技能、配裝及場景的實測全場／主目標 DPS，只用於比較，不代入傷害公式。</p>
+     <div className="loadout-fields dummy-fields">
+      <label>固定命中手填實測全場 DPS<input type="number" min="0" max="1e30" step="any" value={actualAll} onChange={e=>{setActualAll(e.target.value);setActualConfirmed(false);setCaptureNotice('')}}/></label>
+      <label>固定命中手填實測主目標 DPS<input type="number" min="0" max="1e30" step="any" value={actualPrimary} onChange={e=>{setActualPrimary(e.target.value);setActualConfirmed(false);setCaptureNotice('')}}/></label>
+     </div>
+     {observedDps===undefined&&<p role="alert">請確認有限非負數，主目標不能大於全場。</p>}
+     <label className="dummy-check"><input type="checkbox" disabled={!observedDps} checked={!!observedDps&&actualConfirmed}
+      onChange={e=>{setActualConfirmed(e.target.checked);setCaptureNotice('')}}/>已核對手填實測 DPS 屬於現在的固定命中場景</label>
+     {observedDps&&actualConfirmed&&<ObservedDpsComparison observed={observedDps} jerry={result.old} reference={result.reference}
+      jerryLabel={result.comparison==='rules'?'舊模型':'基礎參數'} referenceLabel={result.comparison==='rules'?'參考模型':'HANS 12/29 參數'}/>}
+    </details>
+    <button type="button" className="loadout-primary" disabled={!saveSnapshot||observationBlocked} onClick={()=>{
+     if(!saveSnapshot||observationBlocked||!selected)return;
+     try{
+      const frozen=wrapObservedSkillHistory(result,{job,selected:slotKeys,recordedSkillLevels:records},localizedSkillName(selected),observedDps??undefined);
+      setCaptureNotice(saveSnapshot(frozen)?'固定命中場景與結果已保存至角色歷史。':'無法保存固定命中歷史；原資料不變。');
+     }catch{setCaptureNotice('固定命中場景與當前角色／配裝無法核對，未保存。')}
+    }}>保存固定命中歷史</button>
+    {!saveSnapshot&&<p>請先新增或選擇現行規則的模擬角色。</p>}
+    {captureNotice&&<p role="status">{captureNotice}</p>}
+    <details open><summary>技能與特效事件明細</summary>
+     <table className="dummy-report"><thead><tr><th>來源</th><th>{result.comparison==='rules'?'舊模型':'基礎參數'}全場／主目標</th><th>{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'}全場／主目標</th></tr></thead><tbody>
+      {(Object.keys(result.old.report) as (keyof typeof sourceNames)[]).map(k=>{
+       const a=result.old.report[k],b=result.reference.report[k],configured=k==='direct'||result.old.ledger.effects.some(e=>e.effectId===k);
+       const label=k==='direct'?localizedSkillName(selected!):k==='ambush'?'伏擊':k==='firework'?'爆竹':sourceNames[k];
+       return <tr key={k}><th scope="row">{label}</th>{[a,b].map((line,i)=><td key={i}>{!configured?'未配置':!line.hits?'無正傷害事件（原因待核）':format(line.damage)+'／'+format(line.primary)+'（'+line.hits+' 次）'}</td>)}</tr>
+      })}
+     </tbody></table>
+    </details>
+  </div>}
+ </section>;
+}

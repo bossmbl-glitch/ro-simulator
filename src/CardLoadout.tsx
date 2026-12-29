@@ -1,18 +1,38 @@
+import {PhysicalComparison} from './PhysicalComparison';
+import {PhysicalInventory} from './PhysicalInventory';
+import {InventoryIncome} from './InventoryIncome';
+import {CardbookValuation} from './CardbookValuation';
+import {MultiRoleDemand} from './MultiRoleDemand';
+import {createManualInventory,isManualInventory,previewManualInventory,commitManualInventory,changedManualCounts} from './manual-inventory.ts';
+import type {ManualInventoryJournal} from './manual-inventory.ts';
+import {SimulationProfiles} from './SimulationProfiles';
+import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
+import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
+import {loadoutWriteBaseline,requireLoadoutBaseline,StaleLoadoutError} from './loadout-write-baseline';
+import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile} from './simulation-workspace.ts';
+import {CURRENT_MODEL} from './equipment-comparison';
+import {matchesHistory,type RecordedModelDps} from './historical-dps';
+import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
 import {LoadoutDriveBackup} from './LoadoutDriveBackup';
 import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {activeLoadoutGearSets,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
-import {equipmentUsableBy} from './weapon-filters';
-import {isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
-import {gearVersionLabel} from './equipment-difficulty';
+import {evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
+import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
+import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
+import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
-import {defaultAscensionTargets,type AscensionTargets} from './loadout-ascension';
+import {ascensionEfficiency} from './ascension-efficiency';
+import {isDummyPreferences,type DummyPreferences} from './dummy-preferences';
+import {defaultAscensionTargets,previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
+import {groupInventoryRows,inventoryShortages,inventoryReferenceGroups} from './inventory-view';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
+import {LoadoutJobSkillReference} from './LoadoutJobSkillReference';
+import {isRecordedSkillLevels,recordSkillLevel,type RecordedSkillLevels} from './recorded-skill-levels';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
-import {allocatedAttackDelta,defaultStatPlan,isStatPlan,liveStatPlan,panelFields,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
+import {allocatedAttackDelta,clearObservedRecord,clearPanelReferences,defaultStatPlan,hasObservedPanel,importObservedPanel,isStatPlan,liveStatPlan,observationReferenceState,panelFields,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {baseCriticalMultiplier,characterJobDamageFactor,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
@@ -31,11 +51,11 @@ import type {FitMessage} from './card-loadout-worker';
 import CardLoadoutWorker from './card-loadout-worker?worker&inline';
 import type {CardOption, FitSlot, Minimum} from './card-loadout';
 import type {Card, Equipment, LapRules, Stage} from './types';
-import {MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
+import {observedCardPrice,MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_DATE, UNQUOTED_FIFTH_TIER_POINTS} from './card-trade-prices';
 import './card-loadout.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
-import v0282 from './data/hans-v0282.json' with {type:'json'};
+import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPlanNames,socketCaps,socketLayout,switchPlan,resolveEquipment,dummyInputs,weaponCandidates} from './weapon-plans';
 
 const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
  ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
@@ -89,38 +109,19 @@ const defaultSettings:Settings = {
  mode:'damage',priority:'pickupRadius%',source:'all',kind:'all',maxPlus:defaultMaxPlus,baseline:'',baselineCardGs:null,target:''
 };
 
-type Equipped = Record<string,string|undefined>;
-type EquipmentGs = {base?:number;final?:number};
-const gearSlots:Record<string,string> = {
- 'head-top':'head_top','head-mid':'head_mid','head-low':'head_low',main:'weapon',armor:'armor',
- 'off:weapon':'weapon','off:shield':'shield',garment:'garment',shoes:'shoes','accessory-left':'acc','accessory-right':'acc',
-};
 const equipmentGsFields = [['base','基礎 GS'],['final','最終 GS']] as const;
-type WeaponPlan = {
- off:'weapon'|'shield'; extra:Record<string,number>; selected:Equipped; locked:Record<string,boolean>; required?:Equipped;
- equipmentGs?:Record<string,EquipmentGs>; gearLoadout?:Record<string,LoadoutGear>;
-};
-type WeaponPlans = {active:number; stored:(WeaponPlan|null)[]};
-const weaponPlanNames = ['方案 1','方案 2','方案 3','方案 4'] as const;
 const defaultWeaponPlans:WeaponPlans = {active:0,stored:weaponPlanNames.map(()=>null)};
-const emptyWeaponPlan:WeaponPlan = {off:'shield',extra:{},selected:{},locked:{}};
-const isWeaponKey = (key:string)=>key==='main'||key.startsWith('main:')||key.startsWith('off:');
-const socketCaps = v0282.holePunch.maxSlots;
 const savedExtraLimit = (key:string)=>key==='main' ? socketCaps.twoHand-4 : key==='off:shield' ? socketCaps.shield-2 : 2;
 const maximumOpenings = parts.length*2+socketCaps.shield-4;
-const weaponEntries = <T,>(entries:Record<string,T> = {})=>Object.fromEntries(Object.entries(entries).filter(([key])=>isWeaponKey(key)));
-const withWeaponEntries = <T,>(entries:Record<string,T>,weapon?:Record<string,T>)=>({
- ...Object.fromEntries(Object.entries(entries).filter(([key])=>!isWeaponKey(key))),...weaponEntries(weapon),
-});
 type Draft = WeaponPlan & {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
- statPlan?:StatPlan; talentBuilds?:Record<string,string>;
- ascensionTargets?:AscensionTargets;
+ statPlan?:StatPlan; talentBuilds?:Record<string,string>; recordedSkillLevels?:RecordedSkillLevels;
+ ascensionTargets?:AscensionTargets; dummyPreferences?:DummyPreferences;
  weaponPlans?:WeaponPlans;
 };
 type Save = {name:string; draft:Draft};
-type Storage = {draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
-type Backup = Required<Omit<Storage,'cardPrices'>> & Pick<Storage,'cardPrices'>;
+type Storage = {gearFavorites?:GearFavorite[];inventoryJournal?:ManualInventoryJournal;characters?:SimulationWorkspace<Draft>;draft?:Draft; saves?: (Save|null)[]; owned?:Record<string,number>; raidRecipes?:Record<string,RaidRecipe>; cardPrices?:Record<string,number>};
+type Backup = Required<Omit<Storage,'cardPrices'|'characters'|'inventoryJournal'|'gearFavorites'>> & Pick<Storage,'cardPrices'|'characters'|'inventoryJournal'|'gearFavorites'>;
 const backupFormat = 'ro-card-loadout-v1';
 const isRecord = (value:unknown):value is Record<string,unknown> =>
  !!value && typeof value === 'object' && !Array.isArray(value);
@@ -131,9 +132,9 @@ const countValue = (value:unknown):value is number => typeof value === 'number' 
 const inventoryVersion = (option?:CardOption) =>
  option?.lap == null ? option?.version ?? '待辨識' : option.lap === 1 ? '原卡' : '改'+(option.lap-1);
 
-function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
+function InventoryEditor({initialKey,options,owned,onSave,onClose,error}:{
  initialKey:string;options:CardOption[];owned:Record<string,number>;
- onSave:(key:string,count:number)=>void;onClose:()=>void;
+ onSave:(key:string,count:number)=>void;onClose:()=>void;error:string;
 }) {
  const [query,setQuery] = useState('');
  const [key,setKey] = useState(initialKey);
@@ -161,6 +162,7 @@ function InventoryEditor({initialKey,options,owned,onSave,onClose}:{
      onChange={event=>setAmount(event.target.value)}/></label>
    </div>
    <p className="loadout-effects">輸入目前卡冊的總張數，可填 0 清除庫存。</p>
+   {error&&<p role="alert">{error}</p>}
    <footer><button type="button" onClick={onClose}>取消</button>
     <button type="submit" className="loadout-primary" disabled={!valid}>儲存張數</button></footer>
   </form>
@@ -214,8 +216,7 @@ const validWeaponPlans = (value:unknown):value is WeaponPlans =>
  Array.isArray(value.stored) && value.stored.length===weaponPlanNames.length &&
  value.stored.every(plan=>plan===null||validWeaponPlan(plan));
 
-function isBackup(value:unknown,rules:LapRules):value is Backup {
- const validDraft = (draft:unknown) => {
+function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
   if (!isRecord(draft) || !isRecord(draft.settings)) return false;
   const {settings} = draft;
   return typeof draft.lap === 'number' && Number.isInteger(draft.lap) && draft.lap >= 1 && draft.lap <= rules.max &&
@@ -224,6 +225,8 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (draft.ascensionTargets === undefined || validAscensionTargets(draft.ascensionTargets)) &&
    (draft.weaponPlans === undefined || validWeaponPlans(draft.weaponPlans)) &&
    (draft.talentBuilds === undefined || recordOf(draft.talentBuilds,stringValue)) &&
+   (draft.recordedSkillLevels === undefined || isRecordedSkillLevels(draft.recordedSkillLevels)) &&
+   (draft.dummyPreferences === undefined || isDummyPreferences(draft.dummyPreferences)) &&
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
     isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
@@ -247,8 +250,10 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    (settings.baselineCardGs === null || finiteNumber(settings.baselineCardGs)) &&
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
    validWeaponPlan(draft);
- };
- return isRecord(value) && validDraft(value.draft) && Array.isArray(value.saves) &&
+}
+export function isBackup(value:unknown,rules:LapRules):value is Backup {
+ const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
+ return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
   (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
@@ -256,10 +261,16 @@ function isBackup(value:unknown,rules:LapRules):value is Backup {
    isRecord(entry) && stringValue(entry.source) && countValue(entry.count) &&
    (entry.fee === null || countValue(entry.fee)));
 }
-const storageKey = 'ro-simulator:card-loadout:v1';
-function readStorage(cards:Card[]):Storage {
+const storageKey = loadoutStorageKey;
+function readStorage(cards:Card[],rules:LapRules,raw:string|null):Storage&{readError?:string} {
  try {
-  const data:Storage = JSON.parse(localStorage.getItem(storageKey) ?? '{}') ?? {};
+  const parsed:unknown=JSON.parse(raw??'{}');
+  if(!isRecord(parsed))throw Error('Invalid stored object');
+  const data=parsed as Storage;
+  if([data.draft,...(data.saves??[]).map(save=>save?.draft)].some(draft=>draft?.recordedSkillLevels!==undefined&&!isRecordedSkillLevels(draft.recordedSkillLevels)))throw Error('Invalid recorded skill levels');
+  if([data.draft,...(data.saves??[]).map(save=>save?.draft)].some(draft=>draft?.dummyPreferences!==undefined&&!isDummyPreferences(draft.dummyPreferences)))throw Error('Invalid dummy preferences');
+  if(data.gearFavorites!==undefined&&!isGearFavorites(data.gearFavorites))throw Error('Invalid favorites');
+  const invalidCharacters=data.characters!==undefined&&!isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules));
   const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
   const versionKey = (key:string,lap:number) => {
    const match = /^(\d+):0$/.exec(key);
@@ -284,14 +295,17 @@ function readStorage(cards:Card[]):Storage {
     settings:{...draft.settings,baselineCards:baselineCards ? migrate(baselineCards) : undefined}};
   }
   return {
+   readError:invalidCharacters?'角色資料損毀，已停止自動儲存，原始資料仍保留。':undefined,
+   inventoryJournal:data.inventoryJournal,
+   characters:isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules))?data.characters:undefined,
    draft:data.draft && migrateDraft(data.draft),
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
    raidRecipes:data.raidRecipes,
    cardPrices:recordOf(data.cardPrices,priceValue) ? data.cardPrices : undefined,
-   owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
+   owned:data.inventoryJournal!==undefined?data.owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
- } catch { return {}; }
+ } catch { return {readError:'存檔無法完整讀取，已停止自動儲存，原始資料仍保留。'}; }
 }
 const inventoryLinkPrefix = '#inventory=';
 const replaceInventoryMarker = 'replace,';
@@ -318,21 +332,6 @@ function readDamagePanel(hash:string,rules:LapRules) {
  return {job:match[1],values:{damageAtk,damageBonus,damageCrit,damageCritBonus,damageBossElite,damageBossUndead}};
 }
 
-function socketLayout(draft:Pick<Draft,'off'|'extra'>,twoHandedMain:boolean) {
- return parts.map(([id,label,baseType]) => {
-  const type = id === 'off' ? draft.off : baseType;
-  const partKey = id === 'off' ? id + ':' + draft.off : id;
-  const base = type === 'weapon' ? 4 : 2;
-  const name = id === 'off' ? '副手・' + (type === 'weapon' ? '武器' : '盾牌') : label;
-  const blocked = id==='off'&&twoHandedMain;
-  const max = blocked ? 0 : type==='weapon' ? twoHandedMain ? socketCaps.twoHand : socketCaps.oneHand :
-   type==='shield' ? socketCaps.shield : socketCaps.other;
-  const extra = blocked ? 0 : Math.min(draft.extra[partKey] ?? 0,max-base);
-  const holes=Array.from({length:blocked ? 0 : base+extra},(_,index) =>
-   ({id:partKey+':'+index,part:id,type,partKey,base,name,index}));
-  return {id,label:name,type,partKey,base,max,extra,blocked,holes};
- });
-}
 
 function readVitLink(hash:string) {
  if (hash.startsWith('#game-panel=')) hash = '#'+(hash.split('&')[1] ?? '');
@@ -351,17 +350,45 @@ function readVitLink(hash:string) {
  return {mountEnabled:payload[1]==='1',byItem,expectedCount:payload[2].split(',').length};
 }
 
-export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,lap,job,onContext}:{
+export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,favoritesState,onFavoritesChanged,stages,rules,lap,job,onContext}:{
  cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
+ gearHandoff?:GearHandoff|null;onConsumeGearHandoff?:()=>void;
+ favoritesState:{favorites:GearFavorite[];error:string};onFavoritesChanged:()=>void;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
 }) {
- const [stored] = useState(() => readStorage(cards));
+ const [opened] = useState(()=>{
+  try{const raw=localStorage.getItem(storageKey);return {stored:readStorage(cards,rules,raw),baseline:loadoutWriteBaseline(raw)};}
+  catch{return {stored:{readError:'本機存檔無法讀取，已停止保存。'} as Storage&{readError?:string},baseline:null};}
+ });
+ const stored=opened.stored;
+ const writeBaseline=useRef(opened.baseline);
+ const [externalConflict,setExternalConflict]=useState(false);
+ function assertEditorCurrent(){
+  try{requireLoadoutBaseline(localStorage.getItem(storageKey),writeBaseline.current);}
+  catch(error){if(error instanceof StaleLoadoutError)setExternalConflict(true);throw error;}
+ }
+ function persistEditor(snapshot:Record<string,unknown>){
+  try{writeBaseline.current=persistLoadoutWithFavorites(localStorage,snapshot,writeBaseline.current);setExternalConflict(false);}
+  catch(error){if(error instanceof StaleLoadoutError)setExternalConflict(true);throw error;}
+ }
+ useEffect(()=>{
+  const check=(event:StorageEvent)=>{
+   if(event.key!==storageKey&&event.key!==null)return;
+   try{assertEditorCurrent();}catch{/* stale editor remains read-only for persistence */}
+  };
+  window.addEventListener('storage',check);return ()=>window.removeEventListener('storage',check);
+ },[]);
+ const [readError,setReadError]=useState(stored.readError??'');
  const initial = stored.draft;
+ const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
+ const archivedActive=!!characters.activeId&&characters.profiles[characters.activeId]?.rulesVersionId!==CURRENT_MODEL;
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
  const [equipmentGs,setEquipmentGs] = useState<Record<string,EquipmentGs>>(initial?.equipmentGs ?? {});
  const [statPlan,setStatPlan] = useState(initial?.statPlan ?? defaultStatPlan);
  const [talentBuilds,setTalentBuilds] = useState(initial?.talentBuilds ?? {});
+ const [recordedSkillLevels,setRecordedSkillLevels]=useState<RecordedSkillLevels>(initial?.recordedSkillLevels??{});
+ const [dummyPreferences,setDummyPreferences]=useState<DummyPreferences|undefined>(initial?.dummyPreferences);
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
  const [weaponPlans,setWeaponPlans] = useState(initial?.weaponPlans ?? defaultWeaponPlans);
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
@@ -406,6 +433,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  },[]);
  const [inventoryQuery,setInventoryQuery] = useState('');
  const [inventorySort,setInventorySort] = useState('count-desc');
+ const [inventoryGrouped,setInventoryGrouped] = useState(false);
+ const [inventoryMissingOnly,setInventoryMissingOnly] = useState(false);
+ const [inventoryReferenceKey,setInventoryReferenceKey] = useState<string|null>(null);
+ const [collapsedInventoryGroups,setCollapsedInventoryGroups] = useState<Set<string>>(()=>new Set());
  const [inventoryFilters,setInventoryFilters] = useState<Partial<Record<InventoryCategory,string>>>({});
  const [inventoryEdit,setInventoryEdit] = useState<string|null>(null);
  const [inventoryNotice,setInventoryNotice] = useState('');
@@ -452,8 +483,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
 
  const [context,setContext] = useState(() => ({lap:initial?.lap ?? lap,job:initial?.job ?? job}));
  const changeJob = (job:string)=>{
-  if (statPlan.observedJob && job!==statPlan.observedJob)
-   setStatPlan({...statPlan,observedJob:undefined,panel:{},reference:{},gearReference:undefined,talentReference:undefined});
+  // Preserve the original observation. A different profession cannot use its live model inputs.
   setContext(previous=>({...previous,job}));
  };
  const packedTalent=talentBuilds[context.job] ?? '';
@@ -465,53 +495,30 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   .map(option => [option.key,UNQUOTED_FIFTH_TIER_POINTS])),[options,rules.max]);
  const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
+ const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
+ const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
+  if(readError||archivedActive)return;
   try {
-   localStorage.setItem(storageKey,JSON.stringify({draft,saves,owned,raidRecipes,cardPrices}));
+   persistEditor({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,recordedSkillLevels,dummyPreferences,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError,archivedActive]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
- const mainGear = gearItems.get(gearLoadout.main?.itemId ?? -1);
- const twoHandedMain = !!mainGear && isTwoHandedGear(mainGear);
- const socketParts = socketLayout(draft,twoHandedMain);
- const selectedSlots = socketParts.flatMap(part=>part.holes).map(hole => {
-  const current = byKey.get(selected[hole.id] ?? '') ?? null;
-  const required = byKey.get(requiredCards[hole.id] ?? '');
-  // A locked, explicitly specified card is fixed by the solver's required assignment.
-  const isLocked = !!locked[hole.id];
-  return {...hole,current,required,copyLimitExempt:isLocked,locked:isLocked && (!required || required.key === current?.key)};
- });
- const layout = socketParts.map(part=>({...part,holes:selectedSlots.filter(hole=>hole.part===part.id)}));
- const equipmentCount=layout.filter(part=>!part.blocked).length;
  const gearJob = rules.jobs.find(item=>item.id===context.job)?.scaling;
  const gearClass = gearJob==='magic' || gearJob==='ranged' ? gearJob : 'melee';
- const grip:OneHandGrip = !twoHandedMain&&gearLoadout['off:'+off] ? off==='shield' ? 'shield' : 'dual' : 'bare';
+ const resolved=resolveEquipment(draft,gearItems,byKey,stages,gearClass);
+ const {mainGear,twoHandedMain,layout,equipmentCount,grip,gsRules,equippedGear,slots,itemEffects,activeSets,setEffects,gearTotals,gearSkillDamage}=resolved;
  function rememberMainGrip(gear:Record<string,LoadoutGear>):Record<string,LoadoutGear> {
   const main=gear.main;
   if(mainGear&&isOneHandedGear(mainGear)&&main?.actualGs&&!main.actualGs.grip)
    return {...gear,main:{...main,actualGs:{...main.actualGs,grip}}};
   return gear;
  }
- const equippedGear = layout.map(part=>{
-  const gear = part.blocked ? undefined : gearLoadout[part.partKey];
-  const item = gearItems.get(gear?.itemId ?? -1);
-  const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip) : null;
-  const cardGs = part.holes.reduce((sum,hole)=>sum+(hole.current?.gs ?? 0),0);
-  const gearScores = loadoutGearScores(result,gear?.actualGs,cardGs);
-  const scores = item ? gearScores : part.blocked ? undefined : equipmentGs[part.partKey];
-  return {...part,gear,item,result,cardGs,scores,gearScores};
- });
- const gsRules = new Map(equippedGear.map(part=>[part.partKey,part.result?.scoreRule]));
- const slots = selectedSlots.map(hole=>{
-  const rule=gsRules.get(hole.partKey);
-  return {...hole,socketIndex:hole.index,unopened:false,gsRule:rule?.kind==='normal' ? undefined : rule};
- });
  const equipmentTotals = equipmentGsFields.map(([field,label])=>{
   const scores = equippedGear.map(part=>part.scores?.[field]).filter(score=>score !== undefined);
   return {field,label,total:scores.reduce((sum,score)=>sum+score,0),count:scores.length};
@@ -532,17 +539,20 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const offGear = equippedGear.find(part=>part.id==='off')?.item;
  const blocksOffType = (type:typeof off) => type!==off && twoHandedMain && !!gearLoadout['off:'+type];
  const gearChoices = editedPart&&editorPartKey ? [...gearItems.values()].filter(item=>
-  item.slot===gearSlots[editorPartKey] && equipmentUsableBy(item,context.job) &&
-  !(item.slot==='weapon' && (editedPart.id==='off' || !!offGear) && isTwoHandedGear(item)) &&
-  !(editedPart.id==='off' && twoHandedMain)) : [];
+  gearFitsSlot(item,editorPartKey,context.job,twoHandedMain,!!offGear)) : [];
+ const handoffItem=gearItems.get(gearHandoff?.itemId??-1);
+ const handoffDraft=gearHandoff&&gearHandoffDraft(gearHandoff,handoffItem,stages);
+ const handoffVersion=handoffItem&&handoffDraft&&loadoutGearVersions(handoffItem,stages).find(v=>gearVersionKey(v)===handoffDraft.version);
+ const handoffSlots=handoffItem&&handoffDraft&&!readError?equippedGear.flatMap(part=>{
+  const handoffOff=part.id==='off'?(handoffItem.slot==='shield'?'shield':'weapon'):off;
+  const key=part.id==='off'?'off:'+handoffOff:part.partKey;
+  return gearFitsSlot(handoffItem,key,context.job,twoHandedMain,!!offGear)&&!blocksOffType(handoffOff)?
+   [{id:part.id,key,off:handoffOff,label:part.label+(part.id==='off'?(handoffOff==='shield'?'（盾牌）':'（武器）'):'')}]:[];
+ }):[];
+
  const equipped = slots.map(slot => slot.current);
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
- const itemEffects = equippedGear.flatMap(({result})=>result ? [result.effects] : []);
- const activeSets = activeLoadoutGearSets(equippedGear.flatMap(({item,result})=>
-  item&&result?.version ? [{itemId:item.id,version:result.version}] : []));
- const setEffects = activeSets.map(set=>set.effects);
- const gearTotals = totalGearMetrics([...itemEffects,...setEffects]);
  const gearVitSources = equippedGear.flatMap(({item,result,partKey})=>{
   const vit = result&&totalGearMetrics([result.effects]).get('vit');
   return item&&vit ? [{name:item.name,partKey,vit}] : [];
@@ -569,10 +579,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   clearVitLink();
   setNotice('已更新 '+vitMatches.length+' 件裝備的實測 VIT 和坐騎設定。');
  }
- const gearSkillDamage = equippedGear.flatMap(({gear,item})=>{
-  const affix=gear?.skillDamage;
-  return item&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
- });
  const currentEffects = [...new Map(equipped.filter(card => card?.special.length).map(card => [card!.key,card!])).values()];
  const floors = [...minimums.filter(item => item.key),...preserve.map(key => ({key:'effect:'+key,value:1}))];
  const rawCardGs = equipped.reduce((sum,card) => sum + (card?.gs ?? 0),0);
@@ -583,6 +589,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  const finalEquipment = equipmentTotals[1];
  const ascensionBaseGs = recordedGs ?? (finalEquipment.count===equipmentCount ? finalEquipment.total : undefined);
  const unknown = equipped.some(card => card && card.gs === null);
+ let snapshotResult:SimulationSnapshotResult|undefined;
+ try{snapshotResult=createSimulationSnapshotResult(gearTotal,finalEquipment.count,equipmentCount,
+  equipped.filter(card=>card&&card.gs!==null).length,
+  unknown||slots.some(hole=>!!selected[hole.id]&&!hole.current),
+  equippedGear.some(part=>!!part.gear&&(!part.item||!part.result?.version||part.result.partial)));}catch{/* Invalid model result cannot be frozen. */}
+
+
  const part = layout.find(item => item.id === active?.part);
  const slot = active?.hole!=null ? part?.holes[active.hole] : undefined;
  const overviewCards = part && !slot ? part.holes.map(hole=>hole.current) : [];
@@ -656,15 +669,25 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  }
  function applyObservedPanel() {
   if (!observedPanel || observedPanel.job!==context.job) return;
-  const {base,panel,mountEnabled,job} = observedPanel;
   stopFit();setFit(null);
   applyGearVit();
-  setStatPlan(previous=>({...previous,mode:'current',base,planned:base,panel,mountEnabled,observedJob:job}));
+  setStatPlan(previous=>importObservedPanel(previous,observedPanel));
   clearObservedPanel();
   setNotice('已匯入遊戲面板紀錄。');
  }
- const livePlan = liveStatPlan(statPlan);
- const panel = projectedPanel(livePlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
+ const livePlan = liveStatPlan(statPlan,context.job);
+ const observation=observationReferenceState(statPlan,context.job);
+ const observationMismatch=!!(statPlan.observedJob&&statPlan.observedJob!==context.job);
+ const {panel,skillBonus}=dummyInputs(resolved,livePlan,talentTotals,jobInfo?.id);
+ function compareWeapons(){
+  return weaponCandidates(draft,weaponPlans).map(candidate=>{
+   if(!candidate)return null;
+   const result=candidate===draft?resolved:resolveEquipment(candidate,gearItems,byKey,stages,gearClass);
+   if(result.slots.some(slot=>candidate.selected[slot.id]&&!slot.current)||
+      result.equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
+   return {...dummyInputs(result,livePlan,talentTotals,jobInfo?.id),active:candidate===draft};
+  });
+ }
  const withoutCards = projectedPanel(livePlan,new Map(),gearTotals,talentTotals,jobInfo?.id);
  const damage:LoadoutDamage = {
   ...baseDamage,
@@ -744,7 +767,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   installed.set(current.key,(installed.get(current.key) ?? 0)+1);
   if (locked) lockedCopies.set(current.key,(lockedCopies.get(current.key) ?? 0)+1);
  }
- for (const [key,count] of installed) available[key] = (owned[key] ?? 0)+count;
+ // Simulation sockets are not additional physical copies or crafting material.
  const costInput = {stock:available,recipes,prices:marketPrices,estimatedPrices,maxPoints:budget,ownedOnly:settings.source === 'owned',
   medalPointEstimate:SOCKET_MEDAL_POINT_ESTIMATE};
  const planCost = best ? loadoutCostEstimator({
@@ -861,34 +884,51 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  function replaceCard(hole:FitSlot,nextKey?:string) {
   const previousKey = hole.current?.key;
   if (previousKey !== nextKey) {
-   setOwned(previous => {
-    const next = {...previous};
-    if (previousKey) next[previousKey] = (next[previousKey] ?? 0)+1;
-    if (nextKey && next[nextKey] > 0) next[nextKey]--;
-    return next;
-   });
    setSelected(previous => ({...previous,[hole.id]:nextKey}));
    setUndo(null);setFit(null);
   }
   returnToPart();
  }
- function changeOwnedCount(key:string,count:number) {
-  if (!countValue(count) || count === (owned[key] ?? 0)) return;
-  setOwned(previous => {
-   const next = {...previous};
-   if (count === 0) delete next[key];
-   else next[key] = count;
-   return next;
-  });
-  stopFit();
-  setFit(null);setUndo(null);
+ function commitInventoryState(updated:ManualInventoryJournal):void {
+  if(readError)throw Error('原始存檔尚待修復，未寫入卡冊。');
+  // A frozen receipt can outlive the catalog. Even undo must not move an unrecognized version.
+  const latest=updated.state.history.at(-1);
+  if(latest?.changes.some(c=>c.resource==='bag'?!byKey.has(c.key):c.resource==='socket'&&
+   [c.before,c.after].some(slot=>slot&&!byKey.has(slot.cardKey))))throw Error('原始卡片版本待查，未更動卡冊與孔位。');
+  const nextOwned={...updated.state.bag};
+  try {
+   // Keep the journal and counts in a single existing localStorage snapshot;
+   // only publish the new in-memory state after persistence succeeds.
+   persistEditor({draft,saves,owned:nextOwned,raidRecipes,cardPrices,characters,inventoryJournal:updated});
+  }catch(error){setStorageError(true);throw Error('瀏覽器無法保存庫存，卡冊未變更。請保留輸入後再試。',{cause:error});}
+  setStorageError(false);setInventoryJournal(updated);setOwned(nextOwned);
+ }
+ function commitOwnedCounts(next:Record<string,number>):boolean {
+  if(!inventoryJournal){setInventoryNotice('庫存歷史尚待修復，未寫入。');return false;}
+  if(readError){setInventoryNotice('原始存檔尚待修復，未寫入卡冊。');return false;}
+  try {
+   const counts=changedManualCounts(owned,next);
+   if(!Object.keys(counts).length)return true;
+   const preview=previewManualInventory(inventoryJournal,{id:crypto.randomUUID(),at:new Date().toISOString(),operations:[{kind:'set-bag',counts}]});
+   const updated=commitManualInventory(inventoryJournal,preview);
+   commitInventoryState(updated);
+   return true;
+  }catch(error){setInventoryNotice(String(error));return false;}
+ }
+ function changeOwnedCount(key:string,count:number):boolean {
+  if(!countValue(count)){setInventoryNotice('卡冊張數必須為非負整數。');return false;}
+  const changed=count!==(owned[key]??0);
+  if(!commitOwnedCounts({...owned,[key]:count}))return false;
+  if(changed){stopFit();setFit(null);setUndo(null);}
+  return true;
  }
  function renderInventoryEditor() {
-  return inventoryEdit===null ? null : <InventoryEditor initialKey={inventoryEdit} options={options} owned={owned}
+  return inventoryEdit===null ? null : <InventoryEditor initialKey={inventoryEdit} options={options} owned={owned} error={inventoryNotice}
    onClose={()=>setInventoryEdit(null)} onSave={(key,count)=>{
-    changeOwnedCount(key,count);
+    const changed=count!==(owned[key]??0);
+    if(!changeOwnedCount(key,count))return;
     if (showInventory) {
-     setInventoryNotice('已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。');
+     setInventoryNotice(changed?'已儲存卡冊張數：'+count.toLocaleString('zh-TW')+' 張。':'卡冊張數未變更。');
      if (!inventoryEdit) setInventoryQuery('');
     }
     setInventoryEdit(null);
@@ -912,21 +952,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  }
  function switchWeaponPlan(index:number) {
   if (index===weaponPlans.active) return;
-  const target=weaponPlans.stored[index] ?? emptyWeaponPlan;
-  const stowed:WeaponPlan={
-   off,extra:weaponEntries(extra),selected:weaponEntries(selected),locked:weaponEntries(locked),
-   required:weaponEntries(requiredCards),equipmentGs:weaponEntries(equipmentGs),gearLoadout:weaponEntries(gearLoadout),
-  };
+  const {next,plans}=switchPlan(draft,weaponPlans,index);
   stopFit();setUndo(null);setActive(null);setGearEditor(null);setNotice('');
-  setWeaponPlans({active:index,stored:weaponPlans.stored.map((plan,slot)=>
-   slot===weaponPlans.active ? stowed : slot===index ? null : plan)});
-  setOff(target.off);
-  setExtra(previous=>withWeaponEntries(previous,target.extra));
-  setSelected(previous=>withWeaponEntries(previous,target.selected));
-  setLocked(previous=>withWeaponEntries(previous,target.locked));
-  setRequiredCards(previous=>withWeaponEntries(previous,target.required));
-  setEquipmentGs(previous=>withWeaponEntries(previous,target.equipmentGs));
-  setGearLoadout(previous=>withWeaponEntries(previous,target.gearLoadout));
+  setWeaponPlans(plans);
+  setOff(next.off);
+  setExtra(next.extra);
+  setSelected(next.selected);
+  setLocked(next.locked);
+  setRequiredCards(next.required);
+  setEquipmentGs(next.equipmentGs);
+  setGearLoadout(next.gearLoadout);
   setSettings(previous=>({...previous,baselineCardGs:null,baselineCards:undefined}));
   setFit(null);
  }
@@ -961,7 +996,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
  }
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
-  setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});
+  setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});setRecordedSkillLevels(data.recordedSkillLevels??{});setDummyPreferences(data.dummyPreferences);
   setWeaponPlans(data.weaponPlans ?? defaultWeaponPlans);
   if (data.ascensionTargets) setAscensionTargets(data.ascensionTargets);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
@@ -971,14 +1006,63 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   loadDraft(save.draft);
   setNotice('已載入 '+save.name);
  }
- function packBackup() {
-  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices}});
+ function commitProfileWorkspace(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
+  // An unsupported active role may only leave history via an explicit switch.
+  if(readError||archivedActive&&(!restored||next.activeId===characters.activeId))return false;
+  try{persistEditor({draft:restored??draft,saves,owned,raidRecipes,cardPrices,characters:next,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
+  catch{setStorageError(true);return false;}
+  setStorageError(false);setCharacters(next);
+  if(restored)loadDraft(restored);
+  return true;
+ }
+ const activeSnapshotProfile=characters.activeId?characters.profiles[characters.activeId]:undefined;
+ const saveDummyPreferences=(!readError&&(!activeSnapshotProfile||activeSnapshotProfile.rulesVersionId===CURRENT_MODEL))?(preferences:DummyPreferences):boolean=>{
+  if(!isDummyPreferences(preferences))return false;
+  try{
+   persistEditor({draft:{...draft,dummyPreferences:preferences},saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
+  }catch{setStorageError(true);return false;}
+  setStorageError(false);setDummyPreferences(preferences);return true;
+ }:undefined;
+ const saveDummySnapshot=activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId===CURRENT_MODEL&&snapshotResult&&!readError
+  ? (dps:RecordedModelDps):boolean=>{
+   const job='job' in dps?dps.job:dps.pair.jerry.scene.job;
+   if(job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
+   try{
+    const frozenDraft=JSON.parse(JSON.stringify(draft)) as Draft;
+    if(!matchesHistory(dps,activeSnapshotProfile.rulesVersionId,frozenDraft))return false;
+    const next=snapshotSimulationProfile(characters,activeSnapshotProfile.id,crypto.randomUUID(),new Date().toISOString(),
+     frozenDraft,{...snapshotResult,dps});
+    return commitProfileWorkspace(next);
+   }catch{return false;}
+  }:undefined;
+ function packBackup(favorites=favoritesState.favorites) {
+  return JSON.stringify({format:backupFormat,data:{draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal,gearFavorites:favorites}});
  }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
   if(!isBackup(backup,rules))return 'invalid';
-  if(confirmReplace&&!window.confirm('要用這份存檔取代目前的配裝、庫存、合成配方和卡片價格嗎？'))return 'cancelled';
+  const currentCount=Object.keys(characters.profiles).length,nextCount=Object.keys(backup.characters?.profiles??{}).length;
+  let localFavorites:GearFavorite[]=[];let invalidFavorites=false;
+  try{localFavorites=readFavoriteEnvelope(localStorage).favorites;}catch{invalidFavorites=true;}
+  const nextFavorites=backup.gearFavorites??localFavorites;
+  const favoriteNote=backup.gearFavorites===undefined?(invalidFavorites?'舊碼無收藏；損毀的收藏將保留在原始復原備份，現行收藏清空。':'舊碼沒有收藏欄，保留本機收藏。'):'收藏 '+localFavorites.length+' → '+nextFavorites.length+'。';
+  // A non-pristine collection must never be silently replaced by a delayed cloud restore.
+  if(!confirmReplace&&(invalidFavorites||localFavorites.length))return 'cancelled';
+  if(confirmReplace&&!window.confirm('載入將取代配裝、庫存、價格、配方、角色及歷史快照。模擬角色 '+currentCount+' → '+nextCount+'；庫存歷史 '+(inventoryJournal?.state.history.length??0)+' → '+(backup.inventoryJournal?.state.history.length??0)+'。'+favoriteNote+'不是合併收入；舊碼缺少新角色時會清除角色與快照。是否繼續？'))return 'cancelled';
+  try{
+   assertEditorCurrent();
+   const raw=localStorage.getItem(storageKey);
+   if(raw){const id=crypto.randomUUID();preserveBeforeReplace(localStorage,storageKey,raw,id);preserveBeforeReplace(localStorage,storageKey,packBackup(localFavorites),id+':editor');}
+   assertEditorCurrent();
+   const restored={...backup,gearFavorites:nextFavorites};
+   writeLoadoutSnapshot(localStorage,storageKey,restored);
+   writeBaseline.current=loadoutWriteBaseline(JSON.stringify(restored));setExternalConflict(false);
+  }catch{setBackupStatus('無法保存覆蓋前備份或新存檔，已取消載入，原資料未變。');return 'cancelled';}
+  onFavoritesChanged();
+  setReadError('');
   stopFit();
+  setInventoryJournal(backup.inventoryJournal??createManualInventory(backup.owned));
+  setCharacters(backup.characters??createSimulationWorkspace<Draft>());
   loadDraft(backup.draft);
   setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
   setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
@@ -986,7 +1070,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   return 'restored';
  }
  async function copyBackup() {
-  const code=packBackup();
+  let code:string;
+  try{code=packBackup(readFavoriteEnvelope(localStorage).favorites);}catch{setBackupStatus('收藏或本機存檔無法讀取，請先匯出原始資料。');return;}
   setBackupCode(code);
   try {
    await navigator.clipboard.writeText(code);
@@ -1008,10 +1093,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   if(restored==='invalid')setBackupStatus('存檔格式無效，請使用模擬插卡產生的完整存檔碼。');
   if(restored==='restored')setBackupStatus('已匯入存檔。');
  }
- const pristineLoadout=off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
-  [extra,equipmentGs,gearLoadout,talentBuilds,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
+ const pristineLoadout=!readError&&!favoritesState.error&&!favoritesState.favorites.length&&Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
+  [extra,equipmentGs,gearLoadout,talentBuilds,recordedSkillLevels,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
-  JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
+  JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets)&&dummyPreferences===undefined;
  const comparison = showCompare ? compare.map(index => {
   const save = saves[index];
   if (!save) return null;
@@ -1047,17 +1132,36 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    history.replaceState(history.state,'',location.pathname+location.search);
   }
  }
+ // An imported backup can still have an unsupported active role. Rendering
+ // the ordinary editor here would expose present-model draft/slot/stock
+ // writes despite the role's historical-only label. Keep the original saved
+ // workspace intact until the user explicitly selects another workspace.
+ if(archivedActive)return <section className="loadout" aria-label="模擬插卡">
+  {readError&&<p role="alert">{readError}</p>}
+  {externalConflict&&<p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。請先匯出存檔碼，再重新載入。</p>}
+  <SimulationProfiles workspace={characters} draft={draft} snapshotBlocked={true} onCommitWorkspace={commitProfileWorkspace}/>
+  <section className="loadout-section" aria-label="配裝存檔碼">
+   <h2>配裝存檔碼</h2>
+   <p className="loadout-effects">舊版角色可匯出備份，不會自動保存、帶入、修改配裝存檔或扣除卡冊；切換至現行角色或未另存工作區後才可編輯。</p>
+   <button type="button" onClick={()=>void copyBackup()}>產生代碼</button>
+   <label className="loadout-backup">存檔碼<textarea aria-label="存檔碼" ref={backupField} rows={4} value={backupCode} readOnly/></label>
+   {backupStatus&&<p role="status">{backupStatus}</p>}
+  </section>
+ </section>;
  if (showInventory) {
   const inventoryImport = inventoryLink ? readInventoryLink(inventoryLink) : null;
   const importedCounts = inventoryImport?.entries;
   const replaceInventory = inventoryImport?.replace ?? false;
   const canImport = importedCounts && [...importedCounts.keys()].every(key=>byKey.has(key));
 
-  const inventory = Object.entries(available).filter(([,count]) => Number.isSafeInteger(count) && count > 0)
+  // Use the same estimator as the ascension page, only when explicitly requested.
+  const ascension = inventoryMissingOnly ? previewLoadoutAscension(slots,byKey,available,recipes,ascensionTargets.defaultGoal,ascensionTargets.byCard,ascensionTargets.bySlot) : null;
+  const shortage=inventoryShortages(ascension?.materials.missing??[]);
+  const inventory = [...new Set([...Object.keys(available),...installed.keys(),...shortage.keys()])].map(key=>[key,available[key]??0] as const).filter(([key,count])=>count>0||(installed.get(key)??0)>0||shortage.has(key))
    .map(([key,stock]) => {
     const count = owned[key] ?? 0;
     const equippedCount = installed.get(key) ?? 0;
-    const usable = stock-(lockedCopies.get(key) ?? 0);
+    const usable = Math.max(0,stock-(lockedCopies.get(key) ?? 0));
     const option = byKey.get(key);
     const lap = option?.lap;
     const version = inventoryVersion(option);
@@ -1073,7 +1177,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    });
   const search = inventoryQuery.trim().normalize('NFKC').toLowerCase();
   const matches = inventory.filter(({name,version,key,rankLabel,categories}) =>
-   inventoryCategories.every(category=>!inventoryFilters[category] || categories[category].includes(inventoryFilters[category])) &&
+   (!inventoryMissingOnly||shortage.has(key)) && inventoryCategories.every(category=>!inventoryFilters[category] || categories[category].includes(inventoryFilters[category])) &&
    [name,version,key,rankLabel,...categories.kind].some(value => value.normalize('NFKC').toLowerCase().includes(search)))
    .sort((a,b) => {
     const versions = a.versionGroup-b.versionGroup || b.versionLevel-a.versionLevel;
@@ -1086,6 +1190,26 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      default: return b.count-a.count || byName();
     }
    });
+  const groupRows=groupInventoryRows(matches);
+  // Keep the open editor separate from its last-saved profile and never aggregate
+  // alternatives or old save slots as multiple physical characters.
+  const referenceDrafts=inventoryReferenceKey===null?[]:[
+   {id:'current',label:'目前工作區：'+(characters.activeId?characters.profiles[characters.activeId]?.name??'待確認':'未另存角色'),data:draft,version:characters.activeId?characters.profiles[characters.activeId]?.rulesVersionId:CURRENT_MODEL},
+   ...Object.values(characters.profiles).filter(p=>p.id!==characters.activeId).map(p=>({id:'profile:'+p.id,label:'已保存模擬角色：'+p.name,data:p.draft,version:p.rulesVersionId})),
+   ...(characters.activeId&&characters.unassignedDraft?[{id:'unassigned',label:'未另存工作區（暫存）',data:characters.unassignedDraft,version:undefined}]:[]),
+   ...saves.flatMap((save,index)=>save?[{id:'legacy:'+index,label:'舊配裝存檔 '+(index+1)+'：'+save.name,data:save.draft,version:undefined}]:[]),
+  ];
+  const referenceMatches=inventoryReferenceKey===null?[]:referenceDrafts.map(entry=>({...entry,groups:inventoryReferenceGroups(entry.data,inventoryReferenceKey)})).filter(entry=>entry.groups.length);
+  const referenceCard=inventoryReferenceKey===null?undefined:byKey.get(inventoryReferenceKey);
+  const renderInventoryRow=({key,name,version,count,equippedCount,usable,rank,rankLabel}:typeof matches[number])=><tr key={key} data-inventory-key={key}>
+   <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td>
+   <td>{version}{inventoryGrouped&&<small className="inventory-exact-key">{key}</small>}
+    {inventoryMissingOnly&&<small className="inventory-exact-key">試算缺 {shortage.get(key)} 張</small>}
+    <button type="button" className="inventory-reference-button" aria-label={'反查模擬使用 '+key} disabled={!!readError} onClick={()=>setInventoryReferenceKey(key)}>反查</button></td>
+   <td>{byKey.has(key)?<button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
+    onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button>:<span>{count.toLocaleString('zh-TW')}（版本待確認）</span>}</td>
+   <td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
+  </tr>;
   const total = inventory.reduce((sum,item) => sum+item.count,0);
   const equippedTotal = inventory.reduce((sum,item) => sum+item.equippedCount,0);
   const usableTotal = inventory.reduce((sum,item) => sum+item.usable,0);
@@ -1094,11 +1218,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <h2>我的庫存</h2>
     <dl className="loadout-inventory-totals" aria-label="庫存統計">
      <div><dt>卡冊</dt><dd>{total.toLocaleString('zh-TW')} 張</dd></div>
-     <div><dt>已插</dt><dd>{equippedTotal.toLocaleString('zh-TW')} 張</dd></div>
-     <div><dt>可用</dt><dd>{usableTotal.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>模擬已插</dt><dd>{equippedTotal.toLocaleString('zh-TW')} 張</dd></div>
+     <div><dt>試算可用</dt><dd>{usableTotal.toLocaleString('zh-TW')} 張</dd></div>
     </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
+   {inventoryJournal&&<PhysicalInventory journal={inventoryJournal} options={byKey} onCommit={commitInventoryState}/>}
+   <PhysicalComparison state={readError?undefined:inventoryJournal?.state} cards={cards} rules={rules} gearItems={gearItems} stages={stages}
+    roles={[{id:'current:'+characters.activeId,name:'目前工作區 · '+(activeSnapshotProfile?.name??'未另存'),draft,rulesVersionId:characters.activeId?activeSnapshotProfile?.rulesVersionId??'':CURRENT_MODEL},
+     ...Object.values(characters.profiles).filter(p=>p.id!==characters.activeId).map(p=>({...p,id:'profile:'+p.id}))]}/>
+   <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
+   <CardbookValuation journal={inventoryJournal} options={options} manualPrices={cardPrices}/>
+   <MultiRoleDemand roles={Object.values(characters.profiles).map(role=>({...role,draft:role.id===characters.activeId?draft:role.draft}))}
+    bag={readError||!inventoryJournal?null:inventoryJournal.state.bag} cards={cards} rules={rules} gearItems={gearItems} stages={stages}/>
    {inventoryLink&&<section className="loadout-section" aria-label="庫存更新預覽">
     <h3>庫存更新預覽</h3>
     {canImport ? <>
@@ -1111,14 +1243,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       })}</ul>
      </details>
      <button type="button" className="loadout-primary" onClick={()=>{
-      setOwned(previous=>{
-       const updated:typeof previous = replaceInventory ? {} : {...previous};
-       for (const [key,count] of importedCounts) {
-        if (count===0) delete updated[key];
-        else updated[key]=count;
-       }
-       return updated;
-      });
+      const updated:Record<string,number>=replaceInventory?{}:{...owned};
+      for(const [key,count] of importedCounts)updated[key]=count;
+      if(!commitOwnedCounts(updated))return;
       stopFit();
       setFit(null);setUndo(null);
       setInventoryQuery('');
@@ -1142,9 +1269,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       <option value="rank">MVP → 小王 → 一般</option>
      </select></label>
     </>}
+    <label className="loadout-check"><input type="checkbox" checked={inventoryGrouped} onChange={e=>setInventoryGrouped(e.target.checked)}/>同名分組</label>
+    <label className="loadout-check"><input type="checkbox" checked={inventoryMissingOnly} onChange={e=>setInventoryMissingOnly(e.target.checked)}/>目前模擬方案升階試算缺口</label>
     <button type="button" className="loadout-primary"
      onClick={()=>{setInventoryNotice('');setInventoryEdit('');}}>新增卡片</button>
    </div>
+   {ascension&&<p className="loadout-effects">目前方案已知試算缺口：{ascension.materials.missingCount.toLocaleString('zh-TW')} 張（整套配裝，非實際合成或物理占用；篩選不改總計）。
+    {ascension.rows.some(row=>row.limited>0)&&' 部分目標配方待確認，缺口可能不完整。'}
+    {ascension.materials.unknownFees>0&&' 部分費用待確認。'}</p>}
    {!!inventory.length&&<section className="loadout-inventory-categories" aria-label="庫存分類">
     {inventoryCategories.map(category=>{
      const counts = new Map<string,number>();
@@ -1166,19 +1298,28 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      </div>;
     })}
    </section>}
-   {storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
+   {externalConflict ? <p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。先回到模擬插卡匯出未保存草稿，再重新載入。</p> : storageError ? <p role="alert">瀏覽器無法儲存庫存，重新整理後本次變更可能遺失。</p> :
     inventoryNotice && <p role="status">{inventoryNotice}</p>}
    {renderInventoryEditor()}
+   {inventoryReferenceKey!==null&&<Panel title="模擬卡片使用反查" onClose={()=>setInventoryReferenceKey(null)}>
+    <p><strong>{referenceCard?.card.name??'版本待確認'} · {inventoryVersion(referenceCard)}</strong> <code>{inventoryReferenceKey}</code></p>
+    <p className="loadout-effects">只查精確卡片版本的已存選擇。共享裝備每角色只列一次；武器方案各自獨立，舊配裝存檔不等於角色。存檔孔位尚未重新驗證有效性，不代表實際裝備占用、材料缺口或物理持有，不加總也不扣庫存。</p>
+    {readError?<p role="alert">原始存檔待修復，無法完整反查。</p>:referenceMatches.length?referenceMatches.map(entry=><section className="loadout-section" key={entry.id}>
+     <h3>{entry.label}</h3><small>規則版本：{entry.version??'未記錄'}</small>
+     <ul>{entry.groups.map(group=><li key={group.plan??'shared'}><strong>{group.plan===null?'共享裝備記錄':'武器方案 '+(group.plan+1)}</strong>：<span>{group.slots.join('、')}</span></li>)}</ul>
+    </section>):<p>沒有找到此精確版本的已存模擬選擇；不代表遊戲內沒有占用。</p>}
+   </Panel>}
    {inventory.length ? <>
     {matches.length ? <table className="loadout-inventory">
-     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">已插</th><th scope="col">可用</th></tr></thead>
-     <tbody>{matches.map(({key,name,version,count,equippedCount,usable,rank,rankLabel}) => <tr key={key}>
-      <td>{rankLabel && <><span className={`inventory-rank inventory-rank-${rank}`}>{rankLabel}</span>{' '}</>}<LoadoutCardEffects card={byKey.get(key)} fallback={name}/></td><td>{version}</td><td><button type="button" className="loadout-stock-edit" aria-label={'修改 '+name+' '+version+' 卡冊張數'}
-       onClick={()=>{setInventoryNotice('');setInventoryEdit(key);}}>{count.toLocaleString('zh-TW')} <span>修改</span></button></td><td>{equippedCount.toLocaleString('zh-TW')}</td><td>{usable.toLocaleString('zh-TW')}</td>
-     </tr>)}</tbody>
+     <thead><tr><th scope="col">卡片</th><th scope="col">版本</th><th scope="col">卡冊</th><th scope="col">模擬已插</th><th scope="col">試算可用</th></tr></thead>
+     {inventoryGrouped?groupRows.map(({name,rows})=><tbody key={name}>
+      {rows.length>1&&<tr className="inventory-group-row"><th colSpan={5} scope="rowgroup"><button type="button" aria-expanded={!collapsedInventoryGroups.has(name)}
+       onClick={()=>setCollapsedInventoryGroups(previous=>{const next=new Set(previous);if(next.has(name))next.delete(name);else next.add(name);return next;})}>{name} · {rows.length} 個版本</button></th></tr>}
+      {(rows.length===1||!collapsedInventoryGroups.has(name))&&rows.map(renderInventoryRow)}
+     </tbody>):<tbody>{matches.map(renderInventoryRow)}</tbody>}
     </table> : <p>找不到符合的卡片。</p>}
-   </> : <p>目前沒有庫存。可用「新增卡片」登記卡冊張數。</p>}
-   <small>分類張數包含卡冊與目前已插的卡。可用張數包含可拔下的未鎖定卡片。</small>
+   </> : <p>{inventoryMissingOnly?'目前沒有可列出的已知試算缺口。':'目前沒有庫存。可用「新增卡片」登記卡冊張數。'}</p>}
+   <small>卡冊是實際登記數量；模擬已插及試算可用不代表實際占用或持有。版本／角色切換不扣卡冊。</small>
   </section>;
  }
  return <section className="loadout" aria-label="模擬插卡">
@@ -1204,8 +1345,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </div>
    <small>草稿與庫存保存在這個瀏覽器。四組配裝共用卡冊張數。</small>
   </details>
-  {storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
+  {readError&&<p role="alert">{readError} 請至頁尾私人更新管理匯出本機原始資料，再還原有效備份。此時的編輯不會自動保存。</p>}
+  {externalConflict ? <p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。先匯出未保存草稿，再重新載入；不要直接覆蓋新存檔。</p> : storageError && <p role="alert">瀏覽器無法儲存資料，重新開啟頁面前請留意。</p>}
   {notice && !active && <p role="status">{notice}</p>}
+  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
   <div className="loadout-summary">
    <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
    <div className="loadout-summary-actions">
@@ -1237,7 +1380,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
    </select></label>
   </div>
-  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setOwned(undo.owned);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
+  {undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
   {workspaceView==='gear'&&<section className="loadout-gear-view" aria-label="手動配裝">
    <div className="loadout-workspace-nav loadout-weapon-plans" role="group" aria-label="武器方案">
     {weaponPlanNames.map((name,index)=>{
@@ -1287,6 +1430,16 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    <p className="loadout-gear-legend"><Diamond size={14} fill="currentColor"/> 已插卡 <Diamond size={14}/> 空孔</p>
    <p className="loadout-effects">裝備 GS 及強化效果依圖鑑資料試算。生效的套裝屬性可在角色狀態查看。</p>
   </section>}
+  {gearHandoff&&!gearEditor&&<Panel title="圖鑑裝備帶入預覽" onClose={()=>onConsumeGearHandoff?.()}>
+   <p><strong>{handoffItem?.name??'裝備待確認'}</strong> · {handoffVersion?gearVersionLabel(handoffVersion):'版本待確認'} · {EQUIPMENT_QUALITIES[gearHandoff.quality]??'品質待確認'}</p>
+   <p className="loadout-effects">目前角色：{characters.activeId?characters.profiles[characters.activeId]?.name:'未另存工作區'}，職業 {jobInfo?.name??context.job}，武器方案 {weaponPlans.active+1}。選擇部位後進入既有裝備編輯器，確認「儲存裝備」才會替換模擬配置；不移動實際庫存。新配置不帶入原裝備的強化、隨機詞綴或實測 GS。</p>
+   {handoffItem?.gender&&<p className="loadout-effects">此裝備另有性別限制，請自行核對角色。</p>}
+   {readError?<p role="alert">{readError}</p>:!handoffSlots.length?<p role="alert">此版本或部位不適用目前角色與武器配置；請先核對職業、雙手武器或副手限制。</p>:<div className="loadout-fields">{handoffSlots.map(slot=><button type="button" key={slot.key} className="loadout-primary" onClick={()=>{
+    if(!handoffDraft)return;
+    setWorkspaceView('gear');setGearEditor({id:slot.id,off:slot.off,changes:{[slot.key]:handoffDraft}});onConsumeGearHandoff?.();
+   }}>預覽{slot.label}（目前：{gearItems.get(gearLoadout[slot.key]?.itemId??-1)?.name??'未裝備'}）</button>)}</div>}
+   <button type="button" onClick={()=>onConsumeGearHandoff?.()}>取消帶入</button>
+  </Panel>}
   {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+'｜裝備設定'} wide onClose={()=>setGearEditor(null)}
    headerAction={<button type="button" className="loadout-primary" onClick={()=>{
     setGearLoadout(previous=>{
@@ -1321,8 +1474,15 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
-     <TrainingDummy job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel}
-      skillBonus={gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talentTotals.get('skillDamage:rolling_cutter')??0)}
+     <TrainingDummy records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={saveDummySnapshot}
+      skillBonus={skillBonus} compareWeapons={compareWeapons}
+      savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
+      ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
+       if(slots.some(slot=>selected[slot.id]&&!slot.current)||equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
+       const result=previewLoadoutAscension(slots,byKey,available,recipes,ascensionTargets.defaultGoal,ascensionTargets.byCard,ascensionTargets.bySlot);
+       return {cards:result.proposed,cost:ascensionEfficiency(result,slots,new Set(byKey.keys()),cardPrices,observedCardPrice)};
+      }}
+      weaponKey={JSON.stringify([draft,panel,skillBonus,!!talentCatalog])}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>
    </div>}
@@ -1372,8 +1532,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
    </section>}
    {workspaceView==='points'&&<section className="loadout-points-layout" aria-label="素質配點與即時狀態">
     <div className="loadout-section"><h2>素質配點</h2>
-     <LoadoutAttributePlanner plan={statPlan} totalStats={panel.stats}
-      onChange={plan=>{setStatPlan(plan);setFit(null);}}/>
+     <LoadoutAttributePlanner plan={statPlan} totalStats={panel.stats} observationMismatch={observationMismatch}
+      onClearObservation={()=>{if(window.confirm('清除目前角色記錄的遊戲面板及其基礎 HP／寵物輸入？配點、裝備、卡冊不變。')){setStatPlan(clearObservedRecord(statPlan));setFit(null);}}}
+      onChange={plan=>{
+       const rawChanged=panelFields.some(([key])=>key!=='baseHp'&&key!=='petDamage'&&plan.panel[key]!==statPlan.panel[key]);
+       const next=rawChanged?{...clearPanelReferences(plan),observedJob:hasObservedPanel(plan)?context.job:undefined}:plan;
+       setStatPlan(next);setFit(null);
+      }}/>
     </div>
     <aside className="loadout-section loadout-live-summary" aria-label="配點即時變化">
      <h2>配點即時變化</h2>
@@ -1427,10 +1592,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
       <button type="button" onClick={clearObservedPanel}>略過校正</button>
      </div>
     </section>}
-    {panelFields.some(([key])=>livePlan.panel[key]===undefined&&statPlan.panel[key]!==undefined)&&
+    {(hasObservedPanel(statPlan)||observationMismatch)&&
      <details className="loadout-stat-baseline">
-      <summary>已記錄的遊戲面板</summary>
-      <dl className="loadout-stats">{panelFields.filter(([key])=>livePlan.panel[key]===undefined&&statPlan.panel[key]!==undefined).map(([key,label])=>
+      <summary>已記錄的遊戲面板（比較用）</summary>
+      <p className="loadout-effects">原始紀錄職業：{rules.jobs.find(job=>job.id===statPlan.observedJob)?.name??'未記錄'}。下方角色狀態依目前配置即時計算。</p>
+      {observationMismatch?<p role="status">原始紀錄職業與目前角色不同；只保留原值，不使用其基礎 HP／寵物輸入，也不計算差額。</p>:observation.status==='incomplete'?<p role="status">基準待確認：{observation.missing.join('、')}。只顯示原值，不計算未知差額。</p>:<p className="loadout-effects">已記錄基準不等同遊戲同版驗證；此處只顯示原值。</p>}
+      <dl className="loadout-stats">{panelFields.filter(([key])=>statPlan.panel[key]!==undefined&&(observationMismatch||key!=='baseHp'&&key!=='petDamage')).map(([key,label])=>
        <div key={key}><dt>{label}</dt><dd>{formatValue(statPlan.panel[key]!)}</dd></div>)}</dl>
      </details>}
     {vitLink&&!observedPanel&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
@@ -1448,6 +1615,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     </details>}
     <LoadoutCharacterStatus plan={livePlan} panel={panel} cards={panelCards} gear={totalGearMetrics(itemEffects)} sets={totalGearMetrics(setEffects)} talents={talentEffects}
      tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage} gearVitSources={gearVitSources}/>
+    <LoadoutJobSkillReference job={context.job} gearSkillDamage={gearSkillDamage} talents={talentEffects} packedTalent={packedTalent} levels={recordedSkillLevels[context.job]??{}} onLevel={(id,raw)=>setRecordedSkillLevels(previous=>recordSkillLevel(previous,context.job,id,raw))}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色狀態依目前的配點、裝備、卡片、天賦和坐騎估算。未收錄的套裝與詞綴會造成試算差異。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定配點與額外加成</button>
@@ -1631,8 +1799,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
   </Panel>}
   <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
    <summary>Google Drive 雲端存檔</summary>
-   <p className="loadout-effects">儲存配裝、庫存和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
-   {driveOpened&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
+   <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
+   {driveOpened&&favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup}/>}
   </details>
   <section className="loadout-section" aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>
@@ -1641,7 +1810,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
     <button disabled={!backupCode.trim()} onClick={importBackup}>帶入代碼</button>
    </div>
    <label className="loadout-backup">存檔碼
-    <textarea ref={backupField} rows={4} value={backupCode} onChange={event => {
+    <textarea aria-label="存檔碼" ref={backupField} rows={4} value={backupCode} onChange={event => {
      setBackupCode(event.target.value);setBackupStatus('');
     }} placeholder="貼上從另一台裝置複製的存檔碼"/>
    </label>
@@ -1996,7 +2165,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,stages,rules,la
      <button className="loadout-primary" disabled={!meetsMinimums || (costAware && pricesDirty)} onClick={() => {
       stopFit();
       setUndo({selected,extra,locked,owned});
-      if (planCost) setOwned(planCost.inventoryAfter);
+      // Applying a simulated plan must never purchase, craft or change the real cardbook.
       setSelected(previous => ({...previous,...Object.fromEntries(changes.filter(hole => !hole.locked)
        .map(hole => [hole.id,hole.card?.key]))}));
       if (openings.size) {

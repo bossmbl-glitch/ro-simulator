@@ -59,17 +59,18 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
  return <footer className="site-footer" aria-label="網站聲明">
   <div className="site-footer-inner">
    <p className="site-footer-lead">私人維基 · 免費 · 非官方</p>
-   <p className="site-footer-intro">本站專門整理 HANS 漢斯服的《RO 倖存者》裝備、卡片、怪物、關卡與職業天賦資訊；本網站由玩家獨立製作，與 HANS 伺服器營運團隊、遊戲開發者及權利人均無隸屬或合作關係。與其他版本的遊戲資料不混用。</p>
+   <p className="site-footer-intro">本站整理《RO 倖存者》的裝備、卡片、怪物、關卡與職業天賦資訊；本網站由玩家獨立製作，與伺服器營運團隊、遊戲開發者及權利人均無隸屬或合作關係。資料來源與適用版本分開標示。</p>
    <details className="site-footer-disclosure">
     <summary>資料來源與著作權聲明 <ChevronDown size={16} aria-hidden="true"/></summary>
     <div className="site-footer-disclosure-body">
-     <p>本站依據 HANS 伺服器公開提供的遊戲資料建立搜尋索引，並將可確認的掉落路徑與僅有怪物關聯的卡片資料分開處理。遊戲可能更新，實際資訊以 HANS 遊戲內為準。</p>
+     <p>本站依據已記錄來源的公開遊戲資料建立搜尋索引，並將可確認的掉落路徑與僅有怪物關聯的卡片資料分開處理。遊戲可能更新，實際資訊以遊戲內為準，來源不明的內容保持待核。</p>
      <p>本站為玩家獨立製作的非官方免費參考專案，不販售任何遊戲內容或道具。遊戲相關名稱、內容、角色、圖片及商標權利仍歸各權利人所有。開放本站程式碼不代表遊戲素材獲得開放授權。</p>
      {USAGE_ON&&<p>本站只統計匿名的每日進站資訊：進站時段、裝置類型（觸控或電腦）、來源網站類別（例如 Discord、Google），以及這次進站用過哪些功能（只記有沒有用過，不記順序、次數或內容），用來決定要改進哪裡。不使用 cookie，不記錄 IP、搜尋文字或可辨識身分的資料；瀏覽器開啟「請勿追蹤」時不會統計。</p>}
      <p>若權利人對本站內容有疑慮，請使用下方 GitHub Issue 聯絡；請勿於公開 Issue 張貼個人資料或未公開權利證明。</p>
     </div>
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
+    <a href="?page=private-updates">私人更新管理</a>
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/bossmbl-glitch/ro-simulator" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>

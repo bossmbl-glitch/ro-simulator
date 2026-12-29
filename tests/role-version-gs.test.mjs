@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {compareRoleGs} from '../src/role-version-gs.ts';
+import {CURRENT_MODEL,PREVIEW_MODEL,equipmentVersions} from '../src/equipment-comparison.ts';
+import {stageRuleSnapshot} from '../src/version-management.ts';
+import {resolveEquipment} from '../src/weapon-plans.ts';
+import {cardOptions} from '../src/card-loadout.ts';
+import {catalogCardVariants} from '../src/card-ranking.ts';
+const catalog=JSON.parse(readFileSync(new URL('../public/data/catalog.json',import.meta.url),'utf8'));
+const cards=catalogCardVariants(catalog.cards,catalog.lapRules),rules=catalog.lapRules,items=new Map(catalog.items.map(x=>[x.id,x])),stages=new Map(catalog.stages.map(x=>[x.id,x]));
+const evidence={reference:'synthetic',sourceVersion:'fixture',confidence:'unverified',scope:'not game data'};
+const old=equipmentVersions.snapshots[CURRENT_MODEL].entries['difficulty:5'].value;
+const registry=stageRuleSnapshot(equipmentVersions,{id:'fixture:gear-gs',channel:'history',baseVersionId:CURRENT_MODEL,evidence,entries:{'difficulty:5':{status:'known',value:{...old,multiplier:1.5,affixMultiplier:2.5},evidence}}});
+const gear={itemId:5170,version:'raid:10:5',quality:4,refine:3,stars:2,affixes:['ordinary|@str','difficulty|@str']};
+const draft={job:'guillotine_cross',off:'shield',extra:{},selected:{'garment:0':'4678:0:6'},locked:{},gearLoadout:{'head-top':gear},weaponPlans:{active:0,stored:[null,{off:'shield',extra:{},selected:{},locked:{}},null,null]}};
+test('same saved configuration uses shared normal GS/refine/affixes/cards with explicit difficulty A/B, four plans isolated',()=>{
+ const before=JSON.stringify(draft),rows=compareRoleGs(draft,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs');
+ const current=resolveEquipment(draft,items,new Map(cardOptions(cards,rules,draft.job).map(o=>[o.key,o])),stages,'melee');
+ assert.equal(rows[0].status,'modeled');
+ assert.equal(rows[0].a,current.equippedGear.reduce((sum,p)=>sum+(p.scores?.final??p.cardGs),0));
+ assert.ok(rows[0].b>rows[0].a);assert.equal(rows[0].delta,rows[0].b-rows[0].a);
+ assert.equal(rows[1].status,'modeled');assert.equal(rows[2].status,'unconfigured');assert.equal(rows[3].status,'unconfigured');
+ assert.equal(rows[0].knownGear,1);assert.equal(rows[0].partial,true);assert.equal(JSON.stringify(draft),before);
+ assert.equal(compareRoleGs(draft,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,PREVIEW_MODEL)[0].status,'unknown');
+ assert.equal(compareRoleGs(draft,'unknown',cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0].status,'unknown');
+ const manual={...draft,gearLoadout:{'head-top':{...gear,actualGs:{final:999999}}}};
+ const measured=compareRoleGs(manual,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(measured.status,'modeled');assert.equal(measured.a,rows[0].a);assert.equal(measured.manual,true);
+ const invalid={...draft,selected:{'garment:0':'not-a-card'}};
+ assert.equal(compareRoleGs(invalid,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0].status,'unknown');
+});
+
+import {defaultStatPlan,liveStatPlan} from '../src/loadout-attributes.ts';
+import {defaultDummyPreferences} from '../src/dummy-preferences.ts';
+import {dummyInputs} from '../src/weapon-plans.ts';
+import {cutterDirect} from '../src/rolling-cutter.ts';
+test('same version panel and recorded rolling-cutter direct model reuse current panel and direct formula; unknown stays unknown',()=>{
+ const saved={...draft,statPlan:{...defaultStatPlan,panel:{meleeAtk:999999}},
+  recordedSkillLevels:{guillotine_cross:{rolling_cutter:7}},dummyPreferences:{...defaultDummyPreferences,level:'25'}};
+ const before=JSON.stringify(saved);
+ const row=compareRoleGs(saved,CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(row.status,'modeled');assert.equal(row.panel.status,'modeled');
+ const current=resolveEquipment(saved,items,new Map(cardOptions(cards,rules,draft.job).map(o=>[o.key,o])),stages,'melee');
+ const expected=dummyInputs(current,liveStatPlan(saved.statPlan,draft.job),new Map(),draft.job);
+ assert.equal(row.panel.values['近戰 ATK'].a,expected.panel.meleeAtk);
+ assert.ok(row.panel.values['STR'].b>row.panel.values['STR'].a);
+ assert.equal(row.panel.direct.status,'modeled');assert.equal(row.panel.direct.level,7);
+ const hit=cutterDirect({modelId:CURRENT_MODEL,job:draft.job,skill:'rolling_cutter',level:7,mode:'raid',stats:expected.panel,bonus:expected.skillBonus,signature:1,boss:true,measuredHit:0});
+ assert.equal(row.panel.direct.critical.a,hit.direct(0,true));assert.ok(row.panel.direct.critical.b>row.panel.direct.critical.a);
+ assert.equal(JSON.stringify(saved),before);
+ const missing=compareRoleGs({...saved,statPlan:undefined},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(missing.panel.status,'unknown');
+ const talent=compareRoleGs({...saved,talentBuilds:{guillotine_cross:'not-a-build'}},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(talent.panel.status,'unknown');
+ const sign=compareRoleGs({...saved,dummyPreferences:{...saved.dummyPreferences,signature:true}},CURRENT_MODEL,cards,rules,items,stages,registry,CURRENT_MODEL,'fixture:gear-gs')[0];
+ assert.equal(sign.panel.direct.status,'unknown');
+});

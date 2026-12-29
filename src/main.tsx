@@ -15,6 +15,11 @@ import type {StageType} from './stage-type';
 import {CardSetsView} from './cards/CardSetsView';
 import {abilityTriggers} from './card-abilities';
 import {equipmentChapterSuffix} from './equipment-name';
+import {equipmentNameGroups,equipmentGroupPage} from './equipment-groups';
+import {GEAR_SORTS,GEAR_ATTRIBUTES,parseGearSort,parseGearAttribute,parseGearClass,gearThreshold,rankEquipment,type GearSort} from './equipment-sort';
+import {GS_CLASSES,type GsClass} from './equipment-gs';
+import type {GearHandoff} from './gear-handoff';
+import {favoriteKey,loadoutStorageKey,readFavoritesState,updateGearFavorite,type GearFavorite} from './gear-favorites';
 import {parseStageChapter,sourceChapterMatches,stageChapterGroups,stageChapterLabels} from './stage-chapter';
 import type {StageChapter} from './stage-chapter';
 import {SiteFooter,SiteTopLinks} from './SiteFooter';
@@ -51,6 +56,8 @@ import {feedbackUrl} from './feedback';
 import gearSets from './data/hans-gear-sets.json' with {type:'json'};
 import {parseSetId,setBonusLines} from './gear-sets';
 import {GearSetGuide} from './GearSetGuide';
+import {EquipmentDifficulty} from './EquipmentDifficulty';
+import {PrivateUpdates} from './PrivateUpdates';
 import {GameAnnouncements} from './GameAnnouncements';
 import {EquipmentSkillAffixBox} from './SkillAffixGuide';
 import {SiteLookup} from './SiteLookup';
@@ -67,7 +74,7 @@ import {effectiveCardSort,parseCardSort,sortCardRows} from './card-sort';
 import type {CardSort} from './card-sort';
 
 import {CardDetail} from './cards/CardDetail';
-import CardLoadout from './CardLoadout';
+import CardLoadout,{isBackup} from './CardLoadout';
 import {CardMarket} from './CardMarket';
 import {CardVersionPrice} from './CardTradePrice';
 import {CardToolbar} from './cards/CardToolbar';
@@ -75,8 +82,9 @@ import {CardList,CardWorkbench,cardRowKey} from './cards/CardWorkbench';
 import type {CardRow} from './cards/CardWorkbench';
 import {CatalogSelect,Chip,cardSlot,GsClassPicker,CARD_SLOTS} from './cards/controls';
 
+import './jerry-light.css';
 
-type View=CardQuickFilters&{setId?:string|null;sort:CardSort;minGs:string;allLaps:boolean;includePlus:boolean;page:Page;slot:string;job:string;tier:string;source:string;cardSources:readonly CardSource[];query:string;attr:string;mode:'list'|'stages'|'gs'|'sets';stageType:StageType;stageChapter:StageChapter;lap:number;gsJob:string;showUnknown:boolean;detail:string|null;stage:string|null;raid:string|null;raidDifficulty:string;gearPreview:string;plus:number;tj:string;tb:string;t:string;skillJob:string;skillRank:number;skillId:string|null};
+type View=CardQuickFilters&{setId?:string|null;gearSort:GearSort;gearGsClass:GsClass;gearAttribute:string;gearMinGs:string;gearMinAttribute:string;sort:CardSort;minGs:string;allLaps:boolean;includePlus:boolean;page:Page;slot:string;job:string;tier:string;source:string;cardSources:readonly CardSource[];query:string;attr:string;mode:'list'|'stages'|'gs'|'sets';stageType:StageType;stageChapter:StageChapter;lap:number;gsJob:string;showUnknown:boolean;detail:string|null;stage:string|null;raid:string|null;raidDifficulty:string;gearPreview:string;plus:number;tj:string;tb:string;t:string;skillJob:string;skillRank:number;skillId:string|null};
 type GameEntry=Equipment|Card;
 const SLOTS:Record<string,string>={weapon:'武器',head_top:'頭飾（上）',head_mid:'頭飾（中）',head_low:'頭飾（下）',armor:'衣服',shield:'盾牌',garment:'披肩',shoes:'鞋子',acc:'飾品'};
 const STAGE_TYPES:[StageType,string][]=[['all','全部'],['normal','一般遠征'],['event','活動關卡'],['story','劇情關卡']];
@@ -87,12 +95,13 @@ function autoJobFor(page:Page,raid:string|null):string{
 }
 const SOURCES:Record<string,string>={monsterDrop:'怪物掉落',bossDrop:'Boss 掉落',story:'劇情',event:'活動',reward:'獎勵',starter:'初始裝備',raid:'團隊遠征副本',bd1new:'無際專屬新裝'};
 const matchesBd1New=(filter:string,kind:string,id:number)=>filter!==BD1_NEW_SOURCE||kind==='item'&&isBoundlessNewEquipment(id);
-const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items',events:'stages',talents:'skills',balance:'skills','card-loadout':'cards','card-market':'cards'};
-const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝']],stages:[['stages','關卡'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['card-loadout','模擬插卡'],['card-market','卡片物價']]};
-const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',combat:'遊戲機制','card-loadout':'模擬插卡','card-market':'卡片物價'};
+const NAV_GROUP:Partial<Record<Page,Page>>={sets:'items','gear-difficulty':'items',events:'stages',talents:'skills',balance:'skills','card-market':'cards'};
+const SUB_TABS:Partial<Record<Page,[Page,string][]>>={items:[['items','裝備'],['sets','套裝'],['gear-difficulty','階級與難度']],stages:[['stages','關卡'],['events','活動與玩法']],skills:[['skills','技能'],['talents','天賦'],['balance','職業平衡']],cards:[['cards','卡片'],['card-market','卡片物價']]};
+const LABELS:Record<Page,string>={items:'裝備',cards:'卡片',stages:'關卡',skills:'技能',talents:'天賦',balance:'職業平衡',sets:'裝備套裝',events:'活動與玩法',notes:'遊戲公告',combat:'遊戲機制','card-loadout':'角色模擬','card-market':'卡片物價','gear-difficulty':'階級與難度','private-updates':'私人更新管理'};
 // Game data remains HANS-only; artwork uses bundled vector icons.
 const PUBLIC_MODE=import.meta.env.VITE_PUBLIC_MODE==='1';
-const EMPTY:View={...defaultCardQuick(),sort:'auto',minGs:'',allLaps:false,includePlus:false,page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
+const defaultGearRanking={gearSort:'catalog' as GearSort,gearGsClass:'melee' as GsClass,gearAttribute:'',gearMinGs:'',gearMinAttribute:''};
+const EMPTY:View={...defaultCardQuick(),...defaultGearRanking,sort:'auto',minGs:'',allLaps:false,includePlus:false,page:'items',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,query:'',attr:'all',mode:'list',stageType:'all',stageChapter:'all',lap:1,gsJob:'swordsman',showUnknown:false,detail:null,stage:null,raid:null,raidDifficulty:'all',gearPreview:'',plus:0,tj:'swordsman',tb:'',t:'',skillJob:'all',skillRank:0,skillId:null};
 function readLocation(allowAutoJob=false):View{
  let q=new URLSearchParams(location.search);
  const destination=legacyDestination(q.get('page'),location.hash);
@@ -117,7 +126,10 @@ function readLocation(allowAutoJob=false):View{
  const isBd1New=resolvedPage==='items'&&source==='bd1new';
  const normalizedRd=isBd1New?'all':raidDifficulty;
  const stageChapter=isBd1New||(resolvedPage==='items'&&mode==='list'&&normalizedRd!=='all')?'all':parseStageChapter(q.get('ch'));
- return {...quick,sort:parseCardSort(q.get('sort')),minGs:q.get('minGs')&&Number(q.get('minGs'))>0?String(Number(q.get('minGs'))):'',allLaps:q.get('allLaps')==='1',includePlus:q.get('allLaps')==='1'&&q.get('includePlus')==='1',page:resolvedPage,setId:resolvedPage==='sets'?parseSetId(q):null,slot:q.get('slot')||'all',job:urlJob??restoredJob,
+ const gearAttribute=parseGearAttribute(q.get('gAttr')),rawGearSort=parseGearSort(q.get('gSort'));
+ const gearSort=!gearAttribute&&rawGearSort.startsWith('attr')?'catalog':rawGearSort;
+ const gMin=gearThreshold(q.get('gMinGs'),true),aMin=gearThreshold(q.get('gMinAttr'));
+ return {...quick,gearAttribute,gearSort,gearGsClass:parseGearClass(q.get('gClass')),gearMinGs:gMin===null?'':String(gMin),gearMinAttribute:!gearAttribute||aMin===null?'':String(aMin),sort:parseCardSort(q.get('sort')),minGs:q.get('minGs')&&Number(q.get('minGs'))>0?String(Number(q.get('minGs'))):'',allLaps:q.get('allLaps')==='1',includePlus:q.get('allLaps')==='1'&&q.get('includePlus')==='1',page:resolvedPage,setId:resolvedPage==='sets'?parseSetId(q):null,slot:q.get('slot')||'all',job:urlJob??restoredJob,
  tier:parseTierFilter(q.get('tier')),source:page==='cards'&&q.get('mode')!=='stages'?'all':source,cardSources:page==='cards'?readCardSources(q.get('sources'),source,q.has('cv')?'all':normalizedRd):CARD_SOURCES,query:q.get('q')||'',attr:q.get('attr')||legacyEffect[q.get('effect')||'']||'all',mode,stageType:parseStageType(q.get('sg'),q.get('open')),stageChapter,lap:clampLap(Number(q.get('lap')||1)),gsJob:q.get('gsjob')||'swordsman',showUnknown:q.get('unknown')==='1',detail:q.get('detail')||null,stage:q.get('stage')||null,raid:parsedRaid,raidDifficulty:page==='cards'&&q.get('mode')!=='stages'?'all':normalizedRd,gearPreview:q.get('gv')||'',plus:[1,2,3,4,5].includes(Number(q.get('plus')))?Number(q.get('plus')):0,tj:q.get('tj')||'swordsman',tb:q.get('tb')||'',t:q.get('t')||'',skillJob:q.get('sj')||'all',skillRank:[0,1,2,3].includes(Number(q.get('sr')))?Number(q.get('sr')):0,skillId:q.get('sk')||null};
 }
 function pathFor(v:View){
@@ -134,6 +146,13 @@ function pathFor(v:View){
   if(v.mode==='gs')writeCardQuick(q,v);
   if(v.mode==='gs'){if(Number(v.minGs)>0)q.set('minGs',v.minGs);if(v.allLaps)q.set('allLaps','1');if(v.allLaps&&v.includePlus)q.set('includePlus','1');}
   if(sources)q.set('sources',sources);
+ }
+ if(v.page==='items'&&v.mode==='list'){
+  if(v.gearSort!=='catalog')q.set('gSort',v.gearSort);
+  if(v.gearGsClass!=='melee')q.set('gClass',v.gearGsClass);
+  if(v.gearAttribute)q.set('gAttr',v.gearAttribute);
+  if(gearThreshold(v.gearMinGs,true)!==null)q.set('gMinGs',v.gearMinGs);
+  if(v.gearAttribute&&gearThreshold(v.gearMinAttribute)!==null)q.set('gMinAttr',v.gearMinAttribute);
  }
  if(v.query.trim())q.set('q',v.query.trim());
  if(v.attr!=='all'&&!(v.page==='cards'&&v.mode==='sets'))q.set('attr',v.attr);
@@ -206,6 +225,22 @@ function matchesSource(s:Source,filter:string,stages:Map<string,Stage>,stageId?:
  return s.stageRefs.some(ref=>ref.verified&&(!stageId||ref.stageId===stageId)&&
   (filter==='bossDrop'?ref.boss:filter==='monsterDrop'?!ref.boss:filter==='event'&&stages.get(ref.stageId)?.season));
 }
+/** Older Chromium can ignore scroll-margin on a stage heading within an
+ * overflow-hidden card. Preserve the normal anchor/focus flow and correct only
+ * a heading actually hidden by the sticky site header. */
+function scrollStageHeading(heading:HTMLElement|null,focus=false){
+ if(!heading)return;
+ heading.scrollIntoView({block:'start',behavior:'instant'});
+ if(focus)heading.focus({preventScroll:true});
+ const header=document.querySelector('header.topbar');
+ const top=heading.getBoundingClientRect().top;
+ const headerBottom=header?.getBoundingClientRect().bottom??0;
+ if(top<headerBottom){
+  const margin=Number.parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
+  const offset=Math.max(headerBottom+8,margin);
+  window.scrollTo({top:Math.max(0,window.scrollY+top-offset),behavior:'instant'});
+ }
+}
 const CARD_DESKTOP='(min-width: 1024px)';
 const isCardDetail=(detail:string|null)=>!!detail?.match(/^card(?:-base)?:/);
 const EVENT_ANCHORS=['#chapter-5','#hero-mode','#hero-mode-c5','#hero-pressure','#hero-cards','#festival-c5','#gacha','#advanced-third','#signature-pick','#chapter-4','#battlefield','#v0332','#v02831','#v02827','#v02824','#v0282','#v0280','#world-boss-lost-dragon'];
@@ -213,13 +248,31 @@ const STAGE_ANCHORS=['#boundless-summary','#element-forge'];
 const pageHash=(page:Page,stageChapter?:StageChapter)=>{
  const hash=location.hash;
  // 舊連結 ?page=cards#card-sets 由 readLocation 轉成 mode=sets，不保留 hash，以免切回卡片列表後又跳回套裝。
- return (page==='card-loadout'&&(hash.startsWith('#damage-panel=')||hash.startsWith('#inventory=')))||(page==='events'&&EVENT_ANCHORS.includes(hash))||(page==='stages'&&stageChapter==='60'&&STAGE_ANCHORS.includes(hash))?hash:'';
+ return (page==='card-loadout'&&(hash.startsWith('#damage-panel=')||hash.startsWith('#inventory=')||hash.startsWith('#game-panel=')||hash.startsWith('#gear-vit=')))||(page==='events'&&EVENT_ANCHORS.includes(hash))||(page==='stages'&&stageChapter==='60'&&STAGE_ANCHORS.includes(hash))?hash:'';
 };
 
 function App(){
  const [catalog,setCatalog]=useState<Catalog|null>(null);
  const [error,setError]=useState('');
  const [state,setState]=useState<View>(()=>readLocation(true));
+ const [gearHandoff,setGearHandoff]=useState<GearHandoff|null>(null);
+ const [favoritesState,setFavoritesState]=useState(()=>readFavoritesState(localStorage));
+ const [favoriteNotice,setFavoriteNotice]=useState('');
+ useEffect(()=>setFavoriteNotice(''),[state.detail,state.gearPreview]);
+ const refreshFavorites=()=>setFavoritesState(readFavoritesState(localStorage));
+ useEffect(()=>{
+  const sync=(event:StorageEvent)=>{if(event.key===loadoutStorageKey||event.key===null)refreshFavorites();};
+  window.addEventListener('storage',sync);return ()=>window.removeEventListener('storage',sync);
+ },[]);
+ function toggleFavorite(candidate:GearFavorite,include:boolean){
+  if(!catalog)return;
+  try{
+   const favorites=updateGearFavorite(localStorage,candidate,include,value=>isBackup(value,catalog.lapRules));
+   setFavoritesState({favorites,error:''});setFavoriteNotice(include?'已收藏此裝備版本。':'已移除此裝備版本收藏。');
+  }catch{refreshFavorites();setFavoriteNotice('無法保存收藏，原存檔與收藏未變更；請先備份或確認瀏覽器儲存空間。');}
+ }
+
+ useEffect(()=>{if(state.page!=='card-loadout')setGearHandoff(null);},[state.page]);
  const [visibleCount,setVisibleCount]=useState(40);
  const [showFilters,setShowFilters]=useState(false);
  const [previewStage,setPreviewStage]=useState<{key:string;lap:number;plus:number}|null>(null);
@@ -242,7 +295,7 @@ function App(){
  },[]);
  useEffect(()=>{
   const ac=new AbortController();
-  fetch(import.meta.env.BASE_URL+'data/catalog.json?schema=2',{signal:ac.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}).then(d=>{if(d.server!=='hans'||d.schemaVersion!==2||d.lapRules?.max!==6)throw Error('HANS 資料版本不相容');setCatalog(addRaidSources(d as Catalog))}).catch(e=>{if(e.name!=='AbortError')setError('資料載入失敗，請重新整理。')});
+  fetch(import.meta.env.BASE_URL+'data/catalog.json?schema=2',{signal:ac.signal,cache:'no-store'}).then(r=>{if(!r.ok)throw Error(String(r.status));return r.json()}).then(d=>{if(d.server!=='hans'||d.schemaVersion!==2||d.lapRules?.max!==6)throw Error('資料版本不相容');setCatalog(addRaidSources(d as Catalog))}).catch(e=>{if(e.name!=='AbortError')setError('資料載入失敗，請重新整理。')});
   return ()=>ac.abort();
  },[]);
  useEffect(()=>{
@@ -282,7 +335,7 @@ function App(){
   const switchingCard=isCardDetail(state.detail)&&isCardDetail(next.detail);
   const openingCard=!state.detail&&isCardDetail(next.detail);
   const detailChange=switchingCard||openingCard;
-  const filterKeys=['page','mode','query','slot','job','tier','source','cardSources','attr','stageType','stageChapter','showUnknown','raidDifficulty','cardNormal','cardRaidMax','cardRank','cardUnique','cardNoHero','sort','minGs','allLaps','includePlus','lap','plus','gsJob'] as const;
+  const filterKeys=['page','mode','query','slot','job','tier','source','cardSources','attr','stageType','stageChapter','showUnknown','raidDifficulty','cardNormal','cardRaidMax','cardRank','cardUnique','cardNoHero','sort','minGs','allLaps','includePlus','lap','plus','gsJob','gearSort','gearGsClass','gearAttribute','gearMinGs','gearMinAttribute'] as const;
   const reset=filterKeys.some(key=>state[key]!==next[key]&&(!detailChange||(key!=='lap'&&key!=='plus'&&key!=='gsJob')));
   const cardTrigger=openingCard?detailTriggerRef.current?.id||undefined:undefined;
   const saved={...history.state,scroll:scrollY,listScroll:listRef.current?.scrollTop||0,visibleCount,...(openingCard?{cardTrigger}:{})};
@@ -317,8 +370,7 @@ function App(){
    requestAnimationFrame(()=>{
     const heading=document.getElementById(headingId);
     if(alreadySelected&&heading?.getAttribute('aria-expanded')==='false')heading.click();
-    heading?.scrollIntoView({block:'start'});
-    heading?.focus({preventScroll:true});
+    scrollStageHeading(heading,true);
    });
    return;
   }
@@ -402,8 +454,16 @@ function App(){
   equipmentMatchesVersion(i,stages,state.tier,state.raidDifficulty,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages))&&
   entryMatches(i,state.query,state.attr)
   )||[],[catalog,selectedEquipmentSlot,state.job,state.tier,state.source,state.stageChapter,state.query,state.attr,state.raidDifficulty,stages]);
- const equip=useMemo(()=>matchingEquip.filter(i=>state.showUnknown||hasConfirmedAcquisition(i)),[matchingEquip,state.showUnknown]);
- const hiddenEquipCount=matchingEquip.length-equip.length;
+ const eligibleEquip=useMemo(()=>matchingEquip.filter(i=>state.showUnknown||hasConfirmedAcquisition(i)),[matchingEquip,state.showUnknown]);
+ const listGearOptions=useCallback((item:Equipment)=>equipmentVersionOptions(item,stages,undefined,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages),state.raidDifficulty).filter(v=>state.tier==='all'||String(v.tier)===state.tier),[stages,state.source,state.stageChapter,state.raidDifficulty,state.tier]);
+ const gearMinGs=gearThreshold(state.gearMinGs,true),gearMinAttribute=gearThreshold(state.gearMinAttribute);
+ const gearRankingActive=state.page==='items'&&state.mode==='list'&&(state.gearSort!=='catalog'||state.gearAttribute!==''||gearMinGs!==null);
+ const gearRanking=useMemo(()=>gearRankingActive?rankEquipment(eligibleEquip,listGearOptions,{sort:state.gearSort,gsClass:state.gearGsClass,attribute:state.gearAttribute,minGs:gearMinGs,minAttribute:gearMinAttribute}):null,[gearRankingActive,eligibleEquip,listGearOptions,state.gearSort,state.gearGsClass,state.gearAttribute,gearMinGs,gearMinAttribute]);
+ const equip=useMemo(()=>gearRanking?gearRanking.map(row=>row.item):eligibleEquip,[gearRanking,eligibleEquip]);
+ const rankedGearById=useMemo(()=>new Map((gearRanking??[]).map(row=>[row.item.id,row])),[gearRanking]);
+ const equipGroups=useMemo(()=>equipmentNameGroups(equip),[equip]);
+ const equipGroupPage=useMemo(()=>equipmentGroupPage(equipGroups,visibleCount),[equipGroups,visibleCount]);
+ const hiddenEquipCount=matchingEquip.length-eligibleEquip.length;
  const cardList=useMemo(()=>cardVariants.filter(c=>(state.slot==='all'||c.equipSlot===state.slot)&&
   (state.cardSources.length===CARD_SOURCES.length||state.cardSources.some(source=>c.sources.some(s=>matchesSource(s,source,stages))))&&
   matchesCardQuick(c,state)&&
@@ -465,7 +525,7 @@ function App(){
   ...(advancedSource?[{label:SOURCES[state.source]||state.source,clear:()=>navigate({source:'all'})}]:[]),
   ...(state.page==='items'&&state.showUnknown?[{label:'含取得方式未確認的裝備',clear:()=>navigate({showUnknown:false})}]:[])
  ];
- const clearSearchFilters=()=>{if(state.job!=='all')pauseAutoEquipmentJob();navigate({plus:0,query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,...defaultCardQuick(),raidDifficulty:'all',sort:'auto',minGs:'',allLaps:false,includePlus:false});};
+ const clearSearchFilters=()=>{if(state.job!=='all')pauseAutoEquipmentJob();navigate({plus:0,query:'',slot:'all',job:'all',tier:'all',source:'all',cardSources:CARD_SOURCES,attr:'all',stageChapter:'all',showUnknown:false,...defaultCardQuick(),...defaultGearRanking,raidDifficulty:'all',sort:'auto',minGs:'',allLaps:false,includePlus:false});};
 
  const [detailKind,...detailParts]=state.detail?.split(':')||[];
  const detailId=detailParts.join(':');
@@ -479,7 +539,6 @@ function App(){
  const otherResults=!catalog?[]:state.page==='items'
   ?cardVariants.filter(card=>entryMatches(card,state.query,state.attr))
   :catalog.items.filter(item=>(state.showUnknown||hasConfirmedAcquisition(item))&&entryMatches(item,state.query,state.attr));
- const listGearOptions=(item:Equipment)=>equipmentVersionOptions(item,stages,undefined,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages),state.raidDifficulty).filter(v=>state.tier==='all'||String(v.tier)===state.tier);
  const sourceLine=(entry:GameEntry)=>{
   const refs=entry.sources.filter(s=>s.sourceType==='monsterDrop'&&s.verificationState==='official').flatMap(s=>s.stageRefs.filter(r=>r.verified));
   const names=[...new Set(refs.map(ref=>{
@@ -531,7 +590,7 @@ function App(){
       page={state.page} view={state} data={catalog} onChange={(patch,replace=false)=>navigate(patch,false,replace)}
       onSelect={raid=>navigate({raid})}/>;
  const categoryNav=(placement:string)=><nav className={'bottom-nav '+placement} aria-label="主要分類">
-  {([['items',Shield,'裝備'],['cards',BookOpen,'卡片'],['stages',MapIcon,'關卡'],['skills',WandSparkles,'職業'],['combat',SlidersHorizontal,'遊戲機制']] as const).map(([page,Icon,label])=>{
+  {([['items',Shield,'裝備'],['cards',BookOpen,'卡片'],['stages',MapIcon,'關卡'],['skills',WandSparkles,'職業'],['card-loadout',Target,'角色模擬'],['combat',SlidersHorizontal,'遊戲機制']] as const).map(([page,Icon,label])=>{
    const group=NAV_GROUP[state.page]??state.page,on=group===page;
    return <button type="button" key={page} className={on?'active':''} onClick={()=>{if(!on)navigate({...EMPTY,page,job:autoJobFor(page,null),lap:state.lap,gsJob:state.gsJob,showUnknown:state.showUnknown},true)}} aria-current={on?'page':undefined}><Icon size={21}/><span>{label}</span></button>;})}
  </nav>;
@@ -558,12 +617,12 @@ function App(){
   {categoryNav('bottom-nav-mobile')}
   <main className={state.page==='card-loadout'?'container loadout-container':'container'} id="wiki-main" tabIndex={-1}>
    <section className={cardPage?'content-section card-page':'content-section'}>
-    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
+    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='gear-difficulty'&&state.page!=='private-updates'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} stages={stages} rules={catalog.lapRules}
-     lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
+    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
+     lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
     {catalog&&<>
@@ -610,6 +669,19 @@ function App(){
        <span className="primary-attr-label" aria-hidden="true">主屬性</span>
        <div className="segment primary-attr-strip">{PRIMARY_ATTRIBUTES.map(([key,label])=><button type="button" key={key} className={state.attr===key?'on':''} aria-pressed={state.attr===key} onClick={()=>navigate({attr:toggleAttribute(state.attr,key)})}>{label}</button>)}</div>
       </div>}
+      {itemList&&<details className="loadout-section" open={gearRankingActive||undefined}>
+       <summary>裝備數值篩選與排序{gearRankingActive?'（已套用）':''}</summary>
+       <p className="tier-note">Jerry 現有本體模型試算，傳說品質、單手持盾，不含卡片、精煉、升星及隨機／額外詞綴。先依來源及階級核對合法版本，再逐版本套用門檻。同件取符合門檻且比較項目最高的版本；同名分組依首筆排序。未知不當零，升降排序時排末，待核值不能通過門檻。</p>
+       <div className="comparison-controls">
+        <label>裝備排序<select aria-label="裝備排序" value={state.gearSort} onChange={e=>navigate({gearSort:parseGearSort(e.target.value)})}>{GEAR_SORTS.map(([id,label])=><option key={id} value={id} disabled={id.startsWith('attr')&&!state.gearAttribute}>{label}</option>)}</select></label>
+        <label>裝備 GS 計算類型<select aria-label="裝備 GS 計算類型" value={state.gearGsClass} onChange={e=>navigate({gearGsClass:parseGearClass(e.target.value)})}>{GS_CLASSES.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+        <label>最低本體 GS<input aria-label="最低本體 GS" type="number" min="0" step="any" placeholder="不限" value={state.gearMinGs} onChange={e=>{if(e.currentTarget.validity.valid)navigate({gearMinGs:e.currentTarget.value},false,true);}}/></label>
+        <label>比較屬性<select aria-label="比較屬性" value={state.gearAttribute} onChange={e=>{const gearAttribute=parseGearAttribute(e.target.value);navigate({gearAttribute,gearMinAttribute:'',...(gearAttribute?{}:{gearSort:state.gearSort.startsWith('attr')?'catalog':state.gearSort})});}}>{GEAR_ATTRIBUTES.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+        <label>最低固定屬性值<input aria-label="最低固定屬性值" disabled={!state.gearAttribute} type="number" step="any" placeholder="不限" value={state.gearMinAttribute} onChange={e=>{if(e.currentTarget.validity.valid)navigate({gearMinAttribute:e.currentTarget.value},false,true);}}/></label>
+       </div>
+       <p className="tier-note">比較屬性僅含基礎數值及固定詞綴，不合併點數與百分比；GS 類型不改可用職業篩選。模型適用於遊戲的程度仍待實測。</p>
+       {gearRankingActive&&<button type="button" className="search-more" onClick={()=>navigate(defaultGearRanking)}>清除裝備數值條件</button>}
+      </details>}
       <div className="catalog-actions">
        {state.page==='items'&&<div className="segment" role="group" aria-label="瀏覽方式">
         <button type="button" aria-pressed={state.mode==='list'} className={state.mode==='list'?'on':''} onClick={()=>navigate({mode:'list'})}>依裝備看</button>
@@ -627,19 +699,42 @@ function App(){
        {state.page==='items'&&<div className="source-visibility"><label className="toggle"><input type="checkbox" checked={state.showUnknown} onChange={event=>navigate({showUnknown:event.target.checked})}/>顯示取得方式未確認的裝備</label>{!state.showUnknown&&hiddenEquipCount>0&&<small>已隱藏 {hiddenEquipCount} 件未核實裝備</small>}</div>}
       </FilterSheet>
      </section>
+     {state.page==='items'&&state.mode!=='stages'&&<details className="equipment-favorites loadout-section">
+      <summary>我的裝備收藏（{favoritesState.favorites.length}）</summary>
+      <p className="tier-note">收藏以裝備 ID 與版本保存，與實際庫存無關。可隨配裝存檔碼備份。</p>
+      {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+      {!selectedItem&&favoriteNotice&&<p role="status">{favoriteNotice}</p>}
+      {!favoritesState.favorites.length&&!favoritesState.error&&<p>尚無收藏。請在裝備詳情中收藏指定版本。</p>}
+      <ul>{favoritesState.favorites.map(favorite=>{
+       const item=items.get(favorite.itemId);
+       const option=item&&[...equipmentVersionOptions(item,stages),...equipmentEnhancedPreviews(item)].find(x=>gearVersionKey(x)===favorite.version);
+       return <li key={favoriteKey(favorite)}><div><strong>{item?.name??'裝備待確認'} · ID {favorite.itemId}</strong><small>{option?gearVersionLabel(option):'版本待確認：'+favorite.version}</small></div>
+        <button type="button" disabled={!item||!option} onClick={()=>openDetail('item',favorite.itemId,0,favorite.version)}>查看版本</button>
+        <button type="button" aria-label={'移除收藏 '+favorite.itemId+' '+favorite.version} onClick={()=>toggleFavorite(favorite,false)}>移除</button>
+       </li>;
+      })}</ul>
+     </details>}
      {state.page==='items'&&(state.mode!=='stages'?<div className="cards-list">
-       {equip.slice(0,visibleCount).map(entry=>{
-        const versions='slot'in entry?listGearOptions(entry):[],chosen=versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
+       {equipGroupPage.visible.map(group=>{
+        const rows=group.entries.map(entry=>{
+        const ranked=rankedGearById.get(entry.id);
+        const versions='slot'in entry?listGearOptions(entry):[],chosen=ranked?ranked.version??undefined:versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
+        const rankingText=ranked?'比較版本 '+(chosen?gearVersionLabel(chosen):'待核')+' · 本體 GS '+(ranked.gs??'待核')+(state.gearAttribute?' · '+GEAR_ATTRIBUTES.find(([id])=>id===state.gearAttribute)?.[1]+' '+(ranked.attribute??'無可比數值'):''):undefined;
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='5'&&versions.length===1?'・五章T'+chosen.tier:state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
         return <LootResult key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
-         onOpen={openDetail} gearPreview={filteredVersion&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)}
+         onOpen={openDetail} gearPreview={(ranked||filteredVersion)&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} rankingText={rankingText}
          tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
          nameSuffix={suffix}
-         affixOptions={'slot'in entry?(state.raidDifficulty!=='all'?versions:versions.filter(v=>!v.raid)):undefined}
+         affixOptions={'slot'in entry?(ranked&&chosen?[chosen]:state.raidDifficulty!=='all'?versions:versions.filter(v=>!v.raid)):undefined}
          effect={'slot'in entry?(state.raidDifficulty!=='all'&&chosen&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen).slice(0,entry.bonuses.length)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined):undefined}/>;
+        });
+        return group.entries.length>1?<details className="equipment-name-group" key={group.key} open>
+         <summary aria-label={'同名裝備 '+group.name+'，'+group.entries.length+' 筆'}><strong>{group.name}</strong><span>同名裝備 · {group.entries.length} 筆</span></summary>
+         <div className="equipment-name-entries">{rows}</div>
+        </details>:rows[0];
        })}
-       {equip.length>visibleCount&&<button type="button" className="load-more" onClick={()=>setVisibleCount(v=>v+40)}>顯示更多（還有 {equip.length-visibleCount} 件）</button>}
-       {!equip.length&&<div className="search-empty-recovery"><EmptyState>{hiddenEquipCount>0?'找到的裝備目前沒有核實取得方式，可選擇顯示未確認裝備。':'沒有符合條件的裝備或卡片'}</EmptyState>
+       {equipGroupPage.remainingGroups>0&&<button type="button" className="load-more" onClick={()=>setVisibleCount(v=>v+40)}>顯示更多（還有 {equipGroupPage.remainingEntries} 件／{equipGroupPage.remainingGroups} 組）</button>}
+       {!equip.length&&<div className="search-empty-recovery"><EmptyState>{gearRankingActive&&eligibleEquip.length?'沒有合法版本符合數值門檻；未確認數值未當成零。':hiddenEquipCount>0?'找到的裝備目前沒有核實取得方式，可選擇顯示未確認裝備。':'沒有符合條件的裝備或卡片'}</EmptyState>
         {hiddenEquipCount>0&&<button type="button" className="search-more" onClick={()=>navigate({showUnknown:true})}>顯示未確認裝備</button>}
         <button type="button" className="search-more" onClick={clearSearchFilters}>清除搜尋與篩選</button>
        </div>}
@@ -664,7 +759,7 @@ function App(){
    <section className={isCardDetail(modalDetail)?'sheet card-sheet':'sheet'} role="dialog" aria-modal="true" aria-label="詳細資訊"><div className="sheet-grab"/>
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button>{!selectedCard&&<FeedbackLink href={feedbackUrl(location.href)}>回報資料</FeedbackLink>}<button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
-     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedItem&&<EquipmentDetail key={selectedItem.id} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} favoritesState={favoritesState} favoriteNotice={favoriteNotice} onFavorite={toggleFavorite} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
      {selectedCard&&renderCardDetail(selectedCard)}
      {selectedMonster&&<MonsterDetail monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
@@ -673,8 +768,8 @@ function App(){
   </div>}
  </>;
 }
-function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,affixOptions,compact=false,onOpen}:{
- entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;affixOptions?:readonly GearTierOption[];compact?:boolean;
+function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,gearPreview,affixOptions,rankingText,compact=false,onOpen}:{
+ entry:GameEntry;rules:LapRules;lap:number;plus?:number;source?:string;tier?:string;effect?:string;score?:number|null;nameSuffix?:string;gearPreview?:string;affixOptions?:readonly GearTierOption[];rankingText?:string;compact?:boolean;
  onOpen:(kind:'item'|'card',id:number,plus?:number,gearPreview?:string)=>void;
 }){
  const item='slot'in entry?entry:null;
@@ -689,6 +784,7 @@ function LootResult({entry,rules,lap,plus=0,source,tier,effect,score,nameSuffix,
    <span className="result-sub"><span>{item?weaponLabel(item)||SLOTS[item.slot]||item.slot:cardSlot(card!)}{tier?' · '+tier:''}</span>
     {card?<span>{effect||cardEffects(card,rules,lap,plus?cardPlusMultiplier(card,rules,plus):undefined).join(' · ')}</span>:itemLine&&<span>{itemLine}</span>}</span>
    {affixes.length>0&&<span className="fixed-affixes" aria-label="固定詞綴">{affixes.map(affix=><span key={affix.key} className="fixed-affix" title="固定詞綴">★ {affix.name}{affix.value&&' '+affix.value}</span>)}</span>}
+   {rankingText&&<small className="result-place" style={{overflowWrap:'anywhere'}}>{rankingText}</small>}
    {source&&<small className="result-place">{source}</small>}
    {card&&<CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>}
   </span>
@@ -888,7 +984,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
  useEffect(()=>{
   if(!focusedStage)return;
   setExpanded(prev=>new Set([...prev,focusedStage]));
-  const frame=requestAnimationFrame(()=>document.getElementById('stage-heading-'+focusedStage)?.scrollIntoView({block:'start'}));
+  const frame=requestAnimationFrame(()=>scrollStageHeading(document.getElementById('stage-heading-'+focusedStage)));
   return ()=>cancelAnimationFrame(frame);
  },[focusedStage]);
  useEffect(()=>{if(initialKind==='card')setLocalCardSlot(slot);else{setLocalSlot(slot);setLocalJob(job)}},[slot,job,initialKind]);
@@ -944,7 +1040,7 @@ function StageBrowser({data,query,attr,stageType,onStageTypeChange,stageChapter,
   <div className="stage-view-toolbar"><span className="search-hint" role="status">目前顯示 {visible.length} 個關卡</span>{visible.length>0&&<div className="stage-expansion-actions"><button type="button" className="search-more" onClick={()=>setExpanded(new Set(visible.map(s=>s.id)))}>全部展開</button><button type="button" className="search-more" onClick={()=>{setExpanded(new Set());setExpandedQuick(new Set());setExpandedNotes(new Set());}}>全部收合</button></div>}</div>
   {stageChapter==='60'&&<BoundlessSummary/>}
   {chapterGroups.map(group=><section className="stage-chapter-section" aria-label={stageChapterLabels[group.chapter]+'關卡'} key={group.chapter}>
-   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===60?'六週目皆為 T10（首領／小王可升級「・T10・無際」）':group.chapter===5?'Lv 97–99 · 六週目皆為 T10（可升級 T10・第五章）':group.chapter===4?'Lv 96–99 · 四至六週目 T10':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依 HANS 實際關卡與週目資料'}</small></div>
+   <div className="stage-chapter-heading"><h2>{stageChapterLabels[group.chapter]}</h2><span>{group.stages.length} 個關卡</span><small>{group.chapter===60?'六週目皆為 T10（首領／小王可升級「・T10・無際」）':group.chapter===5?'Lv 97–99 · 六週目皆為 T10（可升級 T10・第五章）':group.chapter===4?'Lv 96–99 · 四至六週目 T10':group.chapter===3?'Lv 95–99 · 六週目皆為 T8':group.chapter===2?'Lv 71–99 · 裝備 Tier 依週目 T6–T8':'依已核對的關卡與週目資料'}</small></div>
    {group.stages.map(stage=>{
    const rows=rowsByStage.get(stage.id)??stageRows(data,stage.id).filter(row=>eligible(row,stage.id,query));
    const opened=expanded.has(stage.id);
@@ -1108,7 +1204,7 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
   </details>
  </>;
 }
-function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
+function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,favoritesState,favoriteNotice,onFavorite,stages,monsters,openDetail}:{item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;favoritesState:{favorites:GearFavorite[];error:string};favoriteNotice:string;onFavorite:(candidate:GearFavorite,include:boolean)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const options=equipmentVersionOptions(item,stages);
  const previews=[...options,...equipmentEnhancedPreviews(item)];
@@ -1123,6 +1219,8 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
  const base=option?equipmentBaseStats(item,option,quality):[];
  const affixes=equipmentAffixPools(item,option,grip);
  const oneHand=isOneHandedGear(item);
+ const favorite=option?{itemId:item.id,version:gearVersionKey(option)}:null;
+ const favorited=favorite&&favoritesState.favorites.some(x=>favoriteKey(x)===favoriteKey(favorite));
  return <><DetailHero kind="item" entry={item} title={item.name+(option?.raid||option?.enhanced?gearVersionSuffix(option):'')} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+tier.text}/>
   {item.slot==='weapon'&&weaponLabel(item)==='短劍'&&/拳刃/.test(item.name)&&<p className="card-gs-note">此武器名稱為拳刃，但遊戲內歸類為短劍，所以篩選請選「短劍」，拳刃分類裡找不到。</p>}
   <section className="equipment-preview">
@@ -1132,6 +1230,12 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     <CatalogSelect label="裝備品質" value={String(quality)} options={EQUIPMENT_QUALITIES.map((label,index)=>[String(index),label])} onChange={v=>setQuality(Number(v))}/>
     {oneHand&&<CatalogSelect label="左手" value={grip} options={[['shield','拿盾牌'],['bare','空著（不拿盾牌也不拿武器）']]} onChange={v=>setGrip(v==='bare'?'bare':'shield')}/>}
    </div>}
+   <div className="equipment-detail-actions">
+    {favorite&&<button type="button" className="search-more" aria-pressed={!!favorited} disabled={!!favoritesState.error} onClick={()=>onFavorite(favorite,!favorited)}>{favorited?'已收藏（移除）':'收藏此版本'}</button>}
+    {option&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
+   </div>
+   {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+   {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
    <h3 className="sheet-section">基礎能力</h3>
    {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>
@@ -1157,7 +1261,7 @@ function EquipmentDetail({item,rules,lap,tierFilter,raidDifficulty,gearPreview,o
     </details>
    </>}
   </section>
-  {item.fieldProvenance.name==='unknown'&&<p className="tier-note">HANS 已登錄此裝備。名稱及圖片索引待確認，目前以遊戲 ID 顯示。</p>}
+  {item.fieldProvenance.name==='unknown'&&<p className="tier-note">來源已登錄此裝備。名稱及圖片索引待確認，目前以遊戲 ID 顯示。</p>}
   {item.jobs.length>0&&<><h3 className="sheet-section">可用職業</h3><div className="bonus-list">{rules.jobs.filter(job=>equipmentUsableBy(item,job.id)).map(job=><span key={job.id}>{job.name}</span>)}</div>{item.gender&&<p className="tier-note">此裝備另有性別限制（{item.gender==='m'?'男性':item.gender==='f'?'女性':item.gender}）。</p>}</>}
   {(()=>{const owned=gearSets.sets.filter(set=>set.pieces.some(slot=>slot.some(piece=>piece.id===item.id)));return owned.length>0&&<><h3 className="sheet-section">所屬套裝</h3>{owned.map(set=>{const needT11='needT11'in set&&Boolean(set.needT11);const boundless='boundless'in set&&Boolean(set.boundless);return <details className="combat-details gear-set" key={set.id}><summary>{set.name}<small>{boundless?'限 T10・無際 · ':needT11?'限 T10・第五章／英雄 · ':set.tier?'T'+set.tier+' · ':''}{set.pieces.length} 件</small></summary><dl className="gear-set-bonuses">{setBonusLines(set).map((row,i)=><div key={row.pieces+'-'+i}><dt>{row.pieces} 件</dt><dd>{row.text}</dd></div>)}</dl><p className="tier-note">{option?(gearSetPieceEligible(set,item.id,option)?'此版本符合套裝計件條件。':boundless?'此版本不符合套裝條件（需為「・T10・無際」精良品；本頁可切換預覽）。':needT11?'此版本不符合套裝條件（需為「T10・第五章」精良品或第五章英雄模式的「T10・英雄」裝備；本頁可切換到前者預覽）。':'此版本未達套裝最低 Tier。'):'請先選擇裝備版本。'} 難度不改變套裝計件或套裝加成。<a href={`?page=sets&set=${encodeURIComponent(set.id)}`}>看完整成員與取得方式</a></p></details>;})}</>;})()}
  </>;

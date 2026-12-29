@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CURRENT_MODEL} from '../src/equipment-comparison.ts';
+import {cutterDirect} from '../src/rolling-cutter.ts';
+import {dummyCardAbility,previewDummyV2} from '../src/dummy-v2-engine.ts';
+import {evaluateV2Candidate,prepareV2Ascension,v2ComparisonPartial,v2CandidateNeeds} from '../src/dummy-v2-candidates.ts';
+import {withoutOneSocket} from '../src/dummy-single-card.ts';
+const panel={meleeAtk:100,damageBonus:0,crit:100,critMult:2,dot:0,doubleCast:0,rawPierce:0,stats:{dex:0},bossElite:0,bossUndead:0,hpBonus:0,vitHpBonus:0};
+const card=(id,name,plus=0)=>({key:id+':'+plus+':6',card:{id},name,special:[name],lap:6,plus});
+const pharaoh=card(4148,'法老'),step=100000;
+const controls={trialId:'',measured:'',hurtGap:'0',incomingDamage:'0',playerHp:'100',primaryHp:'100',jerrySignature:'1'};
+const direct=cutterDirect({modelId:CURRENT_MODEL,job:'guillotine_cross',skill:'rolling_cutter',level:1,mode:'raid',stats:panel,bonus:0,signature:1,boss:false,measuredHit:0});
+const scene={modelId:CURRENT_MODEL,job:'guillotine_cross',skill:'rolling_cutter',level:1,mode:'raid',skillBonus:0,trial:false,signatureEnabled:true,burnCrit:false,unmodeledCards:[],duration:6,gap:1,targetCount:2,targetsHit:2,radius:1,hurtGap:0,crit:panel.crit,critMultiplier:panel.critMult,dotBonus:0,hpBonus:0,burnMultiplier:1,incomingDamage:0,playerHp:100,primaryHp:100,primaryBoss:false,playerMaxHp:500,rawGearCardFlee:0,catalogIds:[4148,4148],abilities:[dummyCardAbility(pharaoh,step),dummyCardAbility(pharaoh,step)],direct:{basis:'model-input-estimate',baseBeforeSignature:direct.baseBeforeSignature,overflow:direct.overflow,bossFactor:direct.bossFactor}};
+const pair=previewDummyV2(scene,controls);
+test('same exact weapon candidate reproduces baseline; changed panel and card version recompute v2 effects',()=>{
+ const baseline={cards:[pharaoh,pharaoh],panel,skillBonus:0,active:true};
+ const before=JSON.stringify([pair,baseline]);
+ assert.deepEqual(evaluateV2Candidate(pair,baseline,step),pair);
+ assert.throws(()=>evaluateV2Candidate(pair,{...baseline,skillBonus:10},step),/Active candidate/);
+ const changed=evaluateV2Candidate(pair,{cards:[card(4148,'法老改',5)],panel:{...panel,meleeAtk:180},skillBonus:25},step);
+ assert.equal(changed.jerry.scene.duration,6);assert.equal(changed.jerry.scene.gap,1);
+ assert.equal(changed.jerry.scene.abilities.length,1);assert.notEqual(changed.jerry.scene.abilities[0].level,pair.jerry.scene.abilities[0].level);
+ assert.ok(changed.jerry.report.pharaoh.damage>0);
+ assert.notEqual(changed.jerry.report.direct.damage,pair.jerry.report.direct.damage);
+ assert.equal(JSON.stringify([pair,baseline]),before);
+});
+test('one socket removal keeps duplicate effects, last removal clears pharaoh and partial is explicitly marked',()=>{
+ const slots=[{id:'a',current:pharaoh},{id:'b',current:pharaoh}];
+ const remaining=withoutOneSocket(slots,'a');
+ assert.equal(remaining.length,1);
+ const result=evaluateV2Candidate(pair,{cards:remaining,panel,skillBonus:0},step);
+ assert.equal(result.jerry.report.pharaoh.damage,pair.jerry.report.pharaoh.damage);
+ const none=evaluateV2Candidate(pair,{cards:[],panel,skillBonus:0},step);
+ assert.equal(none.jerry.report.pharaoh.damage,0);assert.ok(none.jerry.allDps<pair.jerry.allDps);
+ assert.ok(v2ComparisonPartial(evaluateV2Candidate(pair,{cards:[card(9999,'未知')],panel,skillBonus:0},step)));
+});
+test('measured baseline and unconfirmed changed HP / gear-card flee cannot be reused',()=>{
+ const measured=previewDummyV2({...scene,direct:{basis:'measured-input-estimate',measuredCrit:25,overflow:0}}, {...controls,measured:'25'});
+ assert.throws(()=>evaluateV2Candidate(measured,{cards:[],panel,skillBonus:0},step),/Unsupported/);
+ const hurt=previewDummyV2({...scene,hurtGap:1,incomingDamage:100},{...controls,hurtGap:'1',incomingDamage:'100'});
+ const candidate={cards:[card(4359,'分身'),card(4673,'反射護盾')],panel,skillBonus:0};
+ assert.deepEqual(v2CandidateNeeds(candidate,step,hurt),{playerMaxHp:true,rawGearCardFlee:true});
+ assert.throws(()=>evaluateV2Candidate(hurt,candidate,step),/unavailable/);
+ assert.throws(()=>evaluateV2Candidate(hurt,candidate,step,{playerMaxHp:'900',rawGearCardFlee:''}),/unavailable/);
+ const computed=evaluateV2Candidate(hurt,candidate,step,{playerMaxHp:'900',rawGearCardFlee:'12'});
+ assert.equal(computed.jerry.scene.playerMaxHp,900);assert.equal(computed.jerry.scene.rawGearCardFlee,12);
+});
+
+test('ascension uses exact candidate slots and existing costs; no stock mutation or inferred costs',()=>{
+ const upgraded=card(4148,'法老改',5),cost={changed:1,limited:0,gs:5,fee:100,unknownFees:0,materialPoints:200,missing:1,unpriced:0,total:300};
+ const slots=[{id:'a',current:pharaoh},{id:'b',current:pharaoh}];
+ const config={slots,skillBonus:0,panelFor:cards=>{assert.deepEqual(cards,[upgraded,pharaoh]);return {...panel,meleeAtk:200}},ascensionPlan:()=>({cards:[upgraded,pharaoh],cost})};
+ const before=JSON.stringify([pair,slots,cost]);
+ const prepared=prepareV2Ascension(config);
+ assert.deepEqual(prepared.cost,cost);
+ const result=evaluateV2Candidate(pair,prepared.candidate,step);
+ assert.equal(result.jerry.scene.abilities.length,2);
+ assert.notEqual(result.jerry.scene.abilities[0].level,pair.jerry.scene.abilities[0].level);
+ assert.notEqual(result.jerry.allDps,pair.jerry.allDps);
+ assert.equal(JSON.stringify([pair,slots,cost]),before);
+ assert.throws(()=>prepareV2Ascension({...config,ascensionPlan:()=>({cards:[upgraded],cost})}),/slot mismatch/);
+ assert.deepEqual(prepareV2Ascension({...config,ascensionPlan:()=>({cards:[pharaoh,pharaoh],cost:{...cost,changed:0,total:null,limited:2}})}).candidate,null);
+ const unknown=prepareV2Ascension({...config,ascensionPlan:()=>({cards:[upgraded,pharaoh],cost:{...cost,total:null,unpriced:1}})});
+ assert.equal(unknown.cost.total,null);
+});

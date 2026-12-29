@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {weaponCandidates,switchPlan,resolveEquipment,dummyInputs,socketCaps} from '../src/weapon-plans.ts';
+import {defaultStatPlan} from '../src/loadout-attributes.ts';
+import data from '../public/data/catalog.json' with {type:'json'};
+const items=new Map(data.items.map(x=>[x.id,x])),stages=new Map(data.stages.map(x=>[x.id,x]));
+const gear=(itemId,bonus)=>({itemId,version:'normal:1',quality:2,refine:0,stars:0,affixes:[],skillDamage:{id:'rolling_cutter',bonus}});
+const live={off:'weapon',extra:{main:2},selected:{'garment:0':'shared','main:0':'latest','off:weapon:0':'second'},locked:{'garment:0':true},gearLoadout:{main:gear(1104,7),'off:weapon':gear(1105,9)}};
+const heavy={...live,extra:{main:99},selected:{...live.selected,'garment:0':'ignored','main:0':'changed'},gearLoadout:{...live.gearLoadout,main:gear(1117,12)}};
+const plans={active:2,stored:[heavy,null,{...live,selected:{}},live]};
+const cards=new Map(['shared','latest','second','changed'].map(key=>[key,{key,gs:1,metrics:new Map()}]));
+const resolve=d=>resolveEquipment(d,items,cards,stages,'melee');
+const inputs=d=>dummyInputs(resolve(d),defaultStatPlan,new Map([['skillDamage:rolling_cutter',3]]),'guillotine_cross');
+test('exact index, live edits, unchanged shared sockets and real switch round trip',()=>{
+ const before=structuredClone({live,plans});
+ const [a,b,c,d]=weaponCandidates(live,plans);
+ assert.equal(b,null);assert.equal(c.selected['main:0'],'latest');
+ assert.equal(a.selected['garment:0'],'shared');assert.equal(a.selected['main:0'],'changed');
+ const switched=switchPlan(live,plans,0);
+ assert.deepEqual(inputs(a),inputs(switched.next));
+ assert.deepEqual(inputs(switchPlan(switched.next,switched.plans,2).next),inputs(c));
+ assert.deepEqual(inputs(c),inputs(d));assert.deepEqual({live,plans},before);
+});
+test('two handed blocks offhand gear, cards and bonuses and caps sockets',()=>{
+ const [a,,c]=weaponCandidates(live,plans);
+ const r=resolve(a);
+ assert.equal(r.slots.filter(s=>s.part==='main').length,socketCaps.twoHand);
+ assert.ok(!r.slots.some(s=>s.part==='off'));
+ assert.equal(r.equippedGear.find(p=>p.id==='off').gear,undefined);
+ assert.equal(inputs(a).skillBonus,15);assert.equal(inputs(c).skillBonus,19);
+ assert.notDeepEqual(inputs(a).panel,inputs(c).panel);
+});

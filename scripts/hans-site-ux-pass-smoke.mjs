@@ -19,7 +19,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL,webKit:web},async (browser,ba
    await go(route);
    await p.locator('h1').waitFor();
    const nav=p.getByRole('navigation',{name:'主要分類'});
-   assert.equal(await nav.getByRole('button').count(),5);
+   assert.equal(await nav.getByRole('button').count(),6);
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'layout overflow '+route+' at '+width);
    assert.equal(await p.getByRole('button',{name:'全站搜尋',exact:true}).count(),1);
   }

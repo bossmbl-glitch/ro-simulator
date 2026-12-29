@@ -4,13 +4,13 @@ import {
 } from './loadout-attributes';
 import type {StatPlan} from './loadout-attributes';
 
-type Props = {plan:StatPlan; totalStats:StatPlan['planned']; onChange:(plan:StatPlan)=>void};
+type Props = {plan:StatPlan; totalStats:StatPlan['planned']; onChange:(plan:StatPlan)=>void;observationMismatch:boolean;onClearObservation:()=>void};
 const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
  const value = input.valueAsNumber;
  return Number.isFinite(value)&&value>=min&&value<=max&&(!whole||Number.isSafeInteger(value)) ? value : undefined;
 };
 
-export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
+export function LoadoutAttributePlanner({plan,totalStats,onChange,observationMismatch,onClearObservation}:Props) {
  const remaining = remainingAttributePoints(plan);
  const bonuses = statBonuses(plan.planned);
  const bonusRows = [
@@ -21,7 +21,7 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
  ] as const;
  const baseLevel = plan.baseLevel ?? 1;
  const panelInput = ([key,label]:typeof panelFields[number])=><label key={key}>{label}
-  <input type="number" min="0" step={isAttributePanelField(key)?1:'any'} inputMode={isAttributePanelField(key)?'numeric':'decimal'} placeholder="選填" value={plan.panel[key] ?? ''}
+  <input type="number" min="0" step={isAttributePanelField(key)?1:'any'} inputMode={isAttributePanelField(key)?'numeric':'decimal'} placeholder="選填" disabled={observationMismatch} value={plan.panel[key] ?? ''}
    onChange={event=>{
     const n = numberFrom(event.currentTarget,0,Number.MAX_SAFE_INTEGER,isAttributePanelField(key));
     if(n!==undefined||event.currentTarget.value==='')onChange({...plan,panel:{...plan.panel,[key]:n}});
@@ -85,6 +85,7 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange}:Props) {
     <dt>{label}</dt><dd>+{value.toLocaleString('zh-TW',{maximumFractionDigits:4})}{unit}</dd>
    </div>)}</dl>
   </section>
+  {observationMismatch&&<p role="status">原始面板屬於另一職業，暫停使用及編輯其面板輸入。<button type="button" onClick={onClearObservation}>清除舊面板並重新填寫</button></p>}
   <details className="loadout-stat-baseline">
    <summary>設定起始配點與其他加成</summary>
    <p className="loadout-effects">其他加成可填尚未自動計算的來源。裝備、卡片與天賦的已知數值會自動加上。</p>

@@ -50,11 +50,11 @@ function formatEffectValue(key:string,value:number):string{
 function effect(key:string,value?:number):string{
  return value===undefined?statName(key):statName(key)+' '+formatEffectValue(key,value);
 }
-export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption):string[]{
+export function fixedEquipmentEffects(item:Equipment,option?:GearTierOption,wholeMultiplier?:number):string[]{
  const record=gearRecord(item);
  if(!record)return item.bonuses;
  const factor=option?gearEffectiveTier(option):undefined;
- const mult=gearDifficultyMultiplier(option);
+ const mult=wholeMultiplier??gearDifficultyMultiplier(option);
  return [...item.bonuses.map(text=>scaleEquipmentEffect(text,mult)),...record.fixed.map(key=>effect(key,factor===undefined?undefined:scaledValue(key,fixedValues[key]*factor,mult)))];
 }
 export interface EquipmentBaseValues{atk:number;matk:number;def:number}
@@ -75,12 +75,13 @@ export function shieldBonus(item:Equipment,grip:OneHandGrip='shield'){
 /** 詞綴（隨機詞綴、額外難度詞綴）倍率：雙手武器 ×2；盾牌 ×1.5；單手武器不拿盾 ×1.5。 */
 export const gearAffixMultiplier=(item:Equipment,grip:OneHandGrip='shield')=>isTwoHandedGear(item)?twoHanded.affixMultiplier:shieldBonus(item,grip)?.affixMultiplier??1;
 /** V0.27.0 起樂器、鞭子的基本攻擊權重與弓相同；legacy=true 取更新前的權重。 */
-export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false,upgrade=1):EquipmentBaseValues|null{
+export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality=0,legacy=false,upgrade=1,wholeMultiplier?:number):EquipmentBaseValues|null{
  const r=gearRecord(item);if(!r)return null;
  if(r.starter)return {atk:0,matk:0,def:0};
  const t=option.tier;
  const tier=(option.raid||option.enhanced)?Math.min(11,gearEffectiveTier(option)):Math.min(t>8?10:t>3?8:3,t+(r.secret?1:0));
- const mult=gearDifficultyMultiplier(option);
+ const mult=wholeMultiplier??gearDifficultyMultiplier(option);
+ if(!Number.isFinite(mult)||mult<=0)return null;
  if(r.slot!=='weapon')return {atk:0,matk:0,def:Math.round((defense[r.slot]??0)*tier*mult*upgrade*10)/10};
  const weight=(legacy?undefined:(twoHanded.weaponWeight as Record<string,number>)[r.weaponType??''])??weaponWeights[r.weaponType??'']??(!r.weaponType&&item.jobs.includes('taekwon')?.8:.15);
  const [low,high]=data.weaponRange;
@@ -88,9 +89,9 @@ export function equipmentBaseValues(item:Equipment,option:GearTierOption,quality
  const magic=r.weaponType==='롯드'||r.weaponType==='책';
  return {atk:Math.round(raw*(magic?data.weaponMagicRatio:1)*mult),matk:magic||r.magicBase?Math.round(raw*mult):0,def:0};
 }
-export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0,upgrade=1):string[]{
+export function equipmentBaseStats(item:Equipment,option:GearTierOption,quality=0,upgrade=1,wholeMultiplier?:number):string[]{
  const r=gearRecord(item);if(!r||r.starter)return [];
- const v=equipmentBaseValues(item,option,quality,false,upgrade);if(!v)return [];
+ const v=equipmentBaseValues(item,option,quality,false,upgrade,wholeMultiplier);if(!v)return [];
  if(r.slot!=='weapon')return v.def?['DEF +'+number(v.def)]:[];
  return [v.atk?'ATK +'+v.atk:null,v.matk?'MATK +'+v.matk:null].filter((x):x is string=>x!==null);
 }
@@ -102,9 +103,9 @@ export function equipmentSearchEffects(item:Equipment):string[]{
 const PIERCE_WEAPONS=new Set(GEAR_DIFFICULTY_SOURCE.ordinaryAffix.pierceWeaponTypes);
 const canPierce=(r:GearRecord)=>r.slot==='armor'||r.slot==='weapon'&&PIERCE_WEAPONS.has(r.weaponType??'');
 const ordinaryBase:Record<string,number>={crit:.01,cd:.01,area:.01,pierce:.01,hp:5,armor:.4,spd:.01,flee:.01};
-export function equipmentAffixChoices(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip)){
+export function equipmentAffixChoices(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip),wholeMultiplier?:number){
  const r=gearRecord(item);if(!r||r.starter)return [];
- const tier=option?gearEffectiveTier(option):undefined,mult=gearDifficultyMultiplier(option);
+ const tier=option?gearEffectiveTier(option):undefined,mult=wholeMultiplier??gearDifficultyMultiplier(option);
  const groups=[
   {label:'能力值',keys:primaryKeys},
   {label:'攻擊類',keys:[...GEAR_DIFFICULTY_SOURCE.ordinaryAffix.attack,...(canPierce(r)?['pierce']:[])]},
@@ -131,9 +132,9 @@ export interface DifficultyAffix {
  key:string;stat:string;name:string;rawValue:number|null;displayValue:string|null;label:string;group:'主屬性'|'攻擊'|'防禦'
 }
 
-function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number],twoHand=1){
- const base=isPrimary(key)?1:ordinaryBase[key];
- if(base===undefined)return {rawValue:null,displayValue:null};
+export function difficultyAffixValue(key:string,tier:number,difficulty:(typeof GEAR_DIFFICULTIES)[number],twoHand=1,baseOverride?:number){
+ const base=baseOverride??(isPrimary(key)?1:ordinaryBase[key]);
+ if(base===undefined||!Number.isFinite(base)||base<0)return {rawValue:null,displayValue:null};
  const value=(tier+1)*difficulty.affixMultiplier*base;
  const rawValue=isPrimary(key)?Math.max(1,Math.round(value)):key==='hp'?Math.round(value):Number(value.toFixed(4));
  return {rawValue,displayValue:formatEffectValue(key,scaledValue(key,rawValue*twoHand,difficulty.multiplier))};
@@ -155,8 +156,8 @@ export const HELL_AFFIX_RANGES=GEAR_DIFFICULTIES.filter(difficulty=>difficulty.i
 }));
 
 /** Server chooses the random affix. Known values follow the library examples; crit damage base is not published. */
-export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip)):DifficultyAffix[]{
- const r=gearRecord(item),d=option?.raid?raidGearDifficulty(option.difficulty):undefined;
+export function difficultyAffixOptions(item:Equipment,option?:GearTierOption,grip:OneHandGrip='shield',affixMultiplier=gearAffixMultiplier(item,grip),coefficients?:{multiplier:number;affixMultiplier:number}):DifficultyAffix[]{
+ const r=gearRecord(item),base=option?.raid?raidGearDifficulty(option.difficulty):undefined,d=base&&coefficients?{...base,...coefficients}:base;
  if(!r||r.starter||!option||!d)return [];
  const make=(key:string,group:DifficultyAffix['group']):DifficultyAffix=>{
   const name=statName(key);

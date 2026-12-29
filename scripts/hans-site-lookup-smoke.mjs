@@ -24,7 +24,7 @@ await withPreview({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFO
    await go('?page=combat');
    await trigger.waitFor();
    assert.equal(await trigger.count(),1);
-   assert.equal(await page.getByRole('navigation',{name:'主要分類'}).getByRole('button').count(),5);
+   assert.equal(await page.getByRole('navigation',{name:'主要分類'}).getByRole('button').count(),6);
    await page.evaluate(()=>window.scrollTo(0,500));
    const originalY=await page.evaluate(()=>scrollY);
    assert.ok(originalY>0);

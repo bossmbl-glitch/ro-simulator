@@ -1,4 +1,11 @@
 import test from 'node:test';
+test('hypothetical equipped card cannot supply a missing physical copy or negative stock',()=>{
+ const card={key:'hypothetical',gs:1},slot={id:'socket',current:card,locked:false};
+ const result=loadoutCostEstimator({stock:{},recipes:[],ownedOnly:true},[slot])([card],true);
+ assert.equal(result.missingCount,1);
+ assert.equal(result.supply.onHand.length,0);
+ assert.ok([...result.supply.sockets.values()].every(row=>row.stock>=0));
+});
 import assert from 'node:assert/strict';
 import {compareLoadoutAcquisition,loadoutCostEstimator,loadoutRecipes,SOCKET_MEDAL_POINT_ESTIMATE} from '../src/loadout-cost.ts';
 import {cardOptions,optimizeCards,searchLiveTarget,totalMetrics} from '../src/card-loadout.ts';
@@ -392,4 +399,29 @@ test('ascension overrides apply to all copies of one card before costing the who
  const lockedSlots = slots.map(entry=>entry.id==='main:1'?{...entry,locked:true}:entry);
  const lockedRemoval = previewLoadoutAscension(lockedSlots,versions,stock,recipes,0,overrides,replacements);
  assert.deepEqual(lockedRemoval.materials.missing,singleCopy.materials.missing);
+});
+
+test('ascension efficiency uses the exact shared target, finite price coverage and unknown fees',async()=>{
+ const {ascensionEfficiency,efficiencyPerMillion}=await import('../src/ascension-efficiency.ts');
+ const rules=catalog.lapRules,options=cardOptions(catalog.cards.filter(card=>card.id===4365),rules,'guillotine_cross');
+ const versions=new Map(options.map(o=>[o.key,o])),base=versions.get('4365:0:6'),current=versions.get('4365:1');
+ const slots=[slot('head-top:0',current.card.equipSlot,current)];
+ const stock={[base.key]:6,[current.key]:1},recipes=loadoutRecipes(options,rules);
+ const preview=previewLoadoutAscension(slots,versions,stock,recipes,2);
+ const knownKeys=new Set(versions.keys()),unknown=()=>undefined,listing=()=>({kind:'listing',value:1000,quantity:2,date:'2026-12-08'});
+ const limited=ascensionEfficiency(preview,slots,knownKeys,{},listing);
+ assert.equal(limited.changed,1);assert.equal(limited.gs,preview.delta);assert.equal(preview.proposed[0].key,'4365:2');
+ assert.equal(limited.missing,9);assert.equal(limited.materialPoints,2000);assert.equal(limited.unpriced,7);assert.equal(limited.total,null);
+ assert.equal(efficiencyPerMillion(limited.gs,limited.total),null);
+ const priced=ascensionEfficiency(preview,slots,knownKeys,{[base.key]:1000},unknown);
+ assert.equal(priced.unpriced,0);assert.equal(priced.total,preview.materials.points+9000);
+ assert.equal(efficiencyPerMillion(priced.gs,priced.total),priced.gs/(priced.total/1e6));
+ assert.equal(efficiencyPerMillion(2,0),null);assert.equal(efficiencyPerMillion(-5,1000000),-5);
+ const feeUnknown=ascensionEfficiency({...preview,materials:{...preview.materials,unknownFees:1}},slots,knownKeys,{[base.key]:1000},unknown);
+ assert.equal(feeUnknown.total,null);
+ const unknownTarget=ascensionEfficiency({...preview,rows:preview.rows.map(row=>({...row,limited:1}))},slots,knownKeys,{[base.key]:1000},unknown);
+ assert.equal(unknownTarget.total,null);
+ const exactZero=ascensionEfficiency(previewLoadoutAscension(slots,versions,stock,recipes,0),slots,knownKeys,{},unknown);
+ assert.equal(exactZero.changed,0);assert.equal(exactZero.total,0);
+ assert.deepEqual(stock,{[base.key]:6,[current.key]:1});assert.equal(slots[0].current,current);
 });

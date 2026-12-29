@@ -1,0 +1,73 @@
+import {parseObservedDps,observedDpsDifference,isObservedDps} from '../src/observed-dps.ts';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {simulateTrainingDummy} from '../src/loadout-training-dummy.ts';
+import {matchesHistory,freezeDummyRun,createRecordedDummyDps,isHistoricalDps} from '../src/historical-dps.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,saveSimulationProfile,snapshotSimulationProfile,isSimulationWorkspace} from '../src/simulation-workspace.ts';
+const scenario={duration:10,gap:2,targetCount:3,targetsHit:2,radius:1,hurtGap:0,crit:20,critMultiplier:2,dotBonus:0,hpBonus:0,burnMultiplier:1,abilities:[],newer:false,direct:(target,critical)=>(target===0?100:50)*(critical?2:1)};
+const meta={modelId:'model-fixture',job:'guillotine_cross',level:1,mode:'raid',boss:true,measuredCrit:null,signatureEnabled:false,jerrySignature:1,referenceSignature:1,burnCrit:false,skillBonus:0,unmodeledCards:[]};
+const record=(a=scenario,b={...scenario,newer:true})=>createRecordedDummyDps(meta,freezeDummyRun(a,simulateTrainingDummy(a)),freezeDummyRun(b,simulateTrainingDummy(b)));
+test('freeze exact resolved direct hits and completed report, not current or hypothetical later scene',()=>{
+ const dps=record();
+ assert.deepEqual(dps.jerry.hits,[[100,200],[50,100],[50,100]]);
+ assert.equal(dps.jerry.inputs.duration,10);
+ assert.ok(dps.jerry.allDps>0);assert.equal(dps.jerry.primaryDps,dps.jerry.report.direct.primary/10);
+ const changed=record({...scenario,duration:5},{...scenario,duration:5,newer:true});
+ assert.equal(changed.jerry.inputs.duration,5);assert.equal(dps.jerry.inputs.duration,10);
+ assert.throws(()=>{dps.jerry.hits[0][0]=999},TypeError);
+ assert.ok(isHistoricalDps(JSON.parse(JSON.stringify(dps))));
+ assert.equal(dps.basis,'model-input-estimate');
+ const measured=createRecordedDummyDps({...meta,job:'swordsman',measuredCrit:200},dps.jerry,dps.reference);
+ assert.equal(measured.basis,'measured-input-estimate');
+});
+test('incompatible paired scenes, wrong totals, unsupported unknown or wrong model cannot be stored as history',()=>{
+ const dps=record();
+ assert.throws(()=>record(scenario,{...scenario,newer:true,duration:5}),/Invalid historical/);
+ const invalid=JSON.parse(JSON.stringify(dps));invalid.jerry.allDps++;
+ assert.equal(isHistoricalDps(invalid),false);
+ assert.throws(()=>createRecordedDummyDps({...meta,job:'mage'},dps.jerry,dps.reference),/Invalid/);
+ const gs=createSimulationSnapshotResult(123,1,10,0,false,false);
+ assert.equal(gs.dps.status,'not-recorded');
+ const w=saveSimulationProfile(createSimulationWorkspace(),'a','A',meta.modelId,{ok:true});
+ assert.throws(()=>snapshotSimulationProfile(w,'a','bad','2026-12-28T00:00:00Z',{ok:true},{...gs,dps:{...dps,modelId:'another'}}),/Invalid/);
+ const saved=snapshotSimulationProfile(w,'a','good','2026-12-28T00:00:00Z',{ok:true},{...gs,dps});
+ assert.ok(isSimulationWorkspace(JSON.parse(JSON.stringify(saved)),x=>!!x?.ok));
+ assert.equal(saved.profiles.a.snapshots[0].result.dps.jerry.allDps,dps.jerry.allDps);
+});
+
+
+test('recorded observation is separate, optional and validated; only frozen estimates are compared',()=>{
+ const dps=record();
+ assert.equal(parseObservedDps('',''),null);
+ assert.deepEqual(parseObservedDps('0',' '),{all:0,primary:null});
+ assert.deepEqual(parseObservedDps('','2.5e3'),{all:null,primary:2500});
+ assert.deepEqual(parseObservedDps('500','125'),{all:500,primary:125});
+ for(const [a,b] of [['1','2'],['-1',''],['Infinity',''],['NaN',''],['1e31',''],['0x10','']])assert.equal(parseObservedDps(a,b),undefined);
+ for(const v of [null,{all:null,primary:null},{all:5,primary:6},{all:-1,primary:null},{all:1,primary:0,extra:1}])assert.equal(isObservedDps(v),false);
+ assert.deepEqual(observedDpsDifference(120,100),{delta:20,relativePct:20});
+ assert.deepEqual(observedDpsDifference(80,100),{delta:-20,relativePct:-20});
+ assert.deepEqual(observedDpsDifference(100,0),{delta:100,relativePct:null});
+ assert.equal(observedDpsDifference(1e30,Number.MIN_VALUE).relativePct,null);
+ const observed=createRecordedDummyDps({...meta,observedDps:{all:500,primary:125}},dps.jerry,dps.reference);
+ assert.equal(observed.basis,dps.basis);assert.equal(observed.jerry.allDps,dps.jerry.allDps);
+ assert.ok(isHistoricalDps(JSON.parse(JSON.stringify(observed))));
+ assert.equal(isHistoricalDps({...observed,observedDps:{all:2,primary:3}}),false);
+ assert.equal(isHistoricalDps(dps),true);
+ assert.throws(()=>createRecordedDummyDps({...meta,observedDps:{all:1,primary:2}},dps.jerry,dps.reference),/Invalid historical/);
+ const gs=createSimulationSnapshotResult(123,1,10,0,false,false);
+ const w=saveSimulationProfile(createSimulationWorkspace(),'a','A',meta.modelId,{ok:true});
+ const saved=snapshotSimulationProfile(w,'a','measurement','2026-12-28T00:00:00Z',{ok:true},{...gs,dps:observed});
+ const restored=JSON.parse(JSON.stringify(saved));
+ assert.ok(isSimulationWorkspace(restored,x=>!!x?.ok));
+ assert.deepEqual(restored.profiles.a.snapshots[0].result.dps.observedDps,{all:500,primary:125});
+});
+test('legacy level provenance stays absent, recorded snapshots must match their own draft',()=>{
+ const legacy=record(),dps={...legacy,levelSource:'recorded'};
+ assert.ok(isHistoricalDps(legacy));assert.equal(legacy.levelSource,undefined);
+ assert.equal(isHistoricalDps({...legacy,levelSource:'guess'}),false);
+ const draft={job:meta.job,recordedSkillLevels:{guillotine_cross:{rolling_cutter:1}}};
+ assert.ok(matchesHistory(dps,meta.modelId,draft));
+ draft.recordedSkillLevels.guillotine_cross.rolling_cutter=0;
+ assert.equal(matchesHistory(dps,meta.modelId,draft),false);
+ assert.ok(matchesHistory({...legacy,levelSource:'manual'},meta.modelId,draft));
+});
