@@ -1,6 +1,7 @@
 import {exportManagement,previewManagementBackup} from './management-backup';
 import {useState} from 'react';
 import {useTalentCatalog} from './useTalentCatalog';
+import {JobBalanceComparison} from './JobBalanceComparison';
 import {isBackup} from './CardLoadout';
 import {isFavoritesOnly} from './gear-favorites';
 import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
@@ -184,6 +185,7 @@ export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:
      </tbody></table></div>
     </section>
    </details>
+   <JobBalanceComparison jobs={rules.jobs} savedJob={profiles.find(profile=>profile.version===CURRENT_MODEL)?.draft.job}/>
    <ul>{consumers.map(c=><li key={c.id}>{c.id}：{({affected:'數值相依失效，需重新計算',unchanged:'已追蹤的相依未變',untracked:'相依尚未完整追蹤，GS／DPS差異待核'})[c.status]}</li>)}</ul>
    {!profiles.length?<p>尚無可分析的模擬角色。同配置 GS／DPS 量化差異尚待完整版本化。</p>:<section aria-label="已保存角色難度規則相依">
     <h3>已保存角色難度規則相依</h3>
