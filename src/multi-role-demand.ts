@@ -24,13 +24,7 @@ export function rolePlanOptions(role:DemandRole){
  const plans=role.draft.weaponPlans??defaultPlans;
  return [0,1,2,3].map(index=>({index,active:index===plans.active,available:role.rulesVersionId===CURRENT_MODEL&&(index===plans.active||!!plans.stored[index])}));
 }
-/** Hypothetical one simultaneous setup per chosen role, using the same actual
- * recorded card book once. No physical equip/share/transfer claim or writes. */
-export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection,bag:Counts,cards:Card[],rules:LapRules,gearItems:Map<number,Equipment>,stages:Map<string,Stage>){
- const slots:FitSlot[]=[],proposed:(CardOption|null)[]=[],currentCounts=new Map<string,number>(),targetCounts=new Map<string,number>(),names=new Map<string,string>(),roleRows:RoleDemand[]=[];
- const stock={...bag};for(const amount of Object.values(stock))count(amount);
- let allRecipes:CostRecipe[]|null=null;
- for(const [id,index] of Object.entries(selections)){
+export function resolveDemandPlan(roles:readonly DemandRole[],id:string,index:number,cards:Card[],rules:LapRules,gearItems:Map<number,Equipment>,stages:Map<string,Stage>){
   const role=roles.find(r=>r.id===id);
   if(!role||roles.filter(r=>r.id===id).length!==1||!rolePlanOptions(role).some(p=>p.index===index&&p.available))throw Error('角色或方案版本無法核對');
   const roleDraft=role.draft,plans=roleDraft.weaponPlans??defaultPlans;
@@ -40,10 +34,6 @@ export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection
   if(!roleJob)throw Error('職業無法核對');
   const gearClass=roleJob.scaling==='magic'||roleJob.scaling==='ranged'?roleJob.scaling:'melee';
   const options=cardOptions(cards,rules,roleDraft.job),byKey=new Map(options.map(option=>[option.key,option]));
-  const recipes=loadoutRecipes(options,rules);
-  // Costs/recipes are exact-version and job independent in the existing contract.
-  if(allRecipes===null)allRecipes=recipes;
-  else if(JSON.stringify(allRecipes)!==JSON.stringify(recipes))throw Error('角色配方版本不一致');
   if(candidate.gearLoadout?.main&&!gearItems.has(candidate.gearLoadout.main.itemId))throw Error('主手武器版本或雙手孔位無法核對：'+role.name);
   const resolved=resolveEquipment(candidate,gearItems,byKey,stages,gearClass);
   const validIds=new Set(resolved.slots.map(slot=>slot.id));
@@ -51,6 +41,21 @@ export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection
   const hidden=selected.filter(([slot])=>!validIds.has(slot)).length;
   const invalid=selected.some(([slot,key])=>!possibleSlots.has(slot)||byKey.get(key!)?.card.equipSlot!==possibleSlots.get(slot));
   if(invalid)throw Error('已選卡片版本或孔位無法核對：'+role.name);
+  return {role,roleDraft,options,byKey,resolved,hidden};
+}
+
+/** Hypothetical one simultaneous setup per chosen role, using the same actual
+ * recorded card book once. No physical equip/share/transfer claim or writes. */
+export function multiRoleDemand(roles:readonly DemandRole[],selections:Selection,bag:Counts,cards:Card[],rules:LapRules,gearItems:Map<number,Equipment>,stages:Map<string,Stage>){
+ const slots:FitSlot[]=[],proposed:(CardOption|null)[]=[],currentCounts=new Map<string,number>(),targetCounts=new Map<string,number>(),names=new Map<string,string>(),roleRows:RoleDemand[]=[];
+ const stock={...bag};for(const amount of Object.values(stock))count(amount);
+ let allRecipes:CostRecipe[]|null=null;
+ for(const [id,index] of Object.entries(selections)){
+  const {role,roleDraft,options,byKey,resolved,hidden}=resolveDemandPlan(roles,id,index,cards,rules,gearItems,stages);
+  const recipes=loadoutRecipes(options,rules);
+  // Costs/recipes are exact-version and job independent in the existing contract.
+  if(allRecipes===null)allRecipes=recipes;
+  else if(JSON.stringify(allRecipes)!==JSON.stringify(recipes))throw Error('角色配方版本不一致');
   const goals=roleDraft.ascensionTargets??defaultAscensionTargets;
   const selection=resolveAscensionSelection(resolved.slots,byKey,recipes,goals.defaultGoal,goals.byCard,goals.bySlot);
   let current=0,target=0,replacements=0,limited=0;

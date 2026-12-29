@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import data from '../public/data/catalog.json' with {type:'json'};
+import {physicalComparison} from '../src/physical-comparison.ts';
+import {CURRENT_MODEL} from '../src/equipment-comparison.ts';
+const gearItems=new Map(data.items.map(x=>[x.id,x])),stages=new Map(data.stages.map(x=>[x.id,x]));
+const cards=data.cards.filter(c=>[4678,4997,4430].includes(c.id));
+const empty={off:'shield',extra:{},selected:{},locked:{}};
+const a={id:'a',name:'A',rulesVersionId:CURRENT_MODEL,draft:{...empty,job:'guillotine_cross',selected:{'garment:0':'4678:0:6'},weaponPlans:{active:0,stored:[null,{...empty,selected:{'main:0':'4997:0:6','garment:0':'4430:0:6'}},null,null]},ascensionTargets:{defaultGoal:1,byCard:{}}}};
+import {createInventoryLedger} from '../src/inventory-ledger.ts';
+const garment='4678:0:6',other='4678:0:5',weapon='4997:0:6';
+const ledger=createInventoryLedger({[garment]:1},{x:{ownerId:'甲',cardKey:other},y:{ownerId:'乙',cardKey:weapon}});
+const compare=(state=ledger,owner='甲',role=a,index=1)=>physicalComparison(state,owner,[role],role.id,index,cards,data.lapRules,gearItems,stages);
+test('one owner and one plan use only exact installed versions and loose stock',()=>{
+ const before=structuredClone([a,ledger]);
+ const {rows}=compare();
+ assert.equal(rows.length,3);
+ assert.equal(rows.find(r=>r.key===other).remove,1);
+ assert.equal(rows.find(r=>r.key===garment).add,1);
+ assert.equal(rows.find(r=>r.key===garment).gap,0);
+ assert.equal(rows.find(r=>r.key===weapon).gap,1);
+ assert.equal(compare(ledger,'乙').rows.find(r=>r.key===weapon).add,0);
+ assert.deepEqual([a,ledger],before);
+});
+test('two-handed hidden offhand ignored, missing evidence never represented as zero',()=>{
+ const heavy=structuredClone(a),plan=heavy.draft.weaponPlans.stored[1];
+ plan.off='weapon';plan.gearLoadout={main:{itemId:1117,version:'normal:1',quality:2,refine:0,stars:0,affixes:[]}};
+ plan.selected={'off:weapon:0':weapon};
+ const out=compare(ledger,'甲',heavy);
+ assert.equal(out.hidden,1);assert.ok(!out.rows.some(r=>r.key===weapon));
+ for(const args of [[{...ledger,reconciliationRequired:true}],[ledger,'丙'],[ledger,'甲',{...a,rulesVersionId:'old'}],[ledger,'甲',a,2],[{...ledger,bag:{'999999:0:6':1}}]])assert.throws(()=>compare(...args));
+ plan.selected={'main:0':'999999:0:6'};
+ assert.throws(()=>compare(ledger,'甲',heavy));
+});

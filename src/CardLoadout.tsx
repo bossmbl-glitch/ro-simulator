@@ -1,3 +1,5 @@
+import {PhysicalComparison} from './PhysicalComparison';
+import {PhysicalInventory} from './PhysicalInventory';
 import {InventoryIncome} from './InventoryIncome';
 import {CardbookValuation} from './CardbookValuation';
 import {MultiRoleDemand} from './MultiRoleDemand';
@@ -300,7 +302,7 @@ function readStorage(cards:Card[],rules:LapRules,raw:string|null):Storage&{readE
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
    raidRecipes:data.raidRecipes,
    cardPrices:recordOf(data.cardPrices,priceValue) ? data.cardPrices : undefined,
-   owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
+   owned:data.inventoryJournal!==undefined?data.owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
  } catch { return {readError:'存檔無法完整讀取，已停止自動儲存，原始資料仍保留。'}; }
@@ -378,7 +380,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  },[]);
  const [readError,setReadError]=useState(stored.readError??'');
  const initial = stored.draft;
- const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const [characters,setCharacters]=useState<SimulationWorkspace<Draft>>(()=>stored.characters??createSimulationWorkspace<Draft>());
  const [off,setOff] = useState<'weapon'|'shield'>(initial?.off ?? 'shield');
  const [extra,setExtra] = useState<Record<string,number>>(initial?.extra ?? {});
@@ -493,6 +494,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   .map(option => [option.key,UNQUOTED_FIFTH_TIER_POINTS])),[options,rules.max]);
  const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
+ const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
@@ -888,6 +890,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function commitInventoryState(updated:ManualInventoryJournal):void {
   if(readError)throw Error('原始存檔尚待修復，未寫入卡冊。');
+  // A frozen receipt can outlive the catalog. Even undo must not move an unrecognized version.
+  const latest=updated.state.history.at(-1);
+  if(latest?.changes.some(c=>c.resource==='bag'?!byKey.has(c.key):c.resource==='socket'&&
+   [c.before,c.after].some(slot=>slot&&!byKey.has(slot.cardKey))))throw Error('原始卡片版本待查，未更動卡冊與孔位。');
   const nextOwned={...updated.state.bag};
   try {
    // Keep the journal and counts in a single existing localStorage snapshot;
@@ -1194,6 +1200,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     </dl>
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
+   {inventoryJournal&&<PhysicalInventory journal={inventoryJournal} options={byKey} onCommit={commitInventoryState}/>}
+   <PhysicalComparison state={readError?undefined:inventoryJournal?.state} cards={cards} rules={rules} gearItems={gearItems} stages={stages}
+    roles={[{id:'current:'+characters.activeId,name:'目前工作區 · '+(activeSnapshotProfile?.name??'未另存'),draft,rulesVersionId:characters.activeId?activeSnapshotProfile?.rulesVersionId??'':CURRENT_MODEL},
+     ...Object.values(characters.profiles).filter(p=>p.id!==characters.activeId).map(p=>({...p,id:'profile:'+p.id}))]}/>
    <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
    <CardbookValuation journal={inventoryJournal} options={options} manualPrices={cardPrices}/>
    <MultiRoleDemand roles={Object.values(characters.profiles).map(role=>({...role,draft:role.id===characters.activeId?draft:role.draft}))}

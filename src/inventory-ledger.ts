@@ -1,3 +1,5 @@
+import {checkSwap,type ObservedSwap} from './observed-swap.ts';
+import {checkSocket,type ObservedSocket} from './observed-socket.ts';
 import {assertKey,canonicalJson,immutableJson,resolveRule} from './version-core.ts';
 import type {VersionRegistry} from './version-core.ts';
 import {isObservedCraft,type ObservedCraft} from './observed-craft.ts';
@@ -14,7 +16,9 @@ export type InventoryOperation =
  | {kind:'equip';socketId:string;ownerId:string;cardKey:string}
  | {kind:'unequip';socketId:string;ownerId:string}
  | {kind:'craft';recipeKey:string;quantity:number}
- | {kind:'reconcile';bag:Counts;occupied:Occupied}
+ | {kind:'reconcile';bag:Counts;occupied:Occupied;confirmed?:true}
+ | ObservedSwap
+ | ObservedSocket
  | ObservedCraft;
 export type InventoryRequest = Readonly<{
  id:string;at:string;operations:readonly InventoryOperation[];acceptUnknownFees?:boolean;
@@ -129,6 +133,27 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     for(const [key,n] of Object.entries(op.counts)){
      if(op.kind==='income')adjust(key,n);else {resources.add('bag:'+key);bag[key]=n;}
     }
+   }else if(op.kind==='observe-swap'){
+    if(request.operations.length!==1)throw Error('A swap observation must be separate');
+    checkSwap(state,op);
+    resources.add('reconciliation:required');
+    for(const row of op.sockets){
+     resources.add('socket:'+row.socketId);
+     occupied[row.socketId]={ownerId:op.ownerId,cardKey:row.after};
+    }
+    for(const row of op.counts){
+     // Even net-zero counts were read and are dependencies for undo.
+     if(row.before===row.after)resources.add('bag:'+row.cardKey);
+     else adjust(row.cardKey,row.after-row.before);
+    }
+   }else if(op.kind==='observe-socket'){
+    if(request.operations.length!==1)throw Error('A socket observation must be separate');
+    const card=checkSocket(state,op);
+    resources.add('socket:'+op.socketId);
+    resources.add('reconciliation:required');
+    adjust(card,op.bagAfter-op.bagBefore);
+    if(op.after===null)delete occupied[op.socketId];
+    else occupied[op.socketId]={ownerId:op.ownerId,cardKey:card};
    }else if(op.kind==='observe-craft'){
     if(!isObservedCraft(op))throw Error('Invalid user-observed craft');
     // This is a confirmed observation of bag changes, not an execution of a
@@ -140,6 +165,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
     resources.add('ledger:ownership');resources.add('reconciliation:required');
     for(const key of new Set([...Object.keys(bag),...Object.keys(op.bag)]))resources.add('bag:'+key);
     for(const key of new Set([...Object.keys(occupied),...Object.keys(op.occupied)]))resources.add('socket:'+key);
+    if(op.confirmed)for(const {cardKey} of Object.values(op.occupied))resources.add('bag:'+cardKey);
     bag={...op.bag};occupied={...op.occupied};reconciliationRequired=false;
    }else{
     if(reconciliationRequired)throw Error('Legacy occupancy requires explicit reconciliation');
@@ -186,6 +212,7 @@ function derivePreview(state:InventoryLedger,request:InventoryRequest,registry:V
   }
  }
  const mutable={...state,bag,occupied,reconciliationRequired};
+ if(!reconciliationRequired)actualCardTotals(mutable);
  const changes=changesBetween(state,mutable);
  // A priced or unpriced craft still has a fee to acknowledge even if item counts balance.
  if(!replaying&&!changes.length&&!fees.some(f=>f.amount!==0))throw Error('No inventory change');
@@ -203,13 +230,13 @@ export function isUndoReceipt(row:Receipt):boolean{
 }
 
 /** Read-only compatibility check. Never return a replay preview or accept it for commit. */
-export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest,versionId:string)=>void):boolean{
+export function matchesInventoryHistory(origin:InventoryLedger,stored:InventoryLedger,registry:VersionRegistry<InventoryRule>,validate:(request:InventoryRequest,versionId:string,state:InventoryLedger)=>void):boolean{
  try{
   let state=origin;
   for(const receipt of stored.history){
    const {versionId,request}=JSON.parse(receipt.signature) as {versionId:string;request:InventoryRequest};
    if(!Object.hasOwn(registry.snapshots,versionId))return false;
-   validate(request,versionId);
+   validate(request,versionId,state);
    const preview=derivePreview(state,request,registry,versionId,true);
    if(preview.duplicate)return false;
    state=preview.after;

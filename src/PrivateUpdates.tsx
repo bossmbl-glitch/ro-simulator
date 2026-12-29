@@ -153,7 +153,7 @@ export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:
   <p>管理資料只存在此瀏覽器，不會上傳。這個入口不是存取權限限制。正式版本切換仍須核准發布；候選快照不會改動實際庫存或歷史角色。</p>
   {stored.error&&<p role="alert">{stored.error}</p>}
   <section className="loadout-section"><h2>本機資料健康</h2><p role="status">{health.empty?'尚無角色存檔':health.valid?'既有存檔格式通過檢查':'存檔或交易歷史無效，請先備份並還原有效資料'}；{health.profiles.length} 個模擬角色；{health.history} 筆庫存歷史。</p>
-   <p>實際角色占用與雲端衝突尚待核對。{health.legacy?'舊版存檔尚未建立交易歷史；進入角色模擬時保留遷移備份。':''}</p>
+   <p>健康檢查會重播實體對帳與插卸歷史，現行卡片版本請在「我的庫存」核對。{health.legacy?'舊版存檔尚未建立交易歷史；進入角色模擬時保留遷移備份。':''}</p>
    <button onClick={()=>setHealth(inspect())}>重新檢查</button> <button onClick={exportRaw}>匯出本機原始資料</button>
   </section>
   <section className="loadout-section"><h2>規則版本差異與影響</h2>
