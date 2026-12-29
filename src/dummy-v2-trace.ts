@@ -3,11 +3,11 @@ import {captureDummyV2} from './dummy-v2-adapter.ts';
 import {previewEngine,type previewDummyV2} from './dummy-v2-engine.ts';
 import {dummyV2Sources} from './dummy-v2-report.ts';
 import type {V2Run} from './dummy-v2-scene.ts';
-import {hitMultiplierFormula,uncapturedFormulaReason} from './dummy-v2-event-formula.ts';
+import {hitMultiplierFormula,uncapturedFormulaReason,v2DirectFormula} from './dummy-v2-event-formula.ts';
 
 // Optional in-memory diagnostics only. Preserve the engine's accumulation order, even
 // when pending per-target ticks and independent timers are drained out of time order.
-function ledger(run:V2Run,versionId:string,events:DamageEvent[]){
+function ledger(run:V2Run,versionId:string,events:DamageEvent[],directFlags:Map<string,boolean>){
  const sums=new Map(dummyV2Sources.map(source=>[source,{damage:0,primary:0,hits:0}]));
  for(const event of events){
   const line=sums.get((event.effectId??'direct') as typeof dummyV2Sources[number])!;
@@ -23,11 +23,19 @@ function ledger(run:V2Run,versionId:string,events:DamageEvent[]){
  const unsupported=[...new Set(run.scene.unmodeledCards)].map(name=>({
   effectId:'unmodeled:'+name,status:'unsupported' as const,reason:'Unmodeled card in the captured scene',
  }));
- return createDamageLedger(versionId,run.scene.duration,'target:0',events,unsupported);
+ const enriched=events.map(event=>{
+  const critical=directFlags.get(event.id);
+  if(event.effectId!==null)return event;
+  if(critical===undefined)throw Error('Missing actual direct critical flag');
+  return {...event,formula:v2DirectFormula(versionId,event.amount!,run,Number(event.targetId.slice('target:'.length)),critical),
+   reason:'Recorded positive damage contribution: direct (frozen model operands recorded)'};
+ });
+ return createDamageLedger(versionId,run.scene.duration,'target:0',enriched,unsupported);
 }
 
 export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV2>){
  const events:{jerry:DamageEvent[];reference:DamageEvent[]}={jerry:[],reference:[]};
+ const directFlags={jerry:new Map<string,boolean>(),reference:new Map<string,boolean>()};
  const prefix=previewEngine.engine+':'+scene.modelId+':';
  const pair=captureDummyV2({...previewEngine,simulateTrainingDummy(s){
   const model=s.newer?'reference':'jerry',versionId=prefix+model;
@@ -37,14 +45,16 @@ export function traceDummyV2(...[scene,controls]:Parameters<typeof previewDummyV
   return previewEngine.simulateTrainingDummy(s,(source,target,amount,time,observation)=>{
    // Keep optional diagnostics bounded. Never return a truncated ledger as complete.
    if(rows.length>=20000)throw Error('V2 trace event limit exceeded');
+   const id=model+':'+observation.ordinal;
+   if(source==='direct'&&observation.calculation?.kind==='direct')directFlags[model].set(id,observation.calculation.critical);
    const formula=hitMultiplierFormula(versionId,source,amount,observation.calculation);
-   rows.push({id:model+':'+observation.ordinal,versionId,time,targetId:'target:'+target,skillId:'rolling_cutter',
+   rows.push({id,versionId,time,targetId:'target:'+target,skillId:'rolling_cutter',
     ...(observation.parentOrdinal===undefined?{}:{parentId:model+':'+observation.parentOrdinal}),
     effectId:source==='direct'?null:source,role:'damage',amount,formula,evidence,
     reason:'Recorded positive damage contribution: '+source+
      (formula?' (model operands recorded)':uncapturedFormulaReason(source))});
   });
  }},scene,controls);
- return Object.freeze({pair,jerry:ledger(pair.jerry,prefix+'jerry',events.jerry),
-  reference:ledger(pair.reference,prefix+'reference',events.reference)});
+ return Object.freeze({pair,jerry:ledger(pair.jerry,prefix+'jerry',events.jerry,directFlags.jerry),
+  reference:ledger(pair.reference,prefix+'reference',events.reference,directFlags.reference)});
 }

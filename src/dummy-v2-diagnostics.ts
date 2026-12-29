@@ -24,8 +24,11 @@ function summarize(ledger:DamageLedger,run:Pair['jerry']){
  }
  const events=ledger.events.map(event=>{
   if(event.role!=='damage'||event.amount===null)throw Error('Unexpected contribution');
+  const substituted=event.formula?.trace?.substituted;
   return {id:event.id,time:event.time,target:Number(event.targetId.slice('target:'.length)),
-   source:(event.effectId??'direct') as Source,damage:event.amount};
+   source:(event.effectId??'direct') as Source,damage:event.amount,
+   ...(substituted===undefined?{}:{substituted}),
+   ...(event.parentId===undefined?{}:{parentId:event.parentId})};
  });
  return {all:scope('all'),main:scope('main'),events};
 }

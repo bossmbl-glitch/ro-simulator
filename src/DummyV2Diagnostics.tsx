@@ -104,15 +104,20 @@ function EventView({data,duration}:{data:Diagnostics;duration:number}){
   <ul aria-label="技能與特效分組">{summary.groups.map(g=><li key={g.source}>{sourceName(g.source)}：{g.damage} 傷害 · {g.hits} 次</li>)}</ul>
   <Timeline run={data[model]} scope={scope} duration={duration} model={model==='jerry'?'Jerry':'參考'}/>
   <Comparison data={data} scope={scope}/>
-  <p>以下按引擎入帳順序列出模型事件，非遊戲實測。單次公式代入與因果關係未知。篩選只影響明細。</p>
+  <p>以下按引擎入帳順序列出模型事件，非遊戲實測。僅顯示已捕獲的單次模型公式代入及因果父事件 ID；未捕獲者仍未知。父事件 ID 不代表完整公式的所有操作數，也不代表遊戲實證。篩選只影響明細，父事件可能不在本頁。</p>
   <label>明細來源<select style={{maxWidth:'100%'}} value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>
    <option value="">全部來源</option>
    {summary.groups.map(g=><option key={g.source} value={g.source}>{sourceName(g.source)}</option>)}
   </select></label>
   <p>共 {events.length} 筆 · 第 {page+1}／{pages} 頁</p>
   <ol aria-label="模型事件明細" start={page*pageSize+1}>
-   {events.slice(page*pageSize,(page+1)*pageSize).map(e=><li key={e.id}>
+   {events.slice(page*pageSize,(page+1)*pageSize).map(e=><li key={e.id} style={{overflowWrap:'anywhere'}}>
     {e.time} 秒 · {e.target===0?'主目標':'目標 '+(e.target+1)} · {sourceName(e.source)} · {e.damage} 傷害
+    <div className="loadout-effects">
+     事件 ID：{e.id}<br/>
+     模型公式代入：{e.substituted??'未捕獲，未知'}<br/>
+     因果父事件 ID：{e.parentId??(e.source==='direct'?'原始直擊，無父事件':['ifrit','areaBurn','pillarBurn'].includes(e.source)?'延遲燃燒池未捕獲各次點燃關聯，無法指定唯一父事件':'未捕獲，未知')}
+    </div>
    </li>)}
   </ol>
   <div className="loadout-summary-actions">

@@ -29,12 +29,46 @@ test('record actual wave, timer and per-target burn times without altering eithe
   assert.deepEqual(main('reflect').map(e=>[e.time,e.amount]),[[.7,60]]);
   assert.deepEqual(main('ifrit').map(e=>e.time),[.5,1,1.5,2,2.5,3]);
   assert.ok(main('ifrit').filter(e=>e.time>2).every(e=>e.parentId===undefined&&e.formula===null&&e.reason.includes('delayed pooled burn')));
-  assert.ok(ledger.events.every(e=>e.role==='damage'&&e.formula===null&&e.parentId===undefined&&e.evidence.confidence==='estimated'));
+  assert.ok(ledger.events.every(e=>e.role==='damage'&&e.parentId===undefined&&e.evidence.confidence==='estimated'));
+  assert.ok(ledger.events.filter(e=>e.effectId!==null).every(e=>e.formula===null));
+  assert.ok(ledger.events.filter(e=>e.effectId===null).every(e=>e.formula?.value===e.amount));
   for(const scope of ['all','main']){
    const total=aggregateDamage(ledger,'effect',scope);
    assert.ok(Math.abs(total.dps-(scope==='main'?run.primaryDps:run.allDps))<1e-8);
   }
   assert.ok(Object.isFrozen(ledger.events[0]));
+ }
+});
+test('direct estimates trace the original measured and resolved-signature branches, never infer a game formula',()=>{
+ for(const critical of [false,true]){
+  const measured={...fixture([]),crit:critical?100:0,direct:{basis:'measured-input-estimate',measuredCrit:200,overflow:.5}};
+  const m=traceDummyV2(measured,controls);
+  assert.deepEqual(m.pair,previewDummyV2(measured,controls));
+  for(const side of ['jerry','reference'])for(const event of m[side].events){
+   assert.equal(event.amount,critical?200:120);
+   assert.equal(event.formula.value,event.amount);assert.equal(event.formula.versionId,m[side].versionId);
+   const target=event.targetId==='target:0'?0:1;
+   assert.deepEqual(event.formula.trace.inputs,{measuredCrit:200,overflow:.5,critMultiplier:2,critical,target});
+   assert.equal(event.formula.confidence,'estimated');
+  }
+  for(const [mode,refSignature] of [['raid',1.1],['expedition',1.15]]){
+   const model={...fixture([]),job:'guillotine_cross',mode,signatureEnabled:true,crit:critical?100:0,
+    direct:{basis:'model-input-estimate',baseBeforeSignature:100,bossFactor:2,overflow:.5}};
+   const values={...controls,measured:'',jerrySignature:'1.2'};
+   const traced=traceDummyV2(model,values);
+   assert.deepEqual(traced.pair,previewDummyV2(model,values));
+   assert.equal(traced.pair.jerry.signature,1.2);assert.equal(traced.pair.reference.signature,refSignature);
+   for(const side of ['jerry','reference']){
+    const run=traced.pair[side];
+    for(const event of traced[side].events){
+     const target=event.targetId==='target:0'?0:1,critFactor=critical?2:1,appliedBossFactor=target===0?2:1;
+     assert.deepEqual(event.formula.trace.inputs,{baseBeforeSignature:100,signature:run.signature,critFactor,overflow:.5,appliedBossFactor,critical,target});
+     assert.equal(event.amount,run.hits[target][critical?1:0]);
+     assert.equal(event.formula.value,event.amount);
+     assert.ok(Math.abs(event.amount-100*run.signature*(critFactor+.5)*appliedBossFactor)<1e-8);
+    }
+   }
+  }
  }
 });
 test('immediate hit multiplier events keep the exact triggering target and operands even in a shared wave',()=>{
@@ -67,6 +101,13 @@ test('immediate hit multiplier events keep the exact triggering target and opera
    assert.ok(Math.abs(aggregateDamage(ledger,'skill','all').knownDamage-(2000+6*200*multiplier))<1e-8);
    assert.ok(Math.abs(aggregateDamage(ledger,'target','main').knownDamage-(1000+2*200*multiplier))<1e-8);
    assert.ok(Math.abs(aggregateDamage(ledger,'effect','all').knownDamage/scene.duration-run.allDps)<1e-8);
+   const diag=diagnoseV2({pair:traced.pair,controls:quiet})[model];
+   for(const child of triggered){
+    const projected=diag.events.find(e=>e.id===child.id);
+    assert.equal(projected.parentId,child.parentId);
+    assert.equal(projected.substituted,child.formula.trace.substituted);
+   }
+
   }
  }
 });
@@ -122,6 +163,8 @@ test('diagnostics preserve exact source totals, true main hits, model separation
   assert.equal(events.find(e=>e.source==='reflect').time,.7);
  }
  assert.notEqual(data.jerry.all.damage,data.reference.all.damage);
+ assert.ok(data.jerry.events.filter(e=>e.source==='ifrit').every(e=>e.parentId===undefined&&e.substituted===undefined));
+ assert.ok(data.jerry.events.filter(e=>e.source==='direct').every(e=>e.substituted!==undefined&&e.parentId===undefined));
  const bad=structuredClone(pair);bad.reference.report.direct.hits++;
  assert.throws(()=>diagnoseV2({pair:bad,controls}),/Different preview/);
  const partial=previewDummyV2({...fixture([]),unmodeledCards:['unknown']},controls);
