@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
+import {readFileSync} from 'node:fs';
+import {encodeCareer,createCareer} from '../src/talents.ts';
+const talentCatalog=JSON.parse(readFileSync(new URL('../public/data/talents.json',import.meta.url),'utf8'));
+const warlock=talentCatalog.jobs.find(job=>job.job==='warlock');
+const packed=encodeCareer(talentCatalog,createCareer(talentCatalog,warlock,{'warlock.0.s1':1,'warlock.0.p0':4,'warlock.0.s1a1':1}));
 await withPreview({},async(browser,base)=>{
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
@@ -33,6 +38,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await refs.locator('[data-skill-job]').count(),3);
    assert.equal(await refs.locator('[data-skill-job="sage"]').count(),0);
    assert.equal(await refs.locator('[data-skill-id="comet"]').count(),1);
+   await refs.locator('[data-skill-id="comet"] [data-talent-skill-state="unrecorded"]').waitFor();
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
    await job.selectOption(initialJob);
 
@@ -97,16 +103,21 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.profiles).length===0);
    assert.equal(await level.inputValue(),'');
    // Synthetic gear affix fixture in this isolated browser; never use real owned data.
-   await page.evaluate(()=>{
+   await page.evaluate(packed=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));
-    value.draft.job='warlock';
+    value.draft.job='warlock';value.draft.talentBuilds={warlock:packed};
     value.draft.gearLoadout={...value.draft.gearLoadout,'head-top':{itemId:5170,version:'normal:1',quality:4,refine:0,stars:0,affixes:[],skillDamage:{id:'comet',bonus:12}}};
     localStorage.setItem(key,JSON.stringify(value));
-   });
+   },packed);
    await page.reload({waitUntil:'networkidle'});
    await page.getByRole('button',{name:'角色狀態',exact:true}).click();
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
    const comet=refs.locator('[data-skill-id="comet"]');
+   await comet.locator('[data-talent-skill-state="selected"]').waitFor();
+   await refs.locator('[data-skill-id="crimson_rock"] [data-talent-skill-state="not-selected"]').waitFor();
+   assert.match(await comet.innerText(),/已選（天賦 1 點）/);
+   await comet.getByText('已選進階技能路線節點（1 筆）',{exact:true}).click();
+   assert.match(await comet.locator('[data-talent-skill-path="warlock.0.s1a1"]').innerText(),/1 點/);
    const rawBeforeReferenceFields=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    await comet.getByText('圖鑑基礎資料（唯讀）',{exact:true}).click();
    const cometData=comet.locator('[data-skill-reference-fields]');
