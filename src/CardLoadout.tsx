@@ -22,6 +22,7 @@ import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} fr
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {ascensionEfficiency} from './ascension-efficiency';
+import {isDummyPreferences,type DummyPreferences} from './dummy-preferences';
 import {defaultAscensionTargets,previewLoadoutAscension,type AscensionTargets} from './loadout-ascension';
 import {groupInventoryRows,inventoryShortages,inventoryReferenceGroups} from './inventory-view';
 import {LoadoutCharacterStatus} from './LoadoutCharacterStatus';
@@ -113,7 +114,7 @@ const maximumOpenings = parts.length*2+socketCaps.shield-4;
 type Draft = WeaponPlan & {
  lap:number; job:string; settings:Settings; minimums:Minimum[]; preserve:string[];
  statPlan?:StatPlan; talentBuilds?:Record<string,string>; recordedSkillLevels?:RecordedSkillLevels;
- ascensionTargets?:AscensionTargets;
+ ascensionTargets?:AscensionTargets; dummyPreferences?:DummyPreferences;
  weaponPlans?:WeaponPlans;
 };
 type Save = {name:string; draft:Draft};
@@ -223,6 +224,7 @@ function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
    (draft.weaponPlans === undefined || validWeaponPlans(draft.weaponPlans)) &&
    (draft.talentBuilds === undefined || recordOf(draft.talentBuilds,stringValue)) &&
    (draft.recordedSkillLevels === undefined || isRecordedSkillLevels(draft.recordedSkillLevels)) &&
+   (draft.dummyPreferences === undefined || isDummyPreferences(draft.dummyPreferences)) &&
    Array.isArray(draft.preserve) && draft.preserve.every(stringValue) &&
    Array.isArray(draft.minimums) && draft.minimums.every(entry =>
     isRecord(entry) && stringValue(entry.key) && finiteNumber(entry.value)) &&
@@ -264,6 +266,7 @@ function readStorage(cards:Card[],rules:LapRules,raw:string|null):Storage&{readE
   if(!isRecord(parsed))throw Error('Invalid stored object');
   const data=parsed as Storage;
   if([data.draft,...(data.saves??[]).map(save=>save?.draft)].some(draft=>draft?.recordedSkillLevels!==undefined&&!isRecordedSkillLevels(draft.recordedSkillLevels)))throw Error('Invalid recorded skill levels');
+  if([data.draft,...(data.saves??[]).map(save=>save?.draft)].some(draft=>draft?.dummyPreferences!==undefined&&!isDummyPreferences(draft.dummyPreferences)))throw Error('Invalid dummy preferences');
   if(data.gearFavorites!==undefined&&!isGearFavorites(data.gearFavorites))throw Error('Invalid favorites');
   const invalidCharacters=data.characters!==undefined&&!isSimulationWorkspace(data.characters,(d):d is Draft=>validDraftForRules(d,rules));
   const normalIds = new Set(cards.filter(card => !card.raidVariant).map(card => card.id));
@@ -383,6 +386,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [statPlan,setStatPlan] = useState(initial?.statPlan ?? defaultStatPlan);
  const [talentBuilds,setTalentBuilds] = useState(initial?.talentBuilds ?? {});
  const [recordedSkillLevels,setRecordedSkillLevels]=useState<RecordedSkillLevels>(initial?.recordedSkillLevels??{});
+ const [dummyPreferences,setDummyPreferences]=useState<DummyPreferences|undefined>(initial?.dummyPreferences);
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
  const [weaponPlans,setWeaponPlans] = useState(initial?.weaponPlans ?? defaultWeaponPlans);
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
@@ -491,14 +495,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
- const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
+ const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
  useEffect(() => {
   if(readError)return;
   try {
    persistEditor({draft,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
    setStorageError(false);
   } catch { setStorageError(true); }
- },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,recordedSkillLevels,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
+ },[off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,recordedSkillLevels,dummyPreferences,ascensionTargets,selected,locked,requiredCards,context,settings,minimums,preserve,weaponPlans,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal,readError]);
  useEffect(() => {
   onContext(context.lap,context.job);
  },[context]);
@@ -985,7 +989,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function loadDraft(data:Draft) {
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
-  setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});setRecordedSkillLevels(data.recordedSkillLevels??{});
+  setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});setRecordedSkillLevels(data.recordedSkillLevels??{});setDummyPreferences(data.dummyPreferences);
   setWeaponPlans(data.weaponPlans ?? defaultWeaponPlans);
   if (data.ascensionTargets) setAscensionTargets(data.ascensionTargets);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
@@ -1004,6 +1008,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   return true;
  }
  const activeSnapshotProfile=characters.activeId?characters.profiles[characters.activeId]:undefined;
+ const saveDummyPreferences=(!readError&&(!activeSnapshotProfile||activeSnapshotProfile.rulesVersionId===CURRENT_MODEL))?(preferences:DummyPreferences):boolean=>{
+  if(!isDummyPreferences(preferences))return false;
+  try{
+   persistEditor({draft:{...draft,dummyPreferences:preferences},saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});
+  }catch{setStorageError(true);return false;}
+  setStorageError(false);setDummyPreferences(preferences);return true;
+ }:undefined;
  const saveDummySnapshot=activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId===CURRENT_MODEL&&snapshotResult&&!readError
   ? (dps:RecordedDummyDps):boolean=>{
    if(dps.job!==context.job||dps.modelId!==activeSnapshotProfile.rulesVersionId)return false;
@@ -1072,7 +1083,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const pristineLoadout=!readError&&!favoritesState.error&&!favoritesState.favorites.length&&Object.keys(characters.profiles).length===0&&!(inventoryJournal?.state.history.length)&&off==='shield'&&weaponPlans.stored.every(plan=>!plan)&&saves.every(save=>!save)&&minimums.length===0&&preserve.length===0&&
   [extra,equipmentGs,gearLoadout,talentBuilds,recordedSkillLevels,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
-  JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets);
+  JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets)&&dummyPreferences===undefined;
  const comparison = showCompare ? compare.map(index => {
   const save = saves[index];
   if (!save) return null;
@@ -1432,6 +1443,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
      <TrainingDummy previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
       skillBonus={skillBonus} compareWeapons={compareWeapons}
+      savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
        if(slots.some(slot=>selected[slot.id]&&!slot.current)||equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
        const result=previewLoadoutAscension(slots,byKey,available,recipes,ascensionTargets.defaultGoal,ascensionTargets.byCard,ascensionTargets.bySlot);
