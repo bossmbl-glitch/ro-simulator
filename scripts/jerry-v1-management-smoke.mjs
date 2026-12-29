@@ -123,6 +123,16 @@ await withPreview({},async(browser,base)=>{
 
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
+   // Structural JSON can still contain a mismatched candidate/history sequence.
+   // Lock writes and preserve raw bytes rather than successfully appending to it.
+   const damaged=await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.history.pop();const raw=JSON.stringify(data);localStorage.setItem(k,raw);return raw;},key);
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('alert').getByText(/管理資料不完整，已停用寫入/).waitFor();
+   assert.ok(await preview.isDisabled());
+   assert.ok(await page.getByRole('button',{name:'下載管理備份',exact:true}).isDisabled());
+   assert.ok(await page.getByRole('button',{name:'匯出本機原始資料',exact:true}).isEnabled());
+   assert.equal(await read(),damaged);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
    assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log('PASS management '+width+'px: local candidate, cancellation, immutable history, unchanged loadout');
   }finally{await context.close();}
  }
