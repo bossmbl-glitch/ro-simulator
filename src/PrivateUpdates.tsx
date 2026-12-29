@@ -6,13 +6,33 @@ import {equipmentVersions,CURRENT_MODEL} from './equipment-comparison';
 import {resolveRule} from './version-core';
 import {affectedConsumers,stageRuleSnapshot,versionImpact,privateUpdateStorageKey,readManagement,comparisonKeys,previewCandidate,appendCandidate,saveManagement} from './version-management';
 import type {Equipment,LapRules,Stage} from './types';
-import {roleDifficultyReferences} from './role-version-impact';
+import {roleDifficultyReferences,compareRoleBaseGear} from './role-version-impact';
+import type {VersionRegistry} from './version-core';
 import {compareDifficultyCoefficients} from './difficulty-rule-comparison';
 
 function load(){
  try{return {...readManagement(localStorage.getItem(privateUpdateStorageKey),equipmentVersions),error:''};}
  catch{return {...readManagement(null,equipmentVersions),error:'管理資料不完整，已停用寫入；請先備份原始資料。'};}
 }
+function RoleBaseComparison({entry,items,stages,registry,from,to}:{entry:ReturnType<typeof roleDifficultyReferences>[number];items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;registry:VersionRegistry<unknown>;from:string;to:string}){
+ const [open,setOpen]=useState(false);
+ const result=open?compareRoleBaseGear(entry,items,stages,registry,from,to):null;
+ const number=(n:number)=>n.toLocaleString('zh-TW',{maximumFractionDigits:4});
+ return <details onToggle={e=>setOpen(e.currentTarget.open)}><summary>裝備基礎數值 A/B（模型）</summary>
+ {open&&<section aria-label="單件裝備基礎數值A/B">
+  {!result?<p>任一版本規則、裝備或品質待核；未套用現行替代值。</p>:<>
+   <p>同裝備、同品質 {entry.quality}；固定其餘基礎模型，只改整件難度倍率。暫存候選係數未驗證實戰，單手以持盾計算；不含精煉、升星、隨機詞綴、刻印、卡片、實測覆寫及職業完整 GS/DPS。{(result.a.gs.partial||result.b.gs.partial)&&' 部分固定能力未能計入。'}</p>
+   <div className="equipment-comparison-scroll"><table aria-label="裝備基礎GS及屬性差異">
+    <thead><tr><th scope="col">項目</th><th scope="col">A</th><th scope="col">B</th><th scope="col">差值</th></tr></thead><tbody>
+    {([['ATK',result.a.values.atk,result.b.values.atk],['MATK',result.a.values.matk,result.b.values.matk],['DEF',result.a.values.def,result.b.values.def],
+      ['基礎 GS（近戰）',result.a.gs.values.melee,result.b.gs.values.melee],['基礎 GS（遠距）',result.a.gs.values.ranged,result.b.gs.values.ranged],
+      ['基礎 GS（魔法）',result.a.gs.values.magic,result.b.gs.values.magic]] as const).map(([label,a,b])=><tr key={label}><th scope="row">{label}</th><td>{number(a)}</td><td>{number(b)}</td><td data-base-gs-delta={b-a}>{b>a?'+':''}{number(b-a)}</td></tr>)}
+    </tbody></table></div>
+  </>}
+ </section>}
+ </details>;
+}
+
 export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>}){
  const [stored,setStored]=useState(load),[text,setText]=useState(''),[message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
@@ -135,13 +155,13 @@ export function PrivateUpdates({rules,items,stages}:{rules:LapRules;items:Readon
    <ul>{consumers.map(c=><li key={c.id}>{c.id}：{({affected:'數值相依失效，需重新計算',unchanged:'已追蹤的相依未變',untracked:'相依尚未完整追蹤，GS／DPS差異待核'})[c.status]}</li>)}</ul>
    {!profiles.length?<p>尚無可分析的模擬角色。同配置 GS／DPS 量化差異尚待完整版本化。</p>:<section aria-label="已保存角色難度規則相依">
     <h3>已保存角色難度規則相依</h3>
-    <p>只追蹤現有版本核心的副本難度係數，以已保存裝備 ID／確切版本查核。共享裝備只列一次，四武器方案分開。這些是存檔引用，不等於實際或有效穿戴；未保存草稿、舊歷史、其他裝備屬性、GS／DPS 差異均尚未完整追蹤。重新檢查可讀取最近保存的角色。</p>
+    <p>只追蹤現有版本核心的副本難度係數，以已保存裝備 ID／確切版本查核。共享裝備只列一次，四武器方案分開。這些是存檔引用，不等於實際或有效穿戴；未保存草稿、舊歷史、最終角色 GS／DPS 差異仍待完整接入。可展開已核對裝備之原始數值 A/B 模型；不套到角色。重新檢查可讀取最近保存的角色。</p>
     {profiles.map(profile=>{
      const tracked=profile.refs.filter(ref=>ref.status==='tracked'),changed=tracked.filter(ref=>ref.key&&comparison.values.includes(ref.key));
      const evidenceOnly=tracked.filter(ref=>ref.key&&comparison.evidence.includes(ref.key)&&!comparison.values.includes(ref.key));
      return <details key={profile.id} style={{overflowWrap:'anywhere'}}><summary>{profile.name}：{profile.version!==CURRENT_MODEL?'角色保存規則未接入，所有引用待核':changed.length?'有已追蹤的難度相依變更':tracked.length?'已追蹤難度相依未變':'無已追蹤的難度相依'}；其餘影響待核</summary>
       <p>角色保存規則：{profile.version}；追蹤 {tracked.length} 筆引用，數值相依變更 {changed.length} 筆，僅來源／顯示變更 {evidenceOnly.length} 筆，未完整追蹤 {profile.refs.length-tracked.length} 筆。</p>
-      <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}</li>)}</ul>
+      <ul>{profile.refs.map(ref=><li key={String(ref.plan)+':'+ref.slot}>{ref.plan===null?'共享裝備':'武器方案 '+(ref.plan+1)} · {ref.name} #{ref.itemId} · {ref.version}：{ref.status==='unknown'?'確切裝備版本或難度規則待核':ref.status==='untracked'?'未接入難度版本相依':comparison.values.includes(ref.key!)?'難度規則數值相依已變更，需重新核對':comparison.evidence.includes(ref.key!)?'僅來源／顯示變更':'此難度規則未變'}{ref.status==='tracked'&&<RoleBaseComparison entry={ref} items={items} stages={stages} registry={candidateRegistry} from={from} to={to}/>}</li>)}</ul>
      </details>;
     })}
    </section>}

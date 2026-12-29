@@ -117,14 +117,30 @@ await withPreview({},async(browser,base)=>{
    const deltas=page.getByRole('region',{name:'難度係數數學差異',exact:true});
    const difficulty5=deltas.getByRole('row').filter({hasText:'difficulty:5'});
    assert.match(await difficulty5.innerText(),/數值或格式待核，不計算差異/);
+   await roleImpact.getByText('裝備基礎數值 A/B（模型）',{exact:true}).click();
+   const baseGear=roleImpact.getByRole('region',{name:'單件裝備基礎數值A/B',exact:true});
+   const baseTable=baseGear.getByRole('table',{name:'裝備基礎GS及屬性差異',exact:true});
+   await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
+   assert.equal(await baseTable.count(),0);
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    const known={...candidate,id:'fixture:coefficient',entries:{'difficulty:5':{status:'known',value:{id:5,name:'合成難度',suffix:'・合成難度',multiplier:1.5,affixMultiplier:2.5},evidence:candidate.evidence}}};
    await input.fill(JSON.stringify(known));await preview.click();
    assert.match(await difficulty5.innerText(),/×1\.13 → ×1\.5/);
    assert.match(await difficulty5.innerText(),/×2\.3 → ×2\.5/);
+   await baseTable.waitFor();
+   assert.equal(await baseTable.getByRole('row').count(),7);
+   for(const label of ['DEF','基礎 GS（近戰）']){
+    const delta=baseTable.getByRole('row').filter({hasText:label}).locator('[data-base-gs-delta]');
+    assert.ok(Number(await delta.getAttribute('data-base-gs-delta'))>0);
+   }
+   assert.match(await baseGear.innerText(),/不含精煉、升星、隨機詞綴/);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    await input.fill(JSON.stringify({...known,id:'fixture:bad-coefficient',entries:{'difficulty:5':{...known.entries['difficulty:5'],value:{...known.entries['difficulty:5'].value,id:4}}}}));await preview.click();
    assert.match(await difficulty5.innerText(),/數值或格式待核，不計算差異/);
+   assert.equal(await baseTable.count(),0);
+   await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
+   console.log('PASS role base version model '+width+'px: exact item and quality, unknown/malformed candidates blocked, no role write');
 
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);

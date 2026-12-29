@@ -38,3 +38,11 @@ function difficultyId(key:string){
  const id=Number(match[1]);if(!Number.isSafeInteger(id))return null;
  return id;
 }
+
+/** Only a closed, validated coefficient record is eligible for isolated model
+ * sensitivity. This is not evidence of candidate applicability to the game. */
+export function resolveDifficultyForModel(registry:VersionRegistry<unknown>,versionId:string,key:string){
+ const id=difficultyId(key);if(id===null)return null;
+ const cell=resolveRule(registry,versionId,key);
+ return cell.status==='known'?coefficients(cell.value,id,true):null;
+}
