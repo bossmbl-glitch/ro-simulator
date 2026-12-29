@@ -29,3 +29,20 @@ The UI is single selected card/version isolated reference only, not current equi
 - `scripts/jerry-v1-v3-repeat-scenario-smoke.mjs` — tests at 390/1280, five handlers, generic preview, no actual save mutation, no page errors/overflow, original entrance retained.
 
 Verification commands: `npm run typecheck`, `npm test`, public-mode build and `node scripts/verify-public-dist.mjs`. Browser requires actual Chromium via `CHROME_PATH`. This independent worktree is not a publication.
+
+### 第二批（RC3 ee17ced 後，14 個相容重複事件入口）
+既有 5 個入口保持。新增 9 張可透過明確時序呼叫既有 V3 處理器；仍採單卡精確版本、場景假設、非 V2 戰報。其他卡/不相容事件仍只有投影預覽。
+
+|卡 ID|可用明確重複事件|必要條件及保留未知|
+|---|---|---|
+|4988|受擊|從情境開始之免疫窗口，僅窗口內參考；不假設窗口外結果。|
+|4363|受傷|確認正 HP 損失、時間、效果前來傷（可選）才有受傷啟動/減傷估值；不自動生成治療 tick。|
+|4996|受擊|明確 HP 與致死來傷，按保命冷卻判定。霜爆另需平均命中及存活目標實際假設距離。|
+|4994|擊殺|擊殺來源明確，普通怪指定 roll；菁英/首領依原處理器規則，爆竹打擊需平均命中及活目標。|
+|4995|定時|指定時間與分支；治療需要最大 HP，未指定分支保持未知。下一擊條件不生成主攻。|
+|4305|命中|明確資格、目標、指定 roll、基準傷害及爆炸範圍活目標；未提供 roll 不生成結果。|
+|4318|命中、擊殺|命中前冰凍狀態及 roll；不自動假設冰凍延續；擊殺明確已冰凍、平均命中及範圍活目標才可參考碎冰。|
+|4458|命中|由零開始的情境合法命中計數至門檻，下一擊才強化；明確零護甲可算，非零護甲合成未知；後續計數不擅自重置。|
+|4472|命中|震擊傷害基準由使用者獨立指定，絕非已核實戰公式；缺基準不顯示傷害，範圍控制獨立。|
+
+輸入單一範圍候選目標可清楚重現個別命中，不聲稱範圍全部敵人或總傷害。未參照其他卡、未累加 V2。原有 85 個單事件入口不被取代。共享 projector 的唯一擴充為 4472 指定 card-scoped 獨立基準，無欄位即維持 undefined；事件證據仍為 scenario。所有欄位均由情境使用者明確輸入。

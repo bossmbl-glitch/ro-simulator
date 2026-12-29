@@ -53,12 +53,12 @@ await withPreview({},async(browser,base)=>{
 
    ({panel}=await open(4357));await config(panel,'hit');
    await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('scenario-target');
-   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel(/^目標類型/).selectOption('normal');
    await panel.getByLabel('判定前 HP').fill('5');await panel.getByLabel('最大 HP').fill('100');
    result=await clickResult(panel);assert.match(await result.innerText(),/血量門檻符合；未推定擊殺/);
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    await config(panel,'kill','3','1','1');
-   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel(/^目標類型/).selectOption('normal');
    await panel.getByLabel('明確擊殺來源').selectOption('execute4357');
    result=await clickResult(panel);assert.match(await result.innerText(),/3 層/);
 
@@ -71,7 +71,7 @@ await withPreview({},async(browser,base)=>{
    result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：target-a/);assert.match(await result.innerText(),/僅首次復活有效/);
 
    ({panel}=await open(4403));await config(panel,'kill');
-   await panel.getByLabel('目標類型').selectOption('elite');
+   await panel.getByLabel(/^目標類型/).selectOption('elite');
    await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
    await panel.getByLabel('剩餘冷卻的技能 ID（選填）').fill('rolling_cutter');
    await panel.getByLabel('該技能剩餘冷卻（秒）').fill('1');
@@ -83,15 +83,53 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('該技能明確可以雙重施放').selectOption('yes');
    result=await clickResult(panel);assert.match(await result.innerText(),/本次符合必定雙重施放條件/);
 
+   async function radius(p){
+    await p.getByLabel('平均單次命中（選填）').fill('100');
+    await p.getByLabel('範圍候選目標 ID（選填）').fill('radius-target');
+    await p.getByLabel('範圍目標類型').selectOption('normal');
+    await p.getByLabel('實際假設距離（公尺）').fill('1');
+    await p.getByLabel('範圍目標是否存活').selectOption('yes');
+   }
+   async function hit(p){
+    await p.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('scenario-target');
+    await p.getByLabel(/^目標類型/).selectOption('normal');
+    await p.getByLabel('明確符合事件資格').selectOption('yes');
+    await p.getByLabel('效果前傷害（選填）').fill('100');
+   }
+   ({panel}=await open(4988));await config(panel,'hurt','2','2','15');
+   await panel.getByLabel('效果前來傷').fill('100');
+   result=await clickResult(panel);assert.match(await result.innerText(),/參考可能阻擋 100/);
+   ({panel}=await open(4363));await config(panel,'hurt');
+   await panel.getByLabel('已確認 HP 損失').fill('100');await panel.getByLabel('效果前來傷').fill('100');
+   result=await clickResult(panel);assert.match(await result.innerText(),/減傷/);assert.match(await result.innerText(),/不自動生成治療 tick/);
+   ({panel}=await open(4996));await config(panel,'hurt');
+   await panel.getByLabel('判定前 HP').fill('20');await panel.getByLabel('最大 HP').fill('100');await panel.getByLabel('效果前來傷').fill('30');await radius(panel);
+   result=await clickResult(panel);assert.match(await result.innerText(),/保留 HP 1/);assert.match(await result.innerText(),/單次參考傷害：radius-target/);
+   ({panel}=await open(4994));await config(panel,'kill');
+   await panel.getByLabel(/^目標類型/).selectOption('normal');await panel.getByLabel('明確擊殺來源').selectOption('ordinary');await radius(panel);
+   await panel.getByLabel('指定隨機值').fill('0');result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(4995));await config(panel,'interval','2','20','20','60');
+   await panel.getByLabel('判定前 HP').fill('50');await panel.getByLabel('最大 HP').fill('100');
+   await panel.getByLabel('若有隨機分支，明確結果').selectOption('heal');result=await clickResult(panel);assert.equal(await result.getByText(/參考回復/).count(),2);
+   ({panel}=await open(4305));await config(panel,'hit');await hit(panel);await radius(panel);await panel.getByLabel('指定隨機值').fill('0');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(4318));await config(panel,'hit');await hit(panel);await panel.getByLabel('指定隨機值').fill('0');await panel.getByLabel('命中前已冰凍').selectOption('no');
+   result=await clickResult(panel);assert.equal(await result.getByText(/控制：scenario-target · 冰凍/).count(),2);
+   ({panel}=await open(4458));await config(panel,'hit','20','1','1');await hit(panel);await panel.getByLabel('效果前護甲').fill('0');
+   result=await clickResult(panel);assert.match(await result.innerText(),/命中計數/);assert.match(await result.innerText(),/倍率參考/);
+   ({panel}=await open(4472));await config(panel,'hit','20','1','1');await hit(panel);await radius(panel);
+   await panel.getByLabel('獨立假設震擊傷害基準').fill('100');result=await clickResult(panel);assert.match(await result.innerText(),/單次參考傷害：radius-target/);
+   await panel.getByLabel('獨立假設震擊傷害基準').fill('');result=await clickResult(panel);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+
    ({panel}=await open(27209));await config(panel,'hit');
    await panel.getByLabel('命中／擊殺目標 ID（擊殺可留空）').fill('poison-target');
-   await panel.getByLabel('目標類型').selectOption('normal');
+   await panel.getByLabel(/^目標類型/).selectOption('normal');
    await panel.getByLabel('明確符合事件資格').selectOption('yes');
    result=await clickResult(panel);assert.match(await result.innerText(),/僅投影預覽（未執行處理器）/);
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
    assert.deepEqual(errors,[]);
-   console.log('PASS 5 repeat handlers + generic preview / '+width+'px');
+   console.log('PASS 14 repeat handlers + generic preview / '+width+'px');
   }finally{await context.close();}
  }
 });

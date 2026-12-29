@@ -41,3 +41,48 @@ test('unsupported common choice/batch remains only projection preview; missing f
  const missing=r(4145,'cast');assert.equal(missing.runner,'preview-only');assert.equal(missing.projection.events.length,1);assert.ok(missing.projection.omissions.length>0);
  const unsupportedChoice=r(4144,'cast',{skillId:'a'});assert.equal(unsupportedChoice.runner,'preview-only');assert.equal(repeatRunnerSupports(4144,'cast'),false);
 });
+test('opening immunity, mother mitigation, and fatal protection only when explicit timing and HP qualify',()=>{
+ const out=r(4988,'hurt',{damageBeforeEffect:100},{kind:'count',firstAt:2,every:9,count:2});
+ assert.deepEqual(out.rows.filter(x=>x.detail.candidatePreventedDamage!==undefined).map(x=>[x.time,x.detail.candidatePreventedDamage]),[[2,100]]);
+ const mother=r(4363,'hurt',{hpBefore:1000,maxHp:1000,confirmedHpLoss:100,damageBeforeEffect:100});
+ assert.ok(mother.rows.some(x=>x.detail.kind==='survival'&&x.detail.candidatePreventedDamage===49.7));
+ assert.ok(r(4363,'hurt',{}).rows.every(x=>x.status==='eligible'));
+ const fatal=r(4996,'hurt',{hpBefore:20,maxHp:100,damageBeforeEffect:30,averageHit:100,geometryFor:4996,radiusTargets:[target]});
+ assert.equal(fatal.rows.filter(x=>x.detail.retainedHp===1).length,1);
+ assert.ok(fatal.rows.some(x=>x.status==='excluded'));
+ assert.ok(r(4996,'hurt',{}).rows.every(x=>x.status==='unknown'));
+});
+test('firecracker explicit kill and RNG, envelope explicit timer and branch',()=>{
+ const fire=r(4994,'kill',{targetKind:'normal',cause:'ordinary',rollByCard:{4994:0},averageHit:100,geometryFor:4994,radiusTargets:[target]});
+ assert.equal(fire.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.ok(r(4994,'kill',{targetKind:'normal',cause:'ordinary'}).rows.every(x=>x.status==='eligible'));
+ const env=r(4995,'interval',{intervalSource:4995,intervalChoice:'heal',hpBefore:50,maxHp:100},{kind:'count',firstAt:20,count:2,every:20},{duration:60});
+ assert.equal(env.rows.filter(x=>x.detail.kind==='survival').length,2);
+ assert.ok(r(4995,'interval',{intervalSource:4995},{kind:'once',at:20}).rows.every(x=>x.status==='eligible'));
+});
+test('explicit hit triggers explosion/freeze without guessed RNG or frozen state',()=>{
+ const fields={targetId:'a',targetKind:'normal',eligible:true,damageBeforeEffect:100,rollByCard:{4305:0},geometryFor:4305,radiusTargets:[target]};
+ const out=r(4305,'hit',fields);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.ok(r(4305,'hit',{...fields,rollByCard:undefined}).rows.every(x=>x.status!=='modeled'));
+ const freeze=r(4318,'hit',{targetId:'a',targetKind:'normal',eligible:true,frozenBefore:false,rollByCard:{4318:0}});
+ assert.equal(freeze.rows.filter(x=>x.detail.kind==='control').length,2);
+ assert.equal(freeze.rows.filter(x=>x.detail.kind==='modifier').length,0);
+ const kill=r(4318,'kill',{targetKind:'normal',frozenAtDeath:true,averageHit:100,geometryFor:4318,radiusTargets:[target]});
+ assert.equal(kill.rows.filter(x=>x.detail.kind==='damage').length,2);
+});
+test('rock executes once on next hit, shock uses only independent explicit basis',()=>{
+ const schedule={kind:'count',firstAt:1,count:12,every:1},fields={targetId:'a',targetKind:'normal',eligible:true,damageBeforeEffect:100,armor:0};
+ const rock=r(4458,'hit',fields,schedule);
+ assert.equal(rock.rows.filter(x=>x.detail.kind==='modifier').length,1);
+ assert.ok(rock.rows.some(x=>x.status==='unknown'));
+ const unknown=r(4458,'hit',{...fields,armor:10},schedule);
+ assert.equal(unknown.rows.filter(x=>x.detail.kind==='modifier').length,0);
+ const shock=r(4472,'hit',{...fields,geometryFor:4472,radiusTargets:[target],basisFor:4472,damageBasis:100},schedule);
+ assert.equal(shock.rows.filter(x=>x.detail.kind==='damage').length,1);
+ assert.equal(shock.rows.find(x=>x.detail.kind==='damage').detail.baseKind,'independent-observed-base');
+ const noBasis=r(4472,'hit',{...fields,geometryFor:4472,radiusTargets:[target]},schedule);
+ assert.equal(noBasis.rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.ok(noBasis.rows.some(x=>x.status==='eligible'));
+ assert.equal(shock.projection.addedDamage,null);
+});

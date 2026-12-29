@@ -344,7 +344,7 @@ function projectCommon(canonical:number,batch:ReferenceBatch,e:ExplicitScenarioE
    if(kind==='hit')return eligible===undefined?missingEligible:!tid||!tk?missingTarget:{...m,kind,eligible,targetId:tid,targetKind:tk,
     rolls:canonical===4305||canonical===4318?rollMap:undefined,damageBeforeEffect:f.damageBeforeEffect,averageHit:f.averageHit,distance:f.distance,armor:f.armor,
     frozenBefore:f.frozenBefore,explosionTargets:canonical===4305?targets:undefined,falconTargets:canonical===4367?targets:undefined,
-    shockTargets:canonical===4472?targets:undefined,countersBefore:counter===undefined||![4367,4458,4472].includes(canonical)?undefined:{[canonical]:{count:counter}}};
+    shockTargets:canonical===4472?targets:undefined,shockBase:canonical===4472&&basis!==undefined?{amount:basis,basis:'independent-observed-base'}:undefined,countersBefore:counter===undefined||![4367,4458,4472].includes(canonical)?undefined:{[canonical]:{count:counter}}};
    if(canonical===4318&&kind==='kill')return !tid||!tk?missingTarget:{...m,kind,targetId:tid,targetKind:tk,frozenAtDeath:f.frozenAtDeath,averageHit:f.averageHit,shatterTargets:targets};
    break;
   case 'hitExtra':
