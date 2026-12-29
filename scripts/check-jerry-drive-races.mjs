@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {createManualInventory,previewManualInventory,commitManualInventory} from '../src/manual-inventory.ts';
+import {defaultDummyPreferences} from '../src/dummy-preferences.ts';
 // Run against a local public build with dummy VITE_GOOGLE_DRIVE_CLIENT_ID.
 // These intercepts simulate a fake account; no account, credentials or Drive API are used.
 const token='mock-jerry-drive-test-token',key='ro-simulator:card-loadout:v1';
 let journal=createManualInventory({'4678:0:6':10});
 journal=commitManualInventory(journal,previewManualInventory(journal,{id:'synthetic-income',at:'2026-12-29T01:00:00Z',operations:[{kind:'income',counts:{'4678:0:6':3}}]}));
+journal=commitManualInventory(journal,previewManualInventory(journal,{id:'synthetic-observed-craft',at:'2026-12-29T01:01:00Z',operations:[{kind:'observe-craft',sourceKey:'4678:0:6',outputKey:'4678:1',consumed:5,produced:1,fee:null,confirmed:true}]}));
 const files=[];
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r});return {promise,resolve};};
 const gate=()=>({started:deferred(),released:deferred()});
@@ -62,9 +64,9 @@ await withPreview({},async(browser,base)=>{
  }
  try{
   const a=await device();
-  await a.page.evaluate(({key,journal})=>{const data=JSON.parse(localStorage.getItem(key));data.owned=journal.state.bag;data.inventoryJournal=journal;
-   data.draft.job='guillotine_cross';data.draft.recordedSkillLevels={guillotine_cross:{rolling_cutter:7}};data.cardPrices={'4678:0:6':100};
-   localStorage.setItem(key,JSON.stringify(data));},{key,journal});
+  await a.page.evaluate(({key,journal,preferences})=>{const data=JSON.parse(localStorage.getItem(key));data.owned=journal.state.bag;data.inventoryJournal=journal;
+   data.draft.job='guillotine_cross';data.draft.recordedSkillLevels={guillotine_cross:{rolling_cutter:7}};data.draft.dummyPreferences=preferences;data.cardPrices={'4678:0:6':100};
+   localStorage.setItem(key,JSON.stringify(data));},{key,journal,preferences:{...defaultDummyPreferences,duration:'15'}});
   await a.page.reload({waitUntil:'networkidle'});
   const profiles=a.page.locator('.simulation-profiles');await profiles.getByLabel('角色名稱',{exact:true}).fill('合成雲端角色');
   await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
@@ -73,7 +75,7 @@ await withPreview({},async(browser,base)=>{
   await a.open();await a.signIn();await a.save.click();await a.saved();
   assert.equal(files.length,1);
   const original=structuredClone(files[0].backup);
-  assert.deepEqual(original.data.inventoryJournal,journal);assert.equal(original.data.owned['4678:0:6'],13);
+  assert.deepEqual(original.data.inventoryJournal,journal);assert.equal(original.data.owned['4678:0:6'],8);assert.equal(original.data.owned['4678:1'],1);assert.equal(original.data.draft.dummyPreferences.duration,'15');
   assert.equal(original.data.draft.recordedSkillLevels.guillotine_cross.rolling_cutter,7);
   assert.equal(Object.values(original.data.characters.profiles)[0].snapshots[0].draft.recordedSkillLevels.guillotine_cross.rolling_cutter,7);
   // The upload is a frozen *new* file. A simultaneous edit cannot be incorrectly represented as saved.
@@ -86,7 +88,7 @@ await withPreview({},async(browser,base)=>{
   assert.deepEqual(files[2].backup,original);
   const fresh=await device();await fresh.open();await fresh.signIn();await fresh.restore.waitFor();
   assert.equal(await fresh.job.inputValue(),'ranger');
-  const freshData=await fresh.state();assert.deepEqual(freshData.inventoryJournal,journal);
+  const freshData=await fresh.state();assert.deepEqual(freshData.inventoryJournal,journal);assert.equal(freshData.draft.dummyPreferences.duration,'15');
   assert.equal(freshData.draft.recordedSkillLevels.guillotine_cross.rolling_cutter,7);
   assert.equal(Object.values(freshData.characters.profiles)[0].snapshots[0].draft.recordedSkillLevels.guillotine_cross.rolling_cutter,7);
   // While a pristine device downloads its first backup, an actual local edit invalidates auto-restore.
@@ -121,6 +123,32 @@ await withPreview({},async(browser,base)=>{
   await broken.cloud.getByRole('status').filter({hasText:'這份雲端存檔不符合目前的配裝格式'}).waitFor();
   assert.deepEqual(await broken.state(),beforeBroken);
   assert.equal(files.length,3);
+  // The second device cannot accidentally supersede a newer remote backup.
+  await a.selectJob('mage');await a.save.click();await a.saved();
+  assert.equal(files.length,4);
+  await fresh.selectJob('warlock');const firstConflictLocal=await fresh.state();
+  await fresh.save.click();
+  const conflict=fresh.cloud.getByRole('region',{name:'雲端存檔衝突',exact:true});
+  await conflict.waitFor();await fresh.cloud.getByRole('status').filter({hasText:'雲端最新備份已變更'}).waitFor();
+  assert.equal(files.length,4);assert.deepEqual(await fresh.state(),firstConflictLocal);
+  const confirmSave=conflict.getByRole('button',{name:'確認另存本機為新雲端備份',exact:true});
+  // A newer backup appears after the user saw the warning. The old confirmation
+  // cannot silently apply to a different remote head.
+  await a.selectJob('swordsman');await a.save.click();await a.saved();assert.equal(files.length,5);
+  await confirmSave.click();await fresh.cloud.getByRole('status').filter({hasText:'雲端最新備份已變更'}).waitFor();
+  assert.equal(files.length,5);
+  // A local edit also invalidates that exact confirmation.
+  await fresh.selectJob('mage');await confirmSave.click();
+  await fresh.cloud.getByRole('status').filter({hasText:'核對雲端期間本機資料已變更'}).waitFor();
+  assert.equal(files.length,5);
+  await fresh.save.click();await conflict.waitFor();
+  await confirmSave.click();await fresh.saved();
+  assert.equal(files.length,6);assert.equal(files[0].backup.data.draft.job,'mage');
+  assert.equal(files[1].backup.data.draft.job,'swordsman');assert.equal(files[2].backup.data.draft.job,'mage');
+  assert.deepEqual(files.at(-1).backup,original);
+  assert.equal(await conflict.count(),0);
+  assert.deepEqual((await fresh.state()).inventoryJournal,journal);
+  console.log('PASS cloud head conflict: second-device remote change, stale remote and local confirmation blocked, explicit append preserves all prior backups');
   for(const d of [a,fresh,race,manualDevice,broken]){assert.ok(await d.noToken());assert.deepEqual(d.errors,[]);}
   console.log('PASS Google Drive mock races: frozen uploads, new-device restore, journal and role snapshot, in-flight local edit blocks auto restore, explicit cancel, corrupt receipt rejected, token not persisted');
  }finally{for(const c of devices)await c.close();}
