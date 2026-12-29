@@ -12,6 +12,7 @@ await withPreview({},async(browser,base)=>{
    await page.evaluate(k=>{const data=JSON.parse(localStorage.getItem(k));data.draft.job='guillotine_cross';data.draft.selected={'main:0':'4487:0:6','accessory-left:0':'4430:0:6'};localStorage.setItem(k,JSON.stringify(data));},storage);
    await page.reload({waitUntil:'networkidle'});
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    await dummy.getByRole('combobox',{name:'玩法'}).selectOption('raid');
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
@@ -35,7 +36,12 @@ await withPreview({},async(browser,base)=>{
     assert.match(await mode.locator('option[value="follow"]').innerText(),/副本/);
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+   // Shared scene settings are on the report tab; returning to effects reopens its catalog.
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    await dummy.getByRole('combobox',{name:'玩法'}).selectOption('expedition');
+   await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
+   await openDummyDetails(effects.locator('[data-effect-sets]>summary'));
+   await openDummyDetails(pair.locator('summary').first());
    assert.match(await pair.getByRole('region',{name:'自動套裝條件核對',exact:true}).innerText(),/遠征/);
    // Manual scenario switching is transient; no simulated data is saved.
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),storage),initial);

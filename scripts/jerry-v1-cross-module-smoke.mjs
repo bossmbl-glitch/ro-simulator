@@ -155,6 +155,8 @@ await withPreview({},async(browser,base)=>{
    assert.notEqual(second[model].allDps,dps[model].allDps);
    assert.notEqual(second[model].primaryDps,dps[model].primaryDps);
   }
+  // Full snapshot tools are reached from the compact wood-dummy role header.
+  await openDummyManagement(page);
   await click('保存角色快照');
   const history=await snapshots();
   assert.equal(history.length,3);
@@ -164,6 +166,7 @@ await withPreview({},async(browser,base)=>{
   assert.equal(history[1].draft.selected['garment:0'],card);
   assert.equal(history[1].draft.talentBuilds.guillotine_cross,talent);
   await page.reload({waitUntil:'networkidle'});
+  await openDummyManagement(page);
   await profiles.getByText('歷史快照（3）',{exact:true}).click();
   assert.ok((await profiles.innerText()).includes('當時 GS：'+total.toLocaleString('zh-TW')+'（已知小計'));
   const display=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:2});
