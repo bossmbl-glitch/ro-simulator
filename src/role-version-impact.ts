@@ -1,7 +1,12 @@
 import {CURRENT_MODEL} from './equipment-comparison.ts';
 import {gearVersionKey} from './equipment-difficulty.ts';
 import {loadoutGearVersions,type LoadoutGear} from './loadout-equipment.ts';
-import type {Equipment,Stage} from './types.ts';
+import type {Card,Equipment,LapRules,Stage} from './types.ts';
+import {cardOptions,type CardOption} from './card-loadout.ts';
+import {cardAbilityLevel} from './raid-difficulties.ts';
+import {compareCardParameters} from './card-parameter-version.ts';
+import {jobBalanceRows} from './job-balance-version.ts';
+import type {Equipped} from './weapon-plans.ts';
 import type {VersionRegistry} from './version-core.ts';
 import {resolveDifficultyForModel} from './difficulty-rule-comparison.ts';
 import {equipmentBaseValues} from './equipment-stats.ts';
@@ -60,4 +65,43 @@ export function compareRoleBaseGear(ref:ReturnType<typeof roleDifficultyReferenc
  };
  const a=model(from),b=model(to);
  return a&&b?{a,b}:null;
+}
+
+
+type CardSelection={selected?:Readonly<Equipped>};
+type SourceRoleDraft=CardSelection&{job:string;weaponPlans?:{active:number;stored:readonly (CardSelection|null)[]}};
+type CardRef={slot:string;key:string;name:string;cardId:number|null;parameterId:number|null;version:string|null;level:number|null;
+ rows:ReturnType<typeof compareCardParameters>;reason:string|null};
+/** Saved simulation references only. Compare pinned source tables, not a
+ * calculated role effect nor local management A/B candidates. No fallback
+ * to current options for roles saved against unconnected rules versions. */
+export function roleSourceReferences(draft:SourceRoleDraft,cards:Card[],rules:LapRules,roleVersion:string){
+ const job=roleVersion===CURRENT_MODEL?rules.jobs.find(item=>item.id===draft.job):undefined;
+ const lookup=new Map<string,CardOption|null>();
+ // Restrict work to IDs actually referenced; only the exact canonical key
+ // lookup below can establish a version (never infer it from the prefix).
+ const ids=new Set([draft.selected,...draft.weaponPlans?.stored.map(plan=>plan?.selected)??[]]
+  .flatMap(selection=>Object.values(selection??{}).flatMap(key=>key&&/^\d+:/.test(key)?[Number(key.split(':')[0])]:[])));
+ if(job)for(const option of cardOptions(cards.filter(card=>ids.has(card.id)),rules,job.id)){
+  lookup.set(option.key,lookup.has(option.key)?null:option);
+ }
+ function scan(selection:CardSelection['selected'],weaponOnly:boolean):CardRef[]{
+  return Object.entries(selection??{}).flatMap(([slot,key]):CardRef[]=>{
+   if(!key||weapon(slot)!==weaponOnly)return [];
+   const option=lookup.get(key);
+   const unresolved:CardRef={slot,key,name:'卡片 '+key,cardId:null,parameterId:null,version:null,level:null,rows:null,
+    reason:job?'確切卡片版本無法唯一核對':'保存角色規則或職業待核'};
+   if(!option)return [unresolved];
+   const parameterId=option.card.id%rules.cardStep;
+   const level=cardAbilityLevel(option.card.raidVariant?7:option.lap??rules.max,option.card.raidDifficulty,option.plus,!!option.card.raidVariant);
+   const rows=compareCardParameters(parameterId,level);
+   return [{slot,key,name:option.name,cardId:option.card.id,parameterId,version:option.version,level,rows,
+    reason:rows?null:'此精確卡片 ID／參數階未經來源表核對'}];
+  });
+ }
+ const active=draft.weaponPlans?.active??0;
+ return {jobId:draft.job,jobName:job?.name??draft.job,jobRows:job?jobBalanceRows(job.id):null,
+  shared:scan(draft.selected,false),
+  plans:Array.from({length:4},(_,plan)=>({plan,active:plan===active,configured:plan===active||!!draft.weaponPlans?.stored[plan],
+   refs:scan(plan===active?draft.selected:draft.weaponPlans?.stored[plan]?.selected,true)}))};
 }
