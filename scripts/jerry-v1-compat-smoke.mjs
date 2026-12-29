@@ -27,7 +27,7 @@ await withPreview({},async(browser,base)=>{
   await page.getByRole('button',{name:'我的庫存',exact:true}).click();await page.locator('.inventory-income>summary').click();
   assert.match(await page.locator('.inventory-income').getByRole('alert').innerText(),/已停用入帳/);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned['4678:0:6']),23);
-  await page.getByRole('link',{name:'私人更新管理',exact:true}).click();
+  await page.getByRole('navigation',{name:'網站工具',exact:true}).getByRole('link',{name:'私人更新管理',exact:true}).click();
   assert.match(await page.locator('.private-updates').innerText(),/存檔或交易歷史無效/);
   assert.deepEqual(errors,[]);console.log('PASS v1 compatibility: four saves/plans, prices/recipes/overrides, Drive payload shape, corrupt journal blocked');
  }finally{await context.close();}

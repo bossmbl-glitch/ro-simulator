@@ -56,3 +56,6 @@
  .loadout .loadout-gear-total strong{font-size:1.3rem}
  .loadout-gear-view{gap:5px}
 }
+
+/* Visible selected label complements aria-pressed; no extra active buttons. */
+.loadout-scheme-active{display:inline-block;margin-inline-start:.4em;padding:1px 4px;border:1px solid var(--wiki-accent);border-radius:4px;color:var(--wiki-text);background:var(--wiki-accent-soft);font-size:.72em;white-space:nowrap}

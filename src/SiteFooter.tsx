@@ -73,6 +73,7 @@ export function SiteFooter({publicMode}:{publicMode:boolean}){
     </div>
    </details>
    <nav className="site-footer-links" aria-label="相關資訊">
+    <a href="?page=private-updates">私人更新管理</a>
     <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">內容疑慮／下架聯絡 <ExternalLink size={13} aria-hidden="true"/></a>
     <a href="https://github.com/bossmbl-glitch/ro-simulator" target="_blank" rel="noopener noreferrer">資料站原始碼 <ExternalLink size={13} aria-hidden="true"/></a>
    </nav>

@@ -617,8 +617,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const slot = active?.hole!=null ? part?.holes[active.hole] : undefined;
  const overviewCards = part && !slot ? part.holes.map(hole=>hole.current) : [];
  const overviewFilled = overviewCards.filter(card=>card!==null).length;
- const overviewKnownGs = loadoutCardGs(slots.filter(hole=>hole.part===part?.id),overviewCards);
- const overviewUnknownGs = overviewCards.some(card=>card?.gs===null);
  const currentCard = slot?.current;
  const currentCardLevels = currentCard ? options.filter(option=>option.card.id===currentCard.card.id &&
   (option.key===currentCard.key || option.plus>0 || option.lap===rules.max || option.card.raidVariant)) : [];
@@ -1408,7 +1406,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
      const c=chosen?draft:weaponPlans.stored[index];
      const mainName=gearItems.get(c?.gearLoadout?.main?.itemId??-1)?.name;
      return <button type="button" key={index} aria-label={'武器'+name} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
-      <strong>{weaponPlans.names?.[index]??name}</strong><small>{c?[(rules.jobs.find(j=>j.id===c.job)?.name??c.job),mainName].filter(Boolean).join(' · '):'未設定（切換時複製）'}</small>
+      <strong>{weaponPlans.names?.[index]??name}{chosen&&<span className="loadout-scheme-active">使用中</span>}</strong><small>{c?[(rules.jobs.find(j=>j.id===c.job)?.name??c.job),mainName].filter(Boolean).join(' · '):'未設定（切換時複製）'}</small>
      </button>;
     })}
    </div>
@@ -1786,9 +1784,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <section className="loadout-socket-summary" aria-label="本部位卡片總合">
     <div className="loadout-socket-summary-head">
      <div><h3>本部位卡片總合</h3><small>{overviewFilled}／{part.holes.length} 孔已插卡</small></div>
-     <strong>{overviewKnownGs.toLocaleString('zh-TW')} GS</strong>
     </div>
-    {overviewUnknownGs&&<p className="loadout-effects">部分卡片 GS 待確認，合計顯示已知 GS。</p>}
     <StatGrid totals={totalMetrics(overviewCards)}/>
    </section>
    {overviewCards.some(card=>card?.special.length)&&<details className="loadout-socket-special">

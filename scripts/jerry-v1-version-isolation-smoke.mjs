@@ -47,7 +47,7 @@ await withPreview({},async(browser,base)=>{
     other.draft.gearLoadout['head-top'].version=version;
     data.characters.profiles[id]=other;
    }
-   await page.getByRole('link',{name:'私人更新管理',exact:true}).click();
+   await page.getByRole('navigation',{name:'網站工具',exact:true}).getByRole('link',{name:'私人更新管理',exact:true}).click();
    await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[storageKey,data]);
    await click('重新檢查');
    const raw=await read();

@@ -7,7 +7,7 @@ await withPreview({},async(browser,base)=>{
   try{
    await page.goto(new URL('?page=card-loadout',base).href,{waitUntil:'networkidle'});await page.locator('.simulation-profiles').waitFor();
    const original=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
-   await page.getByRole('link',{name:'私人更新管理',exact:true}).click();await page.getByRole('heading',{name:'私人更新管理',exact:true}).waitFor();
+   await page.getByRole('navigation',{name:'網站工具',exact:true}).getByRole('link',{name:'私人更新管理',exact:true}).click();await page.getByRole('heading',{name:'私人更新管理',exact:true}).waitFor();
    assert.equal(await page.getByRole('navigation',{name:'主要分類',exact:true}).getByRole('button').count(),6);
    const jobReference=page.getByText('職業／技能倍率來源版本差異（HANS 公開資料）',{exact:true});
    await jobReference.click();

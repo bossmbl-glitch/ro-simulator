@@ -137,7 +137,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
  const [detailExpanded,setDetailExpanded]=useState(false);
  const [isCompact,setIsCompact]=useState(()=>window.matchMedia('(max-width:750px)').matches);
  const [branchIndex,setBranchIndex]=useState(0);
- const [showJobs,setShowJobs]=useState(()=>window.innerWidth>750);
+ const [showJobs,setShowJobs]=useState(()=>!loadoutJob&&window.innerWidth>750);
  const [feedback,setFeedback]=useState('');
  useEffect(()=>{
   const query=window.matchMedia('(max-width:750px)');

@@ -30,7 +30,7 @@ html[data-jerry-theme] td {border-color:var(--wiki-border)}
 html[data-jerry-theme] .tg-game {color-scheme:dark;--tg-bg:var(--wiki-surface);--tg-panel:var(--wiki-raised);--tg-deep:var(--wiki-field);--tg-dark:var(--wiki-bg);--tg-active:var(--wiki-accent-soft);--tg-active-border:var(--wiki-accent);--tg-warning:var(--wiki-pending)}
 html[data-jerry-theme] :is(.sheet-backdrop,.loadout-backdrop,.lookup-backdrop) {background:rgb(16 22 29 / .72)}
 /* Hover is lower/lighter-border feedback, never the persistent selected fill; focus gets its own gold ring. */
-html[data-jerry-theme] :is(button,.chip,.result-card,.search-more,summary,a):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
+html[data-jerry-theme] :is(button,.chip,.result-card,.search-more,summary,a):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
 html[data-jerry-theme] :is(button,a,input,select,textarea,summary,[role=button]):focus-visible {outline:2px solid var(--wiki-focus);outline-offset:2px}
 html[data-jerry-theme] :is(button,input,select,textarea):disabled,html[data-jerry-theme] [aria-disabled=true] {opacity:.52;cursor:not-allowed;filter:saturate(.45)}
 html[data-jerry-theme] :is(input,textarea)::placeholder {color:var(--wiki-muted)}
@@ -128,7 +128,7 @@ html[data-jerry-theme] .card-result-compare[aria-pressed=true] {background:var(-
 html[data-jerry-theme] :is(button,.chip,.search-more) {background-color:var(--wiki-surface)}
 html[data-jerry-theme] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-current=true],.sk-result.active,.card-quick-choice.selected,.tg-job-group.related,.tg-career-stage.active) {background:var(--wiki-accent-soft);color:var(--wiki-text);border-color:var(--wiki-accent)}
 html[data-jerry-theme] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-current=true]) :is(small,.card-result-slot,.card-result-category,.card-result-rank) {color:#d0c3ae}
-html[data-jerry-theme] :is(button,.chip,.search-more):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
+html[data-jerry-theme] :is(button,.chip,.search-more):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-current]):hover {background-color:var(--jerry-hover);border-color:var(--wiki-accent);color:var(--wiki-text)}
 html[data-jerry-theme] :is(.sk-filter-panel,.sk-base-current,.sk-group,.sk-art,.sk-detail,.sk-select-prompt,.sk-empty,.tg-tree-title,.tg-detail,.tg-path-list span) {background:var(--wiki-surface);border-color:var(--wiki-border);color:var(--wiki-text)}
 html[data-jerry-theme] :is(.sk-group-title,.sk-facts span,.sk-total,.tg-rank,.tg-icon) {background:var(--wiki-raised);border-color:var(--wiki-border);color:var(--wiki-text)}
 html[data-jerry-theme] :is(.sk-base-current strong,.sk-route-current,.sk-path-summary,.sk-search-scope,.sk-matching-jobs>strong,.sk-group-title>span,.sk-detail-head strong,.tg-detail h3,.tg-detail-head span,.tg-detail p,.tg-mobile-tabs button.active small) {color:var(--wiki-text)}
@@ -138,3 +138,20 @@ html[data-jerry-theme] :is(.tg-tree-title,.sk-group-title) {background:var(--jer
 html[data-jerry-theme] :is(.tg-job.active,.tg-third.active,.tg-mobile-tabs button.active,.tg-career-stage.active>button strong) {color:var(--wiki-text);background-color:var(--wiki-accent-soft)}
 html[data-jerry-theme] :is(.tg-error) {color:var(--jerry-danger);background:#473633}
 @media(max-width:480px){html[data-jerry-theme] .site-top-links-inner{column-gap:.45rem}html[data-jerry-theme] .site-top-links-inner>a,html[data-jerry-theme] .wiki-updates>summary{font-size:.75rem;min-height:36px}html[data-jerry-theme] .private-management-nav{padding-inline:.35rem}}
+
+/* Boundless stage semantic states use warm, low-saturation dusk variants.
+   Text stays semantic as well as coloured; contrast does not rely on colour. */
+html[data-jerry-theme="dusk"] {
+ --jerry-success-soft:#32453d;--jerry-success-border:#658473;
+ --jerry-danger-soft:#49373a;--jerry-danger-border:#906c70;
+ --jerry-warning-soft:#463e2f;--jerry-warning-border:#8e7a54;
+}
+html[data-jerry-theme] :is(.ele-row-label[data-tone="good"],.raid-roles-hint) {color:var(--jerry-success)}
+html[data-jerry-theme] .ele-row-label[data-tone="avoid"] {color:var(--jerry-danger)}
+html[data-jerry-theme] .ele-row-label[data-tone="special"] {color:var(--jerry-warning)}
+html[data-jerry-theme] .ele-pill[data-kind="best"] {color:var(--jerry-success);background:var(--jerry-success-soft);border-color:var(--jerry-success-border)}
+html[data-jerry-theme] :is(.ele-pill[data-kind="avoid"],.ele-pill[data-kind="avoid-mob"]) {color:var(--jerry-danger);background:var(--jerry-danger-soft);border-color:var(--jerry-danger-border)}
+html[data-jerry-theme] :is(.ele-note,.ele-note-details,.ele-note-toggle,.boundless-note-pill,.boundless-note-badge) {background:var(--jerry-warning-soft);border-color:var(--jerry-warning-border);color:var(--jerry-warning)}
+html[data-jerry-theme] :is(.ele-note-toggle,.boundless-note-pill):hover:not(:disabled),html[data-jerry-theme] :is(.ele-note-toggle,.boundless-note-pill):focus-visible {background:var(--wiki-field);border-color:var(--jerry-warning);color:var(--jerry-warning)}
+html[data-jerry-theme] :is(.ele-note-caret,.boundless-note-caret) {color:var(--jerry-warning)}
+html[data-jerry-theme] :is(.stage-heading small,.stage-chapter-heading small,.stage-lap-note,.raid-roles-hint small,.stage-run-length) {color:var(--wiki-muted)}

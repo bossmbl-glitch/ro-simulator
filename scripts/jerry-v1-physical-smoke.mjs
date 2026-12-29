@@ -65,7 +65,7 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(errors,[]);
    async function health(){
     const prior=await raw();
-    await page.getByRole('link',{name:'私人更新管理',exact:true}).click();
+    await page.getByRole('navigation',{name:'網站工具',exact:true}).getByRole('link',{name:'私人更新管理',exact:true}).click();
     await page.getByText(/既有存檔格式通過檢查/).waitFor();
     assert.equal(await raw(),prior);
     await page.goto(new URL('?page=card-loadout',base).href,{waitUntil:'networkidle'});
