@@ -110,12 +110,12 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   }
  }
  return <section aria-label="v2 唯讀試算" style={{overflowWrap:'anywhere'}}>
-  <p className="loadout-effects">模型試算，非實戰；不自動保存、不扣庫存。已建模特效 {abilities.length} 張，未建模與輔助效果不計入傷害。</p>
+  <p className="loadout-effects">模型試算，非實戰；不自動保存、不扣庫存。已裝備 {cards.length} 張卡，已建模特效 {abilities.length} 張。未建模與輔助不計入傷害。</p>
   <details className="dummy-detail"><summary>本次模型條件、卡片與來源說明</summary>
   <p>模型不自動保存；單側只運算所選模型，同條件雙側比較才可保存完整 v2 歷史。伊芙莉特刷新在 v2 會把剩餘傷害重分六跳，遊戲實際規則待確認。 火山爆竹在 v2 依圖鑑分開處理彈跳及單獨打回的冷卻；併發累積的實戰結算尚未確認。</p>
   <p>{base.mode==='raid'?'團本':'一般遠征'} · {base.primaryBoss?'首領':'一般怪'} · 迴旋斬 Lv.{base.level} · {base.duration} 秒 · 每波 {base.targetsHit}／{base.targetCount} 目標 · 間隔 {base.gap} 秒 · 距離 {base.radius} 公尺</p>
   <p>暴擊率 {base.crit}% · 暴擊倍率 ×{base.critMultiplier} · 持續傷害加成 {base.dotBonus}% · HP 加成 {base.hpBonus}% · 燃燒暴擊 {base.burnCrit?'開':'關'} · 參考招牌 ×{reference}</p>
-  <p>{base.direct.basis==='measured-input-estimate'?'手填單次暴擊 '+base.direct.measuredCrit+'，不再套用招牌及首領倍率。':'配裝推估，技能加成 '+base.skillBonus+'%。'}已裝備 {cards.length} 張卡，已建模特效 {abilities.length} 張。</p>
+  <p>{base.direct.basis==='measured-input-estimate'?'手填單次暴擊 '+base.direct.measuredCrit+'，不再套用招牌及首領倍率。':'配裝推估，技能加成 '+base.skillBonus+'%。'}</p>
   {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
   {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}

@@ -65,10 +65,14 @@ await withPreview({},async(browser,base)=>{
    await fill();assert.notEqual(await table.innerText(),extra);
    await selectVersion.selectOption('4238:0:6');assert.equal(await result.count(),0);
    await fill();
+   await dummy.getByRole('button',{name:/設定共用場景與技能/}).click();
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    assert.equal(await compare.count(),0);
    await dummy.getByText(/不能用原配裝實測值推測試用傷害/).waitFor();
+   await dummy.getByRole('button',{name:/設定共用場景與技能/}).click();
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    assert.equal(await result.count(),0);
    await chooseDummyTrial(dummy,'');await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).waitFor();
    assert.equal(await raw(),before,'transient trial must not write role, inventory or history');

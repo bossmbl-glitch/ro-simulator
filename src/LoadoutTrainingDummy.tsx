@@ -525,6 +525,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
    <div className="dummy-trial-workbench">
    <div className="dummy-box dummy-trial-controls"><h3>01　試用卡片與替換</h3><p>只做模型試用，不會改實際配裝、庫存或角色歷史。</p>
+    <button type="button" onClick={()=>setTab('report')}>設定共用場景與技能 ↗</button>
+    {isCutter&&<p className="loadout-effects">沿用傷害戰報：{mode==='raid'?'團本':'一般遠征'} · {boss?'首領':'一般怪'} · {seconds} 秒 · {size} 目標。新增或替換卡片後，原配裝的實測單次暴擊不能沿用。</p>}
     <label>搜尋特效卡<input type="search" value={trialQuery} onChange={event=>setTrialQuery(event.target.value)} placeholder="輸入卡名或特效名稱"/></label>
     <label>試用未裝備卡片<select value={trialId} onChange={event=>{setTrialId(event.target.value);setTrialKey('');setReplacement('');setShowPreview(true);captureCoverage(null);}}>
      <option value="">不試用</option>

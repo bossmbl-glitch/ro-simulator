@@ -276,6 +276,7 @@ async function checkMixedTrace(browser,base,width){
   await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
   await preview.getByText(/已裝備 3 張卡，已建模特效 3 張/).waitFor();
+  await openDummyDetails(preview.getByText('本次模型條件、卡片與來源說明',{exact:true}));
   const crit=await preview.getByText(/^暴擊率 /).innerText();
   assert.ok(Number(crit.match(/^暴擊率 ([\d.]+)%/)?.[1])>=100,'synthetic LUK ensures every modeled hit is critical');
   const field=name=>preview.getByRole('spinbutton',{name,exact:true});
