@@ -227,4 +227,137 @@ await withPreview({},async(browser,base)=>{
    console.log('PASS dummy '+width+'px: measured input, detail/ranking stability, scenario invalidation, unchanged bag');
   }finally{await context.close();}
  }
+ for(const width of [390,1280])await checkMixedTrace(browser,base,width);
 });
+
+// Both parent-captured effects and pooled burn are configured through the
+// ordinary draft format, in an independent synthetic browser context.
+async function checkMixedTrace(browser,base,width){
+ const context=await browser.newContext({viewport:{width,height:900}});
+ const page=await context.newPage();page.setDefaultTimeout(15000);
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const key='ro-simulator:card-loadout:v1';
+ try{
+  await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
+  const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
+  await dummy.waitFor();await page.waitForFunction(k=>!!localStorage.getItem(k),key);
+  // Legal six-lap cards: Pharaoh (headgear), Owl Baron and Ifrit (accessories).
+  // The simulator permits simulated inserts independent of the real bag.
+  const selected={'head-top:0':'4148:0:6','accessory-left:0':'4238:0:6','accessory-right:0':'4430:0:6'};
+  await page.evaluate(({key,selected})=>{
+   const state=JSON.parse(localStorage.getItem(key));
+   // Use the live model's extra LUK, not a recorded panel (excluded from live model).
+   state.draft={...state.draft,selected,statPlan:{...state.draft.statPlan,other:{...state.draft.statPlan.other,luk:400}}};
+   localStorage.setItem(key,JSON.stringify(state));
+  },{key,selected});
+  await page.reload({waitUntil:'networkidle'});await dummy.waitFor();
+  const profiles=page.locator('.simulation-profiles');
+  await profiles.getByLabel('角色名稱',{exact:true}).fill('合成特效追溯驗收');
+  await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
+  for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','6'],
+   ['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','1']]){
+   await dummy.getByLabel(label,{exact:true}).fill(value);
+  }
+  await dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}).click();
+  const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
+  await preview.getByText(/已裝備 3 張卡，已建模特效 3 張/).waitFor();
+  const crit=await preview.getByText(/^暴擊率 /).innerText();
+  assert.ok(Number(crit.match(/^暴擊率 ([\d.]+)%/)?.[1])>=100,'synthetic LUK ensures every modeled hit is critical');
+  const field=name=>preview.getByRole('spinbutton',{name,exact:true});
+  for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','90'],['角色最大 HP','500'],
+   ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']]){
+   await field(label).fill(value);
+  }
+  const raw=await page.evaluate(k=>localStorage.getItem(k),key);
+  const stored=JSON.parse(raw);
+  assert.deepEqual(stored.draft.selected,selected);
+  await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
+  await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+  const result=preview.getByText(/^v2 模型推估（非遊戲實測 DPS）/);
+  await result.waitFor();
+  const overview=await preview.getByText(/^全場 DPS：Jerry/).innerText();
+  const diagnostics=preview.getByRole('region',{name:'v2 傷害事件診斷',exact:true});
+  await diagnostics.getByRole('button',{name:'追蹤本次事件'}).click();
+  const model=diagnostics.getByRole('combobox',{name:'診斷模型',exact:true});
+  const scope=diagnostics.getByRole('combobox',{name:'診斷範圍',exact:true});
+  const source=diagnostics.getByRole('combobox',{name:'明細來源',exact:true});
+  await model.waitFor();
+  const rows=diagnostics.getByRole('list',{name:'模型事件明細'}).getByRole('listitem');
+  const next=diagnostics.getByRole('button',{name:'下一頁事件'});
+  const comparison=diagnostics.getByRole('table',{name:'同場景雙模型比較'});
+  await diagnostics.getByText('比較兩個模型的傷害與命中',{exact:true}).click();
+  const totalRow=comparison.getByRole('row').filter({hasText:'合計'});
+  const numberText=/[+-]?(?:\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i;
+  const sourceNames={direct:'迴旋斬 · 直擊',thunder:'連鎖閃電',pharaoh:'法老詛咒',ifrit:'燃燒・伊芙莉特'};
+  function parseEvent(line){
+   const [headline,idLine,formulaLine,parentLine]=line.trim().split(/\n+/).map(s=>s.trim());
+   assert.match(idLine,/^事件 ID：(?:jerry|reference):\d+$/);
+   assert.match(formulaLine,/^模型公式代入：/);
+   assert.match(parentLine,/^因果父事件 ID：/);
+   const id=idLine.slice('事件 ID：'.length);
+   const formula=formulaLine.slice('模型公式代入：'.length);
+   const parent=parentLine.slice('因果父事件 ID：'.length);
+   const source=Object.keys(sourceNames).find(k=>headline.includes(sourceNames[k]));
+   const amount=Number(headline.match(new RegExp('('+numberText.source+') 傷害$','i'))?.[1]);
+   assert.ok(source&&Number.isFinite(amount)&&amount>0,line);
+   return {id,formula,parent,source,headline,amount};
+  }
+  async function readPages(){
+   const events=[];
+   for(let pageIndex=0;;pageIndex++){
+    assert.ok(pageIndex<20,'unexpected unbounded detail pagination');
+    const count=await rows.count();assert.ok(count>0&&count<=10);
+    events.push(...(await rows.allInnerTexts()).map(parseEvent));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+    if(!await next.isEnabled())break;
+    await next.click();
+   }
+   assert.equal(new Set(events.map(e=>e.id)).size,events.length);
+   return events;
+  }
+  for(const [modelIndex,modelId] of ['jerry','reference'].entries()){
+   await model.selectOption(modelId);await scope.selectOption('all');
+   assert.equal(await source.inputValue(),'');
+   const summary=await diagnostics.getByText(/^模型總傷 /).innerText();
+   const totals=await totalRow.getByRole('cell').allInnerTexts();
+   const all=await readPages();
+   assert.ok(all.every(e=>e.id.startsWith(modelId+':')));
+   const byId=new Map(all.map(e=>[e.id,e]));
+   for(const effect of ['thunder','pharaoh','ifrit']){
+    const subset=all.filter(e=>e.source===effect);assert.ok(subset.length>0,effect+' must produce positive events');
+    if(effect==='ifrit'){
+     assert.ok(subset.every(e=>e.formula==='未捕獲，未知'&&e.parent.includes('無法指定唯一父事件')));
+    }else{
+     assert.ok(new Set(subset.map(e=>e.parent)).size>=2,effect+' needs distinct trigger IDs');
+     for(const e of subset){
+      const parent=byId.get(e.parent);assert.ok(parent&&parent.source==='direct',e.id+' exact parent must be a direct event in same model');
+      assert.ok(parent.headline.includes('直擊')&&parent.formula==='100');
+      const parts=e.formula.split(' * ').map(Number);
+      assert.equal(parts.length,2);assert.ok(parts.every(n=>Number.isFinite(n)&&n>0));
+      assert.equal(parts[0],parent.amount);
+      assert.equal(parts[0]*parts[1],e.amount);
+     }
+    }
+    await source.selectOption(effect);
+    assert.deepEqual(await readPages(),subset,effect+' filtering must preserve ID, parent, operands and contribution');
+    assert.equal(await diagnostics.getByText(/^模型總傷 /).innerText(),summary);
+    assert.deepEqual(await totalRow.getByRole('cell').allInnerTexts(),totals);
+    assert.equal(await preview.getByText(/^全場 DPS：Jerry/).innerText(),overview);
+   }
+   // Compare the visible detailed leaf entries with the original diagnostic total.
+   const [damage,hits]=totals[modelIndex].split('／').map(Number);
+   assert.equal(hits,all.length);
+   assert.ok(Math.abs(all.reduce((sum,e)=>sum+e.amount,0)-damage)<=damage*1e-10);
+   await source.selectOption('');await scope.selectOption('main');
+   const main=all.filter(e=>e.headline.includes('主目標'));
+   assert.deepEqual(await readPages(),main);
+   const primaryTotals=await totalRow.getByRole('cell').allInnerTexts();
+   const [primaryDamage,primaryHits]=primaryTotals[modelIndex].split('／').map(Number);
+   assert.equal(primaryHits,main.length);
+   assert.ok(Math.abs(main.reduce((sum,e)=>sum+e.amount,0)-primaryDamage)<=primaryDamage*1e-10);
+  }
+  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),raw,'v2 diagnostic and filters must not save');
+  assert.deepEqual(errors,[]);
+  console.log('PASS v2 mixed event provenance '+width+'px: actual thunder/pharaoh and burn, parent/operand tuples, filters, totals, no persistence or overflow');
+ }finally{await context.close();}
+}
