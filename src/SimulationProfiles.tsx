@@ -1,3 +1,4 @@
+import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {sourceNames} from './dummy-v2-labels';
 import {historyView} from './historical-dps.ts';
 import {dummyV2Engine,dummyV2Sources} from './dummy-v2-report.ts';
@@ -20,6 +21,7 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
    <p>DPS：{dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
    <p>全場 DPS：Jerry 舊版 {dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
    <p>主目標 DPS：Jerry 舊版 {dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   {dps.engine==='rolling-cutter-dummy-v1'&&dps.observedDps&&<ObservedDpsComparison observed={dps.observedDps} jerry={dps.jerry} reference={dps.reference}/>}
    <p>迴旋斬 Lv.{dps.level} · {dps.mode==='raid'?'團本':'一般遠征'} · {dps.jerry.inputs.duration} 秒 · {dps.jerry.inputs.targetCount} 目標／每波 {dps.jerry.inputs.targetsHit} 命中。</p>
    {!!dps.unmodeledCards.length&&<p>{dps.unmodeledCards.length} 種特效未納入模型。</p>}
    <details><summary>查看凍結的木樁場景與每目標輸入</summary>
