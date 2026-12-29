@@ -118,6 +118,8 @@ export function EffectSetReferencePanel({membership,autoMode='unknown',automatic
   </section>}
   <details><summary>套裝條件與參考計算</summary>
    <p>HANS 圖鑑 {JERRY_SET_REFERENCE.version} 參考規則，未證實 Jerry 實戰一致；不改變裝備或木樁傷害。</p>
+   {!membership.activatedTiers.length&&<p>目前未達成員門檻。可先查看適用條件及輸入欄位，不會產生有效套裝結果。</p>}
+   {EVENT_SET_IDS.has(s)&&<p>可明示事件：{(eventChoices[s]??[]).map(([,label])=>label).join('、')}。未提供條件保持未知；不自動生成事件。</p>}
    <div className="loadout-fields dummy-fields">
     <label>參考模式<select aria-label="參考模式" value={modeChoice} onChange={e=>setModeChoice(e.target.value as SetMode|'follow')}><option value="follow">跟隨木樁場景（{modes[autoMode]}）</option>{Object.entries(modes).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
     {['S12','S13','S14','S15','S16','S17'].includes(s)&&<label>場景<select value={stage} onChange={e=>setStage(e.target.value)}><option value="">未指定</option><option value="chapter60">無際篇章（區域未知）</option>{stages.map(([v,l])=><option value={v} key={v}>{l} · {v}</option>)}</select></label>}
