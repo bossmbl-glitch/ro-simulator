@@ -40,3 +40,43 @@ test('stale preview and related undo blocked, even for sockets with no loose cop
  assert.throws(()=>apply(apply(checked,income(b)),undo),/Dependent/);
  assert.throws(()=>apply(apply(checked,income(a)),undo),/Dependent/);
 });
+
+const move=(id,changes={})=>({id,at,operations:[{kind:'observe-socket',ownerId:'甲',socketId:'披肩3:1',before:null,after:a,bagBefore:23,bagAfter:22,confirmed:true,...changes}]});
+const insert=move('insert'),remove=move('remove',{before:a,after:null,bagBefore:22,bagAfter:23});
+test('physical history replays without a live catalog, identical receipts survive subsequent edits',()=>{
+ const check=apply(j,req),equipped=apply(check,insert),removed=apply(equipped,remove);
+ assert.ok(isManualInventory(removed,removed.state.bag));
+ assert.deepEqual(apply(equipped,req),equipped);
+ assert.deepEqual(apply(removed,insert),removed);
+ assert.throws(()=>apply(removed,move('insert',{ownerId:'乙'})),/reused/);
+ assert.throws(()=>previewManualInventory(check,insert,new Set([b])));
+ assert.throws(()=>previewManualInventory(check,insert));
+ assert.throws(()=>previewManualInventory(j,req));
+ const corrupt=structuredClone(removed);corrupt.state.history[1].changes[0].after++;
+ assert.equal(isManualInventory(corrupt,corrupt.state.bag),false);
+});
+test('confirmed single socket movements conserve exact copies and protect dependent undo',()=>{
+ const check=apply(j,req),equipped=apply(check,insert),removed=apply(equipped,remove);
+ assert.equal(equipped.state.bag[a],22);
+ assert.deepEqual(equipped.state.occupied['披肩3:1'],{ownerId:'甲',cardKey:a});
+ assert.deepEqual(removed.state.occupied,check.state.occupied);
+ assert.deepEqual(removed.state.bag,check.state.bag);
+ for(const x of [equipped,removed])assert.deepEqual(actualCardTotals(x.state),{[a]:25});
+ assert.throws(()=>apply(equipped,undo),/Dependent/);
+ assert.throws(()=>apply(removed,{at,id:'back',undo:'insert'}),/Dependent/);
+ const back=apply(removed,{at,id:'back',undo:'remove'});
+ assert.deepEqual(back.state.bag,equipped.state.bag);
+ assert.deepEqual(back.state.occupied,equipped.state.occupied);
+ assert.ok(isManualInventory(back,back.state.bag));
+ assert.throws(()=>apply(removed,move('transfer',{ownerId:'乙'})));
+});
+test('reject unknown, mixed, duplicate, wrong owner, replacements, nonconserving and missing observations',()=>{
+ const check=apply(j,req),equipped=apply(check,insert);
+ assert.throws(()=>apply(j,insert));
+ for(const change of [{confirmed:false},{socketId:'披肩1:1'},{after:'999999:0:6'},{bagBefore:22},{bagAfter:23},{bagAfter:21},{bagAfter:-1},{after:b,bagBefore:0,bagAfter:-1}])
+  assert.throws(()=>apply(check,move('bad',change)));
+ for(const change of [{},{before:a,after:a},{before:a,after:b},{before:a,after:null,ownerId:'乙',bagBefore:22,bagAfter:23},{before:a,after:null,bagBefore:22,bagAfter:24}])
+  assert.throws(()=>apply(equipped,move('bad',change)));
+ assert.throws(()=>apply(check,{...insert,operations:[...insert.operations,...insert.operations]}));
+ assert.throws(()=>commitManualInventory(equipped,prepare(check,move('other')),known));
+});

@@ -1,3 +1,4 @@
+import {unknownPhysical} from './observed-socket.ts';
 import {checkPhysical} from './physical-inventory.ts';
 import {createVersionRegistry,canonicalJson,immutableJson} from './version-core.ts';
 import {createInventoryLedger,previewInventory,commitInventory,matchesInventoryHistory} from './inventory-ledger.ts';
@@ -15,11 +16,16 @@ export function createManualInventory(bag:Counts):ManualInventoryJournal{
  const state=createInventoryLedger(bag,{},true);
  return immutableJson({format:'ro-manual-inventory-v1',origin:state,state});
 }
-function manualRequest(request:InventoryRequest,versionId:string,state:InventoryLedger,known?:ReadonlySet<string>):void {
- if('operations' in request&&request.operations.length===1&&request.operations[0].kind==='reconcile'){
-  if(versionId!==MANUAL_CONTRACT||'undo' in request)throw Error('Invalid reconciliation contract');
-  checkPhysical(request.operations[0],state,known);
-  return;
+function manualRequest(request:InventoryRequest,versionId:string,state:InventoryLedger,known?:ReadonlySet<string>,replay=false):void {
+ if(!replay&&state.history.some(r=>r.id===request.id))return; // ledger checks the complete signature before any preconditions
+ if('operations' in request&&request.operations.length===1){
+  const op=request.operations[0];
+  if(op.kind==='reconcile'||op.kind==='observe-socket'){
+   if(versionId!==MANUAL_CONTRACT||'undo' in request||(!replay&&!known))throw Error('Invalid physical contract');
+   if(op.kind==='reconcile')checkPhysical(op,state,known);
+   else if(known&&(unknownPhysical(state,known).length||!known.has(op.before??op.after??'')))throw Error('卡片版本待查，無法登記。');
+   return;
+  }
  }
  if('operations' in request&&request.operations.some(op=>op.kind!=='income'&&op.kind!=='set-bag'&&(op.kind!=='observe-craft'||versionId!==MANUAL_CONTRACT)))throw Error('Gameplay transfer rules not verified');
 }
@@ -38,7 +44,7 @@ export function isManualInventory(value:unknown,bag:Counts,known?:ReadonlySet<st
   if(journal.format!=='ro-manual-inventory-v1'||!Array.isArray(journal.state.history))return false;
   const state=createInventoryLedger(journal.origin.bag,{},true);
   if(canonicalJson(state)!==canonicalJson(journal.origin))return false;
-  return matchesInventoryHistory(state,journal.state,registry,(request,version,current)=>manualRequest(request,version,current,known))&&sameBag(journal.state.bag,bag);
+  return matchesInventoryHistory(state,journal.state,registry,(request,version,current)=>manualRequest(request,version,current,known,true))&&sameBag(journal.state.bag,bag);
  }catch{return false;}
 }
 export type IncomeOption=Readonly<{key:string;name:string;baseName:string;version:string}>;

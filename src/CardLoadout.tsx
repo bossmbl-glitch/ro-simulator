@@ -250,9 +250,9 @@ function validDraftForRules(draft:unknown,rules:LapRules):draft is Draft {
    (settings.baselineCards === undefined || recordOf(settings.baselineCards,stringValue)) &&
    validWeaponPlan(draft);
 }
-export function isBackup(value:unknown,rules:LapRules,known?:ReadonlySet<string>):value is Backup {
+export function isBackup(value:unknown,rules:LapRules):value is Backup {
  const validDraft=(draft:unknown)=>validDraftForRules(draft,rules);
- return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>,known)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
+ return isRecord(value) && (value.gearFavorites===undefined||isGearFavorites(value.gearFavorites)) && (value.inventoryJournal===undefined||isManualInventory(value.inventoryJournal,value.owned as Record<string,number>)) && (value.characters===undefined||isSimulationWorkspace(value.characters,(d):d is Draft=>validDraftForRules(d,rules))) && validDraft(value.draft) && Array.isArray(value.saves) &&
   value.saves.length === 4 && value.saves.every(save =>
    save === null || (isRecord(save) && stringValue(save.name) && validDraft(save.draft))) &&
   (value.cardPrices === undefined || recordOf(value.cardPrices,priceValue)) &&
@@ -301,7 +301,7 @@ function readStorage(cards:Card[],rules:LapRules,raw:string|null):Storage&{readE
    saves:data.saves?.map(save => save && {...save,draft:migrateDraft(save.draft)}),
    raidRecipes:data.raidRecipes,
    cardPrices:recordOf(data.cardPrices,priceValue) ? data.cardPrices : undefined,
-   owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
+   owned:data.inventoryJournal!==undefined?data.owned:Object.fromEntries(Object.entries(data.owned ?? {}).map(([key,count]) =>
     [versionKey(key,data.draft?.lap ?? 1),count])),
   };
  } catch { return {readError:'存檔無法完整讀取，已停止自動儲存，原始資料仍保留。'}; }
@@ -493,7 +493,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   .map(option => [option.key,UNQUOTED_FIFTH_TIER_POINTS])),[options,rules.max]);
  const recipes = useMemo(() => loadoutRecipes(options,rules),[options,rules]);
  const byKey = useMemo(() => new Map(options.map(option => [option.key,option])),[options]);
- const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{},new Set(byKey.keys()))?stored.inventoryJournal:null;}catch{return null;}});
+ const [inventoryJournal,setInventoryJournal]=useState<ManualInventoryJournal|null>(()=>{try{return stored.inventoryJournal===undefined?createManualInventory(stored.owned??{}):isManualInventory(stored.inventoryJournal,stored.owned??{})?stored.inventoryJournal:null;}catch{return null;}});
  const metrics = useMemo(() => [...new Set(options.flatMap(option => [...option.metrics.keys()]))]
   .sort((a,b) => metricLabel(a).localeCompare(metricLabel(b),'zh-TW')),[options]);
  const draft:Draft = {off,extra,equipmentGs,gearLoadout,statPlan,talentBuilds,...(Object.keys(recordedSkillLevels).length?{recordedSkillLevels}:{}),...(dummyPreferences?{dummyPreferences}:{}),ascensionTargets,selected,locked,required:requiredCards,...context,settings,minimums,preserve,weaponPlans};
@@ -889,6 +889,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function commitInventoryState(updated:ManualInventoryJournal):void {
   if(readError)throw Error('原始存檔尚待修復，未寫入卡冊。');
+  // A frozen receipt can outlive the catalog. Even undo must not move an unrecognized version.
+  const latest=updated.state.history.at(-1);
+  if(latest?.changes.some(c=>c.resource==='bag'?!byKey.has(c.key):c.resource==='socket'&&
+   [c.before,c.after].some(slot=>slot&&!byKey.has(slot.cardKey))))throw Error('原始卡片版本待查，未更動卡冊與孔位。');
   const nextOwned={...updated.state.bag};
   try {
    // Keep the journal and counts in a single existing localStorage snapshot;
@@ -1028,7 +1032,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  }
  function restoreBackup(parsed:unknown,confirmReplace:boolean) {
   const backup=isRecord(parsed)&&parsed.format===backupFormat ? parsed.data : undefined;
-  if(!isBackup(backup,rules,new Set(byKey.keys())))return 'invalid';
+  if(!isBackup(backup,rules))return 'invalid';
   const currentCount=Object.keys(characters.profiles).length,nextCount=Object.keys(backup.characters?.profiles??{}).length;
   let localFavorites:GearFavorite[]=[];let invalidFavorites=false;
   try{localFavorites=readFavoriteEnvelope(localStorage).favorites;}catch{invalidFavorites=true;}
