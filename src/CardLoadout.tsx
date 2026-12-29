@@ -1,3 +1,4 @@
+import {PhysicalComparison} from './PhysicalComparison';
 import {PhysicalInventory} from './PhysicalInventory';
 import {InventoryIncome} from './InventoryIncome';
 import {CardbookValuation} from './CardbookValuation';
@@ -1200,6 +1201,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     <button onClick={() => {clearInventoryLink();setShowInventory(false);}}>返回模擬插卡</button>
    </header>
    {inventoryJournal&&<PhysicalInventory journal={inventoryJournal} options={byKey} onCommit={commitInventoryState}/>}
+   <PhysicalComparison state={readError?undefined:inventoryJournal?.state} cards={cards} rules={rules} gearItems={gearItems} stages={stages}
+    roles={[{id:'current:'+characters.activeId,name:'目前工作區 · '+(activeSnapshotProfile?.name??'未另存'),draft,rulesVersionId:characters.activeId?activeSnapshotProfile?.rulesVersionId??'':CURRENT_MODEL},
+     ...Object.values(characters.profiles).filter(p=>p.id!==characters.activeId).map(p=>({...p,id:'profile:'+p.id}))]}/>
    <InventoryIncome journal={inventoryJournal} options={options.map(o=>({key:o.key,name:o.name,baseName:o.card.name,version:o.version}))} onCommit={updated=>{commitInventoryState(updated);stopFit();setFit(null);setUndo(null);}}/>
    <CardbookValuation journal={inventoryJournal} options={options} manualPrices={cardPrices}/>
    <MultiRoleDemand roles={Object.values(characters.profiles).map(role=>({...role,draft:role.id===characters.activeId?draft:role.draft}))}
