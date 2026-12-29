@@ -35,7 +35,7 @@ test('4144 only first explicit revival, 4403 exact cooldown context, 4131 no gue
  assert.ok(unknown.rows.every(row=>row.status==='unknown'));
 });
 test('unsupported common choice/batch remains only projection preview; missing fields stay omissions',()=>{
- const out=r(27125,'hurt',{confirmedHit:true,confirmedHpLoss:10});
+ const out=r(4342,'dodge',{eligible:true,successful:true});
  assert.equal(out.runner,'preview-only');assert.equal(out.rows.length,0);assert.ok(out.projection.events.length>1);
  const v2=r(4430,'kill',{targetKind:'normal'});assert.equal(v2.runner,'preview-only');assert.equal(v2.projection.batch,null);
  const missing=r(4145,'cast');assert.equal(missing.runner,'preview-only');assert.equal(missing.projection.events.length,1);assert.ok(missing.projection.omissions.length>0);
@@ -411,4 +411,68 @@ test('tidal range coefficient and charm current targets require exact independen
  assert.equal(r(4674,'hit',{...charm,activeCharmIds:undefined}).rows.filter(x=>x.detail.kind==='control').length,0);
  assert.equal(r(4674,'hit',{...charm,activeCharmIds:['enemy']}).rows.filter(x=>x.detail.kind==='control').length,0);
  assert.equal(r(4674,'hit',{...charm,confirmedHit:undefined}).runner,'preview-only');
+});
+test('eclipse/bee explicit rate windows need key state, count and stable assumptions; never generate damage',()=>{
+ for(const id of [4457,4509]){
+  const fields={keyEffectActive:false,activeCount:1,confirmedThroughout:true,windowDuration:1,referenceDpsBasis:100,statFraction:.2};
+  const out=r(id,'rate-window',fields);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='rate').length,2);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,'rate-window',{...fields,keyEffectActive:undefined}).rows.filter(x=>x.detail.kind==='rate').length,0);
+  assert.throws(()=>r(id,'rate-window',{...fields,windowDuration:3}),/windows/);
+ }
+ const a=r(4457,'hurt',{confirmedHurt:true,eligible:true,confirmedHpLoss:10,activeCount:1,keyEffectActive:false});
+ assert.equal(a.rows.filter(x=>x.detail.kind==='state').length,2);
+ const b=r(4509,'dodge',{successful:true,eligible:true,activeCount:1,newBeeObserved:true,keyEffectActive:false});
+ assert.equal(b.rows.filter(x=>x.detail.kind==='state').length,2);
+});
+test('energy storage is independent explicit state, only independently confirmed discharge can damage',()=>{
+ for(const id of [4342,4676]){
+  const fields={confirmedHurt:true,eligible:true,maxHp:100,energyBefore:10,energyBasisKind:'actual-hp-loss',basisFor:id,basisConfirmed:true,damageBasis:100,areaCenterId:'center',geometryFor:id,radiusTargets:[target],dischargeConfirmed:true,shieldAmountConfirmed:15};
+  const out=r(id,'hurt',fields);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='energy').length,2);
+  assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+  assert.equal(r(id,'hurt',{...fields,dischargeConfirmed:false}).rows.filter(x=>x.detail.kind==='damage').length,0);
+  assert.equal(r(id,'hurt',{...fields,energyBefore:undefined}).rows.filter(x=>x.detail.kind==='energy').length,0);
+ }
+});
+test('summon identity must be explicitly confirmed, no overlapped reset or generated attacks',()=>{
+ const fields={targetKind:'normal',cause:'ordinary',rollByCard:{27025:0},liveSummons:0,summonConfirmed:true};
+ const out=r(27025,'kill',fields,{kind:'count',firstAt:1,count:2,every:11});
+ assert.equal(out.rows.filter(x=>x.detail.kind==='summon').length,2);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.equal(r(27025,'kill',{...fields,summonConfirmed:undefined}).rows.filter(x=>x.detail.kind==='summon').length,0);
+ assert.throws(()=>r(27025,'kill',fields),/Overlapping/);
+});
+test('flame HP owner and paired shield grant/break must be explicit',()=>{
+ const flame={confirmedHit:true,confirmedHpLoss:10,readyByCard:{27125:true},rollByCard:{27125:0},flameOwner:'player',flameBasisAmount:100,basisConfirmed:true,geometryFor:27125,radiusTargets:[target]};
+ assert.equal(r(27125,'hurt',flame).rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(27125,'hurt',{...flame,flameOwner:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const fields={confirmedHit:true,confirmedHpLoss:10,readyByCard:{27224:true},maxHp:100,existingShield:false,shieldGrantConfirmed:true,linkedConfirmed:true,basisFor:27224,damageBasis:100,basisConfirmed:true,geometryFor:27224,radiusTargets:[target]};
+ const shield=repeat(27224,'hurt-shield-break',fields,{kind:'count',firstAt:1,count:2,every:7},{linkedDelay:1});
+ const out=runRepeatReference(shield);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='shield').length,2);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(runRepeatReference({...shield,fields:{...fields,linkedConfirmed:false}}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ assert.throws(()=>r(27224,'hurt',fields),/Repeated shield grants/);
+});
+test('dragon prior gap and single explicit serpent tick/cycle identity, never generates other ticks',()=>{
+ const fields={eligible:true,priorOpportunityGap:8,originConfirmed:true,forwardTargetConfirmed:true,basisFor:300019,damageBasis:100,basisConfirmed:true,geometryFor:300019,radiusTargets:[target]};
+ const dragon=r(300019,'dragon-opportunity',fields,{kind:'count',firstAt:8,count:2,every:8});
+ assert.equal(dragon.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(r(300019,'dragon-opportunity',{...fields,priorOpportunityGap:undefined}).rows.filter(x=>x.detail.kind==='damage').length,0);
+ const serpent=repeat(300195,'cycle-tick',{eligible:true,priorOpportunityGap:10,linkedConfirmed:true,firstTickDelay:1,tickIndex:1,originConfirmed:true,basisFor:300195,damageBasis:100,basisConfirmed:true,geometryFor:300195,radiusTargets:[target]},{kind:'count',firstAt:10,count:2,every:10},{linkedDelay:1});
+ const out=runRepeatReference(serpent);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='cycle').length,2);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='tick').length,2);
+ assert.equal(out.rows.filter(x=>x.detail.kind==='damage').length,2);
+ assert.equal(runRepeatReference({...serpent,fields:{...serpent.fields,linkedConfirmed:false}}).rows.filter(x=>x.detail.kind==='damage').length,0);
+});
+test('nightmare exact per-target before-state and opening-only Poring never repeats',()=>{
+ const fields={targetId:'enemy',targetKind:'normal',targetAlive:true,eligible:true,confirmedHit:true,markStacks:5,markActive:true};
+ assert.equal(r(4590,'hit',fields).rows.filter(x=>x.detail.kind==='control').length,2);
+ assert.equal(r(4590,'hit',{...fields,markActive:undefined}).rows.filter(x=>x.detail.kind==='control').length,0);
+ assert.equal(r(4590,'hit',{...fields,targetKind:'boss'}).rows.filter(x=>x.detail.kind==='control').length,0);
+ assert.throws(()=>r(4001,'entry',{openingMode:'expedition',entryKind:'first'}),/opening-only/);
+ assert.equal(repeatRunnerSupports(4001,'entry'),false);
 });

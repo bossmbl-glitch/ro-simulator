@@ -3,7 +3,7 @@
  * reference handler. Never imports a V2 capture/ledger or adds DPS. */
 import {buildExplicitReferenceScenario,projectExplicitScenarioForEffect,EXPLICIT_SCENARIO_SCHEMA,
  type CommonAssumptions,type CommonEventKind,type ExplicitSchedule,type ExplicitScenarioPlan,type ExplicitProjection,type ExplicitSeries} from './effect-v3-explicit-scenario.ts';
-import {simulateEffectV3,EFFECT_V3_SCHEMA,type EffectV3CardInput,type EffectV3Mode,type EffectV3Event,type EffectV3TraceRow} from './effect-v3-event-contract.ts';
+import {simulateEffectV3,resolveEffectV3Card,EFFECT_V3_SCHEMA,type EffectV3CardInput,type EffectV3Mode,type EffectV3Event,type EffectV3TraceRow} from './effect-v3-event-contract.ts';
 import {simulateEffectV3CastBatch,EFFECT_V3_CAST_SCHEMA,type CastBatchEvent,type CastBatchTraceRow} from './effect-v3-cast-batch.ts';
 import {replayEffectHitBatch,EFFECT_HIT_SCHEMA,type EffectHitEvent,type EffectHitTraceRow} from './effect-v3-hit-batch.ts';
 import {simulateEffectV3FinalBatch,EFFECT_V3_FINAL_SCHEMA,type FinalBatchEvent,type FinalTraceRow} from './effect-v3-final-batch.ts';
@@ -20,8 +20,8 @@ import {simulateEffectV3BoundlessThird,EFFECT_V3_BOUNDLESS_THIRD_SCHEMA,type Bou
 import {simulateTimedEffectsV3,type TimedEffectEvent,type TimedEffectRow} from './effect-v3-timed.ts';
 import {simulateExtraTimedEffectsV3,type ExtraTimedEvent,type ExtraTimedRow} from './effect-v3-extra-timed.ts';
 import {HERO_BASE_CARD} from './card-abilities.ts';
-export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209,4367,4526,4529,4582,4592,4242,4407,4698,27298,27360,4392,4419,4508,4591,27225,27306,300145,300148,4674] as const;
-export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit'|'grant-break'|'spawn-sting';
+export const REPEAT_REFERENCE_RUN_IDS=[4144,4145,4357,4403,4131,4988,4996,4994,4995,4363,4305,4318,4458,4472,4134,4980,4638,4137,4146,4991,300199,300272,4686,4688,4143,4372,4197,4490,4983,4510,4516,4525,4672,4607,4376,4669,4681,4684,4683,300244,300249,27328,27308,4692,4123,4399,4685,4687,27310,27329,27304,4354,4690,27209,4367,4526,4529,4582,4592,4242,4407,4698,27298,27360,4392,4419,4508,4591,27225,27306,300145,300148,4674,4457,4509,4342,4676,27025,27125,27224,300019,300195,4590] as const;
+export type RepeatChoice=CommonEventKind|'ready-cast'|'move-hit'|'grant-break'|'spawn-sting'|'hurt-shield-break'|'cycle-tick';
 export type RepeatPlanInput={card:EffectV3CardInput;duration:number;mode:EffectV3Mode;actor:'player'|'mercenary';
  choice:RepeatChoice;schedule:ExplicitSchedule;fields?:CommonAssumptions;castDelay?:number;hitDelay?:number;linkedDelay?:number};
 export type RepeatReferenceResult={plan:ExplicitScenarioPlan;projection:ExplicitProjection;runner:'executed'|'preview-only';
@@ -41,6 +41,7 @@ const compatible:Readonly<Record<number,readonly RepeatChoice[]>>={
  4354:['dodge'],4690:['hurt'],27209:['hit','poison-tick'],
  4367:['hit'],4526:['hit'],4529:['hit'],4582:['hit'],4592:['hit'],4242:['hurt'],4407:['kill'],4698:['hit'],27298:['hit'],27360:['hit'],
  4392:['turret-shot'],4419:['shield-grant','grant-break'],4508:['bee-spawn','spawn-sting'],4591:['cone-cast'],27225:['time-rift-cast'],27306:['holy-ray'],300145:['hex-apply'],300148:['hit'],4674:['hit'],
+ 4457:['hurt','rate-window'],4509:['dodge','rate-window'],4342:['hurt'],4676:['hurt'],27025:['kill'],27125:['hurt'],27224:['hurt','hurt-shield-break'],300019:['dragon-opportunity'],300195:['serpent-opportunity','cycle-tick'],4590:['hit'],
 };
 export const repeatRunnerSupports=(canonical:number,choice?:RepeatChoice)=>choice===undefined?
  (REPEAT_REFERENCE_RUN_IDS as readonly number[]).includes(canonical):compatible[canonical]?.includes(choice)??false;
@@ -51,6 +52,7 @@ function shift(schedule:ExplicitSchedule,delta:number):ExplicitSchedule{
 }
 export function buildRepeatReferencePlan(input:RepeatPlanInput){
  const canonical=repeatCanonicalId(input.card.catalogId),fields=input.fields??{};
+ if(canonical===4001)throw Error('4001 is a single opening-only reference; use its dedicated entry form');
  let series:ExplicitSeries[];
  if(input.choice==='ready-cast'){
   if(canonical!==4145||input.castDelay===undefined)throw Error('Ready/cast paired schedule requires exact card and explicit delay');
@@ -72,8 +74,25 @@ export function buildRepeatReferencePlan(input:RepeatPlanInput){
    {id:parent,schedule:input.schedule,template:{kind:shield?'shield-grant':'bee-spawn',fields:{eligible:fields.eligible,maxHp:fields.maxHp}}},
    {id:child,schedule:shift(input.schedule,input.linkedDelay),template:{kind:shield?'shield-break':'bee-sting',fields:{...fields,eligible:fields.linkedConfirmed,linkedSeriesId:parent}}},
   ];
+ }else if(input.choice==='hurt-shield-break'||input.choice==='cycle-tick'){
+  const shield=input.choice==='hurt-shield-break';
+  if(canonical!==(shield?27224:300195)||input.linkedDelay===undefined||input.linkedDelay<=0)throw Error('Explicit linked positive delay and exact card required');
+  const parent=shield?'hurt':'cycle',child=shield?'break':'tick';
+  series=[
+   {id:parent,schedule:input.schedule,template:{kind:shield?'hurt':'serpent-opportunity',fields}},
+   {id:child,schedule:shift(input.schedule,input.linkedDelay),template:{kind:shield?'shield-break':'serpent-tick',fields:{...fields,eligible:fields.linkedConfirmed,linkedSeriesId:parent,linkedDelay:input.linkedDelay}}},
+  ];
  }else series=[{id:'manual',schedule:input.schedule,template:{kind:input.choice,fields}}];
  const plan=buildExplicitReferenceScenario({schema:EXPLICIT_SCENARIO_SCHEMA,mode:input.mode,actor:input.actor,duration:input.duration,series});
+ if(canonical===27224&&input.choice==='hurt'&&plan.events.length>2)throw Error('Repeated shield grants require explicitly paired break events');
+ if(canonical===27025&&fields.summonConfirmed===true){
+  const life=resolveEffectV3Card(input.card)?.params.life,events=plan.events.slice(1);
+  if(life!==undefined&&events.some((e,i)=>i>0&&e.time-events[i-1].time<life-1e-8))throw Error('Overlapping summoned-entity assumptions require separate exact state events; do not infer resets');
+ }
+ if(input.choice==='rate-window'&&fields.windowDuration!==undefined){
+  const events=plan.events.slice(1);
+  if(fields.windowDuration<=0||events.some((e,i)=>e.time+fields.windowDuration!>input.duration||i>0&&events[i-1].time+fields.windowDuration!>e.time))throw Error('Explicit rate windows must fit duration and not overlap');
+ }
  return {plan,projection:projectExplicitScenarioForEffect(plan,input.card.catalogId)};
 }
 export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):RepeatReferenceResult{
@@ -108,7 +127,7 @@ export function runRepeatReference(input:RepeatPlanInput,cardStep=1_000_000):Rep
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張生存參考（不含套裝），未生成治療或攻擊事件；未改變角色或戰報。'};
  }
  if(projection.batch==='dodge'){
-  const result=replayEffectDodgeBatch({schema:EFFECT_DODGE_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly DodgeEffectEvent[]});
+  const result=replayEffectDodgeBatch({schema:EFFECT_DODGE_SCHEMA,mode:projection.mode,cards:[card],events:projection.events as readonly DodgeEffectEvent[],activeKeys:[4457,4509].includes(projection.canonicalId)&&input.fields?.keyEffectActive!==undefined?(input.fields.keyEffectActive?[projection.canonicalId===4457?'b1k_spore':'b1k_hour']:[]):undefined});
   return {plan,projection,runner:'executed',rows:result.rows,unresolved:result.unresolved.map(row=>row.reason),note:'單張閃避／受傷參考，未生成閃避、攻擊或替身爆炸事件；未改變角色或戰報。'};
  }
  if(projection.batch==='kill'){

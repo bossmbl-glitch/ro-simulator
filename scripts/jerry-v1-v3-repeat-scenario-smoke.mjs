@@ -331,14 +331,50 @@ await withPreview({},async(browser,base)=>{
    await panel.getByLabel('明確目前魅惑目標狀態').selectOption('none');await panel.getByLabel('指定隨機值').fill('0');result=await clickResult(panel);
    assert.equal(await result.getByText(/控制：scenario-target · 魅惑/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
 
-   ({panel}=await open(27125));await config(panel,'hurt');
-   await panel.getByLabel('明確事件已命中').selectOption('yes');
-   await panel.getByLabel('已確認 HP 損失').fill('10');
+   for(const id of [4457,4509]){
+    ({panel}=await open(id));await config(panel,'rate-window');await panel.getByLabel('是否明確有啟用相關鑰匙特效').selectOption('no');
+    await panel.getByLabel('全窗口明確有效堆疊／蜂數').fill('1');await panel.getByLabel('整個穩定窗口持續').fill('1');await panel.getByLabel('獨立假設顯示公式 DPS 基準').fill('100');
+    await panel.getByLabel('明確正規化持續傷害／閃避比率').fill('.2');await panel.getByLabel('全窗口狀態與基準明確固定').selectOption('yes');
+    result=await clickResult(panel);assert.equal(await result.getByText(/顯示比率窗口/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   }
+   for(const id of [4342,4676]){
+    ({panel}=await open(id));await config(panel,'hurt');await panel.getByLabel(/^明確受傷/).selectOption('yes');await panel.getByLabel('明確符合事件資格').selectOption('yes');
+    await panel.getByLabel('最大 HP').fill('100');await panel.getByLabel('明確此受擊前儲能量').fill('10');await panel.getByLabel('明確儲能輸入來源').selectOption('actual-hp-loss');
+    await independentBasis(panel);await panel.getByLabel('明確全滿後已釋放').selectOption('yes');await panel.getByLabel('明確效果中心／路徑起點 ID').fill('center');await radius(panel);
+    if(id===4676)await panel.getByLabel('明確已取得護盾量').fill('15');
+    result=await clickResult(panel);assert.equal(await result.getByText(/獨立儲能/).count(),2);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   }
+   ({panel}=await open(27025));await config(panel,'kill','2','1','11','30');await panel.getByLabel(/^目標類型/).selectOption('normal');await panel.getByLabel('明確擊殺來源').selectOption('ordinary');
+   await panel.getByLabel('指定隨機值').fill('0');await panel.getByLabel('明確每次擊殺前存活召喚數').fill('0');await panel.getByLabel('明確確認此情境的召喚實例').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/明示召喚情境/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({panel}=await open(27125));await config(panel,'hurt');await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('已確認 HP 損失').fill('10');await ready(panel);await radius(panel);
+   await panel.getByLabel('指定隨機值').fill('0');await panel.getByLabel('明確最大HP基準歸屬').selectOption('player');await panel.getByLabel('明確該歸屬最大 HP').fill('100');await panel.getByLabel('明確確認最大HP基準').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(27224));await config(panel,'hurt-shield-break','2','1','7','30');await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('已確認 HP 損失').fill('10');
+   await ready(panel);await panel.getByLabel('最大 HP').fill('100');await panel.getByLabel('明確此受擊前是否已有護盾').selectOption('no');await panel.getByLabel('明確此情境授盾事件').selectOption('yes');
+   await panel.getByLabel('明確確認每次連結的後事件').selectOption('yes');await panel.getByLabel('每次明示前事件後明示連結事件延遲').fill('1');await independentBasis(panel);await radius(panel);
+   result=await clickResult(panel);assert.equal(await result.getByText(/主人護盾/).count(),2);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(300019));await config(panel,'dragon-opportunity','2','8','8','30');await confirmedEvent(panel);await panel.getByLabel('明確距前次機會時間差').fill('8');
+   await radius(panel);await independentBasis(panel);await panel.getByLabel('明確確認效果起點').selectOption('yes');await panel.getByLabel('明確此目標位於前方').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(300195));await config(panel,'cycle-tick','2','10','10','30');await confirmedEvent(panel);await panel.getByLabel('明確距前次機會時間差').fill('10');
+   await panel.getByLabel('明確確認每次連結的後事件').selectOption('yes');await panel.getByLabel('每次明示前事件後明示連結事件延遲').fill('1');await panel.getByLabel('明確此循環 tick 序次').fill('1');await panel.getByLabel('明確首次 tick 相對循環起點延遲').fill('1');
+   await radius(panel);await independentBasis(panel);await panel.getByLabel('明確確認效果起點').selectOption('yes');
+   result=await clickResult(panel);assert.equal(await result.getByText(/明確 tick 序次/).count(),2);assert.equal(await result.getByText(/單次參考傷害：radius-target/).count(),2);
+   ({panel}=await open(4590));await config(panel,'hit');await hit(panel);await panel.getByLabel('明確事件已命中').selectOption('yes');await panel.getByLabel('明確目標存活').selectOption('yes');
+   await panel.getByLabel('明確此目標命中前標記層數').fill('5');await panel.getByLabel('明確標記是否仍有效').selectOption('yes');result=await clickResult(panel);
+   assert.equal(await result.getByText(/控制：scenario-target · 睡眠/).count(),2);assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
+   ({card:detail,panel}=await open(4001));assert.match(await panel.innerText(),/不提供重複進場試算/);assert.equal(await panel.getByLabel('重複事件類型').count(),0);
+   assert.ok(await detail.locator('[data-v3-reference="4001"]').count()>=1,'single opening reference remains');
+
+   ({panel}=await open(4342));await config(panel,'dodge');
+   await panel.getByLabel('明確成功閃避').selectOption('yes');
+   await panel.getByLabel('明確符合事件資格').selectOption('yes');
    result=await clickResult(panel);assert.match(await result.innerText(),/僅投影預覽（未執行處理器）/);
    assert.doesNotMatch(await result.innerText(),/單次參考傷害/);
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),before,'scenario must not mutate saves');
    assert.deepEqual(errors,[]);
-   console.log('PASS 73 repeat handlers + generic preview / '+width+'px');
+   console.log('PASS 83 repeat handlers + 4001 opening-only + generic preview / '+width+'px');
   }finally{await context.close();}
  }
 });
