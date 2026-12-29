@@ -1,5 +1,7 @@
 import {excludedEffects,sourceStatus} from './dummy-v2-status';
 import {DummyV2Diagnostics} from './DummyV2Diagnostics';
+import {DummyV2Compare} from './DummyV2Compare';
+import type {V2CompareConfig} from './dummy-v2-candidates';
 import {useState} from 'react';
 import type {CardOption} from './card-loadout';
 import type {V2Scene} from './dummy-v2-scene';
@@ -15,12 +17,12 @@ const fields={
 type Field=keyof typeof fields;
 type Props={
  base:Omit<V2Scene,Exclude<Field,'jerrySignature'>|'catalogIds'|'abilities'|'unmodeledCards'>;
- cards:CardOption[];cardStep:number;measured:string;panelHp?:number;reference:number;
+ cards:CardOption[];cardStep:number;measured:string;panelHp?:number;reference:number;compareConfig?:V2CompareConfig;
  selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;
 };
 const format=(n:number)=>n>0&&n<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 
-export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,reference,selected,saveSnapshot}:Props){
+export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,reference,selected,saveSnapshot,compareConfig}:Props){
  const [values,setValues]=useState<Record<Field,string>>({playerHp:'',primaryHp:'',playerMaxHp:'',rawGearCardFlee:'',hurtGap:'',incomingDamage:'',jerrySignature:''});
  const [confirmed,setConfirmed]=useState(false);
  const [error,setError]=useState('');
@@ -88,6 +90,7 @@ export default function DummyV2Preview({base,cards,cardStep,measured,panelHp,ref
      <li key={k}>{sourceNames[k]}：{sourceStatus(pair.jerry,k,format)}／{sourceStatus(pair.reference,k,format)}</li>)}</ul>
    </details>
   </div>}
+  {pair&&compareConfig&&<DummyV2Compare key={generation+':'+compareConfig.identity} pair={pair} config={compareConfig}/>}
   {pair&&<DummyV2Diagnostics key={generation} pair={pair} controls={{...values,trialId:'',measured}}/>}
  </section>;
 }
