@@ -1441,7 +1441,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
-     <TrainingDummy previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
+     <TrainingDummy records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} saveSnapshot={saveDummySnapshot}
       skillBonus={skillBonus} compareWeapons={compareWeapons}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
