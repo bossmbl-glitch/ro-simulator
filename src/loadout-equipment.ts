@@ -1,4 +1,5 @@
 import type {Equipment,Stage} from './types.ts';
+import type {Coefficients} from './difficulty-rule-comparison.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './equipment-gs.ts';
@@ -40,11 +41,11 @@ export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
  return options;
 }
 
-export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip)){
- const ordinary=equipmentAffixChoices(item,version,grip,affixMultiplier);
+export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip),coefficients?:Coefficients){
+ const ordinary=equipmentAffixChoices(item,version,grip,affixMultiplier,coefficients?.multiplier);
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
- const difficulty=difficultyAffixOptions(item,version,grip,affixMultiplier);
+ const difficulty=difficultyAffixOptions(item,version,grip,affixMultiplier,coefficients);
  // Use the displayed tier for seal values. Each affix keeps its own unit.
  const sealValue=version ? String(version.tier*affixMultiplier) : '';
  return {
@@ -68,28 +69,28 @@ export function resolveLoadoutAffix(entry:string,options:ReturnType<typeof loado
  return {name:found?.name ?? line.slice(1),text:found?.value ? found.name+' +'+found.value+found.unit : undefined};
 }
 
-export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip) {
+export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients) {
  const version=loadoutGearVersions(item,stages).find(option=>gearVersionKey(option)===gear.version);
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
- const affixOptions=loadoutAffixOptions(item,version,grip);
+ const affixOptions=loadoutAffixOptions(item,version,grip,undefined,coefficients);
  const activeAffixes=gear.affixes.filter(entry=>{
   const {source}=readGearAffix(entry);
   return !isOptionalGearAffixSource(source)||!gear.disabledAffixSources?.includes(source);
  });
  const resolved=activeAffixes.map(entry=>resolveLoadoutAffix(entry,affixOptions));
  const affixes=resolved.flatMap(({text})=>text?[text]:[]);
- const legacyOptions=loadoutAffixOptions(item,version,grip,1);
+ const legacyOptions=loadoutAffixOptions(item,version,grip,1,coefficients);
  const legacyAffixes=activeAffixes.flatMap(entry=>{
   const {text}=resolveLoadoutAffix(entry,legacyOptions);
   return text?[text]:[];
  });
- const base=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier:1,affixes,legacyAffixes}) : null;
- const refined=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier,affixes,legacyAffixes}) : null;
+ const base=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier:1,affixes,legacyAffixes},coefficients?.multiplier) : null;
+ const refined=version ? equipmentGsRules(item,version,gear.quality,undefined,grip,{multiplier,affixes,legacyAffixes},coefficients?.multiplier) : null;
  const baseRule=base?.rules[job];
  const scoreRule=refined?.rules[job];
- const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier) : []),
-  ...[...fixedEquipmentEffects(item,version),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
+ const effects = [...(version ? equipmentBaseStats(item,version,gear.quality,multiplier,coefficients?.multiplier) : []),
+  ...[...fixedEquipmentEffects(item,version,coefficients?.multiplier),...affixes].map(effect=>scaleEquipmentEffect(effect,multiplier))];
  const observed = new Map<string,string>();
  for (const [key,label] of gearPanelStatFields) {
   const value = gear.panelStats?.[key];

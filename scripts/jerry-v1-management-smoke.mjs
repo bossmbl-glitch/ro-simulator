@@ -122,12 +122,23 @@ await withPreview({},async(browser,base)=>{
    const baseTable=baseGear.getByRole('table',{name:'裝備基礎GS及屬性差異',exact:true});
    await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
    assert.equal(await baseTable.count(),0);
+   await roleImpact.getByText('同配置四武器方案 GS 差異',{exact:true}).click();
+   const roleGs=roleImpact.getByRole('region',{name:'同配置角色GS版本試算',exact:true});
+   const roleCalc=roleGs.getByRole('button',{name:'試算同配置四方案 GS',exact:true});
+   const roleTable=roleGs.getByRole('table',{name:'同配置四方案GS差異',exact:true});
+   assert.equal(await roleTable.count(),0);await roleCalc.click();await roleTable.waitFor();
+   assert.equal(await roleTable.locator('[data-role-model-delta]').count(),0);
+   assert.match(await roleTable.innerText(),/任一版本難度係數待核/);
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    const known={...candidate,id:'fixture:coefficient',entries:{'difficulty:5':{status:'known',value:{id:5,name:'合成難度',suffix:'・合成難度',multiplier:1.5,affixMultiplier:2.5},evidence:candidate.evidence}}};
    await input.fill(JSON.stringify(known));await preview.click();
    assert.match(await difficulty5.innerText(),/×1\.13 → ×1\.5/);
    assert.match(await difficulty5.innerText(),/×2\.3 → ×2\.5/);
    await baseTable.waitFor();
+   assert.equal(await roleTable.count(),0);await roleCalc.click();await roleTable.waitFor();
+   assert.equal(await roleTable.getByRole('row').count(),5);
+   assert.ok(Number(await roleTable.locator('[data-role-model-delta]').getAttribute('data-role-model-delta'))>0);
+   assert.match(await roleTable.innerText(),/裝備 1\/.*小計/);
    assert.equal(await baseTable.getByRole('row').count(),7);
    for(const label of ['DEF','基礎 GS（近戰）']){
     const delta=baseTable.getByRole('row').filter({hasText:label}).locator('[data-base-gs-delta]');
@@ -138,9 +149,10 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    await input.fill(JSON.stringify({...known,id:'fixture:bad-coefficient',entries:{'difficulty:5':{...known.entries['difficulty:5'],value:{...known.entries['difficulty:5'].value,id:4}}}}));await preview.click();
    assert.match(await difficulty5.innerText(),/數值或格式待核，不計算差異/);
-   assert.equal(await baseTable.count(),0);
+   assert.equal(await baseTable.count(),0);assert.equal(await roleTable.count(),0);
+   await roleCalc.click();await roleTable.waitFor();assert.equal(await roleTable.locator('[data-role-model-delta]').count(),0);
    await baseGear.getByText(/任一版本規則、裝備或品質待核/).waitFor();
-   console.log('PASS role base version model '+width+'px: exact item and quality, unknown/malformed candidates blocked, no role write');
+   console.log('PASS role base and configured GS version model '+width+'px: exact item and quality, unknown/malformed candidates blocked, no role write');
 
    await page.getByRole('button',{name:'取消候選',exact:true}).click();
    assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),fixtureLoadout);

@@ -1,6 +1,6 @@
 import {resolveRule,type VersionRegistry} from './version-core.ts';
 
-type Coefficients={multiplier:number;affixMultiplier:number};
+export type Coefficients={multiplier:number;affixMultiplier:number};
 type Pair={a:number;b:number;relativePct:number|null};
 function coefficients(value:unknown,id:number,exact=false):Coefficients|null{
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
