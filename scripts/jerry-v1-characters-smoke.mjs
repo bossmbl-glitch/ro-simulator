@@ -131,6 +131,20 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.activeId===null);
    assert.deepEqual(await readRoles(),{...original,activeId:null});
    assert.ok(await profiles.getByRole('button',{name:'新增模擬角色'}).isEnabled());
+   // Unsupported saved roles must remain reviewable after leaving them, without loading
+   // their draft into the current model or modifying the workspace/card book.
+   const rawBeforeReview=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await profiles.getByText('未接入版本的歷史紀錄',{exact:true}).click({timeout:3000});
+   const archive=profiles.locator('[data-readonly-role-history]');
+   assert.equal(await archive.count(),1);
+   await archive.locator('summary').first().click();
+   assert.match(await archive.innerText(),/fixture:old/);
+   await archive.getByText('當時手填技能等級（1 筆）',{exact:true}).click();
+   assert.match(await archive.locator('[data-history-job="warlock"][data-history-skill="comet"]').innerText(),/Lv\.12/);
+   assert.equal(await archive.getByRole('button',{name:/還原/}).count(),0);
+   assert.equal(await roleSelect.inputValue(),'');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),rawBeforeReview);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);console.log('PASS characters '+width+'px: profiles, snapshots, reload, v1 backup, unchanged bag');
   }finally{await context.close();}
  }

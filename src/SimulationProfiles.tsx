@@ -55,9 +55,11 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
  const copy=(value:T):T=>JSON.parse(JSON.stringify(value));
  const active=workspace.activeId?workspace.profiles[workspace.activeId]:undefined;
  const readOnly=!!active&&active.rulesVersionId!==CURRENT_MODEL;
+ // Old roles remain inspectable without selecting them or applying current formulas.
+ const archived=Object.values(workspace.profiles).filter(p=>p.id!==active?.id&&p.rulesVersionId!==CURRENT_MODEL);
  function select(id:string){
   const profile=workspace.profiles[id];
-  if(profile&&profile.rulesVersionId!==CURRENT_MODEL){setMessage('此規則版本尚未接入，未以現行公式替代。');return;}
+  if(profile&&profile.rulesVersionId!==CURRENT_MODEL){setMessage('此規則版本尚未接入，未以現行公式替代。請查看下方未接入版本的歷史紀錄。');return;}
   if(readOnly){
    if(!window.confirm('此角色版本尚未接入。切換不會保存目前編輯內容至舊版角色，請先匯出存檔碼。仍要切換？'))return;
    const next=selectSimulationProfile(workspace,id||null);
@@ -75,7 +77,7 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
   <p className="tier-note">職業、裝備、素質與天賦沿用下方現有面板。木樁僅使用已支援模型／實測輸入；其他技能與條件被動尚未接入者仍待查。</p>
   <div className="loadout-fields"><label>模擬角色<select aria-label="模擬角色" value={workspace.activeId??''} onChange={e=>select(e.target.value)}><option value="">目前工作區（未另存）</option>{Object.values(workspace.profiles).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>角色名稱<input aria-label="角色名稱" maxLength={80} value={name} onChange={e=>setName(e.target.value)}/></label></div>
   {!currentResult&&<p role="alert">模型結果無法核對，暫停保存與還原歷史快照。</p>}
-  {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。</p>}
+  {readOnly&&<p className="tier-note">此角色規則版本尚未接入，只能查閱歷史紀錄，不以現行結果覆寫。下方工作區數值只是現行模型試算，不代表此舊版角色結果。</p>}
   <div className="loadout-summary-actions">
    <button type="button" disabled={readOnly||!!name&&!name.trim()} onClick={()=>{const id=crypto.randomUUID();onChange(saveSimulationProfile(captureSimulationDraft(workspace,copy(draft)),id,name.trim()||'模擬角色 '+(Object.keys(workspace.profiles).length+1),CURRENT_MODEL,copy(draft)));setName('');setMessage('已新增模擬角色；已保存前一角色最新草稿。');}}>新增模擬角色</button>
    <button type="button" disabled={!active||readOnly||!!name&&!name.trim()} onClick={()=>{if(active){onChange(saveSimulationProfile(workspace,active.id,name.trim()||active.name,active.rulesVersionId,copy(draft)));setMessage('已儲存角色設定。');}}}>儲存角色設定</button>
@@ -90,6 +92,17 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
    const restored=copy(s.draft),next=saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,restored);
    setMessage(onCommitSnapshot(next,restored)?'已明確還原歷史配置；還原前草稿及模型 GS 另存快照。':'無法保存還原前快照或還原配置；原紀錄與配裝未變。');
   }}>還原 {new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</button><small>規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/><HistoricalSkillLevels levels={s.draft.recordedSkillLevels}/></li>)}</ul></details>}
+  {!!archived.length&&<details><summary>未接入版本的歷史紀錄</summary>
+   <p className="tier-note">僅顯示已保存快照；不切換工作區、不使用現行規則回算、不還原配裝。</p>
+   {archived.map(p=><details key={p.id} data-readonly-role-history style={{overflowWrap:'anywhere'}}>
+    <summary>{p.name} · {p.snapshots.length} 筆快照</summary>
+    <p className="tier-note">角色保存版本：{p.rulesVersionId}</p>
+    {!p.snapshots.length?<p>無歷史快照。</p>:<ul>{p.snapshots.map(s=><li key={s.id}>
+     <time dateTime={s.at}>{new Date(s.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</time>
+     <small> · 規則版本：{s.rulesVersionId}</small><HistoricalResult result={s.result}/><HistoricalSkillLevels levels={s.draft.recordedSkillLevels}/>
+    </li>)}</ul>}
+   </details>)}
+  </details>}
   {message&&<p role="status">{message}</p>}
  </details>;
 }
