@@ -1,0 +1,31 @@
+.release-workbench{min-width:0;display:grid;gap:.85rem;color:var(--wiki-text);overflow-wrap:anywhere}
+.release-workbench header h2,.release-workbench h3{margin:0 0 .45rem;color:var(--wiki-text)}
+.release-workbench p{margin:.3rem 0;line-height:1.55}
+.release-controls,.release-status,.release-detail,.release-diff{padding:.85rem;border:1px solid var(--wiki-border);border-radius:9px;background:var(--wiki-surface);min-width:0}
+.release-controls label,.release-filters label{display:grid;gap:.35rem;min-width:0}
+.release-workbench select,.release-workbench input{min-width:0;max-width:100%;width:100%;min-height:42px;box-sizing:border-box}
+.release-modes,.release-counts,.release-filters{display:flex;flex-wrap:wrap;gap:.45rem;align-items:end}
+.release-modes{margin-top:.7rem}
+.release-workbench button{min-height:42px;cursor:pointer;border:1px solid var(--wiki-border);border-radius:7px;padding:.5rem .7rem;background:var(--wiki-surface);color:var(--wiki-text);text-align:left;white-space:normal}
+.release-workbench button[aria-pressed=true]{background:var(--wiki-selected,#354c5d);border-color:var(--wiki-accent)}
+.release-workbench button:hover,.release-workbench button:focus-visible{border-color:var(--wiki-accent)}
+.release-status{display:grid;gap:.25rem}
+.release-status>strong{font-size:1.15rem}
+.release-status>span,.release-hint,.release-list small{color:var(--wiki-muted)}
+.release-counts>button{display:grid;gap:.15rem;flex:1 1 100px;min-width:0}
+.release-counts strong{font-size:1.2rem}
+.release-filters>*{flex:1 1 180px}
+.release-grid{display:grid;gap:.75rem;grid-template-columns:minmax(220px,.8fr) minmax(0,1.3fr);align-items:start}
+.release-list{display:grid;gap:.4rem;max-height:615px;overflow:auto;min-width:0}
+.release-list>button{display:grid;gap:.15rem}
+.release-detail dl{margin:0;display:grid;gap:.4rem}
+.release-detail dl>div{display:grid;gap:.2rem;padding:.35rem 0;border-bottom:1px solid var(--wiki-border)}
+.release-detail dt{font-weight:bold;color:var(--wiki-accent)}
+.release-detail dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.release-detail pre{max-height:22rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:.5rem;font-size:.85rem}
+.release-diff ul{max-height:14rem;overflow:auto;padding-left:1.2rem}
+@media(max-width:700px){.release-grid{grid-template-columns:minmax(0,1fr)}.release-list{max-height:300px}.release-controls,.release-detail,.release-status{padding:.6rem}.release-filters>*{flex-basis:100%}}
+
+.release-entry{display:flex;justify-content:flex-end;margin:.35rem 0 .65rem}.release-entry button{min-height:38px}
+
+.release-diff li{list-style:none;margin:.25rem 0}.release-diff li button{width:100%}.release-diff-grid{display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr))}.release-diff-grid>div{border:1px solid var(--wiki-border);padding:.6rem;border-radius:6px;min-width:0}.release-diff-grid dt{font-weight:bold}.release-diff-grid dd{margin:.2rem 0 .5rem;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.release-diff-grid{grid-template-columns:minmax(0,1fr)}}

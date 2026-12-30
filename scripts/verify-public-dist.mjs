@@ -1,5 +1,6 @@
 // Enforce strict HANS-only, no-art public release on every Linux CI build.
 import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import {existsSync,readdirSync,readFileSync,realpathSync} from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -194,6 +195,26 @@ assert.match(html,/<title>私人維基<\/title>/);
 assert.match(html,/<link rel="canonical" href="https:\/\/bossmbl-glitch\.github\.io\/ro-simulator\/"/);
 assert.equal(webManifest.short_name,'私人維基');
 assert.doesNotMatch(html,/ro-survivors\.com|fan-thumbs|approved-thumbs/);
+// Verify every immutable reference pack in the actual delivered build. No raw
+// executable or artwork is imported from HANS; these are structured wiki JSON.
+const releaseRoot=path.join(root,'data/game-releases');
+const releaseIndex=JSON.parse(readFileSync(path.join(releaseRoot,'index.json'),'utf8'));
+assert.equal(releaseIndex.schemaVersion,1);
+const releaseFiles=new Set(['index.json']);
+for(const snapshot of releaseIndex.snapshots){
+ assert.equal(snapshot.coverage,'wiki-reference');
+ for(const pack of Object.values(snapshot.packs)){
+  assert.match(pack.file,/^(catalog|profession|mechanics)-[a-f0-9]{64}\.json\.gz$/);
+  if(releaseFiles.has(pack.file))continue;
+  releaseFiles.add(pack.file);
+  const packed=readFileSync(path.join(releaseRoot,pack.file));assert.equal(packed.length,pack.compressedBytes);
+  const raw=gunzipSync(packed);assert.equal(raw.length,pack.bytes);
+  assert.equal(createHash('sha256').update(raw).digest('hex'),pack.sha256);
+  const content=JSON.parse(raw);
+  for(const sourcePath of Object.keys(content))assert.match(sourcePath,/^(public\/data\/(catalog|skills|talents|balance)\.json|docs\/HANS_(SOURCE_AUDIT|BALANCE_RELEASES)\.json|src\/data\/hans-[a-z0-9-]+\.json)$/);
+ }
+}
+assert.deepEqual(readdirSync(releaseRoot).sort(),[...releaseFiles].sort());
 console.log(JSON.stringify({status:'PASS',server:'hans',equipment:deployed.items.length,
  cards:deployed.cards.length,stages:deployed.stages.length,monsters:deployed.monsters.length,
- shippedImages:images.length,rawGameCodeShipped:false},null,2));
+ shippedImages:images.length,gameReleaseCheckpoints:releaseIndex.snapshots.length,rawGameCodeShipped:false},null,2));

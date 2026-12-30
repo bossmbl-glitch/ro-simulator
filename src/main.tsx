@@ -59,6 +59,8 @@ import {parseSetId,setBonusLines} from './gear-sets';
 import {GearSetGuide} from './GearSetGuide';
 import {EquipmentDifficulty} from './EquipmentDifficulty';
 import {PrivateUpdates} from './PrivateUpdates';
+import {GameReleaseData} from './GameReleaseData';
+import type {ReleaseCatalogKind} from './game-release-data';
 import {GameAnnouncements} from './GameAnnouncements';
 import {EquipmentSkillAffixBox} from './SkillAffixGuide';
 import {SiteLookup} from './SiteLookup';
@@ -254,8 +256,11 @@ const pageHash=(page:Page,stageChapter?:StageChapter)=>{
 
 function App(){
  const [catalog,setCatalog]=useState<Catalog|null>(null);
+ const [releaseBrowse,setReleaseBrowse]=useState(false);
+ const releaseBrowseKind:Partial<Record<Page,ReleaseCatalogKind>>={items:'items',cards:'cards',stages:'stages',skills:'skills',talents:'talents',sets:'gearSets','gear-difficulty':'items','card-loadout':'cards',balance:'mechanics',events:'mechanics',notes:'mechanics',combat:'mechanics'} as Partial<Record<Page,ReleaseCatalogKind>>;
  const [error,setError]=useState('');
  const [state,setState]=useState<View>(()=>readLocation(true));
+ useEffect(()=>{setReleaseBrowse(false)},[state.page]);
  const [gearHandoff,setGearHandoff]=useState<GearHandoff|null>(null);
  const [favoritesState,setFavoritesState]=useState(()=>readFavoritesState(localStorage));
  const [favoriteNotice,setFavoriteNotice]=useState('');
@@ -618,11 +623,12 @@ function App(){
   {categoryNav('bottom-nav-mobile')}
   <main className={state.page==='card-loadout'?'container loadout-container':'container'} id="wiki-main" tabIndex={-1}>
    <section className={cardPage?'content-section card-page':'content-section'}>
-    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='gear-difficulty'&&state.page!=='private-updates'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
+    <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!releaseBrowse&&!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='gear-difficulty'&&state.page!=='private-updates'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
-    {state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
+    {releaseBrowseKind[state.page]&&<div className="release-entry"><button type="button" className="search-more" aria-expanded={releaseBrowse} onClick={()=>{if(state.detail)navigate({detail:null},false,true);setReleaseBrowse(v=>!v)}}>{releaseBrowse?'返回現有圖鑑／試算':'查看遊戲版本資料'}</button></div>}
+    {releaseBrowse&&releaseBrowseKind[state.page]?<GameReleaseData key={state.page} initialKind={releaseBrowseKind[state.page]}/>:state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
      lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}

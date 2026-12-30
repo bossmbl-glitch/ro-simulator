@@ -1,4 +1,5 @@
 import {SITE_BUILD_VERSION,SITE_BUILD_STAGE} from './site-build-version';
+import {GameReleaseData} from './GameReleaseData';
 import {exportManagement,previewManagementBackup} from './management-backup';
 import {useMemo,useState} from 'react';
 import {useTalentCatalog} from './useTalentCatalog';
@@ -103,6 +104,7 @@ function RoleSourceImpact({draft,version,cards,rules}:{draft:RoleVersionDraft;ve
 export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:ReadonlyMap<number,Equipment>;stages:ReadonlyMap<string,Stage>;cards:Card[]}){
  const [stored,setStored]=useState(load),[text,setText]=useState(''),[message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
+ const [showGameRelease,setShowGameRelease]=useState(false);
  const [health,setHealth]=useState(()=>inspect());
  const {registry,data:local}=stored;
  const ids=Object.keys(registry.snapshots);
@@ -199,6 +201,7 @@ export function PrivateUpdates({rules,items,stages,cards}:{rules:LapRules;items:
  }
  return <div className="private-updates">
   <section className="loadout-section" aria-label="網站驗收版本"><h2>網站版本紀錄</h2><p><strong>{SITE_BUILD_VERSION}</strong> · {SITE_BUILD_STAGE}。網站版本與遊戲規則版本分開，並不代表已發布正式版。完整變更請看網站頂列更新紀錄。</p></section>
+  <details className="loadout-section" onToggle={e=>setShowGameRelease(e.currentTarget.open)}><summary>遊戲版本資料與 Jerry／HANS 分界</summary>{showGameRelease&&<GameReleaseData/>}</details>
   <p>管理資料只存在此瀏覽器，不會上傳。這個入口不是存取權限限制。正式版本切換仍須核准發布；候選快照不會改動實際庫存或歷史角色。</p>
   {stored.error&&<p role="alert">{stored.error}</p>}
   <section className="loadout-section"><h2>本機資料健康</h2><p role="status">{health.empty?'尚無角色存檔':health.valid?'既有存檔格式通過檢查':'存檔或交易歷史無效，請先備份並還原有效資料'}；{health.profiles.length} 個模擬角色；{health.history} 筆庫存歷史。</p>
