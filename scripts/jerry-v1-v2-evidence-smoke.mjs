@@ -24,7 +24,7 @@ await withPreview({},async(browser,base)=>{
     const panel=card.locator('[data-v2-coverage-evidence="'+id+'"]');
     assert.equal(await panel.count(),1,'missing V2 evidence '+id+' / '+width);
     await openDummyDetails(panel.locator('summary').first());
-    assert.match(await panel.innerText(),/目前：.*尚待核對：.*需要的遊戲輸入：.*未驗證實際 Jerry 戰報/s);
+    assert.match(await panel.innerText(),/目前：.*尚待核對：.*需要的遊戲輸入：.*特效依現有圖鑑試算，待遊戲實測確認。/s);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow at '+id+' / '+width);
    }
    assert.deepEqual(errors,[]);

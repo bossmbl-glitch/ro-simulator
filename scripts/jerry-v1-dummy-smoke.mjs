@@ -225,7 +225,7 @@ await withPreview({},async(browser,base)=>{
    await page.reload({waitUntil:'networkidle'});
    await profiles.getByText('歷史快照（3）',{exact:true}).click();
    const row=profiles.locator('li').filter({hasText:'rolling-cutter-dummy-v2'}).first();
-   await row.getByText('查看凍結的木樁場景與每目標輸入',{exact:true}).click();
+   await row.getByText('查看木樁測試與每個目標',{exact:true}).click();
    await row.getByText(/手填實測單次暴擊：246/).waitFor();
    await row.getByText(/查看 41 個來源/).click();
    await row.getByText('迴旋斬：123／123',{exact:true}).waitFor();
