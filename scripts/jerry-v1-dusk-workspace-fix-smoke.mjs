@@ -85,8 +85,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const raw=await page.evaluate(k=>localStorage.getItem(k),key);
    await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    const report=preview.getByRole('region',{name:'完整模型戰報',exact:true});
-   const banner=report.locator('.dummy-dps-banner>div').first();await banner.waitFor();
-   assert.equal(await css(banner,'background-color'),RGB.raised);assert.equal(await css(banner.locator('b').first(),'color'),RGB.value);await readable(banner.locator('b').first());
+   const banner=report.locator('.dummy-dps-banner.dummy-dps-compact>div').first();await banner.waitFor();
+   // RC22 intentionally removes the large metric cards. The compact inline
+   // values have a transparent parent; readable() verifies their effective
+   // opaque ancestor rather than insisting on a removed card background.
+   assert.equal(await css(banner,'background-color'),'rgba(0, 0, 0, 0)');assert.equal(await css(banner.locator('b').first(),'color'),RGB.value);await readable(banner.locator('b').first());
    const th=report.locator('thead th').first();assert.equal(await css(th,'background-color'),RGB.raised);await readable(th);
    const omitted=report.getByRole('region',{name:'未建模特效'});await omitted.waitFor();assert.equal(await css(omitted,'background-color'),'rgb(59, 57, 48)');await readable(omitted.locator('h4'));
    const damage=await report.locator('.dummy-dps-banner').innerText();

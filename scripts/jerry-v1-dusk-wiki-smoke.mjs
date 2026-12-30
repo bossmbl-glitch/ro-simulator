@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {mkdirSync} from 'node:fs';
+function luminance(rgb){
+ const components=rgb.match(/\d+/g)?.slice(0,3).map(x=>Number(x)/255);
+ assert.equal(components?.length,3,'numeric RGB color required: '+rgb);
+ const [r,g,b]=components.map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+ return r*.2126+g*.7152+b*.0722;
+}
+function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
 await withPreview({},async(browser,base)=>{
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
@@ -42,10 +49,16 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(await page.locator('.stage-chapter-heading h2').allTextContents(),['第一章','第二章','第三章','第四章','第五章','無際篇章']);
    const chapters=page.getByRole('group',{name:'選擇章節'}),all=chapters.getByRole('button',{name:/全部章節/}),firstChapter=chapters.getByRole('button',{name:/第一章/});
    assert.equal(await all.getAttribute('aria-pressed'),'true');
+   await page.mouse.move(0,0);
    const selected=await css(all,'background-color'),unselected=await css(firstChapter,'background-color');
+   // RC22 uses a stronger chip selection with readable dark ink.
    assert.notEqual(selected,unselected);assert.equal(selected,'rgb(136, 169, 189)');
+   assert.notEqual(await css(all,'border-color'),await css(firstChapter,'border-color'));
+   for(const control of [all,firstChapter])assert.ok(contrast(await css(control,'color'),await css(control,'background-color'))>=4.5,'chapter filter text contrast at '+width);
    await firstChapter.click();assert.equal(await firstChapter.getAttribute('aria-pressed'),'true');
    assert.equal(await all.getAttribute('aria-pressed'),'false');
+   await page.mouse.move(0,0);
+   assert.equal(await css(firstChapter,'background-color'),selected);
    await all.click();
    await fits();await snapshot('stages');
    await page.getByRole('navigation',{name:'網站工具'}).getByRole('link',{name:'私人更新管理',exact:true}).click();

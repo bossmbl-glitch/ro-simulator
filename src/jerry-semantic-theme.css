@@ -226,3 +226,17 @@ html[data-jerry-theme="dusk"] .tg-action.tg-primary {
 }
 html[data-jerry-theme="dusk"] :is(.tg-career-stage.active>button strong,.tg-mobile-tabs button.active small,.tg-job.active,.tg-third.active) {color:var(--wiki-text)}
 html[data-jerry-theme="dusk"] :is(.tg-condition,.tg-base-note,.tg-branch-locked-label,.tg-dev-tag) {border-color:var(--wiki-pending-border);background:var(--wiki-pending-soft);color:var(--jerry-warning)}
+
+/* RC22: chapter/filter chips require visibly stronger selection than generic controls.
+   This stylesheet loads after jerry-light.css; preserve its intended chip accent. */
+html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]) {
+ background-color:var(--jerry-chip-selected);color:var(--jerry-chip-selected-ink);
+ border-color:var(--jerry-chip-selected-keyline);box-shadow:inset 0 -3px 0 #496c82;font-weight:800;
+}
+html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]):hover:not(:disabled) {
+ background-color:var(--jerry-chip-selected-hover);color:var(--jerry-chip-selected-ink);
+ border-color:var(--jerry-chip-selected-keyline);
+}
+html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]) :is(.stage-chip-count,small) {
+ background:transparent;color:var(--jerry-chip-selected-ink);border-color:transparent;
+}

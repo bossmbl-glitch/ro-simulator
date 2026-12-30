@@ -18,7 +18,7 @@ await withPreview({},async(browser,base)=>{
    await native.waitFor();
    assert.equal(await native.count(),1);
    assert.equal(await native.locator('option[value="rolling_cutter"]').count(),0);
-   assert.equal(await native.locator('option[value="firebolt"]').innerText(),'? 火箭術');
+   assert.equal(await native.locator('option[value="firebolt"]').innerText(),'火箭術');
    assert.equal(await native.locator('optgroup[label="其他可試算技能"] option[value="firebolt"]').count(),1);
    assert.ok(await native.locator('option').count()>2);
    assert.equal(await dummy.getByRole('button',{name:'放大搜尋技能',exact:true}).count(),0);

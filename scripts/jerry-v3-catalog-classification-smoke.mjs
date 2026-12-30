@@ -39,8 +39,9 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(await detail.innerText(),/須明示事件/);
    assert.match(await detail.innerText(),/圖鑑觸發類型：閃避/);
    assert.match(await detail.innerText(),/冷卻／相位／時序/);
-   await openDummyDetails(detail.getByText('精確技術條件（登錄欄位）',{exact:true}));
-   assert.match(await detail.innerText(),/successful dodge or actual qualifying hit/);
+   assert.match(await detail.innerText(),/須另外明示事件與操作數，不自動推算/);
+   assert.equal(await detail.getByText('精確技術條件（登錄欄位）',{exact:true}).count(),0,'internal registration details must not appear in player UI');
+   assert.doesNotMatch(await detail.innerText(),/successful dodge or actual qualifying hit/,'do not leak engineering English');
    assert.equal(await twin.locator('[data-v3-reference="4354"]').count(),1,'existing entry preserved');
    await search.fill('閃避');await effects.locator('[data-card-choice="4354"]').waitFor();
    assert.ok(await effects.locator('[data-choice-auto-category="manual-required"]').count()>1);
