@@ -26,8 +26,17 @@
 .release-diff ul{max-height:14rem;overflow:auto;padding-left:1.2rem}
 @media(max-width:700px){.release-grid{grid-template-columns:minmax(0,1fr)}.release-list{max-height:300px}.release-controls,.release-detail,.release-status{padding:.6rem}.release-filters>*{flex-basis:100%}}
 
-.release-entry{display:flex;justify-content:flex-end;margin:.35rem 0 .65rem}.release-entry button{min-height:38px}
+.section-title .release-entry{min-height:38px;white-space:nowrap;margin:0}
 
 .release-diff li{list-style:none;margin:.25rem 0}.release-diff li button{width:100%}.release-diff-grid{display:grid;gap:.6rem;grid-template-columns:repeat(2,minmax(0,1fr))}.release-diff-grid>div{border:1px solid var(--wiki-border);padding:.6rem;border-radius:6px;min-width:0}.release-diff-grid dt{font-weight:bold}.release-diff-grid dd{margin:.2rem 0 .5rem;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.release-diff-grid{grid-template-columns:minmax(0,1fr)}}
 
 .release-rule-preview{display:grid;gap:.7rem}.release-rule-preview section{min-width:0;display:grid;gap:.4rem}.release-rule-preview label{display:grid;gap:.3rem}.release-rule-preview .release-partner{display:flex;align-items:center}.release-rule-preview .release-partner input{width:auto;min-height:auto}.release-rule-preview table{min-width:280px;width:100%;font-size:.92rem}.release-rule-preview th,.release-rule-preview td{padding:.5rem;text-align:left;border-bottom:1px solid var(--wiki-border)}
+
+/* Leave room for the first equipment result on compact mobile viewports. */
+@media(max-width:760px){
+ .search-panel:has(+.equipment-favorites:not([open])) .catalog-actions{display:grid;grid-template-columns:1fr 1fr;gap:.3rem}
+ .search-panel:has(+.equipment-favorites:not([open])) .catalog-actions>.segment,
+ .search-panel:has(+.equipment-favorites:not([open])) .catalog-actions>.search-filter-row{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:2px}
+ .search-panel:has(+.equipment-favorites:not([open])) .catalog-actions :is(.search-more,.segment button){min-width:0;min-height:44px;padding:4px 2px;justify-content:center;white-space:normal;line-height:1.2;font-size:13px;text-align:center}
+ .search-panel:has(+.equipment-favorites:not([open])) .catalog-actions .filter-trigger svg{display:none}
+}

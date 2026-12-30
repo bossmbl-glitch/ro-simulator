@@ -44,7 +44,7 @@ await withPreview({},async(browser,base)=>{
    await cutoff.selectOption('0.37.0');
    await view.getByRole('button',{name:'Jerry 對照版',exact:true}).click();
    await view.getByText('878 筆符合條件 · 裝備',{exact:true}).waitFor();
-   assert.match(await view.locator('.release-status').innerText(),/0\.37\.0/);
+   assert.match(await view.locator('div.release-status').innerText(),/0\.37\.0/);
    await view.getByRole('combobox',{name:'版本資料類別'}).selectOption('cards');
    await view.getByText('482 筆符合條件 · 卡片',{exact:true}).waitFor();
    await view.getByRole('button',{name:'歷史節點',exact:true}).click();
