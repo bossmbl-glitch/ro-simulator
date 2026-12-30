@@ -22,6 +22,10 @@ export function makeHans039Preview(snapshot:GameReleaseSnapshot,catalog:ReleaseB
  const notice=mechanics['src/data/hans-v0390.json'];
  if(!obj(notice)||notice.version!=='0.39.0'||!obj(notice.newCards)||!same(notice.newCards.bossDomain,domainIds)||!same(notice.newCards.raid,raidIds)||!same(notice.raidSetsPaused,pausedSets.map(s=>s.name)))return null;
  const allCards=releaseRows(catalog,'cards'),allSets=releaseRows(mechanics,'cardSets');
+ const raidData=mechanics['src/data/hans-raids.json'];
+ if(!obj(raidData)||!Array.isArray(raidData.raids))return null;
+ const raids=raidData.raids;
+ const raidById:Record<number,string>={4604:'r6',4605:'r8',4608:'r1'};
  if(allCards.length!==492||releaseRows(catalog,'items').length!==878||allSets.length!==19)return null;
  const cards=[...domainIds,...raidIds].map(id=>{
   const row=allCards.find(c=>c.id===String(id)),status=hans039CardStatus(snapshot,String(id));
@@ -31,14 +35,16 @@ export function makeHans039Preview(snapshot:GameReleaseSnapshot,catalog:ReleaseB
   const evidence=releaseCardEvidence(mechanics,String(id)),special=specialIds.some(x=>x===id);
   if(special&&(evidence.levels.length!==22||evidence.special.length!==22))return null;
   if(!special&&evidence.levels.length!==0)return null;
-  return {id:String(id),name:row.name,slot:String(row.record.equipSlot),rank:String(row.record.bossRank),bonuses:row.record.bonuses as string[],status,registeredEffectLevels:special?22:0};
+  const raid=raids.find(r=>obj(r)&&r.id===raidById[id]);
+ if(status==='raid-unverified'&&(!obj(raid)||typeof raid.name!=='string'||!Array.isArray(raid.cards)||!raid.cards.includes(id)))return null;
+ return {id:String(id),name:row.name,slot:String(row.record.equipSlot),rank:String(row.record.bossRank),bonuses:row.record.bonuses as string[],status,registeredEffectLevels:special?22:0,effectDescriptions:special?evidence.special:[],raidName:status==='raid-unverified'&&obj(raid)?String(raid.name):null};
  });
  const sets=pausedSets.map(meta=>{
   const row=allSets.find(r=>r.id===meta.id);
   if(!row||row.name!==meta.name||!same(row.record.tiers,meta.tiers)||!Array.isArray(row.record.members)||row.record.members.length!==meta.members||new Set(row.record.members).size!==meta.members||typeof row.record.text!=='string'||!row.record.text.includes('套裝效果暫時關閉'))return null;
   const members=row.record.members.map(id=>allCards.find(c=>c.id===String(id)));
   if(members.some(x=>!x))return null;
-  return {id:meta.id,name:meta.name,tiers:[...meta.tiers],members:members.map(x=>({id:x!.id,name:x!.name})),status:'paused' as const};
+  return {id:meta.id,name:meta.name,tiers:[...meta.tiers],members:members.map(x=>({id:x!.id,name:x!.name})),status:'paused' as const,announcedRuleText:row.record.text};
  });
  if(cards.some(x=>!x)||sets.some(x=>!x))return null;
  return {version:HANS039_RELEASE.version,commit:HANS039_RELEASE.commit,cards:cards.filter(x=>x!==null),sets:sets.filter(x=>x!==null),scope:'public-wiki-reference-only' as const,runtimeVerified:false as const};

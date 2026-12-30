@@ -14,6 +14,7 @@ const c=pack(s,'catalog'),m=pack(s,'mechanics'),oc=pack(old,'catalog'),om=pack(o
 test('0.39 exact public records, all ten candidate only, two disabled sets',()=>{
  const r=makeHans039Preview(s,c,m);assert.ok(r);assert.equal(r.cards.length,10);assert.equal(r.cards.filter(x=>x.status==='domain-unopened').length,7);assert.equal(r.cards.filter(x=>x.status==='raid-unverified').length,3);assert.deepEqual(r.cards.filter(x=>x.registeredEffectLevels===22).map(x=>x.id),['4604','4605']);
  assert.deepEqual(r.sets.map(x=>[x.id,x.status,x.members.length,x.tiers]),[['S18','paused',10,[2,4,6]],['S19','paused',8,[3,5,7]]]);
+ assert.equal(r.cards.filter(x=>x.raidName).length,3);assert.equal(r.cards.find(x=>x.id==='4604').effectDescriptions.length,22);assert.ok(r.sets.every(x=>x.announcedRuleText.includes('暫時關閉')));
  assert.equal(r.runtimeVerified,false);assert.equal(hans039SetPaused(s,'S18'),true);assert.equal(hans039SetPaused(old,'S18'),false);assert.equal(hans039CardStatus(old,'4604'),null);
 });
 test('0.38 frozen corrected cards remain unchanged, 0.39 not promoted into role source',()=>{
