@@ -1,3 +1,4 @@
+import {classifyDriveLoginIssue,driveLoginIssueMessage,type DriveLoginIssue} from './drive-login-help';
 const driveOrigin = 'https://www.googleapis.com';
 const saveName = 'ro-simulator-loadout.json';
 const maxSaveBytes = 4 * 1024 * 1024;
@@ -21,7 +22,7 @@ function validDriveSnapshot(value:unknown):value is DriveSnapshot {
   (file.size===undefined||typeof file.size==='string'&&/^\d+$/.test(file.size));
 }
 export class DriveError extends Error {
- constructor(message:string,readonly status?:number) { super(message); }
+ constructor(message:string,readonly status?:number,readonly loginIssue?:DriveLoginIssue) { super(message); }
 }
 
 let identityScript:Promise<OAuth>|undefined;
@@ -59,7 +60,8 @@ export function requestDriveAccess(api:OAuth) {
    client_id:googleClientId,scope:driveScope,include_granted_scopes:false,
    callback:response=>{
     if(response.error||!response.access_token) {
-     reject(new DriveError(response.error==='access_denied'?'你已取消 Google Drive 授權。':'Google 授權未完成，請重新登入。'));
+     const issue=classifyDriveLoginIssue(response.error);
+     reject(new DriveError(driveLoginIssueMessage(issue),undefined,issue));
      return;
     }
     const ttl=Number(response.expires_in);
@@ -70,7 +72,8 @@ export function requestDriveAccess(api:OAuth) {
     resolve({token:response.access_token,expiresAt:Date.now()+ttl*1000});
    },
    error_callback:error=>{
-    reject(new DriveError(error.type==='popup_failed_to_open'?'Google 登入視窗未開啟，請允許彈出視窗後再試。':'Google 登入視窗已關閉。'));
+    const issue=classifyDriveLoginIssue(error.type);
+    reject(new DriveError(driveLoginIssueMessage(issue),undefined,issue));
    },
   });
   client.requestAccessToken({prompt:'select_account'});

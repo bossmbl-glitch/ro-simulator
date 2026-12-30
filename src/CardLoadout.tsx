@@ -50,6 +50,7 @@ import type {RaidRecipe} from './loadout-cost';
 import {lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import {targetWorkspaceNavTop,workspaceScrollDestination} from './workspace-scroll-anchor';
+import {readWorkspaceView,workspaceHistoryTransition,type WorkspaceView} from './workspace-history';
 import {DummyPanelBoundary} from './DummyPanelBoundary';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
@@ -441,14 +442,17 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
  const [observedPanel,setObservedPanel] = useState(()=>readObservedPanel(location.hash.split('&')[0]));
- const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'|'dummy'>(()=>
-  TrainingDummy&&new URLSearchParams(location.search).get('dummy')==='1'?'dummy':vitLink||observedPanel?'stats':'gear');
+ const [workspaceView,setWorkspaceView] = useState<WorkspaceView>(()=>readWorkspaceView(new URL(location.href),history.state,!!TrainingDummy));
  const [dummyOpened,setDummyOpened]=useState(workspaceView==='dummy');
  const workspaceNavRef=useRef<HTMLDivElement>(null),workspaceAnchor=useRef<number|null>(null);
  function switchWorkspaceView(next:typeof workspaceView){
   if(next===workspaceView)return;
   const nav=workspaceNavRef.current;
   workspaceAnchor.current=nav?targetWorkspaceNavTop(nav.getBoundingClientRect().top,window.innerHeight):null;
+  const transition=workspaceHistoryTransition(new URL(location.href),history.state,workspaceView,next,window.scrollY);
+  history.replaceState(transition.previous,'',location.href);
+  history.pushState(transition.next,'',transition.nextUrl);
+  if(next!=='stats'&&!transition.nextUrl.hash){setVitLink(null);setObservedPanel(null);}
   if(next==='dummy')setDummyOpened(true);
   setWorkspaceView(next);
  }
@@ -458,6 +462,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   if(!nav||anchor===null)return;
   const y=workspaceScrollDestination(window.scrollY,nav.getBoundingClientRect().top,anchor);
   if(y!==null&&Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:'instant'});
+  if(y!==null)history.replaceState({...history.state,scroll:window.scrollY},'',location.href);
  },[workspaceView]);
  const roleManagerJump=useRef(false);
  useEffect(()=>{
@@ -474,28 +479,25 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  function openRoleManager(){
   if(workspaceView==='dummy'){
    roleManagerJump.current=true;
-   setWorkspaceView('gear');
+   switchWorkspaceView('gear');
   } else document.getElementById('loadout-role-manager')?.scrollIntoView({block:'start'});
  }
  useEffect(()=>{
-  if(!TrainingDummy)return;
-  const url=new URL(location.href);
-  if((url.searchParams.get('dummy')==='1')===(workspaceView==='dummy'))return;
-  if(workspaceView==='dummy')url.searchParams.set('dummy','1');
-  else url.searchParams.delete('dummy');
-  history.replaceState(history.state,'',url);
- },[workspaceView]);
- useEffect(()=>{
-  const handleHash = ()=>{
-   const next=readVitLink(location.hash);
-   const observed=readObservedPanel(location.hash.split('&')[0]);
-   setVitLink(next);
-   setObservedPanel(observed);
-   if (next||observed) setWorkspaceView('stats');
+  const syncWorkspace = ()=>{
+   const url=new URL(location.href);
+   // Main-page history can pop out of this component before React unmounts.
+   if(url.searchParams.get('page')!=='card-loadout')return;
+   const next=readWorkspaceView(url,history.state,!!TrainingDummy);
+   setVitLink(readVitLink(url.hash));
+   setObservedPanel(readObservedPanel(url.hash.split('&')[0]));
+   if(next==='dummy')setDummyOpened(true);
+   workspaceAnchor.current=null;
+   setWorkspaceView(next);
   };
-  window.addEventListener('hashchange',handleHash);
-  return ()=>window.removeEventListener('hashchange',handleHash);
- },[]);
+  window.addEventListener('popstate',syncWorkspace);
+  window.addEventListener('hashchange',syncWorkspace);
+  return ()=>{window.removeEventListener('popstate',syncWorkspace);window.removeEventListener('hashchange',syncWorkspace);};
+ },[TrainingDummy]);
  const [pickerOwned,setPickerOwned] = useState(true);
  const [selected,setSelected] = useState<Equipped>(initial?.selected ?? {});
  const [requiredCards,setRequiredCards] = useState<Equipped>(initial?.required ?? {});
@@ -1669,7 +1671,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    {handoffItem?.gender&&<p className="loadout-effects">此裝備另有性別限制，請自行核對角色。</p>}
    {readError?<p role="alert">{readError}</p>:!handoffSlots.length?<p role="alert">此版本或部位不適用目前角色與武器配置；請先核對職業、雙手武器或副手限制。</p>:<div className="loadout-fields">{handoffSlots.map(slot=><button type="button" key={slot.key} className="loadout-primary" onClick={()=>{
     if(!handoffDraft)return;
-    setWorkspaceView('gear');startPartEditor(slot.id,'gear',slot.off,{[slot.key]:handoffDraft});onConsumeGearHandoff?.();
+    switchWorkspaceView('gear');startPartEditor(slot.id,'gear',slot.off,{[slot.key]:handoffDraft});onConsumeGearHandoff?.();
    }}>預覽{slot.label}（目前：{gearItems.get(gearLoadout[slot.key]?.itemId??-1)?.name??'未裝備'}）</button>)}</div>}
    <button type="button" onClick={()=>onConsumeGearHandoff?.()}>取消帶入</button>
   </Panel>}

@@ -4,6 +4,7 @@ import {
  type DriveSnapshot,
 } from './loadout-drive';
 import {driveSaveDecision,type DriveConflict} from './drive-save-conflict';
+import {driveLoginExternalLink,type DriveLoginIssue} from './drive-login-help';
 
 type Props = {
  snapshot:string; pristine:boolean;readCurrentSnapshot:()=>string;
@@ -20,6 +21,8 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore,readCurrentSnaps
  const [selected,setSelected]=useState('');
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState('');
+ const [loginIssue,setLoginIssue]=useState<DriveLoginIssue|null>(null);
+ const [linkMessage,setLinkMessage]=useState('');
  const [savedSnapshot,setSavedSnapshot]=useState<string|null>(null);
  const [retry,setRetry]=useState(0);
  const [conflict,setConflict]=useState<DriveConflict|null>(null);
@@ -48,11 +51,12 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore,readCurrentSnaps
  };
  async function run(action:(signal:AbortSignal)=>Promise<void>){
   const signal=lifetime.current!.signal;
-  setBusy(true);setMessage('');
+  setBusy(true);setMessage('');setLoginIssue(null);setLinkMessage('');
   try{await action(signal);}
   catch(error){
    if(!signal.aborted){
     if(error instanceof DriveError&&error.status===401)resetAccount();
+    if(error instanceof DriveError&&error.loginIssue)setLoginIssue(error.loginIssue);
     setMessage(describe(error));
    }
   } finally{if(!signal.aborted)setBusy(false);}
@@ -125,6 +129,7 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore,readCurrentSnaps
 
  if(!driveConfigured)return <p className="loadout-effects">Google Drive 雲端存檔尚未啟用。你仍可使用配裝存檔碼。</p>;
  const file=files.find(item=>item.id===selected);
+ const externalLink=loginIssue==='popup'||loginIssue==='embedded'?driveLoginExternalLink(window.location.href):null;
  return <div className="loadout-fields loadout-drive-actions">
   {!session ? <>
    <button type="button" className="loadout-primary" disabled={!api||busy} onClick={()=>void signIn()}>使用 Google 登入</button>
@@ -158,6 +163,7 @@ export function LoadoutDriveBackup({snapshot,pristine,onRestore,readCurrentSnaps
    })}>載入雲端存檔</button>
    <button type="button" disabled={busy} onClick={()=>{resetAccount();setMessage('已中斷本次 Google Drive 連線。');}}>中斷連線</button>
   </>}
+  {externalLink&&<section aria-label="外部瀏覽器登入"><p>手機請將下方網址貼到 Safari／Chrome 網址列，再按 Google 登入。</p><label>本站網址<input aria-label="本站網址" readOnly value={externalLink} onFocus={e=>e.currentTarget.select()}/></label><button type="button" onClick={()=>void (async()=>{try{await navigator.clipboard.writeText(externalLink);setLinkMessage('已複製網址');}catch{setLinkMessage('請長按網址並手動複製');}})()}>複製本站網址</button>{linkMessage&&<p role="status">{linkMessage}</p>}</section>}
   {(busy||message)&&<p className="loadout-effects" role="status">{busy?'正在處理 Google Drive 存檔…':message}</p>}
  </div>;
 }

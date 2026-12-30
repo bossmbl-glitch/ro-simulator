@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readWorkspaceView,workspaceHistoryTransition} from '../src/workspace-history.ts';
+const url=(tail='')=>new URL('https://example.test/?page=card-loadout&job=assassin'+tail);
+test('workspace history maintains tabs, share links and unrelated root navigation state',()=>{
+ const jump=workspaceHistoryTransition(url('#game-panel=abc&gear-vit=x'),{visibleCount:47},'stats','dummy',345);
+ assert.equal(jump.previous.scroll,345);
+ assert.equal(jump.previous.loadoutWorkspaceView,'stats');
+ assert.equal(jump.next.visibleCount,47);
+ assert.equal(jump.nextUrl.hash,'');
+ assert.equal(jump.nextUrl.searchParams.get('job'),'assassin');
+ assert.equal(jump.nextUrl.searchParams.get('dummy'),'1');
+ assert.equal(readWorkspaceView(jump.nextUrl,jump.next,true),'dummy');
+ assert.equal(readWorkspaceView(url('#game-panel=abc&gear-vit=x'),jump.previous,true),'stats');
+ const cards=workspaceHistoryTransition(jump.nextUrl,jump.next,'dummy','cards',80);
+ assert.equal(cards.nextUrl.searchParams.has('dummy'),false);
+ assert.equal(readWorkspaceView(cards.nextUrl,cards.next,true),'cards');
+ assert.equal(readWorkspaceView(jump.nextUrl,cards.previous,true),'dummy');
+ assert.equal(readWorkspaceView(url(),null,true),'gear');
+ assert.equal(readWorkspaceView(url('&dummy=1'),{loadoutWorkspaceView:'dummy'},false),'gear');
+ assert.equal(workspaceHistoryTransition(url('#inventory=abc'),{},'gear','cards',-2).nextUrl.hash,'#inventory=abc');
+});

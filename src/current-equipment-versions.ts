@@ -28,7 +28,7 @@ export function specialGearVersionKey(kind:RaidVersionIdentity,tier:number):stri
  if(kind==='raid-hell5')return [8,9,10].includes(tier)?'raid:'+tier+':6':null;
  if(kind==='boundless-t10')return tier===10?'bd1:10:6':null;
  if(tier!==11)return null;
- return kind==='gacha-t11'?'gacha:11':kind==='gacha-t11-mythic'?'gacha:11:6':'raid:11:6';
+ return kind==='gacha-t11'?'gacha:11':kind==='gacha-t11-mythic'?'gacha:11:6':kind==='raid-t11-hell5'?'raid:11:6':null;
 }
 export function archivedRaidRawRoll(tier:number,difficulty:number,stat:string,bundle:ReleaseBundle):number|null{
  const row=raidGearDifficulty(difficulty===6?5:difficulty);
@@ -46,5 +46,5 @@ export function archivedSpecialGearTerms(bundle:ReleaseBundle){
  const ordinary=rows.find(r=>r.name==='轉蛋 T11')?.whole,hell5=rows.find(r=>r.name==='T11・地獄Ⅴ')?.whole;
  const base=old?.gacha?.t11?.affixMultiplier,mythic=old?.gacha?.mythic?.affixMultiplier;
  if(ordinary!==2.44||hell5!==1.94||base!==1.3||mythic!==2.7)return [];
- return [{key:'gacha:11',label:'轉蛋 T11',whole:ordinary,affix:base,acquisition:'轉蛋限定'},{key:'gacha:11:6',label:'轉蛋神話 T11・地獄Ⅴ',whole:hell5,affix:mythic,acquisition:'轉蛋神話'},{key:'raid:11:6',label:'副本 T11・地獄Ⅴ',whole:hell5,affix:mythic,acquisition:'地獄Ⅴ首領升階參考'}];
+ return [{key:'gacha:11',label:'轉蛋 T11',whole:ordinary,affix:base,acquisition:'轉蛋限定'},{key:'gacha:11:6',label:'轉蛋神話 T11・地獄Ⅴ',whole:hell5,affix:mythic,acquisition:'轉蛋神話'},{key:'raid:11:6',label:'副本 T11・地獄Ⅴ',whole:hell5,affix:null,acquisition:'地獄Ⅴ首領升階參考（普通掉落詞綴待核）'}];
 }
