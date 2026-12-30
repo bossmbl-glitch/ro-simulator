@@ -42,7 +42,7 @@ export function observedGearVersion(item:Equipment,version:GearTierOption){
  return !!observed&&gearVersionKey(observed)===gearVersionKey(version);
 }
 export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
- const options = [...equipmentVersionOptions(item,stages),...equipmentEnhancedPreviews(item)];
+ const options = [...equipmentVersionOptions(item,stages).filter(x=>!x.hell5),...equipmentEnhancedPreviews(item)];
  const observed=JERRY_OBSERVED_GEAR[item.id];
  if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
  return options;

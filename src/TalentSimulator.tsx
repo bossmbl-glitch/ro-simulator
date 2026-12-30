@@ -1,3 +1,4 @@
+import {defaultProfessionDisplayEnabled} from './default-profession-display';
 import {currentJobId} from './retired-jobs.ts';
 import {useEffect,useMemo,useState} from 'react';
 import {
@@ -137,7 +138,7 @@ function TreePanel({data,job,branch,build,selectedId,onSelect,onAllocate,total,g
  </section>;
 }
 export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
- const {data,error}=useTalentCatalog();
+ const {data,error}=useTalentCatalog(true,defaultProfessionDisplayEnabled&&!loadoutJob);
  const [selectedId,setSelectedId]=useState<string|null>(null);
  const [detailExpanded,setDetailExpanded]=useState(false);
  const [isCompact,setIsCompact]=useState(()=>window.matchMedia('(max-width:750px)').matches);
@@ -314,7 +315,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
     <span key={s.id} title={s.name||s.id}><TalentIcon catalog={data} node={{icon:s.icon,name:s.name||s.id}}/></span>
    )}</div></details>}
    {isCompact&&inspector}
-   <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>
+   <div className="tg-footer"><div><Star size={16}/>{defaultProfessionDisplayEnabled&&!loadoutJob?'天賦配點結果不等於實際傷害。':job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>
    </div>
   </div>
  </div>;

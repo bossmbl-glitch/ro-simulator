@@ -1,3 +1,4 @@
+import type {ReleaseBundle} from './game-release-data';
 import {CompactNumber} from './CompactNumber';
 import {HansRoleStackPreview} from './HansRoleStackPreview';
 import {actualCardTotals} from './inventory-ledger';
@@ -386,8 +387,8 @@ function readVitLink(hash:string) {
  return {mountEnabled:payload[1]==='1',byItem,expectedCount:payload[2].split(',').length};
 }
 
-export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,favoritesState,onFavoritesChanged,stages,rules,lap,job,onContext}:{
- cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
+export default function CardLoadout({latestMechanics,latestCards,cards,gearItems,gearArtwork,gearHandoff,onConsumeGearHandoff,favoritesState,onFavoritesChanged,stages,rules,lap,job,onContext}:{
+ latestMechanics?:ReleaseBundle;latestCards?:readonly Card[];cards:Card[];gearItems:Map<number,Equipment>;gearArtwork:(item:Equipment)=>ReactNode;
  gearHandoff?:GearHandoff|null;onConsumeGearHandoff?:()=>void;
  favoritesState:{favorites:GearFavorite[];error:string};onFavoritesChanged:()=>void;
  stages:Map<string,Stage>;rules:LapRules;lap:number;job:string;onContext:(lap:number,job:string)=>void;
@@ -1842,7 +1843,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
     <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
-     <TrainingDummy key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={saveDummySnapshot}
+     <TrainingDummy latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} previewProfile={readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={saveDummySnapshot}
       skillBonus={skillBonus} compareWeapons={compareWeapons} talentCatalog={talentCatalog} packedTalent={packedTalent} talentEffects={talentEffects} gearSkillDamage={gearSkillDamage} talentError={talentError}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{

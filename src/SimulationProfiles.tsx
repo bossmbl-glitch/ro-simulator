@@ -23,7 +23,7 @@ function HistoricalObservedResult({dps}:{dps:RecordedObservedDps}){
   {dps.observedDps&&<ObservedDpsComparison observed={dps.observedDps} jerry={dps.old} reference={dps.reference} jerryLabel={a} referenceLabel={b}/>}
   {dps.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{dps.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
   {dps.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{dps.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
-  <details><summary>查看凍結固定命中場景與結果</summary>
+  <details><summary>查看固定命中測試結果</summary>
    <p>{s.duration} 秒，{s.targetCount} 目標／每波 {s.targetsHit} 命中，間隔 {s.gap} 秒，小怪距離 {s.radius} 公尺，主目標 {s.primaryBoss?'首領':'一般怪'}。</p>
    <p>主目標普通／暴擊 {format(s.primaryNormal)}／{format(s.primaryCritical)}；其他目標普通／暴擊 {s.targetsHit>1?format(s.otherNormal)+'／'+format(s.otherCritical):'不適用'}。</p>
    <p>暴擊率 {s.crit}% · 爆傷 ×{s.critMultiplier} · 持續傷害加成 {s.dotBonus}% · HP 加成 {s.hpBonus}% · 受擊間隔 {s.hurtGap} 秒／傷害 {s.incomingDamage} · 角色血量 {s.playerHp}%／主目標血量 {s.primaryHp}% · 最大 HP {s.playerMaxHp} · 原始迴避 {s.rawGearCardFlee}% · 燃燒暴擊 {s.burnCrit?'開':'關'}。</p>
@@ -51,7 +51,7 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
    <p>等級來源：{'levelSource' in dps&&dps.levelSource?(dps.levelSource==='recorded'?'角色手填記錄':'獨立手動試算'):'未記錄'}{dps.basis==='measured-input-estimate'&&'（手填暴擊未套用等級倍率）'}</p>
    <p>迴旋斬 Lv.{dps.level} · {dps.mode==='raid'?'團本':'一般遠征'} · {dps.jerry.inputs.duration} 秒 · {dps.jerry.inputs.targetCount} 目標／每波 {dps.jerry.inputs.targetsHit} 命中。</p>
    {!!dps.unmodeledCards.length&&<p>{dps.unmodeledCards.length} 種特效未納入模型。</p>}
-   <details><summary>查看凍結的木樁場景與每目標輸入</summary>
+   <details><summary>查看木樁測試與每個目標</summary>
     <p>間隔 {dps.jerry.inputs.gap.toFixed(2)} 秒，受擊間隔 {dps.jerry.inputs.hurtGap} 秒，小怪距離 {dps.jerry.inputs.radius} 公尺，主目標 {dps.boss?'首領':'一般怪'}。</p>
     <p>Jerry 招牌 ×{dps.jerrySignature}，參考招牌 ×{dps.referenceSignature}，燃燒暴擊 {dps.burnCrit?'啟用':'停用'}。</p>
     {dps.measuredCrit!==null&&<p>手填實測單次暴擊：{dps.measuredCrit.toLocaleString('zh-TW')}（只作輸入）。</p>}
@@ -59,14 +59,14 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
     <ul>{dps.jerry.hits.map((hits,i)=><li key={i}>目標 {i+1}：Jerry 一般／暴擊 {hits.map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}；參考 {dps.reference.hits[i].map(x=>x.toLocaleString('zh-TW',{maximumFractionDigits:2})).join('／')}</li>)}</ul>
     {dps.engine===dummyV2Engine&&<>
      <p>角色血量 {dps.jerry.scene.playerHp}% · 主目標血量 {dps.jerry.scene.primaryHp}% · 每次受傷 {dps.jerry.scene.incomingDamage}</p>
-     <details><summary>查看 41 個來源的凍結傷害（Jerry／參考）</summary>
+     <details><summary>查看 41 個傷害來源（Jerry／參考）</summary>
       <p>數值為當時模型分配的傷害。零傷害無法單獨判定特效是否觸發。</p>
       <ul style={{overflowWrap:'anywhere'}}>{dummyV2Sources.map(key=><li key={key}>{sourceNames[key]}：{dps.jerry.report[key].damage}／{dps.reference.report[key].damage}</li>)}</ul>
      </details>
     </>}
     <p>已保存兩種模型完整解析參數、命中值及戰報於配裝存檔碼；不以現行公式回算。</p>
    </details>
-  </>:<p>DPS：未記錄（未凍結木樁場景與計算結果）。</p>}
+  </>:<p>DPS：未記錄（未保存木樁結果）。</p>}
  </div>;
 }
 function HistoricalSkillLevels({levels}:{levels?:RecordedSkillLevels}){
@@ -114,7 +114,7 @@ export function SimulationProfiles<T extends {recordedSkillLevels?:RecordedSkill
     setMessage(onCommitWorkspace(next)?'已保存配裝快照與當時模型 GS，未記入實際庫存。':'無法保存快照；原紀錄與配裝未變。');
    }}}>保存角色快照</button>
   </div>
-  {active&&<details><summary>歷史快照（{active.snapshots.length}）</summary><p>新快照凍結當時模型 GS 及資料覆蓋率，非遊戲實測；DPS 缺場景紀錄不填 0，既有快照無資料不回算。</p><ul>{active.snapshots.map(s=><li key={s.id}><button type="button" disabled={snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL||s.rulesVersionId!==CURRENT_MODEL} onClick={()=>{
+  {active&&<details><summary>歷史快照（{active.snapshots.length}）</summary><p>保留當時 GS 與木樁結果，未記錄的傷害不顯示為 0。</p><ul>{active.snapshots.map(s=><li key={s.id}><button type="button" disabled={snapshotBlocked||active.rulesVersionId!==CURRENT_MODEL||s.rulesVersionId!==CURRENT_MODEL} onClick={()=>{
    if(!window.confirm('還原此快照並取代目前角色草稿？還原前配置會另存快照，卡冊不變。'))return;
    const saved=snapshotSimulationProfile(workspace,active.id,crypto.randomUUID(),new Date().toISOString(),copy(draft),currentResult);
    const restored=copy(s.draft),next=saveSimulationProfile(saved,active.id,active.name,s.rulesVersionId,restored);

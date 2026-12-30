@@ -5,6 +5,7 @@ const boundlessSets=filterSets().filter(set=>'boundless' in set&&set.boundless);
 const sandRule='每件皆須為「T10・第五章」精良品或第五章英雄模式的「T10・英雄」裝備';
 
 function Acquisition({set}:{set:GearSet}){
+ if(set.needH5)return <ul className="gear-set-get" aria-label={set.name+"取得方式"}>{set.get.map(line=><li key={line}>{line}</li>)}</ul>;
  const lines=set.get.length?set.get.filter(line=>!line.startsWith('機率：')):set.source.split('；');
  return <>
   <ul className="gear-set-get" aria-label={set.name+'取得方式'}>
@@ -51,10 +52,10 @@ function SetRules(){
  </details>;
 }
 
-export function GearSetGuide({target}:{target?:string|null}){
+export function GearSetGuide({target,latestSets}:{target?:string|null;latestSets?:readonly GearSet[]}){
  const [query,setQuery]=useState('');
  const [tier,setTier]=useState('all');
- const shown=filterSets(query,tier);
+ const shown=filterSets(query,tier,latestSets);
  const selected=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{
   const card=selected.current;
@@ -96,6 +97,7 @@ export function GearSetGuide({target}:{target?:string|null}){
    </details>)}
   </div>
   <a className="gear-hint" href="?page=combat&codex=1#newsys">淬鍊登錄可獲全帳號永久加成 → 套裝圖鑑</a>
+  {latestSets?.some(set=>set.needH5)&&<details className="combat-details"><summary>地獄Ⅴ套裝共用上限</summary><p>三套地獄Ⅴ裝備的套裝加成共用上限：傷害 +18%、對頭目與菁英傷害 +30%、最大 HP +10%、減傷 +5%，STR／DEX／INT／VIT 各 +5。只計合格的地獄Ⅴ部件。</p></details>}
   <SetRules/>
  </div>;
 }

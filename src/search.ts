@@ -1,6 +1,8 @@
 import {cardAbilities} from './card-combat-score.ts';
 import {abilityTags,abilityTriggers,cardAbilityDetails,cardAbilityText,cardSetsOf} from './card-abilities.ts';
 import type {Card,Equipment} from './types';
+import type {ReleaseBundle} from './game-release-data.ts';
+import {latestAbilitySearchLines,latestAbilityMeta} from './latest-card-ability.ts';
 import {equipmentSearchEffects} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import {BOSS_GROUP,BOSS_GROUP_DEFINITION} from './boss-damage.ts';
@@ -51,17 +53,18 @@ function statLine(entry:SearchEntry,id:string):string|undefined{
  }
  return lines.find(line=>lineStat(line)===id);
 }
-function specialLines(entry:SearchEntry):string[]{
+function specialLines(entry:SearchEntry,latestMechanics?:ReleaseBundle):string[]{
  if('slot' in entry)return [];
  const id=entry.id%1000000;
+ if(latestMechanics)return latestAbilitySearchLines(latestMechanics,id);
  const details=cardAbilityDetails[id];
  if(!details)return [];
  return [...(cardAbilities[id]?.discovery?['發現率（尋寶率）']:[]),abilityTriggers[details.trigger],...(details.tags||[]).map(tag=>abilityTags[tag]),cardAbilityText(id,1)||''];
 }
-function attributeLine(entry:SearchEntry,attr:string):string|undefined{
- if(attr==='special')return specialLines(entry).at(-1);
- if(attr.startsWith('trigger:')&&!('slot' in entry))return cardAbilityDetails[entry.id%1000000]?.trigger===attr.slice(8)?specialLines(entry).at(-1):undefined;
- const special=specialLines(entry);
+function attributeLine(entry:SearchEntry,attr:string,latestMechanics?:ReleaseBundle):string|undefined{
+ if(attr==='special')return specialLines(entry,latestMechanics).at(-1);
+ if(attr.startsWith('trigger:')&&!('slot' in entry))return (latestMechanics?latestAbilityMeta(entry.id%1000000)?.trigger:cardAbilityDetails[entry.id%1000000]?.trigger)===attr.slice(8)?specialLines(entry,latestMechanics).at(-1):undefined;
+ const special=specialLines(entry,latestMechanics);
  if(special.includes(attr))return special.at(-1);
  const key=norm(attr);
  const direct=legacyStat[key];
@@ -82,8 +85,8 @@ export function sortStatsFor(attr:string):string[]|null{
  const id=legacyStat[key]??aliases.get(key);
  return id&&id in stats?[id]:null;
 }
-export function attributeMatches(entry:SearchEntry,attr:string):boolean{
- return !attr||attr==='all'||attributeLine(entry,attr)!==undefined;
+export function attributeMatches(entry:SearchEntry,attr:string,latestMechanics?:ReleaseBundle):boolean{
+ return !attr||attr==='all'||attributeLine(entry,attr,latestMechanics)!==undefined;
 }
 function queryTerms(query:string):string[]{
  const value=norm(query);
@@ -97,29 +100,29 @@ function queryTerms(query:string):string[]{
  }
  return result;
 }
-function queryEffect(entry:SearchEntry,term:string):string|undefined{
+function queryEffect(entry:SearchEntry,term:string,latestMechanics?:ReleaseBundle):string|undefined{
  const id=aliases.get(term);
  if(id)return statLine(entry,id);
  const attr=generalAliases[term]??(generalPatterns[term]?term:undefined);
- if(attr)return attributeLine(entry,attr);
+ if(attr)return attributeLine(entry,attr,latestMechanics);
  const sets='slot' in entry?[]:cardSetsOf(entry.id%1000000).map(set=>'套裝【'+set.name+'】');
- return [...effectLines(entry),...specialLines(entry),...sets].find(line=>norm(line).includes(term));
+ return [...effectLines(entry),...specialLines(entry,latestMechanics),...sets].find(line=>norm(line).includes(term));
 }
-export function queryMatches(entry:SearchEntry,query:string):boolean{
+export function queryMatches(entry:SearchEntry,query:string,latestMechanics?:ReleaseBundle):boolean{
  const names=[entry.name,entry.originalName,'#'+entry.id,...(entry.nameAliases||[])].join(' ');
  const plain=norm(names);
- return queryTerms(query).every(term=>plain.includes(term)||queryEffect(entry,term)!==undefined);
+ return queryTerms(query).every(term=>plain.includes(term)||queryEffect(entry,term,latestMechanics)!==undefined);
 }
-export function entryMatches(entry:SearchEntry,query:string,attr:string):boolean{
- return queryMatches(entry,query)&&attributeMatches(entry,attr);
+export function entryMatches(entry:SearchEntry,query:string,attr:string,latestMechanics?:ReleaseBundle):boolean{
+ return queryMatches(entry,query,latestMechanics)&&attributeMatches(entry,attr,latestMechanics);
 }
-export function matchedEffect(entry:SearchEntry,query:string,attr:string):string|null{
+export function matchedEffect(entry:SearchEntry,query:string,attr:string,latestMechanics?:ReleaseBundle):string|null{
  if(attr&&attr!=='all'){
-  const match=attributeLine(entry,attr);
+  const match=attributeLine(entry,attr,latestMechanics);
   if(match)return match;
  }
  for(const term of queryTerms(query)){
-  const line=queryEffect(entry,term);
+  const line=queryEffect(entry,term,latestMechanics);
   if(line)return line;
  }
  return null;

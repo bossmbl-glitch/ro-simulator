@@ -3,6 +3,8 @@ import {Check,Search,SlidersHorizontal,X} from 'lucide-react';
 import {FilterSheet} from '../FilterSheet';
 import {ATTRIBUTE_GROUPS,toggleAttribute} from '../search';
 import {abilityTags,abilityTriggers} from '../card-abilities';
+import {latestAbilityTriggers} from '../latest-card-ability';
+import type {ReleaseBundle} from '../game-release-data';
 import {CARD_SOURCES} from '../card-sources';
 import type {CardSource} from '../card-sources';
 import {RAID_MAX_VALUES,quickFilterChips} from '../card-quick-filters';
@@ -47,17 +49,18 @@ type ToolbarState=CardQuickFilters&{
 };
 const MODES:ReadonlyArray<readonly [CardMode,string]>=[['gs','卡片列表'],['stages','依關卡看'],['sets','卡片套裝']];
 
-export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
+export function CardToolbar({view,rules,count,sources,onChange,onClear,latestMechanics}:{
  view:ToolbarState;rules:LapRules;count:number;sources:Record<string,string>;
- onChange:(patch:Partial<ToolbarState>,replace?:boolean)=>void;onClear:()=>void;
+ onChange:(patch:Partial<ToolbarState>,replace?:boolean)=>void;onClear:()=>void;latestMechanics?:ReleaseBundle;
 }){
+ const triggerLabels=latestMechanics?latestAbilityTriggers:abilityTriggers;
  const [expanded,setExpanded]=useState(false);
  const compact=useCompact();
  const locations=view.mode==='stages', sets=view.mode==='sets', gs=view.mode==='gs';
  const sortable=sortStatsFor(view.attr)!==null;
  const difficultyName=RAID_DIFFICULTIES.find(d=>String(d.id)===view.raidDifficulty)?.name;
  const attributeName=ATTRIBUTE_GROUPS.flatMap<readonly [string,string]>(group=>group.options).find(([id])=>id===view.attr)?.[1]
-  ??(view.attr==='special'?'有特殊能力':Object.entries(abilityTriggers).find(([id])=>view.attr==='trigger:'+id)?.[1]??view.attr);
+  ??(view.attr==='special'?'有特殊能力':Object.entries(triggerLabels).find(([id])=>view.attr==='trigger:'+id)?.[1]??view.attr);
  const applied:{label:string;patch:Partial<ToolbarState>}[]=[
   ...(view.slot!=='all'?[{label:CARD_SLOTS[view.slot]??view.slot,patch:{slot:'all'}}]:[]),
   ...(view.attr!=='all'?[{label:attributeName,patch:{attr:'all'}}]:[]),
@@ -121,7 +124,7 @@ export function CardToolbar({view,rules,count,sources,onChange,onClear}:{
    {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([attr,label])=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:toggleAttribute(view.attr,attr)})}>{label}</Chip>)}</div></div>)}
    <div className="filter-block"><div className="filter-label">卡片特殊效果</div><div className="chips">{Object.values(abilityTags).map(attr=><Chip key={attr} active={view.attr===attr} onClick={()=>onChange({attr:view.attr===attr?'all':attr})}>{attr}</Chip>)}</div></div>
    {!locations&&<>
-    <CatalogSelect label="特殊能力" value={view.attr==='special'||view.attr.startsWith('trigger:')?view.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(abilityTriggers).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>onChange({attr})}/>
+    <CatalogSelect label="特殊能力" value={view.attr==='special'||view.attr.startsWith('trigger:')?view.attr:'all'} options={[['all','全部卡片'],['special','有特殊能力'],...Object.entries(triggerLabels).map(([id,label]):[string,string]=>['trigger:'+id,label])]} onChange={attr=>onChange({attr})}/>
     <div className="card-source-filters filter-block" role="group" aria-labelledby="card-source-label">
      <div className="card-source-heading"><span id="card-source-label" className="filter-label">取得方式</span>
       <button className="search-more" type="button" onClick={()=>onChange({cardSources:view.cardSources.length===CARD_SOURCES.length?[]:CARD_SOURCES})}>{view.cardSources.length===CARD_SOURCES.length?'取消全選':'全選'}</button>

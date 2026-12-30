@@ -1,4 +1,6 @@
 import type {Card,LapRules} from './types';
+import type {ReleaseBundle} from './game-release-data.ts';
+import {displayCardScore} from './latest-card-math.ts';
 import {cardName,cardScore,isRaidOnlyCard,type CardScoreModel} from './laps.ts';
 import {isJerryBeelzebub} from './jerry-card-observations.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
@@ -6,18 +8,18 @@ import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 export interface RankedCard {card:Card;score:number}
 
 /** Shared audited score for previews, ranking and detail. */
-export function cardGsContribution(card:Card,rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current'):number|null{
+export function cardGsContribution(card:Card,rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current',latestMechanics?:ReleaseBundle):number|null{
  if(isRaidOnlyCard(card)&&!card.raidVariant)return null;
- const officialScore=cardScore(card,rules,lap,jobId,undefined,0,model);
+ const officialScore=latestMechanics?displayCardScore(card,rules,lap,0,jobId,latestMechanics):cardScore(card,rules,lap,jobId,undefined,0,model);
  if(officialScore===null||!Number.isFinite(officialScore))return null;
  return officialScore;
 }
 
 /** Filter upstream, score each card once, sort completely, then page in the UI. */
-export function rankCardsByGs(cards:readonly Card[],rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current'):RankedCard[]{
+export function rankCardsByGs(cards:readonly Card[],rules:LapRules,lap:number,jobId:string,model:CardScoreModel='jerry-current',latestMechanics?:ReleaseBundle):RankedCard[]{
  const scored:RankedCard[]=[];
  for(const card of cards){
-  const score=cardGsContribution(card,rules,lap,jobId,model);
+  const score=cardGsContribution(card,rules,lap,jobId,model,latestMechanics);
   if(score!==null)scored.push({card,score});
  }
  return scored.sort((a,b)=>b.score-a.score||

@@ -1,3 +1,7 @@
+import {LatestDummyEffects} from './LatestDummyEffects';
+import type {ReleaseBundle} from './game-release-data';
+import type {Card} from './types';
+import {ManualBattleCalibration} from './ManualBattleCalibration';
 import {isDamageTrialCard} from './dummy-trial-eligibility';
 import {formatCompactNumber} from './compact-number';
 import {CompactNumber} from './CompactNumber';
@@ -53,6 +57,7 @@ const TrialPreview=lazy(()=>import('./DummyV2Trial'));
 const ObservedSkill=lazy(()=>import('./ObservedSkillDummy'));
 const cachedDummy=createDummyCache();
 type Props = {
+ latestMechanics?:ReleaseBundle;latestCards?:readonly Card[];
  records:RecordedSkillLevels; previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  weaponKey:string; talentCatalog:TalentCatalog|null;packedTalent:string;talentEffects:ReturnType<typeof loadoutTalentEffects>;gearSkillDamage:GearSkillBonus[];talentError:string;
  compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
@@ -82,7 +87,8 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,rawGearCardFleeFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences,talentCatalog,packedTalent,talentEffects,gearSkillDamage,talentError}:Props) {
+export default function LoadoutTrainingDummy({latestMechanics,latestCards,records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,rawGearCardFleeFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences,talentCatalog,packedTalent,talentEffects,gearSkillDamage,talentError}:Props) {
+ const privateCurrent=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1';
  const tabs=[['report','傷害戰報'],['effects','卡片特效'],['trial','試用卡片']] as const;
  type Tab=typeof tabs[number][0];
  const [tab,setTab]=useState<Tab>('report');
@@ -352,9 +358,10 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  );
  return <section className="loadout-section loadout-training-dummy dummy-acceptance" aria-label="傷害木樁">
   <header className="dummy-header"><div><h2>傷害木樁</h2><p>沿用目前角色配裝，選擇技能查看傷害。</p></div>
-   <label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');resetLegacyLevel();captureCoverage(null);setCaptureNotice('');}}>
-    <option value="jerry">{import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?'Jerry 原保存模型（待新版木樁校正）':'Jerry 現行模型（預設）'}</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
-   </select></label>
+   {!privateCurrent&&<label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');resetLegacyLevel();captureCoverage(null);setCaptureNotice('');}}>
+    <option value="jerry">{import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?'Jerry（傷害待實測）':'Jerry 現行模型（預設）'}</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
+   </select></label>}
+   {privateCurrent&&<p className="loadout-effects">傷害與特效仍須用遊戲木樁實測校正。</p>}
   </header>
   <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
    {tabs.map(([id,label],index)=><button type="button" role="tab" id={'dummy-tab-'+id} aria-selected={tab===id} aria-controls={'dummy-panel-'+id}
@@ -421,7 +428,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
       <DummyBattleReport skill="迴旋斬" runs={[...(normalPreviousRun?[{key:'jerry',label:'Jerry',report:normalPreviousRun.report,allDps:total(normalPreviousRun.report,'damage')/seconds,primaryDps:total(normalPreviousRun.report,'primary')/seconds}]:[]),...(normalNextRun?[{key:'reference',label:'HANS 先行參考',report:normalNextRun.report,allDps:total(normalNextRun.report,'damage')/seconds,primaryDps:total(normalNextRun.report,'primary')/seconds}]:[])]} sourceLabels={labels} configured={abilities.map(a=>a.effect)} scope={ranking} onScope={setRanking} tableLabel="基本傷害來源" unsupported={unmodeled.map(c=>c.name)} support={[]}/>
     </div>}
     {chosenRow?.blocked?<p role="status">此技能目前未選，請確認角色天賦，或改選技能。</p>:trialId?<p>正在試用卡片。請在「試用卡片」頁籤查看試用結果，或停用後看目前配裝。</p>:v2Panel}
-    <details className="dummy-box dummy-detail" open={legacyOpen} onToggle={e=>{setLegacyOpen(e.currentTarget.open);if(!e.currentTarget.open)resetLegacyLevel();}}><summary>舊版相容戰報／保存與比較工具</summary>
+    {!privateCurrent&&<details className="dummy-box dummy-detail" open={legacyOpen} onToggle={e=>{setLegacyOpen(e.currentTarget.open);if(!e.currentTarget.open)resetLegacyLevel();}}><summary>舊版相容戰報／保存與比較工具</summary>
    <div className="dummy-box">
     <h3>舊版 5 類特效模型（相容功能）</h3>
     <label className="dummy-check"><input type="checkbox" checked={usingLegacyLevel} disabled={!!trialId} onChange={e=>{if(e.target.checked)setLegacyLevelOptIn(true);else resetLegacyLevel();}}/>啟用舊版等級校正（選用）</label>
@@ -461,7 +468,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
         ...(parsedObserved&&observed?.confirmed?{observedDps:parsedObserved}:{}),
        },freezeDummyRun(previousRun.scenario,previousRun.report),freezeDummyRun(nextRun.scenario,nextRun.report));
        setCaptureNotice(saveSnapshot(frozen)?'上次木樁結果與場景已保存；變更條件後需重新保存。':'無法保存快照；原歷史與配置未變。');
-      }catch{setCaptureNotice('本次木樁資料無法完整凍結，未保存。');}
+      }catch{setCaptureNotice('本次木樁資料不完整，未保存。');}
      }}>保存本次木樁至角色歷史</button>
      <p className="loadout-effects">{trialId?'試用卡不是目前配裝，請先停用試用。':modelMode!=='compare'?'保存雙側模型歷史前請選同條件比較。':!saveSnapshot?'請先新增或選擇現行規則的模擬角色。':'保留本次場景與兩欄 DPS 模型結果（非遊戲實測DPS），以及已確認的選填實測紀錄；不動卡冊。'}</p>
      {captureNotice&&<p role="status">{captureNotice}</p>}
@@ -538,17 +545,18 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    </section>
   </details>
 
-    </details>
+    </details>}
    </>}
+   {privateCurrent&&<ManualBattleCalibration/>}
    <DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>
     </div>
    </div>
-   <details className="dummy-box dummy-detail dummy-advanced-note"><summary>模型規則與來源限制</summary>
+   {!privateCurrent&&<details className="dummy-box dummy-detail dummy-advanced-note"><summary>模型規則與來源限制</summary>
     <p className="loadout-effects">選擇單側只計算該模型，雙側比較才運算兩組。來源、卡片完整機制與實測未知均明示，不拿其他職業倍率填補。</p>
-   </details>
+   </details>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
-   {tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
+   {tab==='effects'&&privateCurrent?(latestCards&&latestMechanics?<LatestDummyEffects catalog={latestCards} mechanics={latestMechanics} equipped={equipped} cardStep={cardStep} navigation={catalogNavigation}/>:<p role="status">正在讀取卡片特效…</p>):tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>

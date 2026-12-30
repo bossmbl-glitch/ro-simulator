@@ -1,3 +1,4 @@
+import {defaultProfessionDisplayEnabled,loadDefaultProfessionDisplay} from './default-profession-display';
 import {localizedSkillName} from './skills';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {BookOpen,ChevronDown,ChevronRight,Clock3,Search,Sparkles,X} from 'lucide-react';
@@ -86,8 +87,8 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    {skill.originalName!==skill.name&&<span>{skill.originalName}</span>}
   </div>
   <div className="sk-facts">
-   {skill.cooldown!==null&&<span><Clock3 size={14}/>基礎冷卻 {skill.cooldown} 秒</span>}
-   {skill.baseDamage!=null&&<span>基礎傷害 {skill.baseDamage}</span>}
+   {(skill.cooldown!==null||defaultProfessionDisplayEnabled)&&<span><Clock3 size={14}/>基礎冷卻 {skill.cooldown===null?'待確認':skill.cooldown+' 秒'}</span>}
+   {(skill.baseDamage!=null||defaultProfessionDisplayEnabled)&&<span>基礎傷害 {skill.baseDamage??'待確認'}</span>}
    {labels.map(label=><span key={label}>{label}</span>)}
   </div>
   {skill.description?<div className="sk-description"><b>技能介紹</b><p>{skill.description}</p></div>:
@@ -99,23 +100,23 @@ function SkillDetail({skill,reviewedAt,jobs}:{skill:Skill;reviewedAt:string;jobs
    <p className="sk-source-note">限此職業對首領或菁英怪的指定技能來源傷害，一般怪不變；不代表治療量、所有召喚物攻擊或最終 DPS。</p>
   </div>}
   {!!advMatches.length&&<div className="sk-description">
-   <b>進階三轉招牌技能增幅 · {hans1210.date}（轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上）</b>
+   <b>進階三轉招牌技能增幅{!defaultProfessionDisplayEnabled&&' · '+hans1210.date}（轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上）</b>
    {advMatches.map(({entry,item})=><p key={entry.jobId}>{entry.jobName}（{entry.transcendentName}）：一般遠征 ×{item.expedition} · 團本 ×{item.raid}</p>)}
-   <p className="sk-source-note">非 PvP 模式生效；需三轉角色且轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上。V{v0260.version} 起可改選其他招，這是沒選過時的倍率。</p>
+   <p className="sk-source-note">非 PvP 模式生效；需三轉角色且轉生 {hans1210.advancedThirdJob.rebirthRequired} 次以上。{defaultProfessionDisplayEnabled?'目前':'V'+v0260.version+' 起'}可改選其他招，這是沒選過時的倍率。</p>
   </div>}
   {skill.id==='new_moon_kick'&&<div className="sk-description">
-   <b>合體怪相性 · HANS V0.17.3</b>
+   <b>合體怪相性{!defaultProfessionDisplayEnabled&&' · HANS V0.17.3'}</b>
    <p>這招的新版本對主要合體怪目標增加濺射處理，能作用於其代表的普通怪群；不是所有技能都有同樣規則。怪物合體須由伺服器啟用，且僅限符合條件的單人遠征。</p>
    <a href="?page=combat#merge">查看怪物合體機制</a>
   </div>}
   {AREA_TO_DAMAGE.has(skill.id)&&<div className="sk-description">
-   <b>範圍加成改算傷害 · HANS V0.17.3</b>
+   <b>範圍加成改算傷害{!defaultProfessionDisplayEnabled&&' · HANS V0.17.3'}</b>
    <p>針對這招取得的範圍加成（例如這招的技能強化），會以相同百分比併入傷害加成，和這招的其他傷害加成相加。角色通用的「範圍」能力不適用這項換算。</p>
    <p className="sk-source-note">依遊戲程式的傷害公式整理，未經實戰測試。</p>
   </div>}
   <details className="combat-details sk-compatibility"><summary>傷害詞條與套用條件</summary><SkillCompatibility skillId={skill.id} skillName={skill.name}/></details>
   {(skill.cooldown!==null||skill.baseDamage!=null)&&<p className="sk-source-note">基礎值會受技能等級、角色屬性與天賦等效果影響。</p>}
-  <p className="sk-source-note">{skill.translationState==='wiki-zh'?'依 HANS 效果整理':'HANS 遊戲資料'} · {reviewedAt}</p>
+  <p className="sk-source-note">{!defaultProfessionDisplayEnabled&&<>{skill.translationState==='wiki-zh'?'依 HANS 效果整理':'HANS 遊戲資料'} · {reviewedAt}</>}</p>
   <p className="sk-source-note sk-term-links">標籤意思（光環、遠程打擊、地面、穿透）：<a href="?page=combat#terms">詞條說明</a> · <a href="?page=combat#overflow">溢出轉傷害</a></p>
  </div>;
 }
@@ -134,7 +135,7 @@ function AdvancedThirdSummary({job,skills,onOpen}:{job:SkillJob;skills:{id:strin
     <span>一般遠征 ×{item.expedition} · 團本 ×{item.raid}</span>
    </button>;
   }):<p>{job.name}沒有招牌技能增幅，只能解鎖轉生職外觀。</p>}
-  <p className="sk-source-note">V{v0260.version} 起可自選招牌技能：轉生 {v0260.signature.slotRebirths.join('／')} 次各開一格，從一轉～三轉的傷害技能挑選；上面是沒選過時的原本招牌技能，自選後倍率待驗證。<a href="?page=events#signature-pick">自選招牌技能說明</a></p>
+  <p className="sk-source-note">{defaultProfessionDisplayEnabled?'目前':'V'+v0260.version+' 起'}可自選招牌技能：轉生 {v0260.signature.slotRebirths.join('／')} 次各開一格，從一轉～三轉的傷害技能挑選；上面是沒選過時的原本招牌技能，自選後倍率待驗證。<a href="?page=events#signature-pick">自選招牌技能說明</a></p>
   <p className="sk-source-note">{entry?'PvP 不適用。':''}<a href="?page=events#advanced-third">進階三轉說明</a></p>
  </section>;
 }
@@ -153,14 +154,14 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
  },[data]);
  useEffect(()=>{
   const ac=new AbortController();
-  fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:ac.signal,cache:'no-cache'})
-   .then(r=>{if(!r.ok)throw Error('skills HTTP '+r.status);return r.json()})
-   .then((result:SkillCatalog)=>{
+  const request:Promise<SkillCatalog>=defaultProfessionDisplayEnabled?loadDefaultProfessionDisplay().then(result=>result.skills):fetch(import.meta.env.BASE_URL+'data/skills.json?schema=1',{signal:ac.signal,cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('skills HTTP '+r.status);return r.json()});
+  request.then((result:SkillCatalog)=>{
+    if(ac.signal.aborted)return;
     if(result.server!=='hans'||result.schemaVersion!==1||result.jobs.length!==40)
      throw Error('技能圖鑑資料版本不相容');
     setData({...result,skills:result.skills.map(skill=>({...skill,name:localizedSkillName(skill)}))});
    })
-   .catch(e=>{if(e.name!=='AbortError')setError('HANS 技能資料載入失敗，請重新整理頁面。')});
+   .catch(e=>{if(!ac.signal.aborted&&e.name!=='AbortError')setError('技能資料載入失敗，請重新整理頁面。')});
   return ()=>ac.abort();
  },[]);
  useEffect(()=>{

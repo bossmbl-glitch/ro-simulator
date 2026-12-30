@@ -17,10 +17,12 @@ export function raidUrl(id: string): string {
  return '?page=stages&raid='+encodeURIComponent(id);
 }
 
-export function addRaidSources(catalog: Catalog): Catalog {
+export function addRaidSources(catalog: Catalog,latestSource?:unknown): Catalog {
+ const source=latestSource?latestSource as typeof data:data;
+ if(!source||!Array.isArray(source.raids)||!source.extraItems)throw Error("副本資料不完整");
  const items = new Map(catalog.items.map(item=>[item.id,item]));
  const cards = new Map(catalog.cards.map(card=>[card.id,card]));
- for (const [rawId, record] of Object.entries(data.extraItems)) {
+ for (const [rawId, record] of Object.entries(source.extraItems)) {
   const id = Number(rawId);
   if (items.has(id)) continue;
   const base = items.get(record.baseId);
@@ -41,11 +43,11 @@ export function addRaidSources(catalog: Catalog): Catalog {
  const evidence = (key:string):NonNullable<Source['evidence']>=>({
   file:audit.main.file,hash:audit.main.sha256,kind:'hans-raid-preview',key,
  });
- for (const raid of raids) {
+ for (const raid of source.raids) {
   for (const id of raid.gear) {
    const item=items.get(id);
    if (!item) throw Error('Unknown HANS raid equipment: '+id);
-   items.set(id,{...item,sources:[...item.sources.filter(source=>source.raidId!==raid.id),{
+   items.set(id,{...item,sources:[...item.sources.filter(s=>s.raidId!==raid.id||(s as Source&{hell5?:true}).hell5===true),{
     sourceType:'raid',raidId:raid.id,sourceTier:raid.tier,monsterId:null,stageRefs:[],
     detail:'出現在遊戲內擲骰裝備池',verificationState:'official',evidence:evidence(raid.id+'.pool:'+id),
    }]});

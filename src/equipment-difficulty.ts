@@ -74,19 +74,21 @@ export function chapter4GearTierText(stage:Stage,lap:number,filter:string):strin
  return (isChapter4FestivalStage(stage.id)?'四章節慶 ':'四章 ')+tiers.map(t=>'T'+t+(t===10&&p?'（'+percent(p)+'）':'')).join('／');
 }
 export const gearVersionKey=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===60?'bd1:10:6':x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:'');
-export const gearVersionLabel=(x:GearTierOption)=>x.enhanced?(x.enhancedChapter===60?BOUNDLESS_ENHANCED.name+'（精良品）':x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
-export const gearVersionSuffix=(x:GearTierOption)=>x.enhanced?enhancedInfo(x).suffix:x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
+export const gearVersionLabel=(x:GearTierOption)=>x.hell5?'副本 T10・地獄Ⅴ':x.enhanced?(x.enhancedChapter===60?BOUNDLESS_ENHANCED.name+'（精良品）':x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
+export const gearVersionSuffix=(x:GearTierOption)=>x.hell5?'・副本T10・地獄Ⅴ':x.enhanced?enhancedInfo(x).suffix:x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
 // 地獄Ⅴ是掉落來源，擲骰沿用地獄Ⅳ；王掉落的 T11 另計。
 export const raidRollDifficulty=(id:string)=>id==='6'?'5':id;
 export function expandGearVersions(options:GearTierOption[],difficulty='all'):GearTierOption[]{
  return options.flatMap(option=>{
+  if(option.hell5)return difficulty==='all'||difficulty==='6'?[option]:[];
   if(!option.raid)return difficulty==='all'?[option]:[];
   const variants=[{tier:option.tier,raid:true},...GEAR_DIFFICULTIES.map(d=>({tier:option.tier,raid:true,difficulty:d.id}))];
   return difficulty==='all'?variants:variants.filter(v=>String('difficulty' in v?v.difficulty:0)===raidRollDifficulty(difficulty));
  });
 }
-export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;boundless?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{
+export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;boundless?:boolean;needH5?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{
  if(!set.pieces.some(slot=>slot.some(piece=>piece.id===itemId)))return false;
+ if(set.needH5)return Boolean(option.hell5&&option.tier===10);
  if(set.boundless)return Boolean(option.enhanced&&option.enhancedChapter===60);
  if(set.needT11)return Boolean(option.enhanced&&option.enhancedChapter===5);
  return option.tier>=(set.tier??0);

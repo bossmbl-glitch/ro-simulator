@@ -1,3 +1,4 @@
+import {loadDefaultProfessionDisplay} from './default-profession-display';
 import {useEffect,useState} from 'react';
 import {localizeTalentCatalog,type HANSNames} from './talent-zh';
 import type {TalentCatalog} from './talents';
@@ -20,15 +21,20 @@ function loadTalentCatalog() {
  return catalogRequest;
 }
 
-export function useTalentCatalog(enabled=true) {
+let displayRequest:Promise<TalentCatalog>|undefined;
+function loadDisplayTalentCatalog(){
+ displayRequest??=loadDefaultProfessionDisplay().then(({skills,talents})=>localizeTalentCatalog(talents,skills)).catch(error=>{displayRequest=undefined;throw error;});
+ return displayRequest;
+}
+export function useTalentCatalog(enabled=true,display=false) {
  const [data,setData]=useState<TalentCatalog|null>(null);
  const [error,setError]=useState('');
  useEffect(()=>{
   if(!enabled||data)return;
   let active=true;
-  void loadTalentCatalog().then(result=>{if(active){setError('');setData(result);}})
+  void (display?loadDisplayTalentCatalog():loadTalentCatalog()).then(result=>{if(active){setError('');setData(result);}})
    .catch(()=>{if(active)setError('天賦與技能名稱資料載入失敗，請稍後重新整理。');});
   return ()=>{active=false;};
- },[enabled,data]);
+ },[enabled,data,display]);
  return {data,error};
 }

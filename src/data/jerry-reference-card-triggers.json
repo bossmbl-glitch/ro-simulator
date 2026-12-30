@@ -1,0 +1,652 @@
+{
+  "sourceCommit": "f404f5de8093f12de939ae952249e837e4527f98",
+  "source": "src/card-abilities.ts",
+  "cards": {
+    "4001": {
+      "trigger": "start",
+      "tags": [
+        "openingSkill"
+      ]
+    },
+    "4019": {
+      "trigger": "kill"
+    },
+    "4023": {
+      "trigger": "interval"
+    },
+    "4072": {
+      "trigger": "hurt",
+      "tags": [
+        "shield"
+      ]
+    },
+    "4074": {
+      "trigger": "hit"
+    },
+    "4089": {
+      "trigger": "hit"
+    },
+    "4106": {
+      "trigger": "interval"
+    },
+    "4113": {
+      "trigger": "basic"
+    },
+    "4121": {
+      "trigger": "hit"
+    },
+    "4122": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4123": {
+      "trigger": "move",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4124": {
+      "trigger": "hit"
+    },
+    "4128": {
+      "trigger": "hurt"
+    },
+    "4131": {
+      "trigger": "cast"
+    },
+    "4134": {
+      "trigger": "basic",
+      "tags": [
+        "lifesteal"
+      ]
+    },
+    "4136": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4137": {
+      "trigger": "kill",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4143": {
+      "trigger": "health"
+    },
+    "4144": {
+      "trigger": "revive"
+    },
+    "4145": {
+      "trigger": "cast"
+    },
+    "4146": {
+      "trigger": "kill"
+    },
+    "4147": {
+      "trigger": "critical"
+    },
+    "4148": {
+      "trigger": "hit"
+    },
+    "4168": {
+      "trigger": "interval"
+    },
+    "4197": {
+      "trigger": "hurt"
+    },
+    "4229": {
+      "trigger": "kill"
+    },
+    "4230": {
+      "trigger": "interval"
+    },
+    "4236": {
+      "trigger": "interval"
+    },
+    "4238": {
+      "trigger": "hit"
+    },
+    "4242": {
+      "trigger": "hurt"
+    },
+    "4243": {
+      "trigger": "interval"
+    },
+    "4263": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4276": {
+      "trigger": "hit",
+      "tags": [
+        "burn",
+        "conditional"
+      ]
+    },
+    "4299": {
+      "trigger": "interval"
+    },
+    "4305": {
+      "trigger": "hit"
+    },
+    "4316": {
+      "trigger": "hurt"
+    },
+    "4318": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4330": {
+      "trigger": "hit"
+    },
+    "4342": {
+      "trigger": "hurt"
+    },
+    "4352": {
+      "trigger": "hit"
+    },
+    "4354": {
+      "trigger": "dodge"
+    },
+    "4357": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4359": {
+      "trigger": "interval"
+    },
+    "4363": {
+      "trigger": "hurt"
+    },
+    "4365": {
+      "trigger": "cast",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4367": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4372": {
+      "trigger": "health",
+      "tags": [
+        "shield"
+      ]
+    },
+    "4374": {
+      "trigger": "interval"
+    },
+    "4376": {
+      "trigger": "kill",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4386": {
+      "trigger": "hurt"
+    },
+    "4392": {
+      "trigger": "interval"
+    },
+    "4399": {
+      "trigger": "kill",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4403": {
+      "trigger": "kill"
+    },
+    "4407": {
+      "trigger": "kill",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4419": {
+      "trigger": "interval",
+      "tags": [
+        "shield"
+      ]
+    },
+    "4430": {
+      "trigger": "critical",
+      "tags": [
+        "burn"
+      ]
+    },
+    "4438": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4441": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4456": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4457": {
+      "trigger": "hurt"
+    },
+    "4458": {
+      "trigger": "hit"
+    },
+    "4462": {
+      "trigger": "hit"
+    },
+    "4472": {
+      "trigger": "hit"
+    },
+    "4485": {
+      "trigger": "interval",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4487": {
+      "trigger": "critical",
+      "tags": [
+        "burn"
+      ]
+    },
+    "4488": {
+      "trigger": "interval"
+    },
+    "4490": {
+      "trigger": "dodge",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4508": {
+      "trigger": "interval"
+    },
+    "4509": {
+      "trigger": "dodge"
+    },
+    "4510": {
+      "trigger": "dodge"
+    },
+    "4516": {
+      "trigger": "dodge"
+    },
+    "4525": {
+      "trigger": "hurt"
+    },
+    "4526": {
+      "trigger": "hit"
+    },
+    "4529": {
+      "trigger": "hit"
+    },
+    "4534": {
+      "trigger": "hurt"
+    },
+    "4582": {
+      "trigger": "hit"
+    },
+    "4590": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4591": {
+      "trigger": "interval"
+    },
+    "4592": {
+      "trigger": "hit"
+    },
+    "4601": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4607": {
+      "trigger": "kill"
+    },
+    "4638": {
+      "trigger": "cast"
+    },
+    "4640": {
+      "trigger": "interval"
+    },
+    "4641": {
+      "trigger": "dodge"
+    },
+    "4643": {
+      "trigger": "hurt"
+    },
+    "4644": {
+      "trigger": "hurt"
+    },
+    "4651": {
+      "trigger": "hit"
+    },
+    "4669": {
+      "trigger": "kill"
+    },
+    "4672": {
+      "trigger": "dodge"
+    },
+    "4673": {
+      "trigger": "hurt",
+      "tags": [
+        "shield"
+      ]
+    },
+    "4674": {
+      "trigger": "hit"
+    },
+    "4675": {
+      "trigger": "hit"
+    },
+    "4676": {
+      "trigger": "hurt"
+    },
+    "4677": {
+      "trigger": "interval"
+    },
+    "4678": {
+      "trigger": "hit"
+    },
+    "4679": {
+      "trigger": "hit"
+    },
+    "4681": {
+      "trigger": "kill"
+    },
+    "4682": {
+      "trigger": "hurt"
+    },
+    "4683": {
+      "trigger": "hurt"
+    },
+    "4684": {
+      "trigger": "kill"
+    },
+    "4685": {
+      "trigger": "kill"
+    },
+    "4686": {
+      "trigger": "kill"
+    },
+    "4687": {
+      "trigger": "move"
+    },
+    "4688": {
+      "trigger": "hit"
+    },
+    "4689": {
+      "trigger": "interval"
+    },
+    "4690": {
+      "trigger": "hurt"
+    },
+    "4691": {
+      "trigger": "interval"
+    },
+    "4692": {
+      "trigger": "hurt"
+    },
+    "4693": {
+      "trigger": "hurt"
+    },
+    "4694": {
+      "trigger": "basic"
+    },
+    "4695": {
+      "trigger": "health"
+    },
+    "4696": {
+      "trigger": "health"
+    },
+    "4697": {
+      "trigger": "passive",
+      "tags": [
+        "shield"
+      ]
+    },
+    "4698": {
+      "trigger": "hit"
+    },
+    "4699": {
+      "trigger": "critical"
+    },
+    "4700": {
+      "trigger": "passive",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4701": {
+      "trigger": "health"
+    },
+    "4702": {
+      "trigger": "passive"
+    },
+    "4703": {
+      "trigger": "dodge"
+    },
+    "4704": {
+      "trigger": "interval"
+    },
+    "4705": {
+      "trigger": "hurt",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4706": {
+      "trigger": "cast"
+    },
+    "4707": {
+      "trigger": "basic"
+    },
+    "4708": {
+      "trigger": "passive"
+    },
+    "4968": {
+      "trigger": "interval"
+    },
+    "4969": {
+      "trigger": "hurt"
+    },
+    "4970": {
+      "trigger": "interval"
+    },
+    "4971": {
+      "trigger": "hurt"
+    },
+    "4972": {
+      "trigger": "interval"
+    },
+    "4973": {
+      "trigger": "kill"
+    },
+    "4974": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4975": {
+      "trigger": "cast",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4976": {
+      "trigger": "hit"
+    },
+    "4977": {
+      "trigger": "kill"
+    },
+    "4978": {
+      "trigger": "hit"
+    },
+    "4979": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4980": {
+      "trigger": "basic"
+    },
+    "4983": {
+      "trigger": "dodge"
+    },
+    "4985": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4988": {
+      "trigger": "start"
+    },
+    "4989": {
+      "trigger": "health",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4990": {
+      "trigger": "hurt"
+    },
+    "4991": {
+      "trigger": "basic"
+    },
+    "4992": {
+      "trigger": "hit",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4993": {
+      "trigger": "interval",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4994": {
+      "trigger": "kill",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4995": {
+      "trigger": "interval",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4996": {
+      "trigger": "hurt",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "4997": {
+      "trigger": "critical"
+    },
+    "27025": {
+      "trigger": "kill"
+    },
+    "27125": {
+      "trigger": "hurt"
+    },
+    "27209": {
+      "trigger": "hit"
+    },
+    "27224": {
+      "trigger": "hurt",
+      "tags": [
+        "shield"
+      ]
+    },
+    "27225": {
+      "trigger": "interval"
+    },
+    "27298": {
+      "trigger": "hit"
+    },
+    "27304": {
+      "trigger": "hit"
+    },
+    "27306": {
+      "trigger": "interval"
+    },
+    "27308": {
+      "trigger": "hurt"
+    },
+    "27310": {
+      "trigger": "interval"
+    },
+    "27328": {
+      "trigger": "interval",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "27329": {
+      "trigger": "interval"
+    },
+    "27360": {
+      "trigger": "hit"
+    },
+    "300009": {
+      "trigger": "cast"
+    },
+    "300019": {
+      "trigger": "interval"
+    },
+    "300145": {
+      "trigger": "interval"
+    },
+    "300148": {
+      "trigger": "hit"
+    },
+    "300195": {
+      "trigger": "interval"
+    },
+    "300199": {
+      "trigger": "interval",
+      "tags": [
+        "conditional"
+      ]
+    },
+    "300244": {
+      "trigger": "move"
+    },
+    "300249": {
+      "trigger": "hurt"
+    },
+    "300272": {
+      "trigger": "hit"
+    }
+  }
+}

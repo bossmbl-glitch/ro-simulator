@@ -144,7 +144,7 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
     <p><strong>新舊模型：</strong>{evidence.finding.branches}</p>
     <p><strong>尚待核對：</strong></p><ul>{evidence.finding.limits.map(v=><li key={v}>{v}</li>)}</ul>
     <p><strong>需要的遊戲輸入：</strong>{evidence.finding.missingInputs.join('、')}</p>
-    <p>來源：專案已登錄卡文與凍結 V2 模型，未驗證實際 Jerry 戰報。未知不等於零傷害。</p>
+    <p>特效依現有圖鑑試算，待遊戲實測確認。</p>
    </details>}
    {(referenced||documentedIds.has(c.base))&&renderReference?.({card,cardStep,equipped:equippedSlots,runs})}
    <EffectV3RepeatScenarioPanel key={card.key} card={card} cardStep={cardStep}/>

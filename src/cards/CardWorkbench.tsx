@@ -1,4 +1,6 @@
-import {cardEffects,cardName,cardPlusMultiplier,plusCardScore} from '../laps';
+import {cardName} from '../laps';
+import {displayCardEffects,displayCardScore,latestCardRank} from '../latest-card-math';
+import type {ReleaseBundle} from '../game-release-data';
 import type {Card,LapRules} from '../types';
 import {CardVersionPrice} from '../CardTradePrice';
 import {cardSlot} from './controls';
@@ -6,20 +8,19 @@ import {cardSetsOf} from '../card-abilities';
 import {useState} from 'react';
 import type {ReactNode,Ref} from 'react';
 import {cardRankOf} from '../card-quick-filters';
-import {cardGsContribution} from '../card-ranking';
 import './cards.css';
 
 export type CardRow={card:Card;lap:number;plus:number;score:number|null};
 export const cardRowKey=(row:CardRow)=>[row.card.id,row.lap,row.plus].join(':');
 
-export function CardList({rows,count,total,rules,gsJob,ranked,active,onOpen,artwork,onMore,empty}:{
+export function CardList({rows,count,total,rules,gsJob,ranked,active,onOpen,artwork,onMore,empty,latestMechanics}:{
  rows:CardRow[];count:number;total:number;rules:LapRules;gsJob:string;ranked:boolean;active?:{id:number;lap:number;plus:number};
- onOpen:(row:CardRow,trigger:HTMLButtonElement,keyboard:boolean)=>void;artwork:(card:Card)=>ReactNode;onMore:()=>void;empty:ReactNode;
+ onOpen:(row:CardRow,trigger:HTMLButtonElement,keyboard:boolean)=>void;artwork:(card:Card)=>ReactNode;onMore:()=>void;empty:ReactNode;latestMechanics?:ReleaseBundle;
 }){
  const [comparison,setComparison]=useState<CardRow[]>([]);
  const compare=(row:CardRow)=>setComparison(previous=>previous.some(r=>cardRowKey(r)===cardRowKey(row))?previous.filter(r=>cardRowKey(r)!==cardRowKey(row)):previous.length===2?previous:[...previous,row]);
- const scoreFor=(row:CardRow)=>row.plus?plusCardScore(row.card,rules,row.plus,gsJob):cardGsContribution(row.card,rules,row.lap,gsJob);
- const rankName=(card:Card)=>({normal:"小怪",mini:"小王",mvp:"MVP"})[cardRankOf(card)];
+ const scoreFor=(row:CardRow)=>displayCardScore(row.card,rules,row.lap,row.plus,gsJob,latestMechanics);
+ const rankName=(card:Card)=>({normal:"小怪",mini:"小王",mvp:"MVP"})[latestMechanics?latestCardRank(card,latestMechanics)??cardRankOf(card):cardRankOf(card)];
  const scale=rows.reduce((max,row)=>Math.max(max,row.score??0),1);
  return <div className="cards-list card-results">
   {comparison.length>0&&<section className="card-comparison-tray" aria-label="卡片比較">
@@ -27,13 +28,13 @@ export function CardList({rows,count,total,rules,gsJob,ranked,active,onOpen,artw
    <p className="card-compare-note">{comparison.length===1?'再選一張卡片即可比較。':'比較目前選定的確切卡片與階級；GS 依目前計算類型，非角色實戰傷害。'}</p>
    <div className="card-comparison-grid">{comparison.map(row=>{
     const points=scoreFor(row);
-    return <div key={cardRowKey(row)}><b>{cardName(row.card,rules,row.lap)}{row.plus>0&&'+'+row.plus}</b><small>#{row.card.id} · {cardSlot(row.card)} · {rankName(row.card)}</small><strong className="card-compare-value">{points===null?'GS 待核':points+' GS'}</strong><ul>{cardEffects(row.card,rules,row.lap,row.plus?cardPlusMultiplier(row.card,rules,row.plus):undefined).map((effect,index)=><li key={index}>{effect}</li>)}</ul><button type="button" aria-label={'移除比較 '+cardRowKey(row)} onClick={()=>compare(row)}>移除</button></div>;
+    return <div key={cardRowKey(row)}><b>{cardName(row.card,rules,row.lap)}{row.plus>0&&'+'+row.plus}</b><small>{!latestMechanics&&<>#{row.card.id} · </>}{cardSlot(row.card)} · {rankName(row.card)}</small><strong className="card-compare-value">{points===null?'GS 待核':points+' GS'}</strong><ul>{displayCardEffects(row.card,rules,row.lap,row.plus,latestMechanics).map((effect,index)=><li key={index}>{effect}</li>)}</ul><button type="button" aria-label={'移除比較 '+cardRowKey(row)} onClick={()=>compare(row)}>移除</button></div>;
    })}</div>
   </section>}
   {rows.slice(0,count).map((row,index)=>{
    const {card,lap,plus,score}=row;
    const key=cardRowKey(row);
-   const effects=cardEffects(card,rules,lap,plus?cardPlusMultiplier(card,rules,plus):undefined);
+   const effects=displayCardEffects(card,rules,lap,plus,latestMechanics);
    const checked=comparison.some(candidate=>cardRowKey(candidate)===key);
    return <div className="card-result-line" key={key}><button type="button" id={'card-row-'+key} key={key} className="result-card loot-result card-with-gs card-result"
     data-card-row={key} aria-current={active?.id===card.id&&active.lap===lap&&active.plus===plus||undefined} onClick={event=>onOpen(row,event.currentTarget,event.detail===0)}>

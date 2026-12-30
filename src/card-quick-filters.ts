@@ -1,4 +1,6 @@
 import type {Card,LapRules} from './types';
+import type {ReleaseBundle} from './game-release-data.ts';
+import {latestCardRank,latestIsHero} from './latest-card-math.ts';
 import {RAID_DIFFICULTIES} from './raid-difficulties.ts';
 import {chapter4CardClass} from './chapter4-live.ts';
 import fusionData from './data/hans-card-fusion.json' with {type:'json'};
@@ -59,11 +61,11 @@ export function cardRankOf(card:Card):Exclude<CardRank,'all'>{
 }
 export const isHeroCard=(id:number):boolean=>/^c[45]h_/.test(chapter4CardClass(id)??'');
 /** 英雄卡自成一個開關：開著就顯示（不受「一般卡片」影響），關著就整批藏起來。副本卡列出所選難度以下的每個版本。 */
-export function matchesCardQuick(card:Card,filters:CardQuickFilters):boolean{
- const hero=isHeroCard(card.id);
+export function matchesCardQuick(card:Card,filters:CardQuickFilters,latestMechanics?:ReleaseBundle):boolean{
+ const hero=latestMechanics?latestIsHero(card.id,latestMechanics):isHeroCard(card.id);
  if(hero&&filters.cardNoHero)return false;
  const versionOk=card.raidVariant?filters.cardRaidMax!=='none'&&(card.raidDifficulty??0)<=Number(filters.cardRaidMax):hero||filters.cardNormal;
- return versionOk&&(filters.cardRank==='all'||cardRankOf(card)===filters.cardRank);
+ return versionOk&&(filters.cardRank==='all'||(latestMechanics?latestCardRank(card,latestMechanics):cardRankOf(card))===filters.cardRank);
 }
 export const baseCardId=(card:Card,rules:LapRules)=>card.raidVariant?card.id%rules.cardStep:card.id;
 /** Apply after filtering and descending score sort, never before. IDs, not translated names. */
