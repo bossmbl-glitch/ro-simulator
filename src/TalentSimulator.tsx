@@ -11,6 +11,8 @@ import {changeRank,chooseCareerJob,createCareer,decodeBuild,decodeCareer,encodeC
 import {useTalentCatalog} from './useTalentCatalog';
 import './talent.css';
 import './talent-theme.css';
+import {HansOfficialArtwork} from './HansOfficialArtwork';
+import {resolveHansTalentArtwork,type ArtworkReferencePolicy} from './hans-artwork-reference';
 
 type Props={jobId:string;token:string;packed:string;loadoutJob?:string;onRoute:(job:string,token:string,packed:string,replace?:boolean)=>void};
 type Glyph=typeof Flame;
@@ -33,11 +35,14 @@ function iconKind(node:{icon?:string|null;name?:string}) {
  const hash=[...text].reduce((a,ch)=>a*31+ch.codePointAt(0)!,0)>>>0;
  return fallback[hash%fallback.length];
 }
-function TalentIcon({node,active=false}:{node:{icon?:string|null;name?:string};active?:boolean}) {
+const artworkPolicy:ArtworkReferencePolicy=import.meta.env.VITE_JERRY_PRIVATE_ARTWORK==='1'&&import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'
+ ?{audience:'private-preview',externalArtworkEnabled:true}:{audience:'public',externalArtworkEnabled:false};
+function TalentIcon({node,catalog,active=false}:{node:{icon?:string|null;name?:string};catalog:TalentCatalog;active?:boolean}) {
  const kind=iconKind(node);
  const Icon=GLYPHS[kind]||Sparkles;
+ const reference=resolveHansTalentArtwork(catalog,node.icon,artworkPolicy);
  return <span className={'tg-icon tg-icon-'+kind+(active?' tg-icon-active':'')} aria-hidden="true">
-  <span className="tg-icon-glow"/><Icon size={26} strokeWidth={1.8}/>
+  <span className="tg-icon-glow"/><HansOfficialArtwork reference={reference} policy={artworkPolicy} fallback={<Icon size={26} strokeWidth={1.8}/>}/>
  </span>;
 }
 function JobSelector({data,job,onChoose,expanded,setExpanded}:{
@@ -54,18 +59,18 @@ function JobSelector({data,job,onChoose,expanded,setExpanded}:{
     const directThird=data.jobs.filter(j=>j.base===f.job&&j.rank===3);
     return <div key={f.job} className={'tg-job-group'+(job.job===f.job||children.some(c=>c.job===job.job||data.jobs.some(t=>t.rank===3&&t.base===c.job&&t.job===job.job))||directThird.some(c=>c.job===job.job)?' related':'')}>
      <button type="button" className={'tg-job tg-first'+(job.job===f.job?' active':'')} onClick={()=>onChoose(f.job)}>
-      <TalentIcon node={{icon:f.branches[0]?.icon,name:f.name}} active={job.job===f.job}/><span>{f.name||f.job}</span>
+      <TalentIcon catalog={data} node={{icon:f.branches[0]?.icon,name:f.name}} active={job.job===f.job}/><span>{f.name||f.job}</span>
      </button>
      {(children.length>0||directThird.length>0)&&<div className="tg-job-children">{children.map(child=><div className="tg-job-path" key={child.job}>
       <button type="button" className={'tg-job tg-second'+(job.job===child.job?' active':'')} onClick={()=>onChoose(child.job)}>
-       <TalentIcon node={{icon:child.branches[0]?.icon,name:child.name}} active={job.job===child.job}/><span>{child.name||child.job}</span>
+       <TalentIcon catalog={data} node={{icon:child.branches[0]?.icon,name:child.name}} active={job.job===child.job}/><span>{child.name||child.job}</span>
       </button>
       {data.jobs.filter(j=>j.rank===3&&j.base===child.job).map(third=><button type="button" key={third.job} className={'tg-job tg-third'+(job.job===third.job?' active':'')} onClick={()=>onChoose(third.job)}>
-       <TalentIcon node={{icon:third.branches[0]?.icon,name:third.name}} active={job.job===third.job}/><span>{third.name}</span><small>三轉</small>
+       <TalentIcon catalog={data} node={{icon:third.branches[0]?.icon,name:third.name}} active={job.job===third.job}/><span>{third.name}</span><small>三轉</small>
       </button>)}
      </div>)}
      {directThird.map(third=><button type="button" key={third.job} className={'tg-job tg-third'+(job.job===third.job?' active':'')} onClick={()=>onChoose(third.job)}>
-      <TalentIcon node={{icon:third.branches[0]?.icon,name:third.name}} active={job.job===third.job}/><span>{third.name}</span><small>三轉</small>
+      <TalentIcon catalog={data} node={{icon:third.branches[0]?.icon,name:third.name}} active={job.job===third.job}/><span>{third.name}</span><small>三轉</small>
      </button>)}
     </div>}
     </div>;
@@ -73,8 +78,8 @@ function JobSelector({data,job,onChoose,expanded,setExpanded}:{
   </div>}
  </section>;
 }
-function TreePanel({job,branch,build,selectedId,onSelect,onAllocate,total,gate}:{
- job:TalentJob;branch:TalentBranch;build:TalentBuild;selectedId:string|null;
+function TreePanel({data,job,branch,build,selectedId,onSelect,onAllocate,total,gate}:{
+ data:TalentCatalog;job:TalentJob;branch:TalentBranch;build:TalentBuild;selectedId:string|null;
  onSelect:(id:string)=>void;onAllocate:(id:string,delta:1|-1)=>void;total:number;gate:number
 }){
  const nodes=useMemo(()=>new Map(branch.talents.map(x=>[x.id,x])),[branch]);
@@ -85,7 +90,7 @@ function TreePanel({job,branch,build,selectedId,onSelect,onAllocate,total,gate}:
  const edges=(branch.connections?.length?branch.connections:branch.talents.flatMap(n=>n.requires.map(id=>({from:id,to:n.id})))).filter(e=>nodes.has(e.from)&&nodes.has(e.to));
  return <section className={'tg-tree-panel'+(specializationLocked?' tg-tree-locked':'')} aria-label={branch.name+'天賦樹'}>
   <div className="tg-tree-title">
-   <TalentIcon node={{icon:branch.icon,name:branch.name}} active/>
+   <TalentIcon catalog={data} node={{icon:branch.icon,name:branch.name}} active/>
    <strong>{branch.name}</strong>
    <span>{spent} / {total} 點</span>
   </div>
@@ -122,7 +127,7 @@ function TreePanel({job,branch,build,selectedId,onSelect,onAllocate,total,gate}:
      onContextMenu={e=>{e.preventDefault();onSelect(node.id);if(!window.matchMedia('(pointer:coarse)').matches)onAllocate(node.id,-1)}}
      onClick={e=>{onSelect(node.id);if(window.matchMedia('(pointer:coarse)').matches)return;if(e.shiftKey)onAllocate(node.id,-1);else if(canAdd)onAllocate(node.id,1)}}
      onKeyDown={e=>{if(e.key==='+'||e.key==='-'){e.preventDefault();onSelect(node.id);onAllocate(node.id,e.key==='+'?1:-1)}}}>
-     <TalentIcon node={node} active={rank>0}/>
+     <TalentIcon catalog={data} node={node} active={rank>0}/>
      <span className="tg-rank talent-rank">{node.learn?(rank>0?'★':'0/1'):rank+'/'+node.maxRank}</span>
      {node.weapon&&<span className="tg-weapon">⚔</span>}
      <span className="tg-sr">{node.name}</span>
@@ -215,7 +220,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
  const baseJob=job.base?data.jobs.find(x=>x.job===job.base):undefined;
  const inspector=selectedNode&&selectedBranch?<aside className={'tg-detail'+(isCompact?' tg-mobile-detail':' tg-desktop-detail')+(detailExpanded?' tg-expanded':'')} aria-label="天賦詳細說明">
   <div className="tg-detail-head">
-   <TalentIcon node={selectedNode} active={(build[selectedNode.id]||0)>0}/>
+   <TalentIcon catalog={data} node={selectedNode} active={(build[selectedNode.id]||0)>0}/>
    <div className="tg-detail-heading"><h3>{selectedNode.name}</h3><span aria-live="polite">{selectedBranch.name} · {selectedNode.learn?'學會技能':'等級 '+(build[selectedNode.id]||0)+' / '+selectedNode.maxRank}</span></div>
    {isCompact&&<button type="button" aria-label="關閉天賦說明" onClick={()=>{setSelectedId(null);setDetailExpanded(false)}}><X size={18}/></button>}
   </div>
@@ -267,7 +272,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
     </div>
    </nav>
    <div className="tg-job-title">
-    <TalentIcon node={{icon:job.branches[0]?.icon,name:job.name}} active/>
+    <TalentIcon catalog={data} node={{icon:job.branches[0]?.icon,name:job.name}} active/>
     <div><h2>{job.name||job.job}</h2>{!isCompact&&<p>{job.description}</p>}</div>
     <span className="tg-rank-tag">{(job.rank??1)===1?'一轉':job.rank===2?'二轉':'三轉'}</span>
     {job.rank===3&&<span className="tg-rank-tag">遊戲程式已登錄</span>}
@@ -291,7 +296,7 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
    {decoded.error&&<p className="tg-error" role="alert">{decoded.error}</p>}
    {feedback&&<p className="tg-feedback" role="status"><Check size={15}/>{feedback}</p>}
    {!isCompact&&<div className="tg-skill-bar"><b>職業技能</b>{(job.skills||[]).map(s=>
-    <span key={s.id} title={s.name||s.id}><TalentIcon node={{icon:s.icon,name:s.name||s.id}}/></span>
+    <span key={s.id} title={s.name||s.id}><TalentIcon catalog={data} node={{icon:s.icon,name:s.name||s.id}}/></span>
    )}</div>}
    {!isCompact&&<div className={'tg-inspector-slot'+(inspector?' tg-inspector-active':'')} aria-label="目前查看的技能">{inspector||<div className="tg-inspector-empty"><BookOpen size={20}/><span>滑鼠移到天賦圖示查看技能資訊，左鍵直接加點、右鍵直接退點。</span></div>}</div>}
    <div className="talent-branch-tabs tg-mobile-tabs" role="tablist" aria-label="天賦分支">
@@ -301,12 +306,12 @@ export function TalentSimulator({jobId,token,packed,loadoutJob,onRoute}:Props){
    </div>
    <div className="tg-trees">
     {job.branches.map((b,i)=><div key={job.job+'-'+b.id} className={'tg-tree-wrap'+(branchIndex!==i?' tg-mobile-hidden':'')}>
-     <TreePanel job={job} branch={b} build={build} total={total} gate={data.branchGate}
+     <TreePanel data={data} job={job} branch={b} build={build} total={total} gate={data.branchGate}
       selectedId={selectedId} onSelect={selectNode} onAllocate={change}/>
     </div>)}
    </div>
    {isCompact&&<details className="tg-base-note"><summary>職業技能與說明</summary><p>{job.description}</p><div className="tg-skill-bar"><b>職業技能</b>{(job.skills||[]).map(s=>
-    <span key={s.id} title={s.name||s.id}><TalentIcon node={{icon:s.icon,name:s.name||s.id}}/></span>
+    <span key={s.id} title={s.name||s.id}><TalentIcon catalog={data} node={{icon:s.icon,name:s.name||s.id}}/></span>
    )}</div></details>}
    {isCompact&&inspector}
    <div className="tg-footer"><div><Star size={16}/>{job.rank===3?'三轉資料取自 HANS 遊戲程式。技能名稱與效果說明採用遊戲繁中內容（V0.17.3）；天賦節點與路線名稱為本站整理，並非官方譯名。':'一、二轉天賦以 HANS 獨立天賦頁為基準；與遊戲程式不同處（含二轉終極天賦與鐵匠「蕭貪」）以 11/29（V0.17.3）遊戲程式為準，官方天賦頁可能尚未同步。'}</div>

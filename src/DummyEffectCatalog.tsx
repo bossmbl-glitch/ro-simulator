@@ -8,6 +8,8 @@ import {sourceNames} from './dummy-v2-labels';
 import {dummyV2Sources} from './dummy-v2-report';
 import type {V2Report} from './dummy-v2-scene';
 import type {DamageLedger} from './damage-event-ledger';
+import {DummyReadableDamageEvent} from './DummyReadableDamageEvent';
+import {formatCompactNumber,fullNumber} from './compact-number';
 import type {SetMode} from './jerry-set-model';
 import {automaticJerrySetAudit,setAutoStatusText} from './jerry-set-auto-audit';
 import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
@@ -109,8 +111,8 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
        return <div key={source}><strong>{sourceNames[source]}</strong> <span className="dummy-effect-tag">{status}</span>
         <div className="dummy-effect-metrics">
          <div><span>觸發次數</span><b>{line.activations>0?num(line.activations):'—'}</b></div>
-         <div><span>傷害總計</span><b>{line.hits>0?num(line.damage):'—'}</b></div>
-         <div><span>主目標傷害</span><b>{line.hits>0?num(line.primary):'—'}</b></div>
+         <div><span>傷害總計</span><b title={line.hits>0?fullNumber(line.damage):undefined}>{line.hits>0?formatCompactNumber(line.damage):'—'}</b></div>
+         <div><span>主目標傷害</span><b title={line.hits>0?fullNumber(line.primary):undefined}>{line.hits>0?formatCompactNumber(line.primary):'—'}</b></div>
         </div>
         {line.hits>0?<p className="dummy-effect-caption">命中 {line.hits} 次。</p>:<p className="dummy-effect-caption">{line.activations>0?'本次記錄了觸發，但未記錄正傷害。':'本次未記錄正傷害觸發，尚無法區分未符合條件、機率或其他限制。'}</p>}
        </div>;
@@ -129,11 +131,11 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
     <p>圖鑑觸發類型：{c.trigger}。{autoExact.status==='already-v2'?'已由 V2 部分計算，不重複加入傷害；仍須另查交互。':autoExact.status==='automatic-partial'?'基底有部分本場自動參考；精確版本、裝配與條件仍需核對，不代表已觸發或證實實戰傷害。':autoExact.status==='unsupported'?'完整數值契約或精確版本待核，不以其他版本推算。':'V2 模型直擊不等同實際事件；此卡須另外明示事件與操作數，不自動推算。'}</p>
     {autoExact.status!==autoBase.status&&<p>所選版本分類：{automaticCatalogLabels[autoExact.status]}，不直接套用基底結果。</p>}
     <p><strong>尚需核對：</strong>{topics.join('、')}。</p>
-    <details><summary>精確技術條件（登錄欄位）</summary><ul>{autoExact.required.map(q=><li key={q}>{q}</li>)}</ul></details>
+    
    </details>
    <p>{c.reason}</p>{referenced&&<p>{referenceUi?'基底卡種已有獨立事件參考入口；所選精確版本及事件條件仍由模型核對，不計入共用 DPS。':'基底卡種已有參考核心，仍待接介面與整體驗證；不計入共用 DPS。'}</p>}
    {c.params&&<details><summary>已收錄參數（圖鑑原值，不代表實測）</summary><dl className="dummy-effect-params">
-    {Object.entries(c.params).map(([key,val])=><div key={key}><dt>{paramLabels[key]??key} <small>{key}</small></dt><dd>{typeof val==='number'?num(val):String(val)}</dd></div>)}
+    {Object.entries(c.params).map(([key,val])=><div key={key}><dt>{paramLabels[key]??'其他效果參數'}</dt><dd>{typeof val==='number'?num(val):String(val)}</dd></div>)}
    </dl></details>}
    {evidence&&<details className="dummy-detail" data-v2-coverage-evidence={c.base}>
     <summary>目前共用模型怎麼算／尚待驗證</summary>
@@ -154,11 +156,10 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
       {sources.map(source=>{
        const line=run.report[source],events=run.ledger?.events.filter(e=>e.effectId===source)??[];
        return <div key={source}><strong>{sourceNames[source]}</strong>
-        {line.hits>0?<p>正傷害 {num(line.damage)}／主目標 {num(line.primary)} · 觸發 {line.activations} 次 · 命中 {line.hits} 次</p>:
+        {line.hits>0?<p>傷害 <b title={fullNumber(line.damage)}>{formatCompactNumber(line.damage)}</b>／主目標 <b title={fullNumber(line.primary)}>{formatCompactNumber(line.primary)}</b> · 觸發 {line.activations} 次 · 命中 {line.hits} 次</p>:
           <p>本場沒有正傷害事件。{line.activations>0?'模型有觸發，但未記錄正傷害。':'未記錄正傷害觸發；未達條件／機率或模型限制的具體原因待核。'}</p>}
         {events.length>0&&<details><summary>實際事件公式代入（{events.length} 筆，先列前 12 筆）</summary>
-         <ul>{events.slice(0,12).map(e=><li key={e.id}>{e.time}s · {e.targetId==='target:0'?'主目標':e.targetId} · {num(e.amount??0)} 傷害 · {e.formula?.trace?.substituted??'公式未捕獲，未知'}<br/>
-          {e.formula?.trace&&<small>操作數：{JSON.stringify(e.formula.trace.inputs)}</small>}<br/><small>父事件：{e.parentId??'未知／無唯一父事件'}</small></li>)}</ul>
+         <ul>{events.slice(0,12).map(e=><li key={e.id}><DummyReadableDamageEvent event={e} mainTarget={run.ledger?.mainTargetId}/></li>)}</ul>
          {events.length>12&&<p>完整事件請使用戰報事件診斷；此處只提供快速查閱。</p>}</details>}
        </div>;
       })}

@@ -1,4 +1,6 @@
 import {SITE_BUILD_VERSION} from './site-build-version';
+import {CatalogOfficialArtwork} from './CatalogOfficialArtwork';
+import {catalogArtworkCandidates} from './catalog-artwork-display';
 import {BD1_NEW_SOURCE,isBoundlessNewEquipment,dropOptions,dropValueFor,dropPatch,gearDropRules,gearDropKeys} from './equipment-drops';
 import {FilterSheet,lockPageScroll} from './FilterSheet';
 import {legacyDestination} from './combat-topics';
@@ -208,7 +210,8 @@ function StageArtwork({name}:{name:string;path?:string}){
 function Artwork({kind,entity,large=false}:{kind:Kind;entity?:Equipment|Card|Monster|null;large?:boolean}){
  const item=kind==='item'?entity as Equipment:undefined;
  const Icon=kind==='card'?BookOpen:kind==='monster'?Target:kind==='stage'?MapIcon:item?.slot==='acc'?Gem:item?.slot==='weapon'?Swords:Shield;
- return <span className={'art '+kind+(large?' large':'')} role="img" aria-label={entity?.name||'圖示'}><Icon size={large?35:25} strokeWidth={1.5}/></span>;
+ const candidates=kind==='item'||kind==='card'?catalogArtworkCandidates(kind,entity as Equipment|Card|null|undefined,{VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK,VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE}):[];
+ return <span className={'art '+kind+(large?' large':'')} role="img" aria-label={entity?.name||'圖示'}><CatalogOfficialArtwork candidates={candidates} fallback={<Icon size={large?35:25} strokeWidth={1.5}/>}/></span>;
 }
 function sourceMonsterName(src:Source,monsterMap:Map<string,Monster>){
  return src.monsterId?monsterMap.get(src.monsterId)?.name||src.monsterId:null;

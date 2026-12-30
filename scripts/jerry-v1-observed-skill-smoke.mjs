@@ -46,8 +46,8 @@ await withPreview({},async(browser,base)=>{
    await source.focus();await source.press('Space');
    const drill=region.locator('[data-report-source="direct"]');
    assert.match(await drill.innerText(),/公式代入/);
-   await drill.getByText('操作數與來源',{exact:true}).first().click();
-   assert.match(await drill.innerText(),/observed-skill-v2:direct-selected-input/);
+   await drill.getByText('傷害計算細節',{exact:true}).first().click();
+   assert.match(await drill.innerText(),/採用的傷害|模型推估/);
    await source.click();assert.equal(await drill.count(),0);
 
    const save=region.getByRole('button',{name:'保存固定命中歷史',exact:true});

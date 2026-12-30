@@ -47,7 +47,8 @@ await withPreview({},async(browser,base)=>{
    await click('武器方案 3');await dummyCompare(dummy);
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await table.count(),0);
-   const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();
+   const all=await dummy.locator('.dummy-metrics').filter({hasText:/^全場 DPS　/}).innerText();
+   const primary=await dummy.locator('.dummy-metrics').filter({hasText:/^主目標 DPS　/}).innerText();
    assert.equal(all,'全場 DPS　'+values[8]+' → '+values[10]);
    assert.equal(primary,'主目標 DPS　'+values[9]+' → '+values[11]);
    // Preferences persist only on explicit save, and are scoped to the role draft.

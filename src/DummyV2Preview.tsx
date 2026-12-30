@@ -114,6 +114,18 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
  }
  useEffect(()=>{if(confirmed&&!missing.length)calculate()},[]);
  return <section aria-label="v2 唯讀試算" data-equipped-count={cards.length} data-supported-count={abilities.length} style={{overflowWrap:'anywhere'}}>
+  {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
+  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
+   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>確認本次試算條件</label>
+  <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>重新試算傷害</button>
+  {error&&<p role="alert">{error}</p>}
+  {!pair&&!single&&<div className="dummy-empty-metrics" aria-label="尚未試算結果">
+   {['全場 DPS','主目標 DPS','總傷害'].map(label=><div key={label}><span>{label}</span><strong>—</strong><small>尚未試算</small></div>)}
+  </div>}
+  {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
+   [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
+   configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="傷害來源排名"/>}
+  <div className="dummy-report-after-notes">
   <p className="loadout-effects">依目前配裝估算，非遊戲實測。預設角色與目標滿血、木樁不反擊；未支援的特效不計入。</p>
   <details className="dummy-detail"><summary>本次模型條件、卡片與來源說明</summary>
   <p>模型不自動保存；單側只運算所選模型，同條件雙側比較才可保存完整 v2 歷史。伊芙莉特刷新在 v2 會把剩餘傷害重分六跳，遊戲實際規則待確認。 火山爆竹在 v2 依圖鑑分開處理彈跳及單獨打回的冷卻；併發累積的實戰結算尚未確認。</p>
@@ -131,17 +143,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
     onChange={e=>{setValues({...values,[k]:e.target.value});setConfirmed(false);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/></label>)}
   </div>
   </details>
-  {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
-  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
-   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>確認本次試算條件</label>
-  <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>重新試算傷害</button>
-  {error&&<p role="alert">{error}</p>}
-  {!pair&&!single&&<div className="dummy-empty-metrics" aria-label="尚未試算結果">
-   {['全場 DPS','主目標 DPS','總傷害'].map(label=><div key={label}><span>{label}</span><strong>—</strong><small>尚未試算</small></div>)}
-  </div>}
-  {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
-   [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
-   configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="傷害來源排名"/>}
+  </div>
   {single&&<div role="status"><p>傷害估算（非遊戲實測） · {modelMode==='jerry'?'Jerry':'HANS 先行參考'}</p><p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p></div>}
   {pair&&<div role="status">
    <p>傷害估算（非遊戲實測）</p>

@@ -1,5 +1,8 @@
 import type {SkillCatalog} from './skills.ts';
 import {jobSkillReference} from './job-skill-reference.ts';
+import {hansPublicMeleeSkillConditionReference} from './hans-public-melee-skill-conditions.ts';
+import {hansPublicSpecialSkillConditions} from './hans-public-special-skill-conditions.ts';
+import {hansPublicMagicSkillConditionReference} from './hans-public-magic-skill-conditions.ts';
 
 const archiveSha='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 /** Visible third-party HANS skill cards, source observed 2026-12-30.
@@ -64,7 +67,8 @@ const facts:Readonly<Record<string,Fact>>={
 /** Return only source facts for exact skill identity/ancestry. Missing rows
  * stay null, including unknown compatibility. No inference from generic tags. */
 export function hansPublicSkillConditionReference(catalog:SkillCatalog,job:string,skill:string){
- if(catalog.server!=='hans'||catalog.schemaVersion!==1||catalog.source.sha256!==archiveSha||catalog.source.version!=='0.28.31'||!Object.hasOwn(facts,skill))return null;
+ if(catalog.server!=='hans'||catalog.schemaVersion!==1||catalog.source.sha256!==archiveSha||catalog.source.version!=='0.28.31')return null;
+ if(!Object.hasOwn(facts,skill))return hansPublicMeleeSkillConditionReference(catalog,job,skill)??hansPublicSpecialSkillConditions(catalog,job,skill)??hansPublicMagicSkillConditionReference(catalog,job,skill);
  const fact=facts[skill], groups=jobSkillReference(catalog,job);
  const matches=groups?.flatMap(g=>g.job.id===fact.owner?g.entries.filter(e=>e.id===skill&&e.skill?.id===skill):[])??[];
  if(matches.length!==1)return null;

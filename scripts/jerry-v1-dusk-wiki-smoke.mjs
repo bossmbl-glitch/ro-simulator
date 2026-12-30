@@ -40,6 +40,13 @@ await withPreview({},async(browser,base)=>{
    await fits();await snapshot('difficulty');
    await go('?page=stages');await page.locator('.stage-chapter-heading').first().waitFor();
    assert.deepEqual(await page.locator('.stage-chapter-heading h2').allTextContents(),['第一章','第二章','第三章','第四章','第五章','無際篇章']);
+   const chapters=page.getByRole('group',{name:'選擇章節'}),all=chapters.getByRole('button',{name:/全部章節/}),firstChapter=chapters.getByRole('button',{name:/第一章/});
+   assert.equal(await all.getAttribute('aria-pressed'),'true');
+   const selected=await css(all,'background-color'),unselected=await css(firstChapter,'background-color');
+   assert.notEqual(selected,unselected);assert.equal(selected,'rgb(136, 169, 189)');
+   await firstChapter.click();assert.equal(await firstChapter.getAttribute('aria-pressed'),'true');
+   assert.equal(await all.getAttribute('aria-pressed'),'false');
+   await all.click();
    await fits();await snapshot('stages');
    await page.getByRole('navigation',{name:'網站工具'}).getByRole('link',{name:'私人更新管理',exact:true}).click();
    await page.getByRole('heading',{name:'私人更新管理',exact:true}).waitFor();await fits();await snapshot('management');

@@ -5,7 +5,7 @@ import './dummy-observed-skill.css';
 type SkillPickerProps={rows:readonly SkillLinkRow[];skill:string;onSkill:(id:string)=>void;label?:string;allowSelectedBlocked?:boolean;placeholder?:string};
 const statuses=[
  {id:'learned',symbol:'✓',label:'已選學習'},
- {id:'pending',symbol:'?',label:'尚未確認'},
+ {id:'pending',symbol:'',label:'其他可試算技能'},
  {id:'unlearned',symbol:'○',label:'未選學習'},
  {id:'conflict',symbol:'!',label:'配點不一致'},
 ] as const;
@@ -23,14 +23,14 @@ export function DummyReadableSkillPicker({rows,skill,onSkill,label='目前角色
  return <div className="dummy-readable-skill-picker">
   <div className="dummy-readable-skill-control">
    <label>
-    <span className="dummy-skill-label">{label}{selected&&<span className="dummy-skill-status" data-skill-status={selected.id} aria-hidden="true">{selected.symbol} {selected.label}</span>}</span>
+    <span className="dummy-skill-label">{label}{selected&&<span className="dummy-skill-status" data-skill-status={selected.id} aria-hidden="true">{selected.symbol?selected.symbol+' ':''}{selected.id==='pending'?'可試算':selected.label}</span>}</span>
     <select aria-label={label} data-skill-status={selected?.id} value={skill} onChange={e=>onSkill(e.target.value)}>
      <option value="">{placeholder}</option>
      {statuses.map(status=>{
       const group=active.filter(row=>statusOf(row)===status.id);
       if(!group.length)return null;
       return <optgroup key={status.id} label={status.label} data-skill-status={status.id}>
-       {group.map(row=><option key={row.id} value={row.id} data-skill-status={status.id} disabled={row.blocked&&!(allowSelectedBlocked&&row.id===skill)}>{status.symbol} {localizedSkillName(row.skill!)}</option>)}
+       {group.map(row=><option key={row.id} value={row.id} data-skill-status={status.id} disabled={row.blocked&&!(allowSelectedBlocked&&row.id===skill)}>{status.symbol?status.symbol+' ':''}{localizedSkillName(row.skill!)}</option>)}
       </optgroup>;
      })}
     </select>

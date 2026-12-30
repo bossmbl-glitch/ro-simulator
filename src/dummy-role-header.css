@@ -22,3 +22,21 @@
  .dummy-role-header :is(select,button) {min-height:44px}
  .dummy-role-header .dummy-role-scheme-buttons {gap:6px}
 }
+
+/* Same name as the saved gear scheme; wrap long names instead of replacing
+   them with a fixed number or clipping the active scheme. */
+.loadout .dummy-role-header .dummy-role-scheme-buttons button {
+ white-space:normal;overflow-wrap:anywhere;word-break:normal;line-height:1.25;
+}
+html[data-jerry-theme="dusk"] .loadout .dummy-role-header .dummy-role-scheme-buttons button[aria-pressed=true],
+html[data-jerry-theme="dusk"] .loadout .loadout-scheme-bar .loadout-weapon-plans button[aria-pressed=true] {
+ background:var(--jerry-chip-selected);
+ color:var(--jerry-chip-selected-ink);
+ border-color:var(--jerry-chip-selected-keyline);
+ box-shadow:inset 0 -3px 0 #496c82;
+ outline:none;font-weight:800;
+}
+html[data-jerry-theme="dusk"] .loadout .dummy-role-header .dummy-role-scheme-buttons button[aria-pressed=true]:focus-visible,
+html[data-jerry-theme="dusk"] .loadout .loadout-scheme-bar .loadout-weapon-plans button[aria-pressed=true]:focus-visible {
+ outline:2px solid var(--wiki-focus);outline-offset:3px;
+}

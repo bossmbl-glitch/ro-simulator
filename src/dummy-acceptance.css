@@ -53,3 +53,19 @@
 .dummy-acceptance [aria-label="本場未觸發與無正傷害"] h4 {color:var(--dummy-muted)}
 .dummy-acceptance [aria-label="輔助效果"] h4 {color:var(--dummy-accent)}
 .dummy-acceptance [role=alert] {color:var(--jerry-danger,#dda59c)}
+
+/* Rank first; DPS remains available as a compact single-line summary rather
+   than a large block competing with the source table. */
+.dummy-acceptance .dummy-dps-banner.dummy-dps-compact {
+ display:flex;flex-wrap:wrap;gap:.45rem .9rem;margin:.55rem 0;
+}
+.dummy-acceptance .dummy-dps-banner.dummy-dps-compact>div {
+ display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .8rem;
+ padding:.35rem 0;background:transparent;border:0;min-width:0;
+}
+.dummy-acceptance .dummy-dps-banner.dummy-dps-compact>div>strong {padding:0}
+.dummy-acceptance .dummy-dps-banner.dummy-dps-compact>div>div {
+ padding:0;gap:.25rem;border:0;align-items:baseline;
+}
+.dummy-acceptance .dummy-dps-banner.dummy-dps-compact b {font-size:1rem}
+.dummy-acceptance .dummy-report-after-notes {margin-top:.75rem}

@@ -5,6 +5,9 @@ import {GameReleaseRulePreview} from './GameReleaseRulePreview';
 import {hasReleaseCardCalculation,releaseCardEffectExample,releaseHellSetBonusExample,type ReleaseEffectMode,type HellSetId} from './game-release-effect-rules';
 import {releaseOrdinaryCardExample,releaseOrdinaryCardSpec,type OrdinaryEventInput} from './game-release-ordinary-effects';
 import {releaseCardRankLabel} from './game-release-data';
+import {HansPreviewCatalogPanel} from './HansPreviewCatalogPanel';
+import {CatalogOfficialArtwork} from './CatalogOfficialArtwork';
+import {catalogArtworkCandidates} from './catalog-artwork-display';
 
 type Mode='jerry'|'hans'|'history';
 const groups:Record<ReleaseCatalogKind,string>={items:'裝備',cards:'卡片',stages:'關卡',monsters:'怪物',skills:'技能',talents:'天賦',cardSets:'卡片套裝',gearSets:'裝備套裝',mechanics:'遊戲機制與公式資料'};
@@ -178,6 +181,7 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
     <a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/commit/'+snapshot.commit} target="_blank" rel="noreferrer">來源更新節點 {snapshot.commit.slice(0,8)}</a>
     <p>未提供中間版本或完整同版數值時保持待核，不能拿最新值補舊版。</p>
    </div>
+   {mode==='hans'&&(group==='items'||group==='cards')&&<HansPreviewCatalogPanel key={group} initialKind={group} renderArtwork={(kind,entity,fallback)=><CatalogOfficialArtwork candidates={catalogArtworkCandidates(kind,entity,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={fallback}/>}/>}
    {(group==='items'||group==='cards'||group==='mechanics')&&<details className="release-status" onToggle={e=>setShowRules(e.currentTarget.open)}><summary>此版本機制與獨立試算</summary>{showRules&&<GameReleaseRulePreview key={snapshot.commit+':'+group} snapshot={snapshot} mode={group==='items'?'equipment':group==='cards'?'cards':'both'} cardId={row?.id}/>}</details>}
    <div className="release-counts">{(['items','cards','stages','monsters','skills','cardSets','gearSets'] as const).map(k=><button type="button" key={k} aria-pressed={k===group} onClick={()=>changeGroup(k)}><span>{groups[k]}</span><strong>{snapshot.counts[k]??'待核'}</strong></button>)}</div>
    <div className="release-filters"><label>資料類別<select aria-label="版本資料類別" value={group} onChange={e=>changeGroup(e.target.value as ReleaseCatalogKind)}>{Object.entries(groups).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>

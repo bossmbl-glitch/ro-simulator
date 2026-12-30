@@ -173,7 +173,9 @@ for (const page of [html]) {
  const drive=directives.includes('frame-src https://accounts.google.com/gsi/');
  const googleScript=drive?' https://accounts.google.com/gsi/client':'';
  const googleStyle=drive?' https://accounts.google.com/gsi/style':'';
- for (const directive of ["default-src 'none'","script-src 'self'"+googleScript,"worker-src 'self' blob:","style-src 'self'"+googleStyle,"img-src 'self' data:","manifest-src 'self'","base-uri 'none'","form-action 'none'"])
+ const privateArtwork=process.env.VERIFY_JERRY_PRIVATE_ARTWORK==='1';
+ const expectedImages="img-src 'self' data:"+(privateArtwork?" https://ro.hans-webgametw.com/assets/items/ https://ro.hans-webgametw.com/assets/cards/ https://ro.hans-webgametw.com/assets/icons/":"");
+ for (const directive of ["default-src 'none'","script-src 'self'"+googleScript,"worker-src 'self' blob:","style-src 'self'"+googleStyle,expectedImages,"manifest-src 'self'","base-uri 'none'","form-action 'none'"])
   assert.ok(directives.includes(directive),'Missing CSP: '+directive);
  // Allow only the approved usage endpoint and the configured Drive integration.
  const connect=directives.find(d=>d.startsWith('connect-src '));

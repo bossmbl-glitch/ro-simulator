@@ -4,6 +4,8 @@ import {BookOpen,ChevronDown,ChevronRight,Clock3,Search,Sparkles,X} from 'lucide
 import type {CareerRoute,Skill,SkillCatalog,SkillJob} from './skills';
 import {careerRoutes,routeForJob,routeForSkill,RANK_LABELS,searchSkillName,SKILL_TAGS} from './skills';
 import './skills.css';
+import {HansOfficialArtwork} from './HansOfficialArtwork';
+import {resolveHansSkillArtwork,type ArtworkReferencePolicy} from './hans-artwork-reference';
 import {SkillCompatibility} from './CombatGuide';
 import bossBalance from './data/hans-boss-skill-multipliers.json';
 import hans1210 from './data/hans-20261210.json';
@@ -16,9 +18,13 @@ type Props={
 };
 const RECENT_ROUTE_KEY='hans-wiki-skills-recent-route-v1';
 
-function SkillArtwork({skill}:{skill:Skill}){
+const artworkPolicy:ArtworkReferencePolicy=import.meta.env.VITE_JERRY_PRIVATE_ARTWORK==='1'&&import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'
+ ?{audience:'private-preview',externalArtworkEnabled:true}:{audience:'public',externalArtworkEnabled:false};
+function SkillArtwork({skill,catalog}:{skill:Skill;catalog:SkillCatalog}){
+ const fallback=<Sparkles size={25}><title>{skill.name}</title></Sparkles>;
+ const reference=resolveHansSkillArtwork(catalog,skill.id,artworkPolicy);
  return <span className="sk-art" aria-hidden="true">
-  <Sparkles size={25}><title>{skill.name}</title></Sparkles>
+  <HansOfficialArtwork reference={reference} policy={artworkPolicy} fallback={fallback}/>
  </span>;
 }
 
@@ -231,7 +237,7 @@ export function SkillsEncyclopedia({jobId,rank,query,selectedId,onChange}:Props)
       {group.skills.map(skill=><div className="sk-list-entry" id={'skill-entry-'+skill.id} key={skill.id}>
        <button type="button" className={'sk-result'+(selectedId===skill.id?' active':'')} aria-expanded={selectedId===skill.id}
         onClick={()=>onChange({skillId:selectedId===skill.id?null:skill.id},true)}>
-        <SkillArtwork skill={skill}/>
+        <SkillArtwork skill={skill} catalog={data}/>
         <span className="sk-result-copy"><strong>{skill.name}</strong><small>{skill.description||skill.originalName}{skill.cooldown!==null?' · 冷卻 '+skill.cooldown+'s':''}</small></span>
         <ChevronDown size={18} className={selectedId===skill.id?'sk-rotated':''}/>
        </button>

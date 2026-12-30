@@ -52,10 +52,10 @@ await withPreview({},async(browser,base)=>{
    await openDummyDetails(card.locator('summary').first());
    assert.match(await card.innerText(),/命中/);
    assert.match(await card.innerText(),/有記錄傷害/);
-   const actualDamage=await card.locator('.dummy-effect-metrics > div').filter({hasText:'傷害總計'}).locator('b').innerText();assert.ok(Number(actualDamage.replaceAll(',',''))>0);
+   const actualDamage=await card.locator('.dummy-effect-metrics > div').filter({hasText:'傷害總計'}).locator('b').innerText();assert.ok(Number(await card.locator('.dummy-effect-metrics > div').filter({hasText:'傷害總計'}).locator('b').getAttribute('title'))>0);
    await openDummyDetails(card.locator('[data-card-advanced]>summary'));await card.getByRole('button',{name:'追蹤本次特效公式',exact:true}).click();
    await card.getByText(/實際事件公式代入/).click();
-   assert.match(await card.innerText(),/操作數.*hit.*multiplier/s);
+   assert.match(await card.innerText(),/公式代入.*命中.*特效倍率/s);
    await effects.getByLabel('卡片特效搜尋').fill('4145');
    const missing=effects.locator('[data-card-id="4145"]');await openDummyDetails(missing.locator('summary').first());
    assert.equal(await missing.getAttribute('data-coverage'),'missing');

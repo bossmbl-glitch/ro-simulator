@@ -28,6 +28,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const report=preview.getByRole('region',{name:'完整模型戰報',exact:true});
    const table=report.getByRole('table',{name:'傷害來源排名',exact:true});
    await table.waitFor();
+   const reportBox=await table.boundingBox();
+   const modelNotes=await preview.getByText('本次模型條件、卡片與來源說明',{exact:true}).boundingBox();
+   assert.ok(reportBox.y<modelNotes.y,'damage ranking appears above detailed conditions');
+   assert.equal(await report.locator('.dummy-dps-compact').count(),1,'DPS is compact, not a large separate card');
+
    const initialTotals=await report.locator('.dummy-dps-banner').innerText();
    const initialRank=await table.locator('[data-damage]').evaluateAll(es=>es.map(x=>x.getAttribute('data-damage')));
    const sourceButton=table.getByRole('button',{name:/^迴旋斬\s*(?:查看公式／事件|收合來源證據)$/});
@@ -35,14 +40,14 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const drill=table.locator('[data-report-source="direct"]');
    assert.equal(await sourceButton.getAttribute('aria-expanded'),'true');
    assert.match(await drill.innerText(),/公式代入/);assert.match(await drill.innerText(),/不能把來源總傷害歸給任何一張卡/);
-   await drill.getByText('操作數與來源',{exact:true}).first().click();
-   assert.match(await drill.innerText(),/公式版本/);
+   await drill.getByText('傷害計算細節',{exact:true}).first().click();
+   assert.match(await drill.innerText(),/模型推估/);
    assert.deepEqual(await table.locator('[data-damage]').evaluateAll(es=>es.map(x=>x.getAttribute('data-damage'))),initialRank);
    const ifrit=table.getByRole('row').filter({has:page.getByRole('button',{name:/伊夫利特|伊芙莉特|伊夫立特/})});
    await ifrit.locator('td[data-damage]').first().click();
    assert.equal(await drill.count(),0);
    const burn=table.locator('[data-report-source="ifrit"]');
-   assert.match(await burn.innerText(),/公式／必要操作數未捕獲，保持未知/);
+   assert.match(await burn.innerText(),/已計入燃燒傷害/);assert.doesNotMatch(await burn.innerText(),/target:|dummy-v2-engine|Recorded positive|父事件|必要操作數/);
    assert.match(await burn.innerText(),/不能把來源總傷害歸給任何一張卡/);
    await report.getByLabel('排名依據').selectOption('primary');
    assert.match(await burn.innerText(),/主要目標/);

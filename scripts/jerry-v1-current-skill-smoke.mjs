@@ -32,6 +32,15 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await learned.isVisible(),true);
    assert.notEqual(await chooser.locator('option[value="rolling_cutter"]').evaluate(e=>getComputedStyle(e).color),await chooser.locator('option[value="cross_ripper_slasher"]').evaluate(e=>getComputedStyle(e).color));
    assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).draft.recordedSkillLevels.guillotine_cross.rolling_cutter,storage),0);
+   // Both supported and partially modelled skills preserve the same workbench columns.
+   const workbench=dummy.locator('.dummy-workbench');
+   const cutterGrid=await workbench.evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+   const alternative=await chooser.locator('option:not([disabled])').evaluateAll(options=>options.find(el=>el.value&&el.value!=='rolling_cutter')?.value??null);
+   assert.ok(alternative);
+   await chooser.selectOption(alternative);
+   const otherGrid=await workbench.evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+   assert.equal(otherGrid,cutterGrid,'Switching skills does not switch the desktop column layout');
+   await chooser.selectOption('rolling_cutter');
    await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
    await returnToDummy(page);

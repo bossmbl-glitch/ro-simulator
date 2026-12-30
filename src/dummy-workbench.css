@@ -1,6 +1,5 @@
 /* RC14: scoped layout only; preserve the calibrated engine and all source controls. */
-.dummy-acceptance .dummy-workbench{display:grid;min-width:0;gap:.75rem;align-items:start;grid-template-columns:minmax(0,1fr)}
-.dummy-acceptance .dummy-workbench-cutter{grid-template-columns:minmax(300px, .9fr) minmax(0, 1.65fr)}
+.dummy-acceptance .dummy-workbench{display:grid;min-width:0;gap:.75rem;align-items:start;grid-template-columns:minmax(300px, .9fr) minmax(0, 1.65fr)}
 .dummy-acceptance .dummy-workbench-settings,.dummy-acceptance .dummy-workbench-results{min-width:0;border:1px solid var(--dummy-edge);border-radius:10px;padding:.85rem;background:var(--dummy-paper);overflow-wrap:anywhere}
 .dummy-acceptance .dummy-workbench-heading{font-size:1.15rem;color:var(--dummy-text);font-weight:700;margin:.1rem 0 .65rem}
 .dummy-acceptance .dummy-workbench-cutter .dummy-workbench-settings .dummy-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
@@ -13,8 +12,8 @@
 .dummy-acceptance .dummy-workbench-results .dummy-advanced-note{margin-top:.55rem}
 .dummy-acceptance .dummy-workbench-results .dummy-wide-report{width:100%;table-layout:auto}
 .dummy-acceptance .dummy-workbench-results .dummy-wide-report th,.dummy-acceptance .dummy-workbench-results .dummy-wide-report td{overflow-wrap:anywhere}
-@media(max-width:1080px){.dummy-acceptance .dummy-workbench-cutter{grid-template-columns:minmax(260px,.9fr) minmax(0,1.25fr)}}
-@media(max-width:880px){.dummy-acceptance .dummy-workbench-cutter{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1080px){.dummy-acceptance .dummy-workbench{grid-template-columns:minmax(260px,.9fr) minmax(0,1.25fr)}}
+@media(max-width:880px){.dummy-acceptance .dummy-workbench{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.dummy-acceptance .dummy-workbench-settings,.dummy-acceptance .dummy-workbench-results{padding:.55rem}.dummy-acceptance .dummy-workbench-cutter .dummy-workbench-settings .dummy-fields{grid-template-columns:minmax(0,1fr)}}
 .dummy-acceptance .dummy-trial-workbench{display:grid;grid-template-columns:minmax(270px,.8fr) minmax(0,1.6fr);gap:.75rem;align-items:start}
 .dummy-acceptance .dummy-trial-controls,.dummy-acceptance .dummy-trial-output{min-width:0;overflow-wrap:anywhere}

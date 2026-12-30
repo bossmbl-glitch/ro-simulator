@@ -1554,9 +1554,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
      {weaponPlanNames.map((name,index)=>{
       const chosen=index===weaponPlans.active;
       const label=weaponPlans.names?.[index]??name;
-      return <button type="button" key={index} aria-label={'武器'+name} aria-pressed={chosen}
-       title={label+(!chosen&&!weaponPlans.stored[index]?'（未設定，切換時複製目前配裝）':'')} disabled={!!readError||externalConflict}
-       onClick={()=>switchWeaponPlan(index)}>{index+1}</button>;
+      return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} aria-pressed={chosen}
+       title={label} disabled={!!readError||externalConflict}
+       onClick={()=>switchWeaponPlan(index)}>{label===name?index+1:label}</button>;
      })}
     </div>
     <small title={weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]}>{weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]} · 使用中</small>

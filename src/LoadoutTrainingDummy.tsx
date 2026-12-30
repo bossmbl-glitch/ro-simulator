@@ -1,3 +1,4 @@
+import {isDamageTrialCard} from './dummy-trial-eligibility';
 import {formatCompactNumber} from './compact-number';
 import {CompactNumber} from './CompactNumber';
 import {cutterDirect} from './rolling-cutter';
@@ -35,6 +36,8 @@ import {AdvancedSignatureReference} from './AdvancedSignatureReference';
 import {AllJobSkillReference} from './AllJobSkillReference';
 import {HansCalculatorHitPreview} from './HansCalculatorHitPreview';
 import {HansExplicitEventPreview} from './HansExplicitEventPreview';
+import {HansSoulExplosionPreview} from './HansSoulExplosionPreview';
+import {HansOverflowPreview} from './HansOverflowPreview';
 import {JerryCurrentHitPreview} from './JerryCurrentHitPreview';
 import {JerryExplicitConditionPreview} from './JerryExplicitConditionPreview';
 import {HansSkillConditionDetails} from './HansSkillConditionDetails';
@@ -146,6 +149,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   const byCard=new Map<string,CardOption[]>();
   if(!Number.isSafeInteger(cardStep)||cardStep<=0)return [];
   for(const option of options) {
+   if(!isDamageTrialCard(option,cardStep))continue;
    const id=String(option.card.id%cardStep);
    const versions=byCard.get(id)??[];
    versions.push(option);
@@ -398,6 +402,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryExplicitConditionPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansExplicitEventPreview key={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} targetCount={size} mode={mode} boss={boss} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
+   {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansSoulExplosionPreview catalog={skillCatalog} job={job} skill={chosenSkill} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
+   {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansOverflowPreview key={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} mode={mode} boss={boss}/>}
    {!isCutter&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}
 

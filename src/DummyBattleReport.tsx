@@ -26,8 +26,6 @@ export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupporte
  const value=(run:Run,sources:string[])=>sources.reduce((sum,k)=>sum+(run.report[k]?.[field]??0),0);
  rows.sort((a,b)=>value(runs[runs.length-1],b.sources)-value(runs[runs.length-1],a.sources));
  return <section aria-label="完整模型戰報">
-  <div className="dummy-dps-banner">{runs.map(run=><div key={run.key}><strong>{run.label}</strong><div><span>全場 DPS</span><b><CompactNumber value={run.allDps} smallScientific={.005}/></b></div><div><span>主要目標 DPS</span><b><CompactNumber value={run.primaryDps} smallScientific={.005}/></b></div></div>)}</div>
-  {(unsupported.length>0||support.length>0)&&<p>以上為已建模傷害小計，不是完整遊戲實測 DPS；未知與輔助不加入排名。</p>}
   <div className="loadout-fields dummy-fields">
    <label>排名分組<select value={group} onChange={e=>{setGroup(e.target.value as typeof group);setExpanded(null);}}><option value="detail">詳細（技能 × 特效）</option><option value="skill">技能</option><option value="effect">特效</option></select></label>
    <label>排名依據<select value={selectedScope} onChange={e=>{const next=e.target.value==='primary'?'primary':'all';if(onScope)onScope(next);else setLocalScope(next);}}><option value="all">全場</option><option value="primary">主要目標</option></select></label>
@@ -43,6 +41,8 @@ export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupporte
    </tr>{open&&<tr id={id} data-report-source={row.id}><td colSpan={runs.length+2} style={{textAlign:'left'}}><DummyReportSourceEvidence runs={runs} sources={row.sources} scope={selectedScope} sourceLabels={sourceLabels} readLedgers={validExpanded!.ledgers}/></td></tr>}</Fragment>;
    })}</tbody>
   </table>
+  <div className="dummy-dps-banner dummy-dps-compact">{runs.map(run=><div key={run.key}><strong>{run.label}</strong><div><span>全場 DPS</span><b><CompactNumber value={run.allDps} smallScientific={.005}/></b></div><div><span>主要目標 DPS</span><b><CompactNumber value={run.primaryDps} smallScientific={.005}/></b></div></div>)}</div>
+  {(unsupported.length>0||support.length>0)&&<p>以上為已建模傷害小計，不是完整遊戲實測 DPS；未知與輔助不加入排名。</p>}
   {!rows.length&&<p>本範圍沒有正傷害事件。</p>}
   {omitted.length>0&&<section className="dummy-separated-effects" aria-label="本場未觸發與無正傷害"><h4>本場未觸發／無正傷害（不排名）</h4>
    <ul>{omitted.map(id=><li key={id}>{sourceLabels[id]??id}：{runs.map(run=>run.label+' '+((run.report[id]?.activations??0)>0?'有模型觸發，未記錄正傷害':'無正傷害，觸發原因待核')).join('／')}</li>)}</ul></section>}

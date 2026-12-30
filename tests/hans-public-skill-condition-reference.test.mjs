@@ -24,9 +24,9 @@ test('hunter, ranger, assassin and GX distinguish native pierce, overflow and se
  r=ref(catalog,'guillotine_cross','poison_smoke');assert.equal(r.mainBase,null);assert.equal(r.additionalBases[0].value,12);assert.equal(r.critical,false);
  assert.equal(ref(catalog,'assassin','rolling_cutter'),null);
 });
-test('36 exact public cards, no missing-data fallback or unsupported skill inference',()=>{
+test('107 exact public cards, no missing-data fallback or unsupported skill inference',()=>{
  let n=0;for(const j of catalog.jobs)for(const id of j.skills){const r=ref(catalog,j.id,id);if(r){n++;assert.equal(r.owner,j.id);assert.equal(r.source.checkedDate,'2026-12-30');}}
- assert.equal(n,36);
+ assert.equal(n,107);
  assert.equal(ref(catalog,'sura','tiger_cannon'),null);
  assert.equal(ref(catalog,'star_emperor','__proto__'),null);
 });

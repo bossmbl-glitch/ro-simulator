@@ -29,7 +29,9 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    const cardPicker=dummy.getByRole('combobox',{name:'試用卡片',exact:true});
    const versionPicker=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
-   for(const id of [4143,4145]){
+   for(const id of ['4001','4143','4145'])assert.equal(await cardPicker.locator('option[value="'+id+'"]').count(),0,'Non-damage cards are excluded from damage trials');
+
+   for(const id of [4238,4534]){
     const variants=actualOptions.filter(option=>option.card.id%catalog.lapRules.cardStep===id);
     assert.ok(variants.length>7);
     await dummy.getByRole('searchbox',{name:'搜尋卡片',exact:true}).fill(variants[0].card.name);
