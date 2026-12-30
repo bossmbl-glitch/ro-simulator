@@ -1,3 +1,4 @@
+import {HansRoleStackPreview} from './HansRoleStackPreview';
 import {actualCardTotals} from './inventory-ledger';
 import {PhysicalComparison} from './PhysicalComparison';
 import {PhysicalInventory} from './PhysicalInventory';
@@ -1913,6 +1914,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       </div>)}
      </dl>
     </header>
+    <HansRoleStackPreview key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} cardIds={slots.flatMap(slot=>slot.current?[slot.current.card.id]:[])} crit={panel.crit} unresolved={!!readError||archivedActive||slots.some(slot=>!!selected[slot.id]&&!slot.current)}/>
     <details className="loadout-advanced-gs"><summary>進階：實測裝備 GS 覆寫</summary>
      <p>未填欄位沿用試算值；實測最終 GS 隨插卡調整。</p>
      {equippedGear.map(item=>{

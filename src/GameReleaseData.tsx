@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releaseCardEvidence,releaseChanges,releasePackKind,releaseRows,releaseSide,saveReleaseBoundary,type GameReleaseIndex,type GameReleaseSnapshot,type ReleaseBundle,type ReleaseCatalogKind,type ReleaseRow} from './game-release-data';
 import './game-release-data.css';
+import {GameReleaseRulePreview} from './GameReleaseRulePreview';
 
 type Mode='jerry'|'hans'|'history';
 const groups:Record<ReleaseCatalogKind,string>={items:'裝備',cards:'卡片',stages:'關卡',monsters:'怪物',skills:'技能',talents:'天賦',cardSets:'卡片套裝',gearSets:'裝備套裝',mechanics:'遊戲機制與公式資料'};
@@ -62,6 +63,7 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
  const [mode,setMode]=useState<Mode>('hans'),[boundary,setBoundary]=useState(''),[history,setHistory]=useState('');
  const [group,setGroup]=useState<ReleaseCatalogKind>(initialKind),[query,setQuery]=useState(''),[limit,setLimit]=useState(30);
  const [loaded,setLoaded]=useState<{key:string;bundle:ReleaseBundle}|null>(null),[error,setError]=useState('');
+ const [showRules,setShowRules]=useState(false);
  const [diffId,setDiffId]=useState<string|null>(null),[onlyFuture,setOnlyFuture]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[compare,setCompare]=useState(false),[compareLoaded,setCompareLoaded]=useState<{key:string;bundle:ReleaseBundle}|null>(null),[compareError,setCompareError]=useState('');
  const [status,setStatus]=useState('');
@@ -110,6 +112,7 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
     <a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/commit/'+snapshot.commit} target="_blank" rel="noreferrer">來源更新節點 {snapshot.commit.slice(0,8)}</a>
     <p>未提供中間版本或完整同版數值時保持待核，不能拿最新值補舊版。</p>
    </div>
+   {(group==='items'||group==='cards'||group==='mechanics')&&<details className="release-status" onToggle={e=>setShowRules(e.currentTarget.open)}><summary>此版本機制與獨立試算</summary>{showRules&&<GameReleaseRulePreview key={snapshot.commit+':'+group} snapshot={snapshot} mode={group==='items'?'equipment':group==='cards'?'cards':'both'} cardId={row?.id}/>}</details>}
    <div className="release-counts">{(['items','cards','stages','monsters','skills','cardSets','gearSets'] as const).map(k=><button type="button" key={k} aria-pressed={k===group} onClick={()=>changeGroup(k)}><span>{groups[k]}</span><strong>{snapshot.counts[k]??'待核'}</strong></button>)}</div>
    <div className="release-filters"><label>資料類別<select aria-label="版本資料類別" value={group} onChange={e=>changeGroup(e.target.value as ReleaseCatalogKind)}>{Object.entries(groups).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
     <label>查詢名稱或 ID<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(30)}} placeholder="例：別西卜"/></label>
