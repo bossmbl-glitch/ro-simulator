@@ -78,3 +78,16 @@ test('localized Flee and simplified double-throw aliases are fixed only when tex
  assert.equal(effects.totals.get('flee%'),3);
  assert.equal(effects.totals.has('damageMult%'),false);
 });
+
+test('explicit flat HP per second is applied once, not conditional movement recovery or damage mitigation',()=>{
+ const localized=localizeTalentCatalog(data,skills),job=localized.jobs.find(j=>j.job==='thief');
+ const build={'thief.2.improve_dodge':5,'thief.2.stealth':5,'thief.2.breath':2,'thief.2.backslide':2};
+ const effects=loadoutTalentEffects(localized,job.job,encodeCareer(localized,createCareer(localized,job,build)));
+ assert.equal(effects.error,null);
+ assert.equal(effects.totals.get('regen HP/s'),.8);
+ assert.ok(effects.conditional.some(n=>n.id==='thief.2.backslide'));
+ const base=projectedPanel(defaultStatPlan,new Map(),undefined,new Map());
+ const modified=projectedPanel(defaultStatPlan,new Map(),undefined,effects.totals);
+ assert.ok(Math.abs(modified.recovery-base.recovery-.8)<1e-9);
+ assert.equal(effects.totals.has('damageReduction%'),false);
+});

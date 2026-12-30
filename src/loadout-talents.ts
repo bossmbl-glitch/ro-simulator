@@ -5,7 +5,7 @@ const statKeys:Record<string,string> = {
  str:'str','智力':'int',agi:'agi',vit:'vit',int:'int',dex:'dex',luk:'luk',
  '傷害%':'damageMult%','暴擊%':'critChance%','暴擊率%':'critChance%','暴擊傷害%':'critMult%',
  '急速':'haste','急速%':'haste','護甲':'armor','閃避%':'flee%','閃避率%':'flee%','迴避率%':'flee%','最大 HP':'maxHp','HP':'maxHp',
- '最大 HP%':'maxHpPct%','雙重施放%':'doubleChance%','範圍%':'areaMult%',
+ 'HP/秒':'regen HP/s','HP/s':'regen HP/s','最大 HP%':'maxHpPct%','雙重施放%':'doubleChance%','範圍%':'areaMult%',
  '雙重施放機率%':'doubleChance%','雙倍投擲%':'doubleChance%','雙倍投擲機率%':'doubleChance%','双倍投擲%':'doubleChance%','双倍投擲機率%':'doubleChance%','双倍投掷%':'doubleChance%','双倍投掷几率%':'doubleChance%','双倍投掷机率%':'doubleChance%','雙倍投擲率%':'doubleChance%','移動速度%':'speedMult%','移速%':'speedMult%',
  '投射物速度%':'projSpeedMult%','投射物飛行速度%':'projSpeedMult%','投射物飛行速度加成%':'projSpeedMult%','彈道速度%':'projSpeedMult%',
  '詠唱速度':'castHaste','傷害減免%':'damageReduction%','命中時暈眩機率%':'stunChance%',
