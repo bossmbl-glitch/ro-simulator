@@ -2,6 +2,7 @@ import {LatestDummyEffects} from './LatestDummyEffects';
 import type {ReleaseBundle} from './game-release-data';
 import type {Card} from './types';
 import {ManualBattleCalibration} from './ManualBattleCalibration';
+import {ControlledGameTrial} from './ControlledGameTrial';
 import {isDamageTrialCard} from './dummy-trial-eligibility';
 import {formatCompactNumber} from './compact-number';
 import {CompactNumber} from './CompactNumber';
@@ -577,7 +578,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,legacy
     </details>}
    </>}
    {privateCurrent&&<details className="dummy-detail dummy-shared-calibration"><summary>實測戰報與校正（選用）</summary>   {!isCutter&&!(detectingOnly&&modelMode==='jerry')&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill embeddedAdvanced sharedScene={privateCurrent?shared:undefined} key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
-     job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}<ManualBattleCalibration sharedScene={shared} key={JSON.stringify(shared)}/></details>}
+     job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}<ManualBattleCalibration sharedScene={shared} key={JSON.stringify(shared)}/><ControlledGameTrial sharedScene={shared} key={'controlled'+JSON.stringify(shared)}/></details>}
    {legacyEffectsAllowed&&<DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>}
     </div>
    </div>
