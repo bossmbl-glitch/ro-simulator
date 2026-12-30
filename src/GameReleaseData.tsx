@@ -1,13 +1,14 @@
 import {useEffect,useMemo,useState} from 'react';
-import {exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releaseCardEvidence,releaseChanges,releasePackKind,releaseRows,releaseSide,saveReleaseBoundary,type GameReleaseIndex,type GameReleaseSnapshot,type ReleaseBundle,type ReleaseCatalogKind,type ReleaseRow} from './game-release-data';
+import {exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releaseCardEvidence,releaseChanges,releasePackKind,releaseRows,releaseCardRows,releaseItemRows,releaseSide,saveReleaseBoundary,type GameReleaseIndex,type GameReleaseSnapshot,type ReleaseBundle,type ReleaseCatalogKind,type ReleaseRow} from './game-release-data';
 import './game-release-data.css';
 import {GameReleaseRulePreview} from './GameReleaseRulePreview';
+import {hasReleaseCardCalculation,releaseCardEffectExample,releaseHellSetBonusExample,type ReleaseEffectMode,type HellSetId} from './game-release-effect-rules';
 
 type Mode='jerry'|'hans'|'history';
 const groups:Record<ReleaseCatalogKind,string>={items:'裝備',cards:'卡片',stages:'關卡',monsters:'怪物',skills:'技能',talents:'天賦',cardSets:'卡片套裝',gearSets:'裝備套裝',mechanics:'遊戲機制與公式資料'};
-const fieldNames:Record<string,string>={name:'名稱',originalName:'原始名稱',slot:'部位',equipSlot:'部位',bossRank:'稀有度',jobs:'適用職業',bonuses:'能力',baseStats:'本體能力',starBonuses:'升星能力',effects:'效果參數',tier:'階級',chapter:'章節',lapGS:'各周目 GS 門檻',lapTiers:'各周目裝備階級',levels:'等級',stats:'數值',cooldown:'冷卻',baseDamage:'基礎傷害參數',description:'技能／天賦說明',upgradeDescription:'強化說明',members:'成員',tiers:'套裝件數',text:'套裝效果',pieces:'部位',rank:'轉職',branches:'天賦分支',sources:'取得來源',provenance:'來源核對'};
+const fieldNames:Record<string,string>={name:'名稱',originalName:'原始名稱',slot:'部位',equipSlot:'部位',bossRank:'稀有度',jobs:'適用職業',bonuses:'能力',baseStats:'本體能力',starBonuses:'升星能力',effects:'效果參數',tier:'階級',chapter:'章節',lapGS:'各周目 GS 門檻',lapTiers:'各周目裝備階級',levels:'等級',stats:'數值',cooldown:'冷卻',baseDamage:'基礎傷害參數',description:'技能／天賦說明',upgradeDescription:'強化說明',members:'成員',tiers:'套裝件數',text:'套裝效果',pieces:'部位',rank:'轉職',branches:'天賦分支',sources:'取得來源',provenance:'來源核對',abilityLevels:'特殊能力各階數值',abilityDiscovery:'特殊能力尋寶',specialRules:'特殊能力說明',cardSetMemberships:'相關卡片套裝',abilityDescriptions:'原始特效描述',cardModelRules:'卡片登錄規則',equipmentRule:'裝備規則與固定屬性',gearSetMemberships:'相關裝備套裝',needH5:'限地獄Ⅴ來源'};
 const compactFields:Partial<Record<ReleaseCatalogKind,string[]>>={
- items:['slot','jobs','baseStats','bonuses','starBonuses'],cards:['equipSlot','bossRank','bonuses','effects'],stages:['chapter','tier','levels','lapGS','lapTiers'],monsters:['bossRank','stats'],skills:['description','cooldown','baseDamage','upgradeDescription'],talents:['rank','description','rule'],cardSets:['members','tiers','text'],gearSets:['source','pieces','bonuses']};
+ items:['slot','jobs','baseStats','bonuses','starBonuses','sources','equipmentRule'],cards:['equipSlot','bossRank','bonuses','effects'],stages:['chapter','tier','levels','lapGS','lapTiers'],monsters:['bossRank','stats'],skills:['description','cooldown','baseDamage','upgradeDescription'],talents:['rank','description','rule'],cardSets:['members','tiers','text'],gearSets:['source','needH5','pieces','bonuses','get']};
 const simpleLabels:Record<string,string>={normal:'普通',mini:'迷你王',mvp:'MVP',weapon:'武器',armor:'鎧甲',accessory:'飾品',head:'頭飾',shield:'盾牌',garment:'披肩',shoes:'鞋子',atk:'物理攻擊',matk:'魔法攻擊',def:'防禦',hp:'HP',damage:'傷害',critChance:'暴擊率',castHaste:'詠唱速度',flee:'迴避',stat:'屬性鍵',value:'登錄值'};
 function display(data:unknown):string{
  const format=(v:unknown,depth:number):string=>{
@@ -20,28 +21,63 @@ function display(data:unknown):string{
  };
  const result=format(data,0);return result.length>1200?result.slice(0,1200)+'…（完整內容可展開或下載）':result;
 }
+function supplementalPaths(row:ReleaseRow,snapshot:GameReleaseSnapshot){
+ const candidates=Object.hasOwn(row.record,'equipmentRule')||Object.hasOwn(row.record,'gearSetMemberships')?['src/data/hans-equipment-rules.json','src/data/hans-gear-sets.json']:
+ Object.hasOwn(row.record,'abilityLevels')||Object.hasOwn(row.record,'specialRules')||Object.hasOwn(row.record,'abilityDescriptions')||Object.hasOwn(row.record,'cardModelRules')||Object.hasOwn(row.record,'cardSetMemberships')?['src/data/hans-card-abilities.json','src/data/hans-card-sets.json','src/data/hans-card-model.json','src/data/hans-mvp-descriptions.json']:[];
+ return candidates.filter(path=>Object.hasOwn(snapshot.files,path));
+}
 function downloadRow(row:ReleaseRow,snapshot:GameReleaseSnapshot){
- const value={version:snapshot.version,sourceCommit:snapshot.commit,sourcePath:row.path,record:row.record};
+ const value={version:snapshot.version,sourceCommit:snapshot.commit,sourcePath:row.path,supplementalSourcePaths:supplementalPaths(row,snapshot),record:row.record};
  const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));
  const node=document.createElement('a');node.href=url;node.download='hans-'+snapshot.version+'-'+row.id.replace(/[^a-z0-9_-]/gi,'_')+'.json';node.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function ReferenceCardCalculator({snapshot,data,id,rankIndex}:{snapshot:GameReleaseSnapshot;data:ReleaseBundle;id:string;rankIndex:number}){
+ const [copies,setCopies]=useState('1'),[mode,setMode]=useState<ReleaseEffectMode>('ordinary'),[hp,setHp]=useState(''),[loss,setLoss]=useState('');
+ const result=releaseCardEffectExample(snapshot.version,data,{cardId:Number(id),rankIndex,copies:copies.trim()?Number(copies):NaN,mode,hpBonusPercent:hp.trim()?Number(hp):undefined,hpLossLastFiveSecondsPercent:loss.trim()?Number(loss):undefined});
+ return <section className="release-rule-preview" aria-label="HANS 卡片獨立效果試算"><h4>HANS {snapshot.version} 特效獨立試算</h4>
+  <p>只按這筆來源與所選登錄階試算，假設每張卡片皆為此階；不套入 Jerry、角色、庫存、戰力或總 DPS。</p>
+  <label>假設插卡張數<input aria-label="假設插卡張數" type="number" min="1" max="100" step="1" value={copies} onChange={e=>setCopies(e.target.value)}/></label>
+  <label>戰鬥模式<select aria-label="特效試算戰鬥模式" value={mode} onChange={e=>setMode(e.target.value as ReleaseEffectMode)}><option value="ordinary">一般 PvE</option><option value="world-boss">世界王</option><option value="pvp">PvP／公會戰／主戰場／攻城</option></select></label>
+  {id==='4700'&&<label>最大 HP 加成 %<input aria-label="最大 HP 加成百分比" type="number" min="0" step="any" value={hp} onChange={e=>setHp(e.target.value)}/></label>}
+  {id==='4705'&&<label>最近 5 秒實際累計 HP 損失（最大 HP 的 %）<input aria-label="最近五秒HP損失百分比" type="number" min="0" step="1" value={loss} onChange={e=>setLoss(e.target.value)}/></label>}
+  {result.status==='known'?<div className="release-status" role="status">{result.rows.map(row=><p key={row.label}><strong>{row.label}：{row.value.toLocaleString('zh-TW',{maximumFractionDigits:8})} {row.unit}</strong></p>)}<small>{result.note}</small></div>:<p role="status">{result.reason}</p>}
+ </section>;
 }
 function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:string}){
  const [data,setData]=useState<ReleaseBundle|null>(null),[error,setError]=useState(false),[level,setLevel]=useState(1);
  useEffect(()=>{let live=true;setData(null);setError(false);setLevel(1);loadReleasePack(snapshot,'mechanics').then(b=>{if(live)setData(b)}).catch(()=>{if(live)setError(true)});return()=>{live=false}},[snapshot.commit,id]);
  if(error)return <p role="alert">額外卡片參數未能核對，不補用其他版。</p>;
  if(!data)return <p role="status">讀取此節點的精確卡片特效…</p>;
- const e=releaseCardEvidence(data,id),count=Math.max(e.levels.length,e.special.length);
+ const e=releaseCardEvidence(data,id),count=Math.max(e.levels.length,e.special.length,e.descriptions.length);
  return <section className="release-card-evidence" aria-label="版本卡片特殊能力">
   <h4>特殊能力及套裝（精確卡片 ID）</h4>
   {!count?<p>此節點沒有此精確卡片 ID 的特效數值表。不能用新版或其他卡片代替。</p>:<>
    <label>登錄階索引<select value={level} onChange={v=>setLevel(Number(v.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label>
    <p>索引屬來源參數表，不自行轉換成遊戲改造階級。</p>
-   {e.special[level-1]&&<p>{e.special[level-1]}</p>}
-   {e.levels[level-1]!==undefined&&<pre>{JSON.stringify(e.levels[level-1],null,2)}</pre>}
+   {(e.special[level-1]||e.descriptions[level-1])&&<p>{e.special[level-1]||e.descriptions[level-1]}</p>}
+   {e.levels[level-1]!==undefined&&<details><summary>來源數值細節</summary><pre>{JSON.stringify(e.levels[level-1],null,2)}</pre></details>}
    {e.discovery!==undefined&&<p>尋寶登錄值：{display(e.discovery)}</p>}
   </>}
   {e.memberships.length>0&&<ul>{e.memberships.map(s=><li key={String(s.id)}><strong>{display(s.name)}</strong><p>{display(s.text)}</p></li>)}</ul>}
-  <small>參考來源：hans-card-abilities.json、hans-card-sets.json；數值與卡文是版本快照，不等同已接入角色 DPS。</small>
+  {hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
+  <small>參考來源：hans-card-abilities.json、hans-card-sets.json、hans-mvp-descriptions.json；數值與卡文是版本快照，不等同已接入角色 DPS。</small>
+ </section>;
+}
+async function loadBrowsePack(snapshot:GameReleaseSnapshot,kind:ReleaseCatalogKind){
+ if(kind==='cards'||kind==='items'){const [catalog,mechanics]=await Promise.all([loadReleasePack(snapshot,'catalog'),loadReleasePack(snapshot,'mechanics')]);return {...catalog,...mechanics};}
+ return loadReleasePack(snapshot,releasePackKind(kind));
+}
+function browseRows(bundle:ReleaseBundle,kind:ReleaseCatalogKind){return kind==='cards'?releaseCardRows(bundle):kind==='items'?releaseItemRows(bundle):releaseRows(bundle,kind);}
+function HellSetCalculator({snapshot,row}:{snapshot:GameReleaseSnapshot;row:ReleaseRow}){
+ const [data,setData]=useState<ReleaseBundle|null>(null),[failed,setFailed]=useState(false);
+ const names:Record<HellSetId,string>={hell_dragon:'黑龍冥騎',hell_crimson:'赤焰煉獄',hell_abyss:'墮天深淵'};
+ const [counts,setCounts]=useState<Record<HellSetId,string>>({hell_dragon:row.id==='hell_dragon'?'6':'0',hell_crimson:row.id==='hell_crimson'?'6':'0',hell_abyss:row.id==='hell_abyss'?'6':'0'});
+ useEffect(()=>{let active=true;loadReleasePack(snapshot,'mechanics').then(v=>{if(active)setData(v)}).catch(()=>{if(active)setFailed(true)});return()=>{active=false}},[snapshot.commit]);
+ const result=data?releaseHellSetBonusExample(snapshot.version,data,{hell_dragon:counts.hell_dragon.trim()?Number(counts.hell_dragon):NaN,hell_crimson:counts.hell_crimson.trim()?Number(counts.hell_crimson):NaN,hell_abyss:counts.hell_abyss.trim()?Number(counts.hell_abyss):NaN}):null;
+ return <section className="release-rule-preview" aria-label="HANS 地獄套裝獨立試算"><h4>HANS {snapshot.version} 地獄Ⅴ套裝</h4>
+  <p>請以不同裝備部位且確實符合地獄Ⅴ掉落或兌換資格的假設件數試算；三套合計最多 6 件。</p>
+  {(Object.keys(names) as HellSetId[]).map(id=><label key={id}>{names[id]} 件數<input type="number" min="0" max="6" step="1" value={counts[id]} onChange={e=>setCounts(p=>({...p,[id]:e.target.value}))}/></label>)}
+  {failed?<p role="alert">此節點套裝來源未能核對。</p>:!result?<p role="status">核對套裝規則…</p>:result.status==='unknown'?<p role="status">{result.reason}</p>:<><div className="equipment-comparison-scroll"><table><thead><tr><th>屬性</th><th>原合計</th><th>生效</th><th>共用上限</th></tr></thead><tbody>{result.bonuses.map(b=><tr key={b.name+b.unit}><th>{b.name}</th><td>+{b.raw}{b.unit}</td><td>+{b.applied}{b.unit}</td><td>+{b.cap}{b.unit}</td></tr>)}</tbody></table></div><small>{result.description}</small></>}
  </section>;
 }
 function RowDetails({row,snapshot,group}:{row:ReleaseRow;snapshot:GameReleaseSnapshot;group:ReleaseCatalogKind}){
@@ -49,10 +85,12 @@ function RowDetails({row,snapshot,group}:{row:ReleaseRow;snapshot:GameReleaseSna
  return <section className="release-detail" aria-label="版本資料明細">
   <h3>{row.name}</h3><p>資料身分：{row.id} · HANS 維基 {snapshot.version} 節點</p>
   <dl>{fields.filter(k=>Object.hasOwn(row.record,k)).map(k=><div key={k}><dt>{fieldNames[k]??k}</dt><dd>{display(row.record[k])}</dd></div>)}</dl>
+  {group==='gearSets'&&row.record.needH5===true&&<HellSetCalculator key={snapshot.commit+':'+row.id} snapshot={snapshot} row={row}/>}
   {group==='cards'&&<details><summary>版本卡片特效與套裝</summary><CardReleaseEvidence key={snapshot.commit+':'+row.id} snapshot={snapshot} id={row.id}/></details>}
   <details><summary>精確資料與來源</summary>
    <p>檔案：{row.path} · 來源版本：{source?.sourceVersion??'原始資料沒有獨立版本標記'}。此為維基快照，不等同 Jerry 實裝或完整同版戰鬥公式。</p>
    {source&&<p>Git blob：{source.gitBlob} <a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/'+snapshot.commit+'/'+row.path} target="_blank" rel="noreferrer">查看原始維基資料</a></p>}
+   {supplementalPaths(row,snapshot).length>0&&<ul>{supplementalPaths(row,snapshot).map(path=><li key={path}><a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/blob/'+snapshot.commit+'/'+path} target="_blank" rel="noreferrer">{path.split('/').at(-1)}</a> · {snapshot.files[path].gitBlob.slice(0,8)}</li>)}</ul>}
    <button type="button" onClick={()=>downloadRow(row,snapshot)}>下載這筆版本資料 JSON</button>
    <pre>{JSON.stringify(row.record,null,2).slice(0,16000)}{JSON.stringify(row.record).length>16000?'\n…其餘請下載完整資料。':''}</pre>
   </details>
@@ -71,15 +109,15 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
  const version=mode==='jerry'?boundary:mode==='history'?history:index?.latestReference??'';
  const snapshot=index?exactRelease(index,version):null;
  const pack=releasePackKind(group);
- const key=snapshot?snapshot.commit+':'+pack:'';
+ const key=snapshot?snapshot.commit+':'+pack+(group==='cards'||group==='items'?'+mechanics':''):'';
  const left=index&&boundary?exactRelease(index,boundary):null;
  const right=index?exactRelease(index,index.latestReference):null;
  const other=mode==='hans'?left:right;
- const otherKey=other?other.commit+':'+pack:'';
- useEffect(()=>{let live=true;setLoaded(null);setError('');setSelected(null);setLimit(30);if(snapshot)loadReleasePack(snapshot,pack).then(bundle=>{if(live)setLoaded({key,bundle})}).catch(e=>{if(live)setError(e instanceof Error?e.message:'資料讀取失敗')});return()=>{live=false}},[key]);
- useEffect(()=>{let live=true;setCompareLoaded(null);setCompareError('');if(compare&&other&&key!==otherKey)loadReleasePack(other,pack).then(bundle=>{if(live)setCompareLoaded({key:otherKey,bundle})}).catch(e=>{if(live)setCompareError(e instanceof Error?e.message:'差異讀取失敗')});return()=>{live=false}},[compare,key,otherKey]);
- const rowResult=useMemo(()=>{if(loaded?.key!==key)return {rows:[] as ReleaseRow[],problem:''};try{return {rows:releaseRows(loaded.bundle,group),problem:''};}catch(e){return {rows:[] as ReleaseRow[],problem:String(e)}}},[loaded,key,group]);
- const comparison=useMemo(()=>{if(!compare||!other||key===otherKey||compareLoaded?.key!==otherKey||loaded?.key!==key)return null;try{const older=releaseRows(compareLoaded.bundle,group),current=rowResult.rows;return mode==='hans'?releaseChanges(older,current):releaseChanges(current,older);}catch{return null}},[compare,compareLoaded,loaded,key,otherKey,mode,group,rowResult.rows]);
+ const otherKey=other?other.commit+':'+pack+(group==='cards'||group==='items'?'+mechanics':''):'';
+ useEffect(()=>{let live=true;setLoaded(null);setError('');setSelected(null);setLimit(30);if(snapshot)loadBrowsePack(snapshot,group).then(bundle=>{if(live)setLoaded({key,bundle})}).catch(e=>{if(live)setError(e instanceof Error?e.message:'資料讀取失敗')});return()=>{live=false}},[key]);
+ useEffect(()=>{let live=true;setCompareLoaded(null);setCompareError('');if(compare&&other&&key!==otherKey)loadBrowsePack(other,group).then(bundle=>{if(live)setCompareLoaded({key:otherKey,bundle})}).catch(e=>{if(live)setCompareError(e instanceof Error?e.message:'差異讀取失敗')});return()=>{live=false}},[compare,key,otherKey]);
+ const rowResult=useMemo(()=>{if(loaded?.key!==key)return {rows:[] as ReleaseRow[],problem:''};try{return {rows:browseRows(loaded.bundle,group),problem:''};}catch(e){return {rows:[] as ReleaseRow[],problem:String(e)}}},[loaded,key,group]);
+ const comparison=useMemo(()=>{if(!compare||!other||key===otherKey||compareLoaded?.key!==otherKey||loaded?.key!==key)return null;try{const older=browseRows(compareLoaded.bundle,group),current=rowResult.rows;return mode==='hans'?releaseChanges(older,current):releaseChanges(current,older);}catch{return null}},[compare,compareLoaded,loaded,key,otherKey,mode,group,rowResult.rows]);
  const search=query.trim().toLocaleLowerCase();
  const futureIds=useMemo(()=>new Set(comparison?.filter(c=>c.status==='added'||c.status==='changed').map(c=>c.id)??[]),[comparison]);
  const filtered=rowResult.rows.filter(row=>(!onlyFuture||mode!=='hans'||futureIds.has(row.id))&&(!search||(row.name+' '+row.id).toLocaleLowerCase().includes(search)));
@@ -121,7 +159,7 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
    </div>
    {compare&&compareError&&<p role="alert">{compareError}，不套用其他版本。</p>}
    {compare&&summary&&<section className="release-diff" aria-label="版本資料差異"><h3>版本差異（來源資料，不代表實戰）</h3><p>新增 {summary[0]} · 移除 {summary[1]} · 內容修改 {summary[2]} · 未變 {summary[3]}</p>
-    <ul>{changes.slice(0,25).map(c=><li key={c.id}><button type="button" aria-pressed={diffId===c.id} onClick={()=>setDiffId(c.id)}>{c.name} · {c.status==='added'?'新增':c.status==='removed'?'移除':'變更：'+c.fields.map(f=>fieldNames[f]??f).join('、')}</button></li>)}</ul><p>顯示符合搜尋的前 25 筆；上方數量為全類別。來源、圖片與證據欄位改動不當作能力變更。</p>
+    <ul>{changes.slice(0,25).map(c=><li key={c.id}><button type="button" aria-pressed={diffId===c.id} onClick={()=>setDiffId(c.id)}>{c.name} · {c.status==='added'?'新增':c.status==='removed'?'移除':'變更：'+c.fields.map(f=>fieldNames[f]??f).join('、')}</button></li>)}</ul><p>顯示符合搜尋的前 25 筆；上方數量為全類別。來源、圖片與證據欄位改動不當作能力變更；卡片與裝備差異也包含該節點的特殊能力、登錄數值及套裝成員。</p>
     {detailedChange&&<section aria-label="版本差異明細"><h4>{detailedChange.name}</h4><div className="release-diff-grid">{([['舊節點',beforeVersion,detailedChange.before],['新節點',afterVersion,detailedChange.after]] as const).map(([label,v,r])=><div key={label}><strong>{label} {v}</strong>{!r?<p>此資料在該節點沒有登錄，不推定遊戲中不存在。</p>:<dl>{(detailedChange.fields.length?detailedChange.fields:compactFields[group]??['name']).filter(f=>Object.hasOwn(r.record,f)).map(f=><div key={f}><dt>{fieldNames[f]??f}</dt><dd>{display(r.record[f])}</dd></div>)}</dl>}</div>)}</div></section>}
    </section>}
    {error||rowResult.problem?<p role="alert">{error||rowResult.problem}；未套用其他版本。</p>:loaded?.key!==key?<p role="status">正在讀取並核對版本資料…</p>:<>

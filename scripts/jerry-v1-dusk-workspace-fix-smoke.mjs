@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {openDummyDetails,openV2Fields} from './dummy-acceptance-helpers.mjs';
 
-const RGB={paper:'rgb(36, 50, 63)',raised:'rgb(45, 61, 75)',field:'rgb(29, 45, 57)',selected:'rgb(53, 76, 93)',text:'rgb(216, 201, 176)',gold:'rgb(224, 198, 147)',green:'rgb(167, 200, 166)',red:'rgb(221, 165, 156)'};
+const RGB={paper:'rgb(36, 50, 63)',raised:'rgb(45, 61, 75)',field:'rgb(29, 45, 57)',hover:'rgb(48, 68, 81)',value:'rgb(159, 211, 245)',selected:'rgb(53, 76, 93)',text:'rgb(197, 203, 208)',gold:'rgb(224, 198, 147)',green:'rgb(166, 201, 172)',red:'rgb(237, 171, 166)'};
 function luminance(rgb){
  const values=rgb.match(/\d+/g)?.slice(0,3).map(x=>Number(x)/255);
  assert.equal(values?.length,3,'numeric RGB color required: '+rgb);
@@ -75,18 +75,18 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    for(const scene of await dummy.locator('.dummy-scene-card').all())assert.equal(await css(scene,'background-color'),RGB.paper);
    const selectedTab=dummy.getByRole('tab',{name:'傷害戰報'}),inactive=dummy.getByRole('tab',{name:'卡片特效'});
    assert.equal(await css(selectedTab,'background-color'),RGB.selected);await readable(selectedTab);
-   if(width>=1024){await inactive.hover();assert.equal(await css(inactive,'background-color'),RGB.field);await readable(inactive);await selectedTab.hover();assert.equal(await css(selectedTab,'background-color'),RGB.selected);}
+   if(width>=1024){await inactive.hover();assert.equal(await css(inactive,'background-color'),RGB.hover);await readable(inactive);await selectedTab.hover();assert.equal(await css(selectedTab,'background-color'),RGB.selected);}
    await page.keyboard.press('Tab');await inactive.focus();assert.equal(await css(inactive,'outline-color'),RGB.gold);assert.equal(await css(inactive,'outline-style'),'solid');
    assert.deepEqual(await dummy.getByRole('tab').allTextContents(),['傷害戰報','卡片特效','試用卡片']);
    for(const [label,value] of [['測試時間（秒）','5'],['每波命中間隔（秒）','1'],['目標總數','3'],['每波命中幾隻','1'],['實測單次暴擊（選填）','100']])await dummy.getByLabel(label,{exact:true}).fill(value);
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
+   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
    const raw=await page.evaluate(k=>localStorage.getItem(k),key);
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    const report=preview.getByRole('region',{name:'完整模型戰報',exact:true});
    const banner=report.locator('.dummy-dps-banner>div').first();await banner.waitFor();
-   assert.equal(await css(banner,'background-color'),RGB.raised);assert.equal(await css(banner.locator('b').first(),'color'),RGB.gold);await readable(banner.locator('b').first());
+   assert.equal(await css(banner,'background-color'),RGB.raised);assert.equal(await css(banner.locator('b').first(),'color'),RGB.value);await readable(banner.locator('b').first());
    const th=report.locator('thead th').first();assert.equal(await css(th,'background-color'),RGB.raised);await readable(th);
    const omitted=report.getByRole('region',{name:'未建模特效'});await omitted.waitFor();assert.equal(await css(omitted,'background-color'),'rgb(59, 57, 48)');await readable(omitted.locator('h4'));
    const damage=await report.locator('.dummy-dps-banner').innerText();

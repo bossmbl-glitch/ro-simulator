@@ -70,8 +70,9 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).draft.statPlan.observedJob==='mage',key);
    assert.equal(new URL(page.url()).hash,'');
    const magePlan=await getPlan();assert.equal(magePlan.panel.baseHp,9999);
-   const rawDetails=page.locator('details.loadout-stat-baseline').filter({has:page.getByText('已記錄的遊戲面板（比較用）',{exact:true})});
-   await rawDetails.locator('summary').click();assert.match(await rawDetails.innerText(),/基準待確認.*天賦/);
+   const rawDetails=page.locator('#role-status-tool-observed');
+   const recordedTool=page.locator('.loadout-status-toolbar button[data-status-tool=observed]');
+   assert.equal(await recordedTool.innerText(),'已記錄的遊戲面板');await recordedTool.click();assert.match(await rawDetails.innerText(),/基準待確認.*天賦/);
    await profiles.getByLabel('角色名稱',{exact:true}).fill('觀測 A');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();
    await profiles.getByLabel('角色名稱',{exact:true}).fill('觀測 B');
@@ -96,7 +97,7 @@ await withPreview({},async(browser,base)=>{
    // Freeze the displayed model estimate and coverage; save/restore only after local persistence succeeds.
    const currentSnapshot=()=>page.evaluate(k=>{const d=JSON.parse(localStorage.getItem(k));return d.characters.profiles[d.characters.activeId].snapshots;},key);
    await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'角色狀態',exact:true}).click();
-   await page.getByText('進階：實測裝備 GS 覆寫',{exact:true}).click();
+   await page.getByText('進階設定',{exact:true}).click();
    const manualGs=page.getByLabel('主手武器 最終 GS',{exact:true});
    await manualGs.fill('123');await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).draft.equipmentGs.main?.final===123,key);
    const snapButton=profiles.getByRole('button',{name:'保存角色快照',exact:true});

@@ -1,14 +1,65 @@
+import {useEffect,useRef,useState} from 'react';
 import {
  attributes,attributeCap,attributeChangeCost,isAttributePanelField,levelAttributePoints,maxBaseLevel,maxStartingBudget,nextAttributeCost,panelFields,planStart,pointsPerRebirth,
- rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,
+ rebirthMaximum,remainingAttributePoints,startingAttributePoints,statBonuses,validatePlannedAttributeInput,
 } from './loadout-attributes';
-import type {StatPlan} from './loadout-attributes';
+import type {Attribute,StatPlan} from './loadout-attributes';
 
 type Props = {plan:StatPlan; totalStats:StatPlan['planned']; onChange:(plan:StatPlan)=>void;observationMismatch:boolean;onClearObservation:()=>void};
 const numberFrom = (input:HTMLInputElement,min:number,max:number,whole=true) => {
  const value = input.valueAsNumber;
  return Number.isFinite(value)&&value>=min&&value<=max&&(!whole||Number.isSafeInteger(value)) ? value : undefined;
 };
+
+function AllocationInput({plan,attribute,onChange}:{plan:StatPlan;attribute:Attribute;onChange:(plan:StatPlan)=>void}){
+ const value=plan.planned[attribute],label=attribute.toUpperCase(),remaining=remainingAttributePoints(plan);
+ const [draft,setDraft]=useState<string|null>(null),[error,setError]=useState('');
+ const cancel=useRef(false);
+ // Any independent plan update (such as switching schemes or resetting points) invalidates old draft text.
+ useEffect(()=>{setDraft(null);setError('')},[plan]);
+ function commit(){
+  if(cancel.current){cancel.current=false;setDraft(null);return;}
+  if(draft===null)return;
+  const checked=validatePlannedAttributeInput(plan,attribute,draft);
+  setDraft(null);
+  if(!checked.ok){
+   const message={
+    empty:'請輸入素質數值。','not-integer':'請輸入整數。','below-min':'至少為 1。',
+    'above-cap':'上限為 '+checked.cap+'。','over-budget':'點數不足，可配至 '+checked.maxAffordable+'。',
+   }[checked.reason];
+   setError(message);
+   return;
+  }
+  setError('');
+  if(checked.value!==value)onChange({...plan,planned:{...plan.planned,[attribute]:checked.value}});
+ }
+ function stepButton(amount:-10|-1|1|10){
+  const next=value+amount,withinRange=next>=1&&next<=attributeCap(attribute);
+  const changeCost=withinRange?attributeChangeCost(value,next):0,increasing=amount>0,ten=Math.abs(amount)===10;
+  return <button type="button" data-step={ten?'bulk':undefined}
+   aria-label={label+' '+(increasing?'加':'減')+(ten?'十點':'一點')}
+   title={withinRange?(increasing?'花費 ':'退回 ')+Math.abs(changeCost)+' 點':undefined}
+   disabled={!withinRange||(increasing&&remaining<changeCost)}
+   onMouseDown={event=>{if(draft!==null)event.preventDefault();}}
+   onClick={()=>{setDraft(null);setError('');onChange({...plan,planned:{...plan.planned,[attribute]:next}});}}>
+   {increasing?'＋':'−'}{ten?'10':''}
+  </button>;
+ }
+ return <div className="loadout-allocation-input">
+  <div className="loadout-attribute-step">
+   {stepButton(-10)}{stepButton(-1)}
+   <input aria-label={label+' 自行配點'} aria-invalid={!!error} aria-describedby={error?'allocation-error-'+attribute:undefined}
+    className="loadout-allocation-value" type="text" inputMode="numeric" value={draft??String(value)}
+    onFocus={event=>event.currentTarget.select()} onChange={event=>{setDraft(event.currentTarget.value);setError('')}}
+    onBlur={commit} onKeyDown={event=>{
+     if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur()}
+     else if(event.key==='Escape'){event.preventDefault();cancel.current=true;setDraft(null);setError('');event.currentTarget.blur()}
+    }}/>
+   {stepButton(1)}{stepButton(10)}
+  </div>
+  {error&&<span className="loadout-allocation-error" role="status" id={'allocation-error-'+attribute}>{error}</span>}
+ </div>;
+}
 
 export function LoadoutAttributePlanner({plan,totalStats,onChange,observationMismatch,onClearObservation}:Props) {
  const remaining = remainingAttributePoints(plan);
@@ -51,31 +102,13 @@ export function LoadoutAttributePlanner({plan,totalStats,onChange,observationMis
    <button type="button" onClick={()=>onChange({...plan,planned:planStart(plan)})}>還原試算配點</button>
   </div>
   {remaining<0&&<p role="status">試算已超出預算，請退點或調高預算。</p>}
-  <table className="loadout-attribute-table">
+  <table className="loadout-attribute-table loadout-allocation-table">
    <thead><tr><th scope="col">素質</th><th scope="col">自行配點</th><th scope="col">試算總素質</th><th scope="col">下點花費</th></tr></thead>
    <tbody>{attributes.map(key=>{
-    const value = plan.planned[key];
-    const cost = nextAttributeCost(value);
-    const label = key.toUpperCase();
-    const stepButton = (amount:-10|-1|1|10)=>{
-     const next = value+amount;
-     const withinRange = next>=1 && next<=attributeCap(key);
-     const changeCost = withinRange ? attributeChangeCost(value,next) : 0;
-     const increasing = amount>0;
-     const ten = Math.abs(amount)===10;
-     return <button type="button" data-step={ten?'bulk':undefined}
-      aria-label={label+' '+(increasing?'加':'減')+(ten?'十點':'一點')}
-      title={withinRange ? (increasing?'花費 ':'退回 ')+Math.abs(changeCost)+' 點' : undefined}
-      disabled={!withinRange || (increasing && remaining<changeCost)}
-      onClick={()=>onChange({...plan,planned:{...plan.planned,[key]:next}})}>
-      {increasing?'＋':'−'}{ten?'10':''}
-     </button>;
-    };
-    return <tr key={key}><th scope="row">{label}</th><td><div className="loadout-attribute-step">
-     {stepButton(-10)}{stepButton(-1)}
-     <b>{value}</b>
-     {stepButton(1)}{stepButton(10)}
-    </div></td><td>{totalStats[key]}</td><td>{value>=attributeCap(key)?'已滿':cost}</td></tr>;
+    const value=plan.planned[key];
+    return <tr key={key}><th scope="row">{key.toUpperCase()}</th>
+     <td><AllocationInput plan={plan} attribute={key} onChange={onChange}/></td>
+     <td data-label="試算總素質">{totalStats[key]}</td><td data-label="下點花費">{value>=attributeCap(key)?'已滿':nextAttributeCost(value)}</td></tr>;
    })}</tbody>
   </table>
   <section className="loadout-stat-bonuses" aria-label="六圍提供的加成">

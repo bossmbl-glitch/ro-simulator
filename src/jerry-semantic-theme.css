@@ -1,0 +1,164 @@
+/* V18-19 / RC19: semantic dusk palette for the whole site.
+ * Load after the compatibility themes. Numeric values, labels and headings are
+ * distinct; this does not change game values, rarity, or model status. */
+html[data-jerry-theme="dusk"] {
+ color-scheme:dark;
+ --wiki-bg:#1b2530;
+ --wiki-surface:#24323f;
+ --wiki-raised:#2d3d4b;
+ --wiki-field:#1d2d39;
+ --wiki-border:#465a69;
+ --wiki-text:#c5cbd0;
+ --wiki-muted:#a4b0ba;
+ --wiki-muted-on-selected:#bcc7cf;
+ --wiki-subtle:#a4b0ba;
+ --wiki-accent:#8db5d0;
+ --wiki-accent-soft:#354c5d;
+ --wiki-selected:#354c5d;
+ --wiki-focus:#e0c693;
+ --wiki-panel:var(--wiki-surface);
+ --jerry-heading:#e0c693;
+ --jerry-value:#9fd3f5;
+ --jerry-gs:var(--jerry-value);
+ --jerry-header:#2d3d4b;
+ --jerry-hover:#304451;
+ --jerry-success:#a6c9ac;
+ --jerry-danger:#edaba6;
+ --jerry-warning:#e0c693;
+ --wiki-pending:#e0c693;
+ --wiki-pending-soft:#3b3930;
+ --wiki-pending-border:#80704e;
+ background:var(--wiki-bg);
+ color:var(--wiki-text);
+}
+html[data-jerry-theme="dusk"] body {color:var(--wiki-text);background:var(--wiki-bg)}
+
+/* Headings only use warm gold. Inline labels / names remain neutral. */
+html[data-jerry-theme="dusk"] :is(h1,h2,h3,h4,h5,h6,.sheet-section,.tg-tree-title,.sk-group-title,.brand-names strong) {color:var(--jerry-heading)}
+html[data-jerry-theme="dusk"] :is(h1,h2,h3,h4,h5,h6) small {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] :is(.result-main,.result-main strong,.compact-copy b,.loot-copy b,.sk-name,.tg-path-list span,.loadout-picker-effects) {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.result-sub,.result-sub small,.heading-count,.section-count,.result-main small,.card-result-slot,.card-result-rank,.card-result-category,.loadout-effects,.loadout-status-hint,.combat-note,.balance-source,.xp-hint,.sk-search-scope,.sk-path-summary,.tg-lead,.tg-job-title p,.tg-tree-desc,.tg-skill-bar>b,.tg-footer,.tg-detail-head span) {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] :is(.stage-chapter-heading h2,.release-workbench h2,.release-workbench h3,.loadout-status-group h3,.loadout-stat-bonuses h3,.boundless-body h3,.xp-formula-section h3,.xp-formula-section h4,.sk-detail-head strong,.tg-detail h3) {color:var(--jerry-heading)}
+html[data-jerry-theme="dusk"] :is(.release-detail dt,.gear-set-bonuses dt,.equipment-gs-list dt,.loadout-status-breakdown dt,.loadout-stats dt,.loadout-gear-summary dt,.loadout-card-group .loadout-socket-heading,.loadout-inventory-totals dt) {color:var(--wiki-muted)}
+
+/* Whole-site surface overrides for legacy controls that had their own brown,
+   indigo or bright panels. Semantic colour chips and rarity are excluded. */
+html[data-jerry-theme="dusk"] :is(.site-footer.site-footer,.site-footer-disclosure,.stage-entry,.stage-lap-note,.stage-encounter-group,.card-set-entry,.card-workbench-detail,.sk-base-current,.sk-group,.tg-game,.tg-summary,.tg-tree-panel,.tg-detail,.xp-return,.xp-formula,.xp-formula-focus,.release-controls,.release-status,.release-detail,.release-diff,.loadout-section,.dummy-box) {background-color:var(--wiki-surface);border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] :is(.site-top-links,.topbar,.loadout-inventory-header,.loadout-status-header,.tg-tree-title,.sk-group-title,.section-heading,.dummy-header) {border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] :is(.tg-tree-title,.sk-group-title,.loadout-inventory-header,.dummy-header) {background-color:var(--jerry-header)}
+html[data-jerry-theme="dusk"] :is(.sk-search,.xp-equation,.xp-fields input,.xp-fields select,.search-field,.select-menu,.select-menu-option,.tg-career-stage select) {background-color:var(--wiki-field);border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] :is(.tg-jobs-toggle,.tg-action,.tg-detail-actions button,.tg-detail-head>button,.tg-career-stage,.tg-mobile-tabs button,.sk-change-base,.sk-base-choice,.sk-route-choice,.sk-matching-jobs button,.sk-rank-choices button,.stage-monster-chips button,.monster-pills button,.job-family-btn,.job-branch-btn,.balance-picker button) {background-color:var(--wiki-surface);color:var(--wiki-text);border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] :is(.tg-game) {
+ --tg-bg:var(--wiki-surface);
+ --tg-panel:var(--wiki-raised);
+ --tg-deep:var(--wiki-field);
+ --tg-dark:var(--wiki-bg);
+ --tg-active:var(--wiki-selected);
+ --tg-active-border:var(--wiki-accent);
+ --tg-text:var(--wiki-text);
+ --tg-muted:var(--wiki-muted);
+ --tg-subtle:var(--wiki-subtle);
+ --tg-warning:var(--jerry-warning);
+}
+html[data-jerry-theme="dusk"] :is(.tg-summary>div span,.tg-summary b small,.tg-detail p,.sk-route-current,.sk-base-current strong,.sk-facts span,.sk-matching-jobs>strong,.tg-career-stage>button,.tg-career-stage>button span,.tg-job.active,.tg-third.active) {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.tg-feedback) {background-color:var(--wiki-selected);color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.tg-condition,.tg-base-note,.tg-branch-locked-label,.tg-dev-tag) {color:var(--jerry-warning)}
+html[data-jerry-theme="dusk"] :is(.tg-error) {color:var(--jerry-danger);background-color:var(--jerry-danger-soft)}
+
+/* Numbers: fixed-width numerals and pale blue wherever the element carries
+   actual stats/price/count/damage. Do not colour every <strong> or all cells
+   gold (or blue): names, explanations, warnings and rarity keep their roles. */
+html[data-jerry-theme="dusk"] :is(
+ .ranking-score,.card-gs-title strong,.loadout-gs,.gear-gs-preview,
+ .gs-ranking-heading strong,.card-class-bars strong,.card-growth-values strong,
+ .card-raid-score strong,.card-compare-value,.equipment-gs-list dd,
+ .loadout-gear-total strong,.loadout-gear-summary dd,.loadout-gear-score strong,
+ .loadout-card-gs-value,.loadout-socket-summary-head>strong,.loadout-summary strong,
+ .loadout-stats dd,.loadout-status-value strong,.loadout-status-breakdown dd,
+ .loadout-attribute-budget output,.loadout-inventory-totals dd,.loadout-attribute-step b,
+ .loadout-panel-side .loadout-current .loadout-picker-gs,
+ .loadout-panel-side .loadout-option>span:last-child,
+ .loadout-panel-side .loadout-picker-gs,.balance-boss-table td:last-child,.balance-multiplier,
+ .balance-expedition-table td:nth-child(3),.balance-pair em,
+ .combat-slider strong,.combat-tool-result strong,.discovery-examples dd,.discovery-diff-num input,
+ .overflow-result-main strong,.overflow-breakdown span.is-active b,
+ .xp-score strong,.tg-summary>div b,.tg-rank,.tg-detail .tg-maxeffect,
+ .card-market-table strong,.card-market-estimate,
+ .inventory-simple-table td:not(:first-child)
+) {color:var(--jerry-value);font-variant-numeric:tabular-nums}
+html[data-jerry-theme="dusk"] :is(.card-result .ranking-score small,.tg-summary b small,.dummy-report small,.loadout-status-breakdown dd small) {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] .comparison-table td:first-child {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.comparison-table td:not(:first-child),.card-upgrade-table td:not(:nth-child(2)),.xp-equation code,.loadout-attribute-table td input) {color:var(--jerry-value);font-variant-numeric:tabular-nums}
+
+/* Damage workspace and card tests have a separate label/value hierarchy.
+   Keep engineering limitations/warnings in muted or amber, not in the number
+   colour; unknown and unsupported are never shown as numerical zero. */
+html[data-jerry-theme="dusk"] .dummy-acceptance {
+ --dummy-text:var(--wiki-text);
+ --dummy-muted:var(--wiki-muted);
+ --dummy-gold:var(--jerry-heading);
+ --dummy-value:var(--jerry-value);
+ --dummy-hover:var(--jerry-hover);
+}
+html[data-jerry-theme="dusk"] .dummy-acceptance :is(h2,h3,h4,.dummy-workbench-heading,.dummy-dps-banner>div>strong) {color:var(--jerry-heading)}
+html[data-jerry-theme="dusk"] .dummy-acceptance :is(.dummy-dps-banner b,.dummy-empty-metrics strong,.dummy-metrics,.dummy-coverage-summary strong,.dummy-effect-params dd,.dummy-report td[data-damage],.dummy-trial-result-table td strong) {color:var(--jerry-value);font-variant-numeric:tabular-nums}
+html[data-jerry-theme="dusk"] .dummy-acceptance :is(.dummy-header p,.dummy-dps-banner>div>div>span,.dummy-observed-hint,.dummy-trial-notice,.dummy-trial-scene,.dummy-effect-intro,.dummy-report small,.dummy-coverage-summary span,.dummy-effect-entry summary small,.dummy-effect-params dt) {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] .dummy-acceptance :is(.dummy-wide-report tbody th,.dummy-wide-report tbody th button,.dummy-trial-selection,.dummy-effect-body li) {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] .dummy-acceptance [aria-label="本場未觸發與無正傷害"] h4 {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] .dummy-acceptance .dummy-trial-result-table td[data-direction=up] strong {color:var(--jerry-success)}
+html[data-jerry-theme="dusk"] .dummy-acceptance .dummy-trial-result-table td[data-direction=down] strong {color:var(--jerry-danger)}
+
+/* Meaningful gain/loss colours, overriding numeric default only in fields
+   already carrying that meaning. Retain the signs, labels, rarity colours and
+   warning text. Price movement retains its existing market-specific meaning. */
+html[data-jerry-theme="dusk"] :is(.loadout-effect-positive,[data-change=up],.loadout-live-summary small[data-change=up],.loadout-success,.loadout-ascension-next[data-upgraded=true],.loadout-ascension-stats [data-ascension-total=gain] dd,.loadout-ascension-stats [data-ascension-total=ready] dd) {color:var(--jerry-success)}
+html[data-jerry-theme="dusk"] :is(.loadout-effect-negative,[data-change=down],.loadout-live-summary small[data-change=down],.loadout-error,[role=alert],.inventory-simple-table td[data-missing=true]) {color:var(--jerry-danger)}
+html[data-jerry-theme="dusk"] :is(.loadout-ascension-limited,.loadout-ascension-shortage,.loadout-ascension-stats [data-ascension-total=missing] dd,.card-gs-review-label) {color:var(--jerry-warning)}
+html[data-jerry-theme="dusk"] :is(.loadout-panel-side .loadout-effect-positive) {color:var(--jerry-success)}
+html[data-jerry-theme="dusk"] :is(.loadout-panel-side .loadout-effect-negative) {color:var(--jerry-danger)}
+html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-picker-effects {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.loadout-panel-side .loadout-current>div>small,.loadout-panel-side .loadout-current-level>small,.loadout-panel-side .loadout-option small,.loadout-panel-side .loadout-current>small) {color:var(--wiki-muted)}
+
+/* Controls are always readable on hover/focus/selection. Selected/focused
+   remain distinct and the established aria/class states remain unchanged. */
+html[data-jerry-theme="dusk"] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-selected=true],button[aria-current=true],.card-result[aria-current=true],.select-menu-option.is-selected,.sk-result.active,.sk-base-choice.active,.sk-route-choice.active,.tg-career-stage.active,.tg-job-group.related,.tg-third.active,.job-picker-trigger.active,.job-family-btn.selected,.job-branch-btn.selected,.slot-pill.selected) {
+ background-color:var(--wiki-selected);
+ border-color:var(--wiki-accent);
+ color:var(--wiki-text);
+}
+html[data-jerry-theme="dusk"] :is(button.active,button.on,button.selected,button[aria-pressed=true],button[aria-selected=true],button[aria-current=true],.card-result[aria-current=true],.job-family-btn.selected,.job-branch-btn.selected) :is(small,.card-result-slot,.card-result-category,.card-result-rank,.slot-pill-count) {color:var(--wiki-muted-on-selected)}
+html[data-jerry-theme="dusk"] :is(button,.chip,.result-card,.search-more,summary,a):not(:disabled):not([aria-disabled=true]):not(.selected):not(.active):not(.on):not([aria-pressed=true]):not([aria-selected=true]):not([aria-current]):hover {
+ background-color:var(--jerry-hover);
+ border-color:var(--wiki-accent);
+ color:var(--wiki-text);
+}
+html[data-jerry-theme="dusk"] :is(button,a,input,select,textarea,summary,[role=button]):focus-visible {outline:2px solid var(--wiki-focus);outline-offset:2px}
+html[data-jerry-theme="dusk"] :is([aria-selected=true],[aria-pressed=true],[aria-current=true],.selected,.active) a:not([role=button]) {color:var(--jerry-value)}
+html[data-jerry-theme="dusk"] :is(input,textarea)::placeholder {color:var(--wiki-muted);opacity:1}
+html[data-jerry-theme="dusk"] :is(input[type=checkbox],input[type=radio],input[type=range]) {accent-color:var(--wiki-accent)}
+html[data-jerry-theme="dusk"] a:not([role=button]) {color:var(--wiki-accent)}
+html[data-jerry-theme="dusk"] a:not([role=button]):hover {text-decoration:underline}
+
+/* Keep card effects readable on the original list/inspector and role picker.
+   No clipping, fixed height or hard ellipsis for effect prose; wrap naturally
+   as the card text exceeds its column, including a long unbroken token. */
+html[data-jerry-theme="dusk"] :is(.card-result .result-main strong,.card-result-effects,.card-set-effects li,.loadout-picker-effects,.loadout-effect-item,.dummy-effect-body li,.bonus-list span) {
+ white-space:normal;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ text-overflow:clip;
+}
+html[data-jerry-theme="dusk"] :is(.card-result .result-main strong,.card-result-effects) {overflow:visible}
+html[data-jerry-theme="dusk"] .card-result .result-main {min-width:0}
+/* Only the current/selected card needs a gold name; other card choices
+   use the same neutral reading colour as the catalog. */
+html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-option:not([aria-pressed=true]) strong {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-option[aria-pressed=true] strong,
+html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-current strong {color:var(--jerry-heading)}
+html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-effect-item {word-break:keep-all;overflow-wrap:anywhere}
+/* Numeric comparison cells use the direction supplied by their actual
+   calculation. Unknown is a muted label, never a guessed gain or loss. */
+html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=up] {color:var(--jerry-success)}
+html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=down] {color:var(--jerry-danger)}
+html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=unknown] {color:var(--wiki-muted)}
+html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=equal] {color:var(--jerry-value)}

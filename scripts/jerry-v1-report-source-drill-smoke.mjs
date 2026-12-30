@@ -22,11 +22,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.deepEqual(await dummy.getByRole('tab').allTextContents(),['傷害戰報','卡片特效','試用卡片']);
    for(const [label,value] of [['測試時間（秒）','6'],['每波命中間隔（秒）','1'],['目標總數','2'],['每波命中幾隻','2'],['實測單次暴擊（選填）','100']])await dummy.getByLabel(label,{exact:true}).fill(value);
    await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByLabel(label,{exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByLabel(label,{exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    const report=preview.getByRole('region',{name:'完整模型戰報',exact:true});
-   const table=report.getByRole('table',{name:'v2 模型傷害排名',exact:true});
+   const table=report.getByRole('table',{name:'傷害來源排名',exact:true});
    await table.waitFor();
    const initialTotals=await report.locator('.dummy-dps-banner').innerText();
    const initialRank=await table.locator('[data-damage]').evaluateAll(es=>es.map(x=>x.getAttribute('data-damage')));

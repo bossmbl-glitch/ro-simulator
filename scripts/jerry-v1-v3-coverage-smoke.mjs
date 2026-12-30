@@ -15,7 +15,7 @@ await withPreview({},async(browser,base)=>{
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
    await effects.waitFor();
    await openDummyDetails(effects.locator('[data-effect-audit]>summary'));
-   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
+   await effects.getByRole('button',{name:'查看全部',exact:true}).click();
    assert.match(await effects.innerText(),/84.*獨立事件參考核心基底/s);
    assert.equal(await effects.locator('[data-set-id]').count(),27);
    for(const id of ids){
@@ -23,6 +23,7 @@ await withPreview({},async(browser,base)=>{
     const card=effects.locator('[data-card-id="'+id+'"]');
     await card.waitFor();
     await openDummyDetails(card.locator('summary').first());
+    await openDummyDetails(card.locator('[data-card-advanced]>summary'));
     const panel=card.locator('[data-v3-reference="'+id+'"]');
     assert.equal(await panel.count(),1,'missing reference UI at '+id+' / '+width);
     await openDummyDetails(panel.locator('summary').first());

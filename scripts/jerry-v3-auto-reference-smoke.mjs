@@ -26,14 +26,14 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await dummyCompare(dummy);
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('boss');
    for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','8'],['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','.5']])await dummy.getByLabel(label,{exact:true}).fill(value);
-   await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
+   await openDummyDetails(dummy.getByText('目前配裝傷害試算',{exact:true}));
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
-   await preview.getByText(/已裝備 5 張卡/).waitFor();
+   await preview.waitFor();assert.equal(await preview.getAttribute('data-equipped-count'),'5');
    await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
+   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
    const raw=await page.evaluate(k=>localStorage.getItem(k),key);
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    let totals;try{totals=await preview.getByText(/^全場 DPS：Jerry/).innerText()}catch(err){console.error(await preview.innerText());throw err;}
    const auto=preview.getByRole('region',{name:'V3 本場自動參考',exact:true});
    await auto.getByText('V3 本場自動參考（不計入 DPS）',{exact:true}).click();
@@ -56,11 +56,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    // An edited advanced field invalidates capture, not merely the totals.
    const hpField=preview.getByRole('spinbutton',{name:'主目標固定血量 %',exact:true});
    await hpField.click();await hpField.press('Control+A');await hpField.press('2');
-   await auto.waitFor({state:'detached'});assert.equal(await auto.count(),0);assert.equal(await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).isEnabled(),false);
+   await auto.waitFor({state:'detached'});assert.equal(await auto.count(),0);assert.equal(await preview.getByRole('button',{name:'重新試算傷害',exact:true}).isEnabled(),false);
    await hpField.press('Control+A');await hpField.press('1');
    assert.equal(await auto.count(),0,'return to prior numeric input does not revive stale reference');
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    await auto.waitFor();
    await chooseDummyTrial(dummy,{index:1});
    await auto.waitFor({state:'detached'});assert.equal(await auto.count(),0,'trial has no automatic reference panel');
@@ -68,9 +68,9 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.equal(await auto.count(),0,'return from trial requires new capture');
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('normal');
    await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    await auto.getByText('V3 本場自動參考（不計入 DPS）',{exact:true}).click();
    await auto.locator('[data-auto-reference="ready"]').waitFor();
    for(const entry of await auto.locator('[data-auto-slot="head-top:0"]').all()){

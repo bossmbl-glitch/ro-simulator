@@ -14,12 +14,13 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});
    await effects.waitFor();
-   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
+   await effects.getByRole('button',{name:'查看全部',exact:true}).click();
    for(const id of ids){
     await effects.getByLabel('卡片特效搜尋').fill(String(id));
     const card=effects.locator('[data-card-id="'+id+'"]');
     await card.waitFor();
     await openDummyDetails(card.locator('summary').first());
+    await openDummyDetails(card.locator('[data-card-advanced]>summary'));
     const panel=card.locator('[data-v2-coverage-evidence="'+id+'"]');
     assert.equal(await panel.count(),1,'missing V2 evidence '+id+' / '+width);
     await openDummyDetails(panel.locator('summary').first());

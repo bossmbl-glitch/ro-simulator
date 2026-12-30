@@ -25,14 +25,14 @@ function SkillReferenceFields({id,skill,version,catalogSha,level}:{id:string;ski
      <div><dt>登錄基礎冷卻</dt><dd>{latest.cooldown===null?'待核':latest.cooldown+' 秒'}</dd></div>
      <div><dt>單一已核公式基礎參數</dt><dd>{latest.component?.base??'待核'}</dd></div>
      <div><dt>每級基礎參數增幅</dt><dd>{latest.component?formatValue(latest.component.levelGrowth*100)+'%':'待核'}</dd></div>
-     <div><dt>手填等級代入基礎參數</dt><dd data-hans-component-value>{latest.value===null?'待核／需正整數記錄':formatValue(latest.value)}</dd></div>
-    </dl><small>使用基礎參數 ×（1＋每級增幅 ×（手填等級−1））；其他傷害、命中、職業、天賦、裝備、卡片及條件均未套入。</small>
+     <div><dt>Lv.1 基礎參數</dt><dd data-hans-component-value>{latest.value===null?'待核':formatValue(latest.value)}</dd></div>
+    </dl><small>使用基礎參數 ×（1＋每級增幅 ×（技能等級−1））；其他傷害、命中、職業、天賦、裝備、卡片及條件均未套入。</small>
    </>}
   </section>
  </details>;
 }
 
-export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onLevel,packedTalent}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void;packedTalent:string}){
+export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,packedTalent}:{job:string;gearSkillDamage:GearSkillBonus[];talents:ReturnType<typeof loadoutTalentEffects>;levels:Readonly<Record<string,number>>;onLevel:(id:string,raw:string)=>void;packedTalent:string}){
  const [open,setOpen]=useState(false);
  const [catalog,setCatalog]=useState<SkillCatalog|null>(null);
  const [error,setError]=useState(false);
@@ -61,7 +61,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
     <p className="loadout-effects">HANS 圖鑑來源版 {catalog.source.version??'未記錄'}；整理日期 {catalog.reviewedAt}。非目前遊戲實測。</p>
     {job==='super_novice'&&<p className="loadout-effects">只列圖鑑直接登錄的專屬技能；可學習的其他技能及實際啟用尚未在此核對。</p>}
     <p className="loadout-effects">目前已計入的裝備詞綴與天賦專屬增傷以同一計算來源顯示。未列出不等於零；條件效果、通用傷害和實際技能等級仍未換算為單招 DPS。</p>
-    <p className="loadout-effects">可記錄你手填的目前角色／職業技能等級；空白代表未記錄，0 為明確手填值。未驗證遊戲學習門檻，不改面板。現行十字斬首者木樁會採用迴旋斬 1–30 級記錄，可手動覆寫。切換角色保存其各自紀錄。</p>
+    <p className="loadout-effects">技能等級預設 Lv.1；模擬中的學習條件依已選天賦節點顯示，不代表遊戲實際已學。舊手填等級保留於角色歷史，不再套用目前木樁。</p>
     {talents.error&&<p role="status">天賦資料未能核對，現有貢獻不包含該天賦配點。</p>}
     {talentError?<p role="status">天賦學習節點無法載入；不推定角色已學。</p>:!learned?<p role="status">核對天賦學習節點…</p>:<>
      <p className="loadout-effects">天賦學習節點依 HANS 天賦快照 {talentData?.sourceCommit}（{talentData?.sourceDate}）及上述技能圖鑑的職業註冊、原名和圖示對應；兩份快照來源分開，僅表示本機天賦模擬配點，不代表遊戲實際已學或技能等級。</p>
@@ -81,8 +81,8 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
        <p className="loadout-effects">依已審核三轉天賦同分支的明確路線關聯顯示目前配點；只讀來源描述，不由描述猜測傷害、冷卻、觸發或實戰數值。</p>
        <ul>{row.selectedPaths.map(path=><li key={path.nodeId} data-talent-skill-path={path.nodeId}>{path.label} · {path.rank} 點 · {path.summary}</li>)}</ul>
       </details>)}
-      <label style={{display:'inline-flex',alignItems:'center',gap:4,flexWrap:'wrap',marginInlineStart:8}}>手填等級 <input aria-label={'手填等級 '+localizedSkillName(skill)} style={{width:74,maxWidth:'100%'}} type="number" inputMode="numeric" min={0} step={1} placeholder="未記錄" value={Object.hasOwn(levels,id)?levels[id]:''} onChange={event=>{if(!event.currentTarget.validity.badInput)onLevel(id,event.currentTarget.value)}}/></label>
-       <SkillReferenceFields id={id} skill={skill} version={catalog.source.version} catalogSha={catalog.source.sha256} level={levels[id]}/>
+      <small> · Lv.1</small>
+       <SkillReferenceFields id={id} skill={skill} version={catalog.source.version} catalogSha={catalog.source.sha256} level={1}/>
       </>:<span>{id} · 資料缺失待確認</span>}
       {skill&&bonuses.get(id)&&<details>
        <summary>已計專屬增傷 {formatValue(bonuses.get(id)!.value)}%</summary>
@@ -94,7 +94,7 @@ export function LoadoutJobSkillReference({job,gearSkillDamage,talents,levels,onL
      <h3>目前職業未匹配專屬加成</h3><p className="loadout-effects">已計詞綴或天賦來源，但目前職業圖鑑無法核對精確技能 ID；不代表適用、已學或單招 DPS。</p>
      <ul>{unmatched.map(id=><li key={id}>{id} · {formatValue(bonuses.get(id)!.value)}%<dl className="loadout-status-breakdown">{bonuses.get(id)!.sources.map(({label,value},i)=><div key={label+':'+i}><dt>{label}</dt><dd>{value>0?'+':''}{formatValue(value)}%</dd></div>)}</dl></li>)}</ul>
     </section>}
-    {Object.entries(levels).filter(([id])=>!groups.some(group=>group.entries.some(entry=>entry.id===id&&entry.skill))).map(([id,value])=><p key={id} className="loadout-effects">舊紀錄 {id}：{value}（圖鑑無法核對，此值保留但未套用） <button type="button" onClick={()=>onLevel(id,'')}>清除這筆紀錄</button></p>)}
+    {Object.keys(levels).length>0&&<details><summary>舊等級紀錄（唯讀）</summary><p>只保留歷史紀錄，不套用目前角色試算。</p><ul>{Object.entries(levels).map(([id,value])=><li key={id}>{id}：{value}</li>)}</ul></details>}
    </>)}
   </section>
  </details>

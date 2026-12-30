@@ -36,6 +36,31 @@ await withPreview({},async(browser,base)=>{
    await stack.getByText('額外 GS：0',{exact:true}).waitFor();
    await stack.getByRole('checkbox',{name:'符合來源指定的搭配卡條件'}).check();
    await stack.getByText('額外 GS：31',{exact:true}).waitFor();
+   // A formerly ordinary card with unchanged catalog row but new special
+   // effect is visible in the HANS-only future-data filter.
+   await view.getByRole('combobox',{name:'Jerry 對照分界'}).selectOption('0.34.0');
+   await view.getByRole('button',{name:'只看分界後新增／變更',exact:true}).click();
+   const query=view.getByRole('searchbox',{name:'查詢名稱或 ID'});
+   await query.fill('4019');
+   await view.locator('.release-list').getByRole('button',{name:/蜂兵卡片/}).waitFor();
+   await query.fill('4700');
+   await view.locator('.release-list').getByRole('button',{name:/異●幽靈劍士卡片/}).click();
+   await view.getByText('版本卡片特效與套裝',{exact:true}).click();
+   const detail=view.getByRole('region',{name:'版本卡片特殊能力'});
+   await detail.getByRole('combobox',{name:'登錄階索引'}).selectOption('6');
+   const effect=detail.getByRole('region',{name:'HANS 卡片獨立效果試算'});
+   await effect.getByRole('spinbutton',{name:'最大 HP 加成百分比'}).fill('200');
+   await effect.getByRole('spinbutton',{name:'假設插卡張數'}).fill('2');
+   await effect.getByText('所有傷害額外加成：180 %',{exact:true}).waitFor();
+   await effect.getByRole('combobox',{name:'特效試算戰鬥模式'}).selectOption('pvp');
+   await effect.getByText('所有傷害額外加成：90 %',{exact:true}).waitFor();
+   await query.fill('');await view.getByRole('button',{name:'顯示完整 HANS 版本',exact:true}).click();
+   await view.getByRole('combobox',{name:'版本資料類別'}).selectOption('gearSets');
+   await view.locator('.release-list').getByRole('button',{name:/黑龍冥騎套裝/}).click();
+   const hellSets=view.getByRole('region',{name:'HANS 地獄套裝獨立試算'});
+   const hellDamage=hellSets.locator('tbody tr').filter({has:page.locator('th').filter({hasText:/^傷害$/})});
+   await hellDamage.waitFor();
+   assert.deepEqual(await hellDamage.getByRole('cell').allTextContents(),['+18%','+18%','+18%']);
    // Current Jerry role must not be silently given new HANS cards; trial is read-only.
    await page.goto(new URL('?page=card-loadout&dummy=1',base).href,{waitUntil:'networkidle'});
    const key='ro-simulator:card-loadout:v1';await page.waitForFunction(k=>!!localStorage.getItem(k),key);

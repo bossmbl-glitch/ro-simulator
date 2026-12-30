@@ -46,15 +46,16 @@ await withPreview({},async(browser,base)=>{
    assert.equal(frozen.measuredCrit,100);assert.equal(frozen.jerry.inputs.duration,30);assert.equal(frozen.jerry.hits.length,4);
    assert.deepEqual(frozen.observedDps,{all:500,primary:125});
    assert.ok(frozen.jerry.allDps>0&&frozen.jerry.primaryDps<=frozen.jerry.allDps);
-   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});await chooseDummyTrial(dummy,{index:1});
-   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await saveDps.isEnabled(),false);await chooseDummyTrial(dummy,'');
+   await chooseDummyTrial(dummy,{index:1});
+   assert.equal(await dummy.getByRole('tabpanel',{name:'試用卡片',exact:true}).getByRole('button',{name:/保存/}).count(),0);
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    await dummy.getByText('實測 DPS 與模型誤差',{exact:true}).click();
    assert.equal(await actualAll.inputValue(),'');assert.equal(await actualMain.inputValue(),'');
    assert.equal(await saveDps.isEnabled(),true);
    assert.equal((await snapshots()).length,1);
 
    // Opt in only after the unchanged default v1 flow. No implicit v2 write.
-   const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
+   const toggle=dummy.getByText('目前配裝傷害試算',{exact:true});
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});
    await preview.waitFor();
    const before=await snapshots();
@@ -62,12 +63,12 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByLabel('每波命中間隔（秒）',{exact:true}).fill('1');
    assert.equal(await actualAll.inputValue(),'');assert.equal(await confirmObserved.isChecked(),false);
    await openDummyDetails(toggle);await openV2Fields(preview);
-   const calculate=preview.getByRole('button',{name:'計算 v2 預覽',exact:true});
-   const confirm=preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'});
+   const calculate=preview.getByRole('button',{name:'重新試算傷害',exact:true});
+   const confirm=preview.getByRole('checkbox',{name:'確認本次試算條件'});
    const field=name=>preview.getByRole('spinbutton',{name,exact:true});
-   assert.equal(await calculate.isEnabled(),false);
+   assert.ok(await calculate.isVisible());
    for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','90'],['角色最大 HP','500'],
-    ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0.00000001'],['每次受到的傷害','20'],['Jerry 倍率','1']]){
+    ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0.00000001'],['每次受到的傷害','20']]){
     await field(label).fill(value);
    }
    await confirm.check();await calculate.click();
@@ -75,7 +76,7 @@ await withPreview({},async(browser,base)=>{
    await field('受擊間隔（秒）').fill('1');
    assert.equal(await calculate.isEnabled(),false);
    await confirm.check();await calculate.click();
-   await preview.getByText(/v2 模型推估（非遊戲實測 DPS）/).waitFor();
+   await preview.getByText(/傷害估算（非遊戲實測）/).waitFor();
    await preview.getByText('來源傷害（Jerry／參考）',{exact:true}).click();
    await preview.getByText(/^迴旋斬：/).waitFor();
    assert.match(await preview.getByText(/^迴旋斬：/).innerText(),/正傷害 120 次）／.*正傷害 120 次）/);
@@ -148,10 +149,10 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await preview.getByRole('status').count(),0);
    assert.equal(await calculate.isEnabled(),false);
    await chooseDummyTrial(dummy,{index:1});
-   await dummy.getByRole('tabpanel',{name:'試用卡片'}).getByText('請先停用試用卡，再預覽目前配裝。',{exact:true}).waitFor();
+   await dummy.getByRole('tabpanel',{name:'試用卡片'}).getByRole('region',{name:'比較試用傷害',exact:true}).waitFor();
+   assert.equal(await dummy.getByRole('tabpanel',{name:'試用卡片',exact:true}).getByRole('button',{name:/保存/}).count(),0);
    await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
-   assert.equal(await saveDps.isEnabled(),false);
-   await chooseDummyTrial(dummy,'');await toggle.click();
+   await toggle.click();
    assert.deepEqual(await snapshots(),before);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
    console.log('PASS v2 preview '+width+'px: budget, explicit confirmation, invalidation, no snapshot or bag writes');
@@ -163,14 +164,15 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
    const evidence=dummy.getByRole('tabpanel',{name:'試用卡片'}).getByText(/伏擊（4678）：歷史圖鑑/);
    assert.equal(await evidence.count(),0);
-   await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('傘蜥王');
+   await dummy.getByLabel('搜尋卡片',{exact:true}).fill('傘蜥王');
    await chooseDummyTrial(dummy,'4678');
+   await openDummyDetails(dummy.getByRole('tabpanel',{name:'試用卡片'}).getByText('進階：來源與限制',{exact:true}));
    await evidence.waitFor();
    assert.match(await evidence.innerText(),/未受到傷害.*並非要求站立不動.*實際判定仍待核/);
-   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await saveDps.isEnabled(),false);
-   await chooseDummyTrial(dummy,'');
+   assert.equal(await dummy.getByRole('tabpanel',{name:'試用卡片',exact:true}).getByRole('button',{name:/保存/}).count(),0);
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
-   await dummy.getByLabel('搜尋特效卡',{exact:true}).fill('');
+   await dummy.getByLabel('搜尋卡片',{exact:true}).fill('');
    await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
    assert.equal(await evidence.count(),0);
    assert.deepEqual(await amounts(),all);
@@ -273,23 +275,23 @@ async function checkMixedTrace(browser,base,width){
    ['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','1']]){
    await dummy.getByLabel(label,{exact:true}).fill(value);
   }
-  await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
+  await openDummyDetails(dummy.getByText('目前配裝傷害試算',{exact:true}));
   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();await openV2Fields(preview);
-  await preview.getByText(/已裝備 3 張卡，已建模特效 3 張/).waitFor();
+  await preview.waitFor();assert.equal(await preview.getAttribute('data-equipped-count'),'3');assert.equal(await preview.getAttribute('data-supported-count'),'3');
   await openDummyDetails(preview.getByText('本次模型條件、卡片與來源說明',{exact:true}));
   const crit=await preview.getByText(/^暴擊率 /).innerText();
   assert.ok(Number(crit.match(/^暴擊率 ([\d.]+)%/)?.[1])>=100,'synthetic LUK ensures every modeled hit is critical');
   const field=name=>preview.getByRole('spinbutton',{name,exact:true});
   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','90'],['角色最大 HP','500'],
-   ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']]){
+   ['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']]){
    await field(label).fill(value);
   }
   const raw=await page.evaluate(k=>localStorage.getItem(k),key);
   const stored=JSON.parse(raw);
   assert.deepEqual(stored.draft.selected,selected);
-  await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
-  await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
-  const result=preview.getByText(/^v2 模型推估（非遊戲實測 DPS）/);
+  await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
+  await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
+  const result=preview.getByText(/^傷害估算（非遊戲實測）/);
   await result.waitFor();
   const overview=await preview.getByText(/^全場 DPS：Jerry/).innerText();
   const diagnostics=preview.getByRole('region',{name:'v2 傷害事件診斷',exact:true});

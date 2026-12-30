@@ -11,11 +11,12 @@ await withPreview({},async(browser,base)=>{
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});await dummy.waitFor();
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
    const effects=dummy.getByRole('region',{name:'完整卡片及套裝特效圖鑑',exact:true});await effects.waitFor();
-   await effects.getByLabel('模型涵蓋篩選').selectOption('all');
+   await effects.getByRole('button',{name:'查看全部',exact:true}).click();
    const before=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    async function open(id){
     await effects.getByLabel('卡片特效搜尋').fill(String(id));
     const card=effects.locator('[data-card-id="'+id+'"]');await card.waitFor();await openDummyDetails(card.locator('summary').first());
+    await openDummyDetails(card.locator('[data-card-advanced]>summary'));
     assert.equal(await card.locator('[data-v2-coverage-evidence="'+id+'"]').count(),1,'existing V2 evidence preserved');
     const panel=card.locator('[data-attacker-ambush-reference="'+id+'"]');await panel.waitFor();assert.equal(await panel.getAttribute('open'),null);
     await openDummyDetails(panel.locator('summary').first());await panel.getByLabel('對照場景',{exact:true}).selectOption('ordinary');

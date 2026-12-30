@@ -37,7 +37,7 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
    assert.equal(await table.count(),0);
    await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
-   assert.equal(await calculate.count(),0);assert.equal(await table.count(),0);
+   await calculate.waitFor();assert.equal(await table.count(),0);
    await chooseDummyTrial(dummy,'');
    // Existing ascension plan is shared with this explicit, read-only efficiency comparison.
    await dummy.getByText('升階 GS／DPS／材料成本效益',{exact:true}).click();
@@ -60,7 +60,7 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
    assert.equal(await upgradeResult.count(),0);
    await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
-   assert.equal(await upgradeButton.count(),0);
+   await upgradeButton.waitFor();
    await chooseDummyTrial(dummy,'');
    assert.equal(await upgradeResult.count(),0);
    const after=await raw();

@@ -85,6 +85,38 @@ export function remainingAttributePoints(plan:StatPlan):number {
  const budget = plan.mode==='new' ? (plan.startingBudget ?? startingAttributePoints)+levelAttributePoints(plan.baseLevel ?? 1)+plan.rebirths*pointsPerRebirth : plan.budget;
  return budget-spent;
 }
+/** Highest reachable allocation without spending more than this plan's remaining budget. */
+export function maxAffordableAttribute(plan:StatPlan,key:Attribute):number {
+ const from=plan.planned[key],remaining=remainingAttributePoints(plan);
+ let low=from,high=attributeCap(key);
+ if(remaining<0)return from;
+ while(low<high){
+  const mid=Math.ceil((low+high)/2);
+  if(attributeChangeCost(from,mid)<=remaining)low=mid;
+  else high=mid-1;
+ }
+ return low;
+}
+export type PlannedAttributeInputResult=
+ | {ok:true;value:number;changeCost:number;remainingAfter:number}
+ | {ok:false;reason:'empty'|'not-integer'|'below-min'|'above-cap'|'over-budget';cap:number;maxAffordable:number};
+/** Draft text is not an allocation. Validate once at commit, against the entire current plan.
+ * A decrease is a refund; allow it even if an already-overspent plan needs several refunds. */
+export function validatePlannedAttributeInput(plan:StatPlan,key:Attribute,raw:string):PlannedAttributeInputResult {
+ const cap=attributeCap(key);
+ const invalid=(reason:Extract<PlannedAttributeInputResult,{ok:false}>['reason']):PlannedAttributeInputResult=>
+  ({ok:false,reason,cap,maxAffordable:maxAffordableAttribute(plan,key)});
+ const trimmed=raw.trim();
+ if(!trimmed)return invalid('empty');
+ if(!/^-?\d+$/.test(trimmed))return invalid('not-integer');
+ const value=Number(trimmed);
+ if(!Number.isSafeInteger(value))return invalid('not-integer');
+ if(value<1)return invalid('below-min');
+ if(value>cap)return invalid('above-cap');
+ const changeCost=attributeChangeCost(plan.planned[key],value),remaining=remainingAttributePoints(plan);
+ if(changeCost>0&&changeCost>remaining)return invalid('over-budget');
+ return {ok:true,value,changeCost,remainingAfter:remaining-changeCost};
+}
 const attackContribution = (n:number)=>n-Math.max(0,n-99)/2;
 const hastePerAgi = 100*(1/.6-1)/99;
 const critPerLuk = .3;

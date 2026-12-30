@@ -1,0 +1,105 @@
+/* Role status/points: user-approved hierarchy. Do not recolour unrelated wiki pages. */
+.loadout :is(.loadout-points-layout,.loadout-status-column){
+ --role-stat-heading:#e0c693;
+ --role-stat-label:#c5cbd0;
+ --role-stat-number:#9fd3f5;
+ --role-stat-muted:#a4b0ba;
+ --role-stat-positive:#a6d8b3;
+ --role-stat-negative:#efa6a2;
+ color:var(--role-stat-label);
+}
+.loadout :is(.loadout-points-layout,.loadout-status-column) h2,
+.loadout .loadout-status-group h3,
+.loadout .loadout-stat-bonuses h3{color:var(--role-stat-heading);font-size:1.07rem;font-weight:650}
+.loadout .loadout-status-group h3{padding:7px 10px;background:var(--wiki-raised)}
+.loadout .loadout-status-value{
+ color:var(--role-stat-label);font-size:.96rem;line-height:1.5;
+ padding:5px 2px;gap:6px;overflow-wrap:anywhere;
+}
+.loadout .loadout-status-value strong{color:var(--role-stat-number);font-size:1.02rem;font-weight:650}
+.loadout .loadout-status-hint{color:var(--role-stat-muted);font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.loadout .loadout-status-list summary:hover,
+.loadout .loadout-status-list details[open]>summary{color:var(--role-stat-label);background:var(--wiki-raised)}
+.loadout .loadout-status-list summary:focus-visible{outline-color:var(--role-stat-number)}
+.loadout summary.loadout-status-value::before{border-inline-start-color:var(--role-stat-number)}
+.loadout .loadout-status-breakdown{font-size:.9rem;line-height:1.5}
+.loadout .loadout-status-breakdown dt{color:var(--role-stat-muted);flex:0 1 auto;overflow-wrap:anywhere}
+.loadout .loadout-status-breakdown dd{color:var(--role-stat-label)}
+.loadout .loadout-status-column .loadout-equipment-totals dd{color:var(--role-stat-number)}
+.loadout .loadout-status-column .loadout-equipment-totals dt,
+.loadout .loadout-status-column .loadout-equipment-totals small,
+.loadout .loadout-status-column .loadout-effects{color:var(--role-stat-muted)}
+.loadout .loadout-status-toolbar{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;align-items:start;min-width:0;
+}
+.loadout .loadout-status-toolbar>button{
+ grid-row:1;display:flex;align-items:center;justify-content:center;gap:5px;
+ border:1px solid var(--wiki-border);border-radius:6px;background:var(--wiki-field);
+ color:var(--role-stat-label);padding:7px 11px;min-height:40px;cursor:pointer;
+ line-height:1.4;font-size:.94rem;text-align:center;overflow-wrap:anywhere;white-space:normal;
+}
+.loadout .loadout-status-toolbar>button[data-status-tool=sets]{grid-column:1;justify-self:start;color:var(--role-stat-heading)}
+.loadout .loadout-status-toolbar>button[data-status-tool=observed]{grid-column:2}
+.loadout .loadout-status-toolbar>button[data-status-tool=advanced]{grid-column:3}
+.loadout .loadout-status-toolbar>button::after{content:'▾';color:var(--role-stat-number);flex:none}
+.loadout .loadout-status-toolbar>button[aria-expanded=true]::after{transform:rotate(180deg)}
+.loadout .loadout-status-toolbar>button:hover,
+.loadout .loadout-status-toolbar>button[aria-expanded=true]{border-color:var(--role-stat-number);background:var(--wiki-raised)}
+.loadout .loadout-status-toolbar>button:focus-visible{outline:2px solid var(--role-stat-number);outline-offset:2px}
+.loadout .loadout-status-tool-content{
+ grid-column:1/-1;min-width:0;padding:10px;
+ border:1px solid var(--wiki-border);border-radius:6px;background:var(--wiki-field);font-size:.94rem;
+}
+.loadout .loadout-status-tool-content[hidden]{display:none}
+.loadout .loadout-status-tool-content h3{margin:0 0 8px;font-size:1.02rem;color:var(--role-stat-heading)}
+.loadout .loadout-status-tool-content dd{color:var(--role-stat-number);overflow-wrap:anywhere}
+.loadout .loadout-status-tool-content>section{margin:6px 0;padding:6px;border-bottom:1px solid var(--wiki-border)}
+.loadout .loadout-status-tool-content>section strong{color:var(--role-stat-label)}
+.loadout .loadout-attribute-budget output,.loadout .loadout-stat-bonuses .loadout-stats dd{color:var(--role-stat-number)}
+.loadout .loadout-allocation-table{font-size:.93rem}
+.loadout .loadout-allocation-table tbody th{color:var(--role-stat-heading)}
+.loadout .loadout-allocation-table tbody td:nth-child(3){color:var(--role-stat-number);font-weight:650}
+.loadout .loadout-allocation-table tbody td:last-child{color:var(--role-stat-muted)}
+.loadout .loadout-allocation-input{min-width:0;display:grid;gap:4px}
+.loadout .loadout-allocation-input .loadout-attribute-step{
+ display:grid;grid-template-columns:35px 32px minmax(46px,1fr) 32px 35px;gap:3px;max-width:220px;
+}
+.loadout .loadout-allocation-input .loadout-attribute-step button{width:100%;min-width:0;min-height:37px}
+.loadout .loadout-allocation-input .loadout-allocation-value{
+ color:var(--role-stat-number);text-align:center;font-size:1.04rem;font-weight:650;padding:4px 2px;
+ border-color:var(--wiki-border);max-width:none;
+}
+.loadout .loadout-allocation-input .loadout-allocation-value:focus-visible{outline:2px solid var(--role-stat-number);outline-offset:1px}
+.loadout .loadout-allocation-input .loadout-allocation-value[aria-invalid=true]{border-color:var(--role-stat-negative)}
+.loadout .loadout-allocation-error{font-size:.84rem;color:var(--role-stat-negative);line-height:1.4;white-space:normal}
+.loadout .loadout-live-summary{
+ position:static;bottom:auto;z-index:auto;display:grid;gap:8px;min-width:0;background:var(--wiki-raised)
+}
+.loadout .loadout-live-summary .loadout-point-comparison{font-size:.9rem;table-layout:fixed;width:100%;line-height:1.45}
+.loadout .loadout-point-comparison :is(th,td){overflow-wrap:anywhere;padding:6px 4px;vertical-align:top}
+.loadout .loadout-point-comparison th:first-child{width:34%;color:var(--role-stat-label)}
+.loadout .loadout-point-comparison td:nth-child(2){color:var(--role-stat-muted)}
+.loadout .loadout-point-comparison td:nth-child(3){color:var(--role-stat-number)}
+.loadout .loadout-point-comparison td:last-child{color:var(--role-stat-muted)}
+.loadout .loadout-point-comparison td[data-change=up]{color:var(--role-stat-positive);font-weight:650}
+.loadout .loadout-point-comparison td[data-change=down]{color:var(--role-stat-negative);font-weight:650}
+.loadout .loadout-comparison-note{color:var(--role-stat-muted);font-size:.88rem;line-height:1.45;margin:0}
+@media(max-width:900px){
+ .loadout .loadout-status-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .loadout .loadout-status-toolbar>button{justify-self:stretch!important;padding:6px 4px;font-size:.88rem}
+}
+@media(max-width:500px){
+ .loadout .loadout-allocation-table{display:block}
+ .loadout .loadout-allocation-table thead{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden}
+ .loadout .loadout-allocation-table tbody{display:grid;gap:5px}
+ .loadout .loadout-allocation-table tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:1px solid var(--wiki-border);border-radius:6px;padding:7px}
+ .loadout .loadout-allocation-table tbody td,.loadout .loadout-allocation-table tbody th{border:none;padding:2px}
+ .loadout .loadout-allocation-table tbody th{grid-column:1/-1;font-size:1rem}
+ .loadout .loadout-allocation-table tbody td:nth-child(2){grid-column:1/-1}
+ .loadout .loadout-allocation-table tbody td[data-label]::before{content:attr(data-label)' ';color:var(--role-stat-muted);font-size:.78rem;font-weight:400}
+ .loadout .loadout-allocation-input .loadout-attribute-step{max-width:none;grid-template-columns:36px 32px minmax(36px,1fr) 32px 36px}
+ .loadout .loadout-status-value{font-size:.93rem;gap:4px}
+ .loadout .loadout-status-value strong{font-size:.99rem;white-space:nowrap}
+ .loadout .loadout-status-hint{display:block;margin-inline-start:0}
+ .loadout .loadout-live-summary .loadout-point-comparison{font-size:.84rem}
+}

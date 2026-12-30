@@ -111,7 +111,48 @@ export function releaseCardEvidence(bundle:ReleaseBundle,id:string){
  const abilities=bundle['src/data/hans-card-abilities.json'];
  const sets=bundle['src/data/hans-card-sets.json'];
  const card=plain(abilities)&&Object.hasOwn(abilities,id)&&plain(abilities[id])?abilities[id]:null;
+ const desc=bundle['src/data/hans-mvp-descriptions.json'];
+ const descriptions=plain(desc)&&plain(desc.descriptions)&&Object.hasOwn(desc.descriptions,id)&&Array.isArray(desc.descriptions[id])?desc.descriptions[id].filter((v):v is string=>typeof v==='string'):[];
  const special=plain(sets)&&plain(sets.special)&&Object.hasOwn(sets.special,id)&&Array.isArray(sets.special[id])?sets.special[id].filter((v):v is string=>typeof v==='string'):[];
  const memberships=plain(sets)&&Array.isArray(sets.sets)?sets.sets.filter((v):v is ReleaseRecord=>plain(v)&&Array.isArray(v.members)&&v.members.some(member=>String(member)===id)):[];
- return {levels:card&&Array.isArray(card.levels)?card.levels:[],discovery:card?.discovery,special,memberships};
+ return {levels:card&&Array.isArray(card.levels)?card.levels:[],discovery:card?.discovery,special,descriptions,memberships};
+}
+
+
+/** A version-browser-only row; combine catalog and mechanics of ONE verified
+ * snapshot to include ability-only updates in version comparisons.  The live
+ * catalog/character calculators never call this helper.  No alias fallback. */
+export function releaseCardRows(bundle:ReleaseBundle):ReleaseRow[]{
+ const mechanics=bundle['src/data/hans-card-abilities.json'];
+ const sets=bundle['src/data/hans-card-sets.json'];
+ if(!plain(mechanics)||!plain(sets))throw Error('此節點卡片規則尚未核對');
+ const model=bundle['src/data/hans-card-model.json'];
+ return releaseRows(bundle,'cards').map(row=>{
+  const id=row.id,evidence=releaseCardEvidence(bundle,id);
+  const exactModel:ReleaseRecord={};
+  if(plain(model))for(const field of ['CHM','MV2','MX','raidStatFactors']){
+   const table=model[field];
+   if(plain(table)&&Object.hasOwn(table,id))exactModel[field]=table[id];
+  }
+  return {...row,record:{...row.record,
+   ...(evidence.levels.length?{abilityLevels:evidence.levels}:{}),
+   ...(evidence.discovery!==undefined?{abilityDiscovery:evidence.discovery}:{}),
+   ...(evidence.special.length?{specialRules:evidence.special}:{}),
+   ...(evidence.memberships.length?{cardSetMemberships:evidence.memberships}:{}),
+   ...(evidence.descriptions.length?{abilityDescriptions:evidence.descriptions}:{}),
+   ...(Object.keys(exactModel).length?{cardModelRules:exactModel}:{})}};
+ });
+}
+
+
+/** Exact release equipment registration and set membership (reference only). */
+export function releaseItemRows(bundle:ReleaseBundle):ReleaseRow[]{
+ const rules=bundle['src/data/hans-equipment-rules.json'];
+ const sets=bundle['src/data/hans-gear-sets.json'];
+ if(!plain(rules)||!plain(rules.records)||!plain(sets)||!Array.isArray(sets.sets))throw Error('此節點裝備規則尚未核對');
+ return releaseRows(bundle,'items').map(row=>{
+  const id=row.id,rule=Object.hasOwn(rules.records as ReleaseRecord,id)?(rules.records as ReleaseRecord)[id]:undefined;
+  const memberships=(sets.sets as unknown[]).filter(s=>plain(s)&&Array.isArray(s.pieces)&&s.pieces.some(group=>Array.isArray(group)&&group.some(piece=>plain(piece)&&String(piece.id)===id)));
+  return {...row,record:{...row.record,...(plain(rule)?{equipmentRule:rule}:{}),...(memberships.length?{gearSetMemberships:memberships}:{})}};
+ });
 }

@@ -34,7 +34,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+status);
    }
    await filter.selectOption('auto:manual-required');await search.fill('4354');
-   const twin=effects.locator('[data-card-id="4354"]');await twin.waitFor();await openDummyDetails(twin.locator('summary').first());
+   const twin=effects.locator('[data-card-id="4354"]');await twin.waitFor();await openDummyDetails(twin.locator('summary').first());await openDummyDetails(twin.locator('[data-card-advanced]>summary'));
    const detail=twin.locator('[data-auto-classification]');await openDummyDetails(detail.locator('summary').first());
    assert.match(await detail.innerText(),/須明示事件/);
    assert.match(await detail.innerText(),/圖鑑觸發類型：閃避/);
@@ -45,7 +45,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await search.fill('閃避');await effects.locator('[data-card-choice="4354"]').waitFor();
    assert.ok(await effects.locator('[data-choice-auto-category="manual-required"]').count()>1);
    await filter.selectOption('auto:unsupported');await search.fill('300009');
-   const unsupported=effects.locator('[data-card-id="300009"]');await unsupported.waitFor();await openDummyDetails(unsupported.locator('summary').first());
+   const unsupported=effects.locator('[data-card-id="300009"]');await unsupported.waitFor();await openDummyDetails(unsupported.locator('summary').first());await openDummyDetails(unsupported.locator('[data-card-advanced]>summary'));
    const unknown=unsupported.locator('[data-auto-classification]');await openDummyDetails(unknown.locator('summary').first());assert.match(await unknown.innerText(),/不以其他版本推算/);
    await filter.selectOption('event-reference');await search.fill('4145');await effects.locator('[data-card-id="4145"]').waitFor();
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);

@@ -15,11 +15,11 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await css(page.locator('body'),'background-color'),'rgb(27, 37, 48)');
    assert.equal(await css(page.locator('.topbar'),'background-color'),'rgb(45, 61, 75)');
    assert.equal(await css(page.locator('.content-section'),'background-color'),'rgb(36, 50, 63)');
-   assert.equal(await css(first.locator('.result-main strong').first(),'color'),'rgb(216, 201, 176)');
-   assert.equal(await css(first.locator('.ranking-score'),'color'),'rgb(224, 198, 147)');
+   assert.equal(await css(first.locator('.result-main strong').first(),'color'),'rgb(197, 203, 208)');
+   assert.equal(await css(first.locator('.ranking-score'),'color'),'rgb(159, 211, 245)');
    const row=first.locator('..'),button=row.locator('.card-result-compare');
    assert.equal(await button.getAttribute('aria-pressed'),'false');
-   if(width>=1024){await button.hover();assert.equal(await css(button,'background-color'),'rgb(29, 45, 57)')}
+   if(width>=1024){await button.hover();assert.equal(await css(button,'background-color'),'rgb(48, 68, 81)')}
    await button.click();assert.equal(await button.getAttribute('aria-pressed'),'true');
    assert.equal(await css(button,'background-color'),'rgb(53, 76, 93)');
    await page.locator('.card-result-line').nth(1).locator('.card-result-compare').click();

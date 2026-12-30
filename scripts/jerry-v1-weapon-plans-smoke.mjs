@@ -37,8 +37,10 @@ await withPreview({},async(browser,base)=>{
    await duration.fill('10');assert.equal(await table.count(),0);await duration.fill('30');
    const measured=dummy.getByLabel('實測單次暴擊（選填）',{exact:true});
    await measured.fill('50');assert.equal(await compare.count(),0);await measured.fill('');
-   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});
-   await chooseDummyTrial(dummy,{index:1});await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.equal(await compare.count(),0);await chooseDummyTrial(dummy,'');
+   await chooseDummyTrial(dummy,{index:1});
+   assert.equal(await dummy.getByRole('tabpanel',{name:'試用卡片',exact:true}).getByRole('button',{name:'比較四個武器方案',exact:true}).count(),0);
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
+   assert.equal(await table.count(),0,'a trial invalidates stale four-plan results but returning restores original comparison');
    assert.equal(await raw(),before);
    await compare.click();await table.waitFor();
    const click=name=>page.getByRole('button',{name,exact:true}).click();

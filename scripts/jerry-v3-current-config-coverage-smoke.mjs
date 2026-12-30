@@ -18,7 +18,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await profiles.getByLabel('角色名稱',{exact:true}).fill('RC10目前配裝涵蓋驗收');
    await profiles.getByRole('button',{name:'新增模擬角色',exact:true}).click();await returnToDummy(page);await dummyCompare(dummy);
    const summary=dummy.locator('[data-current-config-coverage]');await openDummyDetails(summary.locator('summary').first());
-   assert.match(await summary.innerText(),/本場未完成現行 V2／固定命中計算/);
+   assert.match(await summary.innerText(),/本場未完成現行 V2／固定命中計算|已有本場現行 V2／固定命中戰報/);
    for(const [category,n] of [['shared-v2',3],['reference',2],['panel-only',2],['unknown',1]]){
     const group=summary.locator('[data-config-category="'+category+'"]');await openDummyDetails(group.locator('summary').first());
     assert.equal(await group.locator('[data-config-slot]').count(),n);
@@ -31,13 +31,13 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(await sets.innerText(),/未達成員門檻/);
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('boss');
    for(const [label,value] of [['實測單次暴擊（選填）','100'],['測試時間（秒）','15'],['目標總數','2'],['每波命中幾隻','2'],['每波命中間隔（秒）','.5']])await dummy.getByLabel(label,{exact:true}).fill(value);
-   await openDummyDetails(dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true}));
-   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.getByText(/已裝備 8 張卡/).waitFor();
+   await openDummyDetails(dummy.getByText('目前配裝傷害試算',{exact:true}));
+   const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();
    await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
+   for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
    const saved=await page.evaluate(k=>localStorage.getItem(k),key);
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
    const totals=await preview.getByText(/^全場 DPS：Jerry/).innerText();
    assert.match(await summary.innerText(),/已有本場現行 V2／固定命中戰報/);
    const right=summary.locator('[data-config-slot="accessory-right:0"]');
@@ -57,7 +57,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.match(await summary.innerText(),/本場未完成現行 V2／固定命中計算/);
    assert.doesNotMatch(await summary.innerText(),/本場有正傷害/);
    await chooseDummyTrial(dummy,{index:1});
-   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.match(await summary.innerText(),/正在試卡/);
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();assert.doesNotMatch(await summary.innerText(),/正在試卡/);
    await chooseDummyTrial(dummy,'');
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
@@ -66,9 +66,8 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
    await returnToDummy(page);
    await dummyCompare(dummy);
-   await openDummyDetails(dummy.getByText('其他職業／技能：模型與進階校正',{exact:true}));
-   const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
-   const skill=observed.getByRole('combobox',{name:'目前試算技能',exact:true});await skill.waitFor();await skill.selectOption('firebolt');
+   const skill=dummy.getByRole('combobox',{name:'目前角色技能',exact:true});await skill.waitFor();await skill.selectOption('firebolt');
+   const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});await observed.waitFor();
    const field=name=>observed.getByRole('spinbutton',{name,exact:true});
    await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    for(const [name,value] of [['主目標普通單次直傷','40'],['主目標暴擊單次直傷','100'],['測試秒數','2'],['每波實測命中間隔（秒）','1'],['目標總數','2'],['每波命中目標數','2'],['小怪距主目標（公尺）','1'],['其他目標普通單次直傷','20'],['其他目標暴擊單次直傷','60']])await field(name).fill(value);

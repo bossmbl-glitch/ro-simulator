@@ -35,7 +35,7 @@ import {LoadoutJobSkillReference} from './LoadoutJobSkillReference';
 import {isRecordedSkillLevels,recordSkillLevel,type RecordedSkillLevels} from './recorded-skill-levels';
 import {skillDamageAffixNames} from './skill-affix';
 import {LoadoutAttributePlanner} from './LoadoutAttributePlanner';
-import {allocatedAttackDelta,clearObservedRecord,clearPanelReferences,defaultStatPlan,hasObservedPanel,importObservedPanel,isStatPlan,liveStatPlan,observationReferenceState,panelFields,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
+import {allocatedAttackDelta,clearObservedRecord,clearPanelReferences,defaultStatPlan,hasObservedPanel,importObservedPanel,isStatPlan,liveStatPlan,observationReferenceState,panelFields,planStart,projectedPanel,readObservedPanel,remainingAttributePoints,type StatPlan} from './loadout-attributes';
 import {cooldownSeconds,overflowCritDamage} from './combat-calculators';
 import {baseCriticalMultiplier,characterJobDamageFactor,isDamageAbilityStat,loadoutDamage,modeledAbilityFactors,type LoadoutDamage} from './loadout-damage';
 import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_MEDAL_FEE, SOCKET_MEDAL_POINT_ESTIMATE} from './loadout-cost';
@@ -58,6 +58,7 @@ import {observedCardPrice,MARKET_QUOTES, TRADE_SNAPSHOT_DATE, LISTING_SNAPSHOT_D
 import './card-loadout.css';
 import './inventory-accept.css';
 import './role-workspace.css';
+import './role-stats-rc19.css';
 import './dummy-role-header.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
@@ -65,6 +66,19 @@ import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPl
 
 const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
  ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
+
+function RoleStatusTools({sets,observed,advanced}:{sets:ReactNode;observed:ReactNode;advanced:ReactNode}){
+ const [open,setOpen]=useState<'sets'|'observed'|'advanced'|null>(null);
+ const controls=[['sets','生效的裝備套裝'],['observed','已記錄的遊戲面板'],['advanced','進階設定']] as const;
+ const panels={sets,observed,advanced};
+ return <div className="loadout-status-toolbar" role="group" aria-label="角色狀態工具">
+  {controls.map(([key,label])=><button key={key} type="button" data-status-tool={key}
+   aria-expanded={open===key} aria-controls={'role-status-tool-'+key}
+   onClick={()=>setOpen(previous=>previous===key?null:key)}>{label}</button>)}
+  {controls.map(([key,label])=><section key={key} id={'role-status-tool-'+key}
+   className="loadout-status-tool-content" aria-label={label} hidden={open!==key}>{panels[key]}</section>)}
+ </div>;
+}
 
 function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=false,navigationKey}:{navigationKey?:string;
  title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;side?:boolean;
@@ -747,7 +761,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   bossElite:settings.damageBossElite ?? withoutCards.bossElite,
   bossUndead:settings.damageBossUndead ?? withoutCards.bossUndead,
  };
- const comparisonPlan = {...livePlan,planned:statPlan.base};
+ const comparisonPlan = {...livePlan,planned:planStart(statPlan)};
  const beforePanel = projectedPanel(comparisonPlan,panelCards,gearTotals,talentTotals,jobInfo?.id);
  const attackField = {melee:'meleeAtk',ranged:'rangedAtk',magic:'matk'}[damage.kind] as 'meleeAtk'|'rangedAtk'|'matk';
  const panelDamage = (values:typeof panel,stat:(key:string)=>number)=>loadoutDamage({
@@ -1830,6 +1844,10 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
        return {cards:result.proposed,cost:ascensionEfficiency(result,slots,new Set(byKey.keys()),cardPrices,observedCardPrice)};
       }}
       weaponKey={JSON.stringify([draft,panel,skillBonus,!!talentCatalog])}
+      rawGearCardFleeFor={!readError&&!archivedActive&&!slots.some(slot=>!!selected[slot.id]&&!slot.current)&&
+       !equippedGear.some(part=>part.gear?(!part.item||!part.result?.version||part.result.partial):!part.blocked&&
+        (part.scores?.base!==undefined||part.scores?.final!==undefined))
+       ?trialCards=>(gearTotals.get('flee%')??0)+(characterCardMetrics(trialCards).get('flee%')??0):undefined}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense>
    </div>}
@@ -1862,11 +1880,20 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       }}/>
     </div>
     <aside className="loadout-section loadout-live-summary" aria-label="配點即時變化">
-     <h2>配點即時變化</h2>
-     <dl>{comparisonRows.filter(([label])=>['近戰 ATK','遠程 ATK','魔法 MATK','暴擊率','急速','雙重施放'].includes(label))
-      .map(([label,before,after,unit])=><div key={label} data-changed={before!==undefined&&after!==undefined&&before!==after}><dt>{label}</dt><dd>{before===undefined?'—':formatValue(before)+unit} → {after===undefined?'—':formatValue(after)+unit}
-       {before!==undefined&&after!==undefined&&before!==after&&<small data-change={after>before?'up':'down'}>{after>before?'＋':''}{formatValue(after-before)}{unit}</small>}
-      </dd></div>)}</dl>
+     <h2>配點前後比較</h2>
+     <p className="loadout-comparison-note">{statPlan.mode==='new'?'從六圍各 1 開始':'從目前自行配點開始'}；裝備、卡片、天賦與坐騎不變。</p>
+     <table className="loadout-attribute-table loadout-point-comparison" aria-label="配點前後比較">
+      <thead><tr><th scope="col">角色數值</th><th scope="col">配點前</th><th scope="col">配點後</th><th scope="col">變化</th></tr></thead>
+      <tbody>{comparisonRows.map(([label,before,after,unit,decimals])=>{
+       const round=(value:number)=>Number(value.toFixed(decimals??2));
+       const show=(value:number|undefined)=>value===undefined?'—':unit==='×'?'×'+round(value):round(value)+unit;
+       const delta=before===undefined||after===undefined?undefined:round(after-before);
+       const deltaUnit=unit==='%'?' 百分點':unit==='×'?'×':unit;
+       return <tr key={label}><th scope="row">{label}</th><td>{show(before)}</td><td>{show(after)}</td>
+        <td data-change={delta===undefined||delta===0?undefined:delta>0?'up':'down'}>{delta===undefined?'—':delta===0?'0':(delta>0?'＋':'')+delta+deltaUnit}</td></tr>;
+      })}</tbody>
+     </table>
+     <p className="loadout-comparison-note">單次命中倍率依目前傷害試算的目標與特殊效果計算。</p>
      <button type="button" onClick={()=>setWorkspaceView('stats')}>查看完整角色狀態</button>
     </aside>
    </section>}
@@ -1888,8 +1915,20 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       </div>)}
      </dl>
     </header>
-    <HansRoleStackPreview key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} cardIds={slots.flatMap(slot=>slot.current?[slot.current.card.id]:[])} crit={panel.crit} unresolved={!!readError||archivedActive||slots.some(slot=>!!selected[slot.id]&&!slot.current)}/>
-    <details className="loadout-advanced-gs"><summary>進階：實測裝備 GS 覆寫</summary>
+    <RoleStatusTools sets={<>
+     {activeSets.length>0?
+     <dl className="loadout-stats">{activeSets.map(set=><div key={set.id}><dt>{set.name} {set.pieces} 件</dt><dd>{set.effects.join('、')}</dd></div>)}</dl>
+     :<p>目前沒有生效的裝備套裝。</p>}
+     </>} observed={<>
+      {(hasObservedPanel(statPlan)||observationMismatch)?<>
+      <p className="loadout-effects">原始紀錄職業：{rules.jobs.find(job=>job.id===statPlan.observedJob)?.name??'未記錄'}。下方角色狀態依目前配置即時計算。</p>
+      {observationMismatch?<p role="status">原始紀錄職業與目前角色不同；只保留原值，不使用其基礎 HP／寵物輸入，也不計算差額。</p>:observation.status==='incomplete'?<p role="status">基準待確認：{observation.missing.join('、')}。只顯示原值，不計算未知差額。</p>:<p className="loadout-effects">已記錄基準不等同遊戲同版驗證；此處只顯示原值。</p>}
+      <dl className="loadout-stats">{panelFields.filter(([key])=>statPlan.panel[key]!==undefined&&(observationMismatch||key!=='baseHp'&&key!=='petDamage')).map(([key,label])=>
+       <div key={key}><dt>{label}</dt><dd>{formatValue(statPlan.panel[key]!)}</dd></div>)}</dl>
+      </>:<p>目前沒有已記錄的遊戲面板。</p>}
+
+     </>} advanced={<>
+     <h3>實測裝備 GS 覆寫</h3>
      <p>未填欄位沿用試算值；實測最終 GS 隨插卡調整。</p>
      {equippedGear.map(item=>{
       const scores=item.gear?item.gear.actualGs:equipmentGs[item.partKey];
@@ -1912,7 +1951,9 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
      </label>)}
     </div></section>;
      })}
-    </details>
+
+    </>}/>
+    <HansRoleStackPreview key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} cardIds={slots.flatMap(slot=>slot.current?[slot.current.card.id]:[])} crit={panel.crit} unresolved={!!readError||archivedActive||slots.some(slot=>!!selected[slot.id]&&!slot.current)}/>
     <div className="loadout-fields">
      <button type="button" aria-pressed={!!statPlan.mountEnabled}
       onClick={()=>{
@@ -1938,14 +1979,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       <button type="button" onClick={clearObservedPanel}>略過校正</button>
      </div>
     </section>}
-    {(hasObservedPanel(statPlan)||observationMismatch)&&
-     <details className="loadout-stat-baseline">
-      <summary>已記錄的遊戲面板（比較用）</summary>
-      <p className="loadout-effects">原始紀錄職業：{rules.jobs.find(job=>job.id===statPlan.observedJob)?.name??'未記錄'}。下方角色狀態依目前配置即時計算。</p>
-      {observationMismatch?<p role="status">原始紀錄職業與目前角色不同；只保留原值，不使用其基礎 HP／寵物輸入，也不計算差額。</p>:observation.status==='incomplete'?<p role="status">基準待確認：{observation.missing.join('、')}。只顯示原值，不計算未知差額。</p>:<p className="loadout-effects">已記錄基準不等同遊戲同版驗證；此處只顯示原值。</p>}
-      <dl className="loadout-stats">{panelFields.filter(([key])=>statPlan.panel[key]!==undefined&&(observationMismatch||key!=='baseHp'&&key!=='petDamage')).map(([key,label])=>
-       <div key={key}><dt>{label}</dt><dd>{formatValue(statPlan.panel[key]!)}</dd></div>)}</dl>
-     </details>}
     {vitLink&&!observedPanel&&<section className="loadout-section" aria-label="裝備 VIT 校正預覽">
      <h3>裝備 VIT 校正預覽</h3>
      <p>目前配裝符合 {vitMatches.length}／{vitLink.expectedCount} 件。套用後會更新符合的裝備與坐騎設定。</p>
@@ -1955,28 +1988,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       <button type="button" onClick={clearVitLink}>關閉預覽</button>
      </div>
     </section>}
-    {activeSets.length>0&&<details className="loadout-stat-baseline">
-     <summary>生效的裝備套裝</summary>
-     <dl className="loadout-stats">{activeSets.map(set=><div key={set.id}><dt>{set.name} {set.pieces} 件</dt><dd>{set.effects.join('、')}</dd></div>)}</dl>
-    </details>}
     <LoadoutCharacterStatus plan={livePlan} panel={panel} cards={panelCards} gear={totalGearMetrics(itemEffects)} sets={totalGearMetrics(setEffects)} talents={talentEffects}
      tier={damage.tier} jobFactor={jobFactor} gearSkillDamage={gearSkillDamage} gearVitSources={gearVitSources}/>
     <LoadoutJobSkillReference job={context.job} gearSkillDamage={gearSkillDamage} talents={talentEffects} packedTalent={packedTalent} levels={recordedSkillLevels[context.job]??{}} onLevel={(id,raw)=>setRecordedSkillLevels(previous=>recordSkillLevel(previous,context.job,id,raw))}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色狀態依目前的配點、裝備、卡片、天賦和坐騎估算。未收錄的套裝與詞綴會造成試算差異。</p>
     <button type="button" onClick={()=>setWorkspaceView('points')}>設定配點與額外加成</button>
-    <details className="loadout-stat-baseline">
-     <summary>配點前後比較</summary>
-    <table className="loadout-attribute-table" aria-label="配點前後比較">
-     <thead><tr><th scope="col">角色數值</th><th scope="col">配點基準</th><th scope="col">目前試算</th></tr></thead>
-     <tbody>{comparisonRows.map(([label,before,after,unit,decimals])=>{
-      const show = (value:number|undefined)=>value===undefined?'—':unit==='×'?'×'+(decimals===undefined?formatValue(value):Number(value.toFixed(decimals))):(decimals===undefined?formatValue(value):value.toFixed(decimals))+unit;
-      return <tr key={label}><th scope="row">{label}</th><td>{show(before)}</td><td
-       data-change={before===undefined||after===undefined||before===after?undefined:after>before?'up':'down'}>{show(after)}</td></tr>;
-     })}</tbody>
-    </table>
-    <p className="loadout-effects">單次命中倍率依角色試算數值及傷害試算所選的目標與特殊效果計算。</p>
-    </details>
     <details className="loadout-stat-baseline">
      <summary>卡片加成與特殊效果</summary>
      <StatGrid totals={totals}/>

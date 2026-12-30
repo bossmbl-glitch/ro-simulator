@@ -1,5 +1,5 @@
 import {openDummyManagement,returnToDummy} from './dummy-role-navigation.mjs';
-import {dummyCompare,openDummyDetails,chooseDummyTrial,openV2Fields} from './dummy-acceptance-helpers.mjs';
+import {dummyCompare,openDummyDetails,chooseDummyTrial,chooseTrialPlacement,openV2Fields} from './dummy-acceptance-helpers.mjs';
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 
@@ -27,58 +27,65 @@ await withPreview({},async(browser,base)=>{
    await page.waitForFunction(k=>!!JSON.parse(localStorage.getItem(k)).characters.activeId,storageKey);
    const before=await raw();
    await dummyCompare(dummy);
-   const toggle=dummy.getByText('v2 模型預覽／尚未驗證伊芙莉特刷新',{exact:true});
+   const toggle=dummy.getByText('目前配裝傷害試算',{exact:true});
    await openDummyDetails(toggle);
-   const trial=dummy.getByRole('combobox',{name:'試用未裝備卡片',exact:true});
-   await chooseDummyTrial(dummy,'4238');
-   const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
-   await compare.waitFor();
-   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
-   await openDummyDetails(dummy.getByText('舊版相容戰報／保存與比較工具',{exact:true}));
-   assert.equal(await dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true}).isEnabled(),false);
    await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
-   const selectVersion=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
-   await selectVersion.selectOption('4238:0:5');
-   await compare.getByText(/4238:0:5/).waitFor();
-   const calculate=compare.getByRole('button',{name:'計算 v2 試卡差值',exact:true});
-   const confirm=compare.getByRole('checkbox',{name:'我已確認兩套配裝條件，僅使用模型基礎試算',exact:true});
+   const trial=dummy.getByRole('combobox',{name:'試用卡片',exact:true});
+   await trial.selectOption('4238');
+   const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
    const result=compare.getByRole('region',{name:'v2 試卡比較結果',exact:true});
    const table=result.getByRole('table',{name:'v2 試卡 DPS 差值',exact:true});
+   assert.equal(await compare.count(),0,'no comparison before explicit compatible hole');
+   const selectVersion=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
+   await selectVersion.selectOption('4238:0:5');
+   await chooseTrialPlacement(dummy,{slotId:'accessory-left:1',mode:'insert'});
+   await compare.waitFor();assert.equal(await selectVersion.inputValue(),'4238:0:5');
+   const calculate=compare.getByRole('button',{name:'開始試算',exact:true});
+   const confirm=compare.getByRole('checkbox',{name:'確認兩套配裝的試算條件',exact:true});
+   // A complete current role can start immediately, without manually entering nine fields.
+   assert.equal(await calculate.isEnabled(),true);
+   assert.equal(await confirm.isVisible(),false);
+   await calculate.click();await table.waitFor();
+   assert.equal(await table.locator('tbody tr').count(),8);
    const fill=async()=>{
-    assert.equal(await calculate.isEnabled(),false);
+    await openDummyDetails(compare.getByText('進階：情境與面板資料',{exact:true}));
     for(const [label,value] of [
-     ['角色固定血量 %','100'],['主目標固定血量 %','100'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1'],
+     ['角色固定血量 %','100'],['主目標固定血量 %','100'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],
      ['目前配裝最大 HP','500'],['試用配裝最大 HP','600'],['目前配裝原始裝備與卡片迴避 %','0'],['試用配裝原始裝備與卡片迴避 %','0'],
     ])await compare.getByLabel(label,{exact:true}).fill(value);
+    assert.equal(await calculate.isEnabled(),false);
+    assert.equal(await confirm.isChecked(),false);
     await confirm.check();await calculate.click();await table.waitFor();
    };
    await fill();
-   const extra=await table.innerText();
+   const inserted=await table.innerText();
    const finite=()=>table.locator('[data-trial-dps-delta]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.trialDpsDelta)));
-   const first=await finite();assert.equal(first.length,4);assert.ok(first.every(Number.isFinite));
+   const first=await finite();assert.equal(first.length,8);assert.ok(first.every(Number.isFinite));
    await result.getByText('試卡傷害來源（目前／試用）',{exact:true}).click();
    assert.equal(await result.getByText(/連鎖閃電：未配置／.*正傷害/).count(),2);
    assert.equal(await result.getByRole('button',{name:/保存/}).count(),0);
-   const replace=dummy.getByRole('combobox',{name:'試用方式',exact:true});
-   await replace.selectOption('accessory-left:0');await compare.getByText(/替換孔位 accessory-left:0/).waitFor();
+   await chooseTrialPlacement(dummy,{slotId:'accessory-left:0',mode:'replace'});
+   await compare.getByText(/替換原卡片/).waitFor();
    assert.equal(await result.count(),0);
-   await fill();assert.notEqual(await table.innerText(),extra);
-   await selectVersion.selectOption('4238:0:6');assert.equal(await result.count(),0);
+   await fill();assert.notEqual(await table.innerText(),inserted);
+   await selectVersion.selectOption('4238:0:6');
+   assert.equal(await compare.count(),0,'a version change clears the old selected hole and result');
+   await chooseTrialPlacement(dummy,{slotId:'accessory-left:0',mode:'replace'});
+   assert.equal(await result.count(),0);
    await fill();
-   await dummy.getByRole('button',{name:/設定共用場景與技能/}).click();
+   await dummy.getByRole('button',{name:/調整戰鬥設定/}).click();
+   assert.equal(await result.count(),0,'return to report clears the transient comparison');
+   assert.equal(await dummy.getByRole('button',{name:'保存本次木樁至角色歷史',exact:true}).isEnabled(),true);
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
-   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
-   assert.equal(await compare.count(),0);
-   await dummy.getByText(/不能用原配裝實測值推測試用傷害/).waitFor();
-   await dummy.getByRole('button',{name:/設定共用場景與技能/}).click();
-   await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('');
-   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
-   assert.equal(await result.count(),0);
+   await chooseDummyTrial(dummy,'4238',{slotId:'accessory-left:1',mode:'insert'});
+   await compare.waitFor();assert.equal(await calculate.isEnabled(),true);
+   await calculate.click();await table.waitFor();
    await chooseDummyTrial(dummy,'');await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).waitFor();
+   assert.equal(await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).inputValue(),'','selecting a trial cannot carry a prior measured damage into another configuration');
    assert.equal(await raw(),before,'transient trial must not write role, inventory or history');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);
-   console.log('PASS v2 trial '+width+'px: 39-effect exact-version extra/replacement, measured-input blocker, independent confirmed conditions, no writes');
+   console.log('PASS v2 trial '+width+'px: exact-version legal insertion/replacement, measured-input isolation, automatic baseline and manual confirmation, no writes');
   }finally{await context.close();}
  }
 });

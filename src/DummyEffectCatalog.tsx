@@ -27,35 +27,54 @@ export type CoverageRun={key:'jerry'|'reference';label:string;report:V2Report;pr
 export type CoverageCapture={runs:CoverageRun[];trace?:()=>CoverageRun[]};
 export type EquippedEffectSlot={slotId:string;card:CardOption};
 export type EffectReferenceProps={card:CardOption;cardStep:number;equipped:readonly EquippedEffectSlot[];runs:readonly CoverageRun[]};
-const statuses={'modeled-partial':'部分模型接入','missing':'未建模／待查','support':'輔助效果'};
+const playerMissing=(status:string,referenced:boolean,trigger:string)=>status==='support'?'這是輔助能力，不另外計算傷害。':referenced?'此卡在「'+trigger+'」等特定條件下生效；還需要符合卡文的事件與數據，目前尚未納入本次傷害。':'此卡的完整傷害規則仍待確認，不納入本次傷害。';
+const conditionsLabel:Record<string,string>={移動:'角色移動時',命中:'攻擊命中時',普攻命中:'普通攻擊命中時',暴擊:'攻擊暴擊時',施放技能:'施放技能時',受擊:'角色受到攻擊時',閃避:'成功閃避時',擊殺:'擊敗敵人時','HP 門檻':'達到指定 HP 條件時',定時:'達到指定時間時',復活:'角色復活時',進場:'進入戰鬥時'};
+// Only repeat unambiguous phrases actually present in this exact version's
+// card text. Parameter keys such as n and secs can mean very different
+// things between cards; do not infer their meaning for the player.
+function sourceConditionFacts(card:CardOption){
+ const text=card.special.join(' ');
+ const facts:readonly [string,RegExp][]=[
+  ['冷卻時間',/冷卻\s*(\d+(?:\.\d+)?)\s*秒/g],
+  ['觸發機率',/(\d+(?:\.\d+)?\s*%)\s*機率/g],
+ ];
+ return facts.flatMap(([label,pattern])=>{
+  const found=[...new Set(Array.from(text.matchAll(pattern),m=>m[1]))];
+  return found.length===1?[{label,value:found[0]+(label==='冷卻時間'?' 秒':'')}]:[];
+ });
+}
+
+
 const paramLabels:Record<string,string>={chance:'觸發機率',cd:'冷卻（秒）',secs:'持續時間（秒）',every:'定時週期（秒）',
  n:'計數條件',stacks:'層數條件',max:'上限',pct:'倍率參數',mult:'倍率',r:'範圍（公尺）',range:'距離（公尺）',bounce:'連鎖數'};
 const num=(n:number)=>n!==0&&Math.abs(n)<.005?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:3});
-function SetLinks({links,onOpen}:{links:readonly SetLink[];onOpen:(id:string)=>void}){
+type SetLinkStatus=ReadonlyMap<string,{current:number;met:boolean|null}>;
+function SetLinks({links,onOpen,linkStatus}:{links:readonly SetLink[];onOpen:(id:string)=>void;linkStatus:SetLinkStatus}){
  if(!links.length)return null;
- return <div data-card-set-links>
-  <strong>相關套裝（精確圖鑑成員）</strong>
-  <ul>{links.map(set=><li key={set.id}><button type="button" data-open-set={set.id} onClick={()=>onOpen(set.id)}>查看 {set.name} · {set.tiers.join('／')}{set.unit}</button></li>)}</ul>
-  <p>列為成員不代表目前達成門檻；參考不加到 DPS。</p>
- </div>;
+ return <section className="dummy-effect-block" data-card-set-links>
+  <h4>相關套裝</h4>
+  <ul className="dummy-effect-set-links">{links.map(set=>{const status=linkStatus.get(set.id);return <li key={set.id}><button type="button" data-open-set={set.id} onClick={()=>onOpen(set.id)}><span>{set.name}</span><small>目前 {status?.current??'未確認'}／{set.tiers.join('／')}{set.unit} · {status?.met===true?'達成門檻':status?.met===false?'尚未達成':'待確認'}　›</small></button></li>})}</ul>
+ </section>;
 }
-function StatOnlyMemberDetail({group,equipped,cardStep,links,onOpenSet,initialVersion}:{initialVersion?:string;group:EffectGroup;equipped:readonly CardOption[];cardStep:number;links:readonly SetLink[];onOpenSet:(id:string)=>void}){
+function StatOnlyMemberDetail({group,equipped,cardStep,links,onOpenSet,initialVersion,linkStatus}:{linkStatus:SetLinkStatus;initialVersion?:string;group:EffectGroup;equipped:readonly CardOption[];cardStep:number;links:readonly SetLink[];onOpenSet:(id:string)=>void}){
  const current=equipped.filter(c=>c.card.id%cardStep===group.id);
  const [version,setVersion]=useState(initialVersion??current[0]?.key??group.defaultCard.key);
+ useEffect(()=>{if(initialVersion)setVersion(initialVersion)},[initialVersion]);
  const card=group.versions.find(c=>c.key===version)??group.defaultCard;
  return <details open className="dummy-effect-entry" data-card-id={group.id} data-stat-only-set-member>
-  <summary><span>{group.defaultCard.card.name} <small>#{group.id}{current.length?' · 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">套裝成員／無單卡特效</span></summary>
+  <summary className="dummy-effect-head"><span>{card.name}</span><small className="dummy-effect-tag">{current.filter(x=>x.key===card.key).length?`已裝備 ${current.filter(x=>x.key===card.key).length} 張`:'未裝備此版本'}</small></summary>
   <div className="dummy-effect-body">
-   <label>卡片版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
-   <p>精確版本 {card.key}；此卡只有圖鑑面板屬性，沒有單卡特效入口。</p>
-   <ul>{card.lines.map((line,i)=><li key={i}>{line}</li>)}</ul>
-   <SetLinks links={links} onOpen={onOpenSet}/>
+   <label className="dummy-effect-version">卡片版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
+   <section className="dummy-effect-block"><h4>卡片效果</h4><p>此卡沒有獨立特效，仍可提供角色屬性及組成套裝。</p><ul>{card.lines.map((line,i)=><li key={i}>{line}</li>)}</ul></section>
+   <SetLinks links={links} onOpen={onOpenSet} linkStatus={linkStatus}/>
+   <details data-card-advanced><summary>公式、來源與詳細計算</summary><p>精確版本 {card.key}；套裝成員 ID #{group.id}。</p></details>
   </div>
  </details>;
 }
-function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderReference,links,onOpenSet,initialVersion}:{initialVersion?:string;links:readonly SetLink[];onOpenSet:(id:string)=>void;group:EffectGroup;cardStep:number;equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
+function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderReference,links,onOpenSet,initialVersion,linkStatus}:{linkStatus:SetLinkStatus;initialVersion?:string;links:readonly SetLink[];onOpenSet:(id:string)=>void;group:EffectGroup;cardStep:number;equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode}){
  const current=equipped.filter(c=>c.card.id%cardStep===group.id);
  const [version,setVersion]=useState(initialVersion??current[0]?.key??group.defaultCard.key);
+ useEffect(()=>{if(initialVersion)setVersion(initialVersion)},[initialVersion]);
  const card=group.versions.find(c=>c.key===version)??group.defaultCard;
  const c=cardCoverage(card,cardStep);
  const effect=c.model;
@@ -66,12 +85,45 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
  const isExact=current.some(x=>x.key===card.key);
  const evidence=effect?v2CoverageEvidence(c.id,c.level):undefined;
  return <details open className="dummy-effect-entry" data-card-id={c.id} data-coverage={c.status} data-auto-category={autoBase.status} data-auto-base={autoBase.canonicalId}>
-  <summary><span>{group.defaultCard.card.name} <small>#{group.id} {current.length?'· 已裝備 '+current.length+' 張':''}</small></span><span className="dummy-coverage-badge">{effect?statuses[c.status]:referenced?referenceUi?'事件參考介面':'事件參考核心／待接介面':documentedIds.has(c.base)?'規則文字／數值待核':statuses[c.status]}</span></summary>
+  <summary className="dummy-effect-head"><span>{card.name}</span><small className="dummy-effect-tag">{isExact?'已裝備 '+current.filter(x=>x.key===card.key).length+' 張':'未裝備此版本'}</small></summary>
   <div className="dummy-effect-body">
-   <label>效果版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
-   <p><strong>觸發類型：</strong>{c.trigger} · 效果階級 {c.level}</p>
-   <ul>{card.special.map((text,i)=><li key={i}>{text}</li>)}</ul>
-   <SetLinks links={links} onOpen={onOpenSet}/>
+   <label className="dummy-effect-version">效果版本<select value={card.key} onChange={e=>setVersion(e.target.value)}>{group.versions.map(v=><option key={v.key} value={v.key}>{v.name} · {v.version}</option>)}</select></label>
+   <section className="dummy-effect-block"><h4>卡片效果</h4><ul>{card.special.map((text,i)=><li key={i}>{text}</li>)}</ul></section>
+   <section className="dummy-effect-block">
+    <h4>如何觸發</h4>
+    <dl className="dummy-effect-conditions">
+      <div><dt>觸發類別</dt><dd>{conditionsLabel[c.trigger]??'條件尚待確認'}</dd></div>
+      {sourceConditionFacts(card).map(({label,value})=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl>
+    <p className="dummy-effect-caption">詳細限制以選定版本的卡片效果說明為準。</p>
+   </section>
+   <section className="dummy-effect-block dummy-effect-result" data-player-result>
+    <h4>本次木樁結果</h4>
+    {effect&&isExact&&runs.length>0?<>
+     <p className="dummy-effect-caption">下列數值為目前配裝的同類特效合計（非單張個別貢獻）；屬木樁試算，非遊戲實測。</p>
+     {runs.map(run=>{
+      const sources=dummyV2Sources.filter(source=>source===effect||(effect==='pillar'&&source==='pillarBurn'));
+      return <div className="dummy-effect-run" key={run.key}><h5>{run.label}</h5>{sources.map(source=>{
+       const line=run.report[source];
+       const status=line.hits>0?'有記錄傷害':line.activations>0?'已觸發，未記錄傷害':'本次未記錄觸發';
+       return <div key={source}><strong>{sourceNames[source]}</strong> <span className="dummy-effect-tag">{status}</span>
+        <div className="dummy-effect-metrics">
+         <div><span>觸發次數</span><b>{line.activations>0?num(line.activations):'—'}</b></div>
+         <div><span>傷害總計</span><b>{line.hits>0?num(line.damage):'—'}</b></div>
+         <div><span>主目標傷害</span><b>{line.hits>0?num(line.primary):'—'}</b></div>
+        </div>
+        {line.hits>0?<p className="dummy-effect-caption">命中 {line.hits} 次。</p>:<p className="dummy-effect-caption">{line.activations>0?'本次記錄了觸發，但未記錄正傷害。':'本次未記錄正傷害觸發，尚無法區分未符合條件、機率或其他限制。'}</p>}
+       </div>;
+      })}</div>;
+     })}
+    </>:<>
+      <div className="dummy-effect-metrics"><div><span>觸發次數</span><b>—</b></div><div><span>傷害總計</span><b>—</b></div><div><span>主目標傷害</span><b>—</b></div></div>
+      <p className="dummy-effect-caption">{!isExact?'目前未裝備這個版本，沒有可歸屬本次的結果。':!effect?playerMissing(c.status,referenced,c.trigger):'尚未試算目前配裝。'}</p>
+    </>}
+   </section>
+   <SetLinks links={links} onOpen={onOpenSet} linkStatus={linkStatus}/>
+   <details data-card-advanced className="dummy-effect-advanced"><summary>公式、來源與詳細計算</summary>
+   <p>卡片 ID #{group.id} · 精確版本 {card.key} · 效果階級 {c.level}</p>
    <details className="dummy-detail" data-auto-classification={autoExact.status}>
     <summary>自動／待明示事件：{automaticCatalogLabels[autoBase.status]}</summary>
     <p>圖鑑觸發類型：{c.trigger}。{autoExact.status==='already-v2'?'已由 V2 部分計算，不重複加入傷害；仍須另查交互。':autoExact.status==='automatic-partial'?'基底有部分本場自動參考；精確版本、裝配與條件仍需核對，不代表已觸發或證實實戰傷害。':autoExact.status==='unsupported'?'完整數值契約或精確版本待核，不以其他版本推算。':'V2 模型直擊不等同實際事件；此卡須另外明示事件與操作數，不自動推算。'}</p>
@@ -114,10 +166,12 @@ function CardDetail({group,cardStep,equipped,equippedSlots,runs,onTrace,renderRe
     })}
     {onTrace&&runs.some(run=>!run.ledger)&&<button type="button" onClick={onTrace}>追蹤本次特效公式</button>}
    </div>:<p>{!isExact?'不是目前實插的同版本卡片，沒有可歸屬本場的單卡觸發次數。':runs.length===0?'請先完成木樁試算，再查看本場模型觸發或未觸發狀態。':'此卡未接入模型，不計入排名與 DPS。'}</p>}
+   </details>
   </div>
  </details>;
 }
 export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs,onTrace,renderReference,setSceneMode='unknown',unresolvedSetSlots=false,initialNavigation,onNavigationHandled}:{initialNavigation?:EffectCatalogNavigation;onNavigationHandled?:()=>void;options:readonly CardOption[];equipped:readonly CardOption[];equippedSlots:readonly EquippedEffectSlot[];cardStep:number;runs:readonly CoverageRun[];onTrace?:()=>void;renderReference?:(props:EffectReferenceProps)=>ReactNode;setSceneMode?:SetMode;unresolvedSetSlots?:boolean}){
+ const [view,setView]=useState<'card'|'set'>(initialNavigation?.kind==='set'?'set':'card');
  const [search,setSearch]=useState(initialNavigation?.kind==='card'?initialNavigation.id:''),[filter,setFilter]=useState(initialNavigation?.kind==='card'?'all':'equipped'),[limit,setLimit]=useState(35);
  const [selectedId,setSelectedId]=useState<number|null>(initialNavigation?.kind==='card'?Number(initialNavigation.id):null);
  const groups=useMemo(()=>effectGroups(options,cardStep),[options,cardStep]);
@@ -127,8 +181,15 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
  const memberBaseIds=useMemo(()=>new Set([...groups,...memberGroups].map(g=>g.id)),[groups,memberGroups]);
  const sectionRef=useRef<HTMLElement>(null);
  const [jump,setJump]=useState<EffectCatalogNavigation|null>(initialNavigation??null);
- const openSet=(id:string)=>{setSetThresholdFilter('all');setJump({kind:'set',id});};
- const openCard=(id:number)=>{setFilter('set-member');setSearch(String(id));setLimit(35);setSelectedId(id);setJump({kind:'card',id:String(id)});};
+ const openSet=(id:string)=>{setView('set');setSetThresholdFilter('all');setJump({kind:'set',id});};
+ const openCard=(id:number)=>{setView('card');setFilter('set-member');setSearch(String(id));setLimit(35);setSelectedId(id);setJump({kind:'card',id:String(id)});};
+ useEffect(()=>{
+  if(!initialNavigation)return;
+  setView(initialNavigation.kind);
+  if(initialNavigation.kind==='card'){setFilter('all');setSearch(initialNavigation.id);setSelectedId(Number(initialNavigation.id));setLimit(35)}
+  else setSetThresholdFilter('all');
+  setJump(initialNavigation);
+ },[initialNavigation]);
  useEffect(()=>{
   if(!jump)return;
   const entry=sectionRef.current?.querySelector<HTMLDetailsElement>(`[data-${jump.kind}-id="${jump.id}"]`);
@@ -144,6 +205,7 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
   if(initialNavigation)onNavigationHandled?.();
  },[jump,initialNavigation,onNavigationHandled]);
  const exactSets=useMemo(()=>automaticJerrySetAudit(equipped,cardStep,setSceneMode,unresolvedSetSlots),[equipped,cardStep,setSceneMode,unresolvedSetSlots]);
+ const linkStatus:SetLinkStatus=new Map(exactSets.rows.map(row=>[row.membership.setId,{current:row.membership.count,met:!!row.membership.activatedTiers.length}]));
  const equippedIds=new Set(equipped.map(c=>c.card.id%cardStep));
  const autoCounts=useMemo(automaticCatalogCounts,[]);
  const statusesAtDefault=useMemo(()=>groups.map(g=>{
@@ -161,7 +223,7 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
  const shown=statusesAtDefault.filter(({group,status,auto,trigger,topics})=>(autoFilter?auto.status===autoFilter:filter==='all'||filter==='set-member'&&exactSetLinks(sets,group.id).length>0||filter==='equipped'&&equippedIds.has(group.id)||filter==='event-reference'&&referenceBases.has(group.base)||filter==='unmodeled'&&status==='missing'&&!knownBases.has(group.base)||filter===status)&&
   (!q||String(group.id).includes(q)||group.versions.some(v=>(v.name+' '+v.special.join(' ')).toLocaleLowerCase('zh-TW').includes(q))||
    (trigger+' '+topics+' '+automaticCatalogLabels[auto.status]+' '+auto.required.join(' ')+' '+exactSetLinks(sets,group.id).map(s=>s.name).join(' ')).toLocaleLowerCase('zh-TW').includes(q)));
- const shownMembers=(filter==='set-member'||filter==='all'&&!!q||filter==='equipped')?memberGroups.filter(g=>(filter!=='equipped'||equippedIds.has(g.id))&&(!q||String(g.id).includes(q)||g.versions.some(v=>v.name.toLocaleLowerCase('zh-TW').includes(q))||exactSetLinks(sets,g.id).some(s=>s.name.toLocaleLowerCase('zh-TW').includes(q)))):[];
+ const shownMembers=(filter==='set-member'||filter==='all'||filter==='equipped')?memberGroups.filter(g=>(filter!=='equipped'||equippedIds.has(g.id))&&(!q||String(g.id).includes(q)||g.versions.some(v=>v.name.toLocaleLowerCase('zh-TW').includes(q))||exactSetLinks(sets,g.id).some(s=>s.name.toLocaleLowerCase('zh-TW').includes(q)))):[];
  shown.sort((a,b)=>Number(equippedIds.has(b.group.id))-Number(equippedIds.has(a.group.id)));
  const visible=[...shown.slice(0,limit).map(row=>({group:row.group,member:false,status:row.status,auto:row.auto})),
   ...shownMembers.slice(0,Math.max(0,limit-shown.length)).map(group=>({group,member:true,status:null,auto:null}))];
@@ -174,12 +236,42 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
  };
  const updateFilter=(value:string)=>{setFilter(value);setLimit(35);setSelectedId(null);};
  const updateSearch=(value:string)=>{setSearch(value);setLimit(35);setSelectedId(null);};
- const badge=(row:typeof visible[number])=>row.member?'套裝成員／無單卡特效':row.status==='modeled-partial'?statuses[row.status]:referenceUiIds.has(row.group.base)?'事件參考介面':documentedIds.has(row.group.base)?'規則文字／數值待核':statuses[row.status??'missing'];
  const name=(id:number)=>groups.find(g=>g.id===id)?.defaultCard.card.name??options.find(c=>c.card.id%cardStep===id)?.card.name??'#'+id;
  return <section ref={sectionRef} aria-label="完整卡片及套裝特效圖鑑">
-  <h3>卡片特效</h3>
-  <p className="dummy-effect-intro">選擇卡片查閱精確版本、觸發條件與本場模型結果。未建模不等於實戰零傷害。</p>
-  <details className="dummy-box dummy-effect-coverage" data-effect-audit><summary>完整模型盤點（{groups.length} ID ／ {baseCount} 基底）</summary>
+  <div className="dummy-effect-toolbar"><h3>卡片特效</h3><div role="group" aria-label="特效類型">
+   <button type="button" aria-pressed={view==='card'} onClick={()=>setView('card')}>單卡特效</button>
+   <button type="button" aria-pressed={view==='set'} onClick={()=>setView('set')}>套裝特效</button>
+  </div></div>
+  <div hidden={view!=='card'} className="dummy-effect-view">
+  <div className="dummy-effect-layout">
+   <div className="dummy-effect-sidebar">
+    <h4>卡片列表</h4>
+    <div className="dummy-effect-quick-filters" role="group" aria-label="卡片篩選捷徑">
+     <button type="button" aria-pressed={filter==='equipped'} onClick={()=>updateFilter('equipped')}>目前已裝備</button>
+     <button type="button" aria-pressed={filter==='all'} onClick={()=>updateFilter('all')}>查看全部</button>
+    </div>
+  <div className="dummy-effect-search">
+   <label>卡片特效搜尋<input type="search" value={search} onChange={e=>updateSearch(e.target.value)} placeholder="搜尋卡片名稱或效果"/></label>
+
+  </div>
+  <p className="dummy-effect-caption">符合 {shown.length+shownMembers.length} 種卡片</p>
+  <ul className="dummy-effect-list" aria-label="符合篩選的卡片">
+   {visible.map(row=><li key={row.group.id}><button type="button" data-card-choice={row.group.id} data-choice-auto-category={row.auto?.status} data-choice-auto-base={row.auto?.canonicalId} data-choice-stat-only={row.member||undefined} aria-pressed={chosen?.group.id===row.group.id} onClick={()=>choose(row.group.id)}>
+    <strong>{row.group.defaultCard.card.name}</strong><small>{equippedIds.has(row.group.id)?'已裝備 '+equipped.filter(c=>c.card.id%cardStep===row.group.id).length+' 張':row.member?'套裝成員':'未裝備'}</small>
+   </button></li>)}
+  </ul>
+  {!visible.length&&<p role="status">{filter==='equipped'?'目前裝備沒有符合條件的特效卡或套裝成員；可使用「查看全部」查閱完整圖鑑。':'查無符合條件的卡片，請調整搜尋或篩選。'}</p>}
+  {shown.length+shownMembers.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length+shownMembers.length-limit}）</button>}
+   </div>
+   <div className="dummy-effect-selection" aria-label="所選卡片詳細資訊">
+    {chosen?chosen.member?<StatOnlyMemberDetail key={chosen.group.id} group={chosen.group} equipped={equipped} cardStep={cardStep} links={exactSetLinks(sets,chosen.group.id)} onOpenSet={openSet} linkStatus={linkStatus} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(chosen.group.id)?initialNavigation.key:undefined}/>:<CardDetail key={chosen.group.id} group={chosen.group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference} links={exactSetLinks(sets,chosen.group.id)} onOpenSet={openSet} linkStatus={linkStatus} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(chosen.group.id)?initialNavigation.key:undefined}/>:<p>選擇卡片後，即可查看效果、觸發條件和本次木樁結果。</p>}
+   </div>
+  </div>
+  <details className="dummy-box dummy-effect-coverage" data-effect-audit><summary>進階篩選與資料來源</summary>
+  <h4>完整模型盤點（{groups.length} ID ／ {baseCount} 基底）</h4>
+   <label>模型涵蓋篩選<select value={filter} onChange={e=>updateFilter(e.target.value)}><option value="all">全部特效</option><option value="equipped">目前已裝備</option><option value="set-member">套裝成員（含無單卡特效）</option>
+    <option value="modeled-partial">部分模型接入</option><option value="event-reference">獨立事件參考</option><option value="unmodeled">未接入兩類模型</option><option value="missing">無共用 DPS 模型</option><option value="support">輔助效果</option>
+    <optgroup label="自動／待明示事件">{automaticCatalogStatusOrder.map(status=><option key={status} value={'auto:'+status}>{automaticCatalogLabels[status]}（{autoCounts[status]} 基底）</option>)}</optgroup></select></label>
   <div className="dummy-coverage-summary">
    <div><strong>{groups.length}</strong><span>圖鑑特效卡 ID（含英雄）</span></div>
    <div><strong>{baseCount}</strong><span>基底卡種</span></div>
@@ -191,46 +283,27 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
   <p>依實際模型登記計數，共用 DPS 與獨立事件參考可能重疊；獨立事件參考不計入戰報 DPS。按已裝備優先排序；可搜尋全部圖鑑特效與精確版本。圖鑑有文字或參數不等於已完成遊戲公式；未建模、未觸發、輔助與傷害分開。</p>
   <p data-auto-catalog-summary><strong>自動／待明示事件（基底分類）：</strong>{automaticCatalogStatusOrder.map(status=>automaticCatalogLabels[status]+' '+autoCounts[status]).join(' · ')}。英雄與精確版本沿用原圖鑑入口，並非所有版本都能自動計算；不加到 DPS。</p>
   </details>
-  <div className="dummy-effect-layout">
-   <div className="dummy-effect-sidebar">
-    <h4>卡片列表</h4>
-    <div className="dummy-effect-quick-filters" role="group" aria-label="卡片篩選捷徑">
-     <button type="button" aria-pressed={filter==='equipped'} onClick={()=>updateFilter('equipped')}>目前已裝備</button>
-     <button type="button" aria-pressed={filter==='all'} onClick={()=>updateFilter('all')}>查看全部</button>
-    </div>
-  <div className="dummy-effect-search">
-   <label>卡片特效搜尋<input type="search" value={search} onChange={e=>updateSearch(e.target.value)} placeholder="卡名、ID、效果或待核條件"/></label>
-   <label>模型涵蓋篩選<select value={filter} onChange={e=>updateFilter(e.target.value)}><option value="all">全部特效</option><option value="equipped">目前已裝備</option><option value="set-member">套裝成員（含無單卡特效）</option>
-    <option value="modeled-partial">部分模型接入</option><option value="event-reference">獨立事件參考</option><option value="unmodeled">未接入兩類模型</option><option value="missing">無共用 DPS 模型</option><option value="support">輔助效果</option>
-    <optgroup label="自動／待明示事件">{automaticCatalogStatusOrder.map(status=><option key={status} value={'auto:'+status}>{automaticCatalogLabels[status]}（{autoCounts[status]} 基底）</option>)}</optgroup></select></label>
+  <details className="dummy-effect-advanced"><summary>額外效果試算（進階）</summary><IndependentAdditionPanel options={options} equipped={equipped} cardStep={cardStep}/></details>
   </div>
-  <p>符合 {shown.length+shownMembers.length} 個 ID{shownMembers.length?'（其中 '+shownMembers.length+' 個僅套裝成員）':''}{autoFilter?'（'+new Set(shown.map(row=>row.auto.canonicalId)).size+' 基底）':''}；目前顯示 {Math.min(limit,shown.length+shownMembers.length)} 個。</p>
-  <ul className="dummy-effect-list" aria-label="符合篩選的卡片">
-   {visible.map(row=><li key={row.group.id}><button type="button" data-card-choice={row.group.id} data-choice-auto-category={row.auto?.status} data-choice-auto-base={row.auto?.canonicalId} data-choice-stat-only={row.member||undefined} aria-pressed={chosen?.group.id===row.group.id} onClick={()=>choose(row.group.id)}>
-    <strong>{row.group.defaultCard.card.name}</strong><small>#{row.group.id}{equippedIds.has(row.group.id)?' · 已裝備':''} · {badge(row)}</small>
-   </button></li>)}
-  </ul>
-  {!visible.length&&<p role="status">{filter==='equipped'?'目前裝備沒有符合條件的特效卡或套裝成員；可使用「查看全部」查閱完整圖鑑。':'查無符合條件的卡片，請調整搜尋或篩選。'}</p>}
-  {shown.length+shownMembers.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+35)}>顯示更多特效（剩 {shown.length+shownMembers.length-limit}）</button>}
-   </div>
-   <div className="dummy-effect-selection" aria-label="所選卡片詳細資訊">
-    {chosen?chosen.member?<StatOnlyMemberDetail key={chosen.group.id} group={chosen.group} equipped={equipped} cardStep={cardStep} links={exactSetLinks(sets,chosen.group.id)} onOpenSet={openSet} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(chosen.group.id)?initialNavigation.key:undefined}/>:<CardDetail key={chosen.group.id} group={chosen.group} cardStep={cardStep} equipped={equipped} equippedSlots={equippedSlots} runs={runs} onTrace={onTrace} renderReference={renderReference} links={exactSetLinks(sets,chosen.group.id)} onOpenSet={openSet} initialVersion={initialNavigation?.kind==='card'&&initialNavigation.id===String(chosen.group.id)?initialNavigation.key:undefined}/>:<p>選擇卡片後，將於此顯示特效說明、模型限制與公式來源。</p>}
-   </div>
-  </div>
-  <IndependentAdditionPanel options={options} equipped={equipped} cardStep={cardStep}/>
-  <details className="dummy-box dummy-effect-sets" data-effect-sets><summary>卡片套裝（{sets.length} 組）</summary>
-  <p>件數以圖鑑獨立成員／配對計數，非實際角色占用。列出套裝條件不代表已納入傷害；27 組已有成員門檻與至少部分參考規則；未完整建模的機制仍未知。</p>
+  <div hidden={view!=='set'} className="dummy-effect-view">
+  <details open={view==='set'} className="dummy-box dummy-effect-sets" data-effect-sets><summary>卡片套裝（{sets.length} 組）</summary>
+  <p>確認套裝所需卡片與目前配裝是否達成門檻。達成門檻不等於已觸發套裝傷害。</p>
   {exactSets.error&&<p role="alert">目前配裝有卡片版本或配置孔位無法完整核對，所有套裝門檻與效果未知；不採用替代版本。</p>}
   <label>套裝門檻篩選<select aria-label="套裝門檻篩選" value={setThresholdFilter} onChange={e=>setSetThresholdFilter(e.target.value)}><option value="all">全部 27 組</option><option value="met">目前達成門檻</option><option value="not-met">未達成門檻</option><option value="unknown">待核條件／配置未知</option></select></label>
   {sets.filter(set=>{const auto=exactSets.rows.find(r=>r.membership.setId===set.id);return setThresholdFilter==='all'||setThresholdFilter==='met'&&!!auto?.membership.activatedTiers.length||setThresholdFilter==='not-met'&&auto?.status==='not-met'||setThresholdFilter==='unknown'&&(!auto||auto.status==='met-unknown'||auto.status==='met-partial')}).map(set=>{const automatic=exactSets.rows.find(r=>r.membership.setId===set.id),membership=automatic?.membership;return <details className="dummy-effect-entry" key={set.id} data-set-id={set.id}>
-   <summary><span>{set.name}<small> · {set.kind==='pair'?'王卡雙卡':'多卡套裝'} · 目前 {membership?membership.count+' '+(membership.unit==='pairs'?'對':'件'):'未知'} · {setAutoStatusText[automatic?.status??'unknown']}</small></span><span className="dummy-coverage-badge">{(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}{set.status==='modeled-partial'?' · 共用 DPS 部分接入':''}</span></summary>
+   <summary className="dummy-effect-head"><span>{set.name}</span><small className="dummy-effect-tag">目前 {membership?membership.count+' '+(membership.unit==='pairs'?'對':'件'):'未知'} · {membership?membership.activatedTiers.length?'達成門檻':'尚未達成':'待確認'}</small></summary>
    <div className="dummy-effect-body">
-    <p>圖鑑門檻：{set.tiers.join('／')}{set.unit}；{membership?membership.activatedTiers.length?'符合成員門檻 '+membership.activatedTiers.join('／')+'（場景及機制仍須確認）':'未達成員門檻':'門檻未知'}</p>
-    <p>{set.description.replace('目前裝配階級：',exactSets.error||membership?.exactCards.some((c,i,a)=>a.some((x,j)=>i!==j&&x.baseId===c.baseId&&x.key!==c.key))?'其中已裝配版本參考（控制階級未知）：':'目前裝配階級：')}</p>{set.status==='modeled-partial'&&<p>{set.reason}</p>}
-    {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership} autoMode={setSceneMode} automatic={automatic}/>}
-    <ul>{set.members.map(id=><li key={id}>{membership?.matchedBaseIds.includes(id)?'已裝備':exactSets.error?'未核對':'未裝備'} · {memberBaseIds.has(id)?<button type="button" data-open-member={id} onClick={()=>openCard(id)}>{name(id)} #{id}</button>:<span>{name(id)} #{id}（圖鑑版本待核）</span>}</li>)}</ul>
+    <section className="dummy-effect-block"><h4>套裝效果</h4><p>{set.description.replace('目前裝配階級：',exactSets.error||membership?.exactCards.some((c,i,a)=>a.some((x,j)=>i!==j&&x.baseId===c.baseId&&x.key!==c.key))?'其中已裝配版本參考（控制階級未知）：':'目前裝配階級：')}</p></section>
+    <section className="dummy-effect-block"><h4>如何達成</h4><p>圖鑑門檻：{set.tiers.join('／')}{set.unit}；{membership?membership.activatedTiers.length?'符合成員門檻 '+membership.activatedTiers.join('／')+'（場景及機制仍須確認）':'未達成員門檻':'門檻未知'}</p>
+    <ul className="dummy-effect-set-links">{set.members.map(id=><li key={id}><span className="dummy-effect-caption">{membership?.matchedBaseIds.includes(id)?'已裝備':exactSets.error?'未核對':'未裝備'} · </span>{memberBaseIds.has(id)?<button type="button" data-open-member={id} onClick={()=>openCard(id)}>{name(id)}　›</button>:<span>{name(id)}（版本待核）</span>}</li>)}</ul></section>
+    <section className="dummy-effect-block" data-set-player-result><h4>本次木樁結果</h4><div className="dummy-effect-metrics"><div><span>觸發次數</span><b>—</b></div><div><span>傷害總計</span><b>—</b></div></div><p className="dummy-effect-caption">{membership&&!membership.activatedTiers.length?'尚未達成套裝門檻。':!membership?'配裝資料仍待確認。':'此套裝沒有可獨立歸屬本次的傷害數值；不能把卡片同類合計當成套裝貢獻。'}</p></section>
+    <details data-set-advanced className="dummy-effect-advanced"><summary>公式、來源與詳細計算</summary>
+     <p>{setAutoStatusText[automatic?.status??'unknown']} · {(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}；{set.reason}</p>
+     {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership} autoMode={setSceneMode} automatic={automatic}/>}
+    </details>
    </div>
   </details>})}
   </details>
+  </div>
  </section>;
 }

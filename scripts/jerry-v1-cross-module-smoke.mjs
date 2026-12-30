@@ -41,7 +41,7 @@ await withPreview({},async(browser,base)=>{
    assert.doesNotMatch(await node.locator('.tg-rank').innerText(),/^0\//);
   }
   await learn('s1');await learn('p0');
-  await tab('角色狀態');await page.getByText('進階：實測裝備 GS 覆寫',{exact:true}).click();
+  await tab('角色狀態');await page.getByText('進階設定',{exact:true}).click();
   const gs=page.getByLabel('主手武器 最終 GS',{exact:true});
   await gs.fill('1234');await tab('裝備插卡');
   await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();

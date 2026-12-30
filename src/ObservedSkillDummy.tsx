@@ -1,5 +1,4 @@
 import {useState} from 'react';
-import {DummyReadableSkillPicker} from './DummyReadableSkillPicker';
 import {runObservedSkillWithAutomaticReference,type ObservedAutomaticReference} from './effect-v3-observed-reference';
 import ObservedV3AutomaticReference from './ObservedV3AutomaticReference';
 import type {CardOption} from './card-loadout';
@@ -29,7 +28,7 @@ const labels:Record<Field,string>={
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
 const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
-type Props={job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
+type Props={job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill?:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
 export default function ObservedSkillDummy(props:Props){
  // Remount synchronously on any captured role/loadout/source/version change.
  // The parent must supply the complete current role/equipment identity, including
@@ -40,7 +39,7 @@ export default function ObservedSkillDummy(props:Props){
   props.catalogError,props.skillRows]);
  return <ObservedSkillDummyCapture key={key} {...props}/>;
 }
-function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,onSkill,equippedSlots,captureIdentity}:Props){
+function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,equippedSlots,captureIdentity}:Props){
  const skill=selectedSkill;
  const [manualOpen,setManualOpen]=useState(false);
  const [comparison,setComparison]=useState<ObservedComparison>('rules');
@@ -60,7 +59,7 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
  const observedDps=parseObservedDps(actualAll,actualPrimary);
  const observationBlocked=observedDps===undefined||observedDps!==null&&!actualConfirmed;
  const skills=selectableDummySkills(skillRows);
- const linked=skills.find(s=>s.id===skill),selected=linked&&!linked.blocked?linked.skill:null,level=records[job]?.[skill];
+ const linked=skills.find(s=>s.id===skill),selected=linked&&!linked.blocked?linked.skill:null;
  function invalidate(){setConfirmed(false);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}
  const other=Number(values.targetsHit)>1;
  const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
@@ -97,11 +96,8 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
  if(!catalog)return <p role="status">讀取目前職業技能圖鑑…</p>;
  return <section aria-label="其他技能實測命中模型" className="dummy-observed-workspace">
   <div className="dummy-observed-settings">
-   <h3>技能試算設定</h3>
-   <p className="dummy-observed-hint">優先使用角色目前配裝、卡片、天賦與已核對公式，不必先輸入傷害。</p>
-   <DummyReadableSkillPicker label="目前試算技能" rows={skillRows} skill={skill} onSkill={id=>{onSkill(id);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}/>
-  {linked?.blocked&&<p role="status">目前角色未學或記錄矛盾，不提供此技能傷害。</p>}
-  {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。已讀取目前角色及技能資料。</p>}
+  {linked?.blocked&&<p role="status">目前天賦未選此技能，不提供傷害試算。</p>}
+  {selected&&<p className="dummy-selected-skill"><strong>{localizedSkillName(selected)}</strong> · Lv.1</p>}
   <details className="dummy-manual-calibration" open={manualOpen} onToggle={e=>setManualOpen(e.currentTarget.open)}>
    <summary>進階：手動實測校正（選用）</summary>
    <p>僅供已有遊戲實測資料的玩家校正模型，非一般試算必填。</p>
@@ -129,7 +125,7 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
   </div>
   <div className="dummy-observed-results">
    <h3>傷害結果</h3>
-   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'技能學習狀態待核':manualOpen?'尚未試算':'自動傷害公式待補'}</strong>{skill&&!linked?.blocked&&<p>缺少此技能完整直傷公式、命中頻率與觸發條件的同版證據。角色及卡片資料已帶入，但目前無法可靠計算 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'不必填傷害數字；如已有實測資料，可自行展開進階校正。'}</p><p>未支援的傷害保持未知，不以零替代、不套用其他技能倍率。</p></div>}
+   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'未選此技能':manualOpen?'尚未試算':'自動傷害公式待補'}</strong>{skill&&!linked?.blocked&&<p>角色及卡片已帶入，但目前缺少此技能完整傷害公式，無法可靠計算 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'不必填傷害數字；如已有實測資料，可自行展開進階校正。'}</p><p>未確認的傷害不以 0 或其他技能倍率替代。</p></div>}
   {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>

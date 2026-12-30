@@ -14,12 +14,13 @@ await withPreview({},async(browser,base)=>{
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();
    for(const [label,value] of [['測試時間（秒）','5'],['每波命中間隔（秒）','1'],['目標總數','3'],['每波命中幾隻','1'],['實測單次暴擊（選填）','100']])await dummy.getByLabel(label,{exact:true}).fill(value);
    await openV2Fields(preview);
-   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1']])await preview.getByLabel(label,{exact:true}).fill(value);
-   await preview.getByRole('checkbox',{name:'我已核對本次場景與 v2 條件'}).check();
-   await preview.getByRole('button',{name:'計算 v2 預覽',exact:true}).click();
-   const report=preview.getByRole('region',{name:'完整模型戰報',exact:true}),table=report.getByRole('table',{name:'v2 模型傷害排名',exact:true});
+   for(const [label,value] of [['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByLabel(label,{exact:true}).fill(value);
+   await preview.getByRole('checkbox',{name:'確認本次試算條件'}).check();
+   await preview.getByRole('button',{name:'重新試算傷害',exact:true}).click();
+   const report=preview.getByRole('region',{name:'完整模型戰報',exact:true}),table=report.getByRole('table',{name:'傷害來源排名',exact:true});
    await table.waitFor();const frozen=await report.innerText(),initial=await page.evaluate(k=>localStorage.getItem(k),storage);
    await dummy.getByRole('tab',{name:'卡片特效',exact:true}).click();
+   await dummy.getByText('額外效果試算（進階）',{exact:true}).click();
    const entry=dummy.locator('[data-independent-addition-panel]');await entry.locator('summary').first().click();
    const panel=entry.getByRole('region',{name:'獨立追加傷害小計',exact:true});
    const select=(label,value)=>panel.getByLabel(label,{exact:true}).selectOption(value);

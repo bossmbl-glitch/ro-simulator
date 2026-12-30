@@ -53,27 +53,46 @@ await withPreview({},async(browser,base)=>{
    const roleSelect=profiles.getByRole('combobox',{name:'模擬角色',exact:true});
    await job.selectOption('warlock');
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
-   const level=refs.locator('[data-skill-id="comet"]').getByRole('spinbutton',{name:'手填等級 彗星術',exact:true});
-   await level.fill('12');
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===12);
+   // Reproduce a pre-RC19 persisted observation without using removed manual input controls.
+   const seedLevel=async value=>{
+    await page.evaluate(value=>{
+     const key='ro-simulator:card-loadout:v1',data=JSON.parse(localStorage.getItem(key));
+     data.draft.recordedSkillLevels={warlock:{comet:value}};
+     data.characters.profiles[data.characters.activeId].draft.recordedSkillLevels={warlock:{comet:value}};
+     localStorage.setItem(key,JSON.stringify(data));
+    },value);
+    await page.reload({waitUntil:'networkidle'});
+    await page.getByRole('button',{name:'角色狀態',exact:true}).click();
+    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
+    await refs.locator('[data-skill-id="comet"]').waitFor();
+   };
+   const assertLegacy=async value=>{
+    const skill=refs.locator('[data-skill-id="comet"]');
+    assert.equal(await skill.getByRole('spinbutton').count(),0);
+    assert.match(await skill.innerText(),/Lv\.1/);
+    const history=refs.getByText('舊等級紀錄（唯讀）',{exact:true});await history.click();
+    assert.match(await history.locator('..').innerText(),new RegExp('comet：'+value));
+    await history.click();
+   };
+   await seedLevel(12);await assertLegacy(12);
    await profiles.getByRole('button',{name:'保存角色快照',exact:true}).click();
    await roleSelect.selectOption({label:'合成角色 B'});await job.selectOption('warlock');
-   await level.fill('0');await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===0);
+   await seedLevel(0);await assertLegacy(0);
    await roleSelect.selectOption({label:'合成角色 A'});
-   assert.equal(await level.inputValue(),'12');
+   await assertLegacy(12);
    await profiles.getByText('歷史快照（2）',{exact:true}).click();
    assert.equal(await profiles.getByText('當時手填技能等級：未記錄（不是 0）。',{exact:true}).count(),1);
    await profiles.getByText('當時手填技能等級（1 筆）',{exact:true}).click();
    const historicalLevel=profiles.locator('[data-history-job="warlock"][data-history-skill="comet"]');
    assert.match(await historicalLevel.innerText(),/Lv\.12/);
-   await level.fill('17');
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===17);
+   // The historical record is immutable when reading the current skill.
+   const historicalBefore=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
+   await assertLegacy(12);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1')),historicalBefore);
    assert.match(await historicalLevel.innerText(),/Lv\.12/);
-   await level.fill('12');
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).draft.recordedSkillLevels?.warlock?.comet===12);
    await profiles.getByText('歷史快照（2）',{exact:true}).click();
    await job.selectOption('mage');assert.equal(await refs.locator('[data-skill-id="comet"]').count(),0);
-   await job.selectOption('warlock');assert.equal(await level.inputValue(),'12');
+   await job.selectOption('warlock');await assertLegacy(12);
    await page.getByText('目前職業技能與被動參照',{exact:true}).click();
 
    await page.getByRole('button',{name:'產生代碼',exact:true}).click();
@@ -90,7 +109,7 @@ await withPreview({},async(browser,base)=>{
    await page.reload({waitUntil:'networkidle'});
    assert.equal(await profiles.getByRole('combobox',{name:'模擬角色',exact:true}).locator('option').count(),3);
    await page.getByRole('button',{name:'角色狀態',exact:true}).click();
-   await page.getByText('目前職業技能與被動參照',{exact:true}).click();assert.equal(await level.inputValue(),'12');
+   await page.getByText('目前職業技能與被動參照',{exact:true}).click();await assertLegacy(12);
    const beforeInvalid=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
    const invalid={...backup,data:{...backup.data,draft:{...backup.data.draft,recordedSkillLevels:{warlock:{comet:-1}}}}};
    await page.getByLabel('存檔碼',{exact:true}).fill(JSON.stringify(invalid));
@@ -101,7 +120,7 @@ await withPreview({},async(browser,base)=>{
    page.once('dialog',dialog=>dialog.accept());
    await page.getByRole('button',{name:'帶入代碼',exact:true}).click();
    await page.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).characters.profiles).length===0);
-   assert.equal(await level.inputValue(),'');
+   assert.equal(await refs.getByRole('spinbutton',{name:'手填等級 彗星術',exact:true}).count(),0);
    // Synthetic gear affix fixture in this isolated browser; never use real owned data.
    await page.evaluate(packed=>{
     const key='ro-simulator:card-loadout:v1',value=JSON.parse(localStorage.getItem(key));

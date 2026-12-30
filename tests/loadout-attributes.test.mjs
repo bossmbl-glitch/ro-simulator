@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,clearObservedRecord,defaultStatPlan,importObservedPanel,isStatPlan,levelAttributePoints,liveStatPlan,nextAttributeCost,observationReferenceState,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses} from '../src/loadout-attributes.ts';
+import {allocatedAttackDelta,attributeChangeCost,capturePanelMetrics,clearObservedRecord,defaultStatPlan,importObservedPanel,isStatPlan,levelAttributePoints,liveStatPlan,maxAffordableAttribute,nextAttributeCost,observationReferenceState,planStart,projectedPanel,readObservedPanel,recordPanelReference,remainingAttributePoints,statBonuses,validatePlannedAttributeInput} from '../src/loadout-attributes.ts';
 import {characterJobDamageFactor,loadoutDamage} from '../src/loadout-damage.ts';
 import {computeOverflowDamage} from '../src/overflow-damage.ts';
 
@@ -308,4 +308,36 @@ test('mismatched recorded profession retains raw comparison but cannot override 
  assert.equal(liveStatPlan(plan,'mage').panel.baseHp,9999);
  assert.deepEqual(clearObservedRecord(plan).panel,{});assert.equal(clearObservedRecord(plan).observedJob,undefined);
  assert.equal(projectedPanel(defaultStatPlan,new Map(),new Map(),new Map(),'unverified_job').hp,undefined);
+});
+
+test('direct allocation charges the exact point brackets and refuses invalid drafts without mutation',()=>{
+ const plan={...defaultStatPlan,budget:80};
+ const snapshot=structuredClone(plan);
+ assert.equal(maxAffordableAttribute(plan,'str'),28);
+ assert.deepEqual(validatePlannedAttributeInput(plan,'str','28'),{ok:true,value:28,changeCost:78,remainingAfter:2});
+ assert.deepEqual(validatePlannedAttributeInput(plan,'str','29'),{ok:false,reason:'over-budget',cap:300,maxAffordable:28});
+ for(const input of ['', '   '])assert.equal(validatePlannedAttributeInput(plan,'str',input).reason,'empty');
+ for(const input of ['1.1','1e2','NaN','Infinity','9999999999999999999999','12foo'])assert.equal(validatePlannedAttributeInput(plan,'str',input).reason,'not-integer');
+ for(const input of ['0','-1'])assert.equal(validatePlannedAttributeInput(plan,'str',input).reason,'below-min');
+ assert.equal(validatePlannedAttributeInput(plan,'str','301').reason,'above-cap');
+ assert.equal(validatePlannedAttributeInput(plan,'vit','151').reason,'above-cap');
+ assert.deepEqual(plan,snapshot);
+});
+
+test('direct allocation validates relative to all six allocated stats, allows refunds, and starts new mode at level-one attributes',()=>{
+ const base={...defaultStatPlan.base,str:64};
+ const plan={...defaultStatPlan,base,planned:{...base,str:74},budget:83};
+ assert.equal(remainingAttributePoints(plan),0);
+ assert.deepEqual(validatePlannedAttributeInput(plan,'str','64'),{ok:true,value:64,changeCost:-83,remainingAfter:83});
+ assert.equal(validatePlannedAttributeInput(plan,'agi','2').reason,'over-budget');
+ const overspent={...plan,budget:0};
+ assert.equal(validatePlannedAttributeInput(overspent,'str','73').ok,true);
+ assert.equal(validatePlannedAttributeInput(overspent,'str','75').reason,'over-budget');
+ const newPlan={...defaultStatPlan,mode:'new',base,baseLevel:99,rebirths:15};
+ assert.equal(remainingAttributePoints(newPlan),2398);
+ assert.deepEqual(planStart(newPlan),defaultStatPlan.base);
+ assert.equal(maxAffordableAttribute(newPlan,'str'),205);
+ assert.equal(validatePlannedAttributeInput(newPlan,'str','205').remainingAfter,10);
+ const projected={...newPlan,planned:{...planStart(newPlan),str:205}};
+ assert.equal(remainingAttributePoints({...projected,planned:planStart(projected)}),2398);
 });

@@ -1,0 +1,74 @@
+/* RC19 read-only trial workbench: scoped to avoid affecting the battle report,
+   role editor and earlier trial engine/report styles. */
+.dummy-acceptance .dummy-trial-workbench.dummy-trial-v18{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;
+ min-width:0;color:#c5cbd0;
+}
+.dummy-acceptance .dummy-trial-v18 :is(h3,h4,p){margin:0}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-toolbar{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.65rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-context{
+ width:fit-content;margin-bottom:.35rem;padding:.4rem .65rem;border:1px solid var(--dummy-edge,#465a69);
+ border-radius:6px;background:#24323f;color:#c5cbd0;font-size:.95rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-help{color:#a4b0ba;font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-toolbar-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-steps{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-step{
+ display:grid;align-content:start;gap:.65rem;min-width:0;background:#24323f;border:1px solid var(--dummy-edge,#465a69);border-radius:9px;padding:.85rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-step>h3,.dummy-acceptance .dummy-trial-v18 .dummy-trial-card-preview h4{
+ color:#e0c693;font-size:1.08rem;font-weight:650;line-height:1.5
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-step>label{
+ display:grid;gap:.3rem;min-width:0;color:#c5cbd0;font-size:.94rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-step>label :is(input,select){
+ min-width:0;width:100%;max-width:100%;min-height:44px;box-sizing:border-box;padding:.55rem .6rem;
+ background:#1d2d39;border:1px solid var(--dummy-edge,#465a69);border-radius:6px;color:#c5cbd0;font-size:1rem
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-locations{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem
+}
+.dummy-acceptance .dummy-trial-v18 :is(.dummy-trial-locations,.dummy-trial-toolbar-actions) button{
+ min-width:0;white-space:normal;min-height:42px;color:#c5cbd0;background:#24323f;
+ border:1px solid var(--dummy-edge,#465a69);border-radius:6px;padding:.55rem .65rem
+}
+.dummy-acceptance .dummy-trial-v18 :is(.dummy-trial-locations,.dummy-trial-toolbar-actions) button:not(:disabled):hover{
+ background:#2d3d4b;border-color:#8db5d0
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-locations button[aria-pressed=true]{background:#354c5d;color:#9fd3f5;border-color:#8db5d0}
+.dummy-acceptance .dummy-trial-v18 :is(.dummy-trial-locations,.dummy-trial-toolbar-actions) button:disabled{opacity:.65;cursor:not-allowed}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-card-preview{
+ display:grid;gap:.45rem;background:#1f2e3a;border:1px solid var(--dummy-edge,#465a69);border-radius:7px;padding:.7rem;min-width:0;color:#c5cbd0;line-height:1.65;overflow-wrap:anywhere
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-card-preview ul{
+ margin:0;padding-inline-start:1.1rem;white-space:normal;overflow-wrap:anywhere
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-card-preview details>summary,.dummy-acceptance .dummy-trial-v18 .dummy-trial-change>span{
+ font-size:.9rem;color:#a4b0ba
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-arrow{color:#9fd3f5}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-comparison{grid-column:1/-1}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.93rem}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting th,.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting td{
+ padding:.65rem .35rem;border-bottom:1px solid var(--dummy-edge,#465a69);text-align:right;min-width:0;overflow-wrap:anywhere
+}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting th:first-child{width:40%;text-align:left;color:#c5cbd0}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting thead th{color:#a4b0ba}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting td{color:#9fd3f5}
+.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting-mobile{display:none}
+@media(max-width:680px){
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-steps{grid-template-columns:minmax(0,1fr)}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-toolbar-actions{width:100%}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-toolbar-actions button{flex:1}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting,.dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting tbody{display:block}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.2rem;margin-bottom:.45rem;border-bottom:1px solid var(--dummy-edge,#465a69)}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting th:first-child{grid-column:1/-1;width:100%;padding:.3rem}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting td{text-align:center;border:0;padding:.45rem .15rem}
+ .dummy-acceptance .dummy-trial-v18 .dummy-trial-waiting-mobile{display:block;color:#a4b0ba;font-size:.76rem;margin-bottom:.15rem}
+}

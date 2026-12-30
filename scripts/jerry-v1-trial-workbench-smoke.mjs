@@ -5,7 +5,7 @@ import {dummyCompare,chooseDummyTrial,openDummyDetails} from './dummy-acceptance
 // RC14 layout regression: compare actual data with exact side-specific conditions;
 // no role/profile/inventory writes from trial view. All values are synthetic.
 await withPreview({},async(browser,base)=>{
- for(const width of [360,390,1280]){
+ for(const width of [320,390,1280]){
   const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
@@ -20,21 +20,23 @@ await withPreview({},async(browser,base)=>{
    },storageKey);
    await page.reload({waitUntil:'networkidle'});
    await dummyCompare(dummy);const before=await page.evaluate(k=>localStorage.getItem(k),storageKey);
-   await chooseDummyTrial(dummy,'4238');
+   await chooseDummyTrial(dummy,'4238',{slotId:'accessory-left:1',mode:'insert'});
    const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
    await compare.waitFor();
    const currentGroup=compare.getByRole('group',{name:'目前配裝條件',exact:true});
    const candidateGroup=compare.getByRole('group',{name:'試用配裝條件',exact:true});
    const sharedGroup=compare.getByRole('group',{name:'共同戰鬥條件',exact:true});
-   assert.equal(await sharedGroup.getByRole('spinbutton').count(),5);
+   await openDummyDetails(compare.getByText('進階：情境與面板資料',{exact:true}));
+   assert.equal(await sharedGroup.getByRole('spinbutton').count(),4);
    assert.equal(await currentGroup.getByRole('spinbutton').count(),2);
    assert.equal(await candidateGroup.getByRole('spinbutton').count(),2);
-   const calculate=compare.getByRole('button',{name:'計算 v2 試卡差值',exact:true});
-   const confirm=compare.getByRole('checkbox',{name:'我已確認兩套配裝條件，僅使用模型基礎試算',exact:true});
+   const calculate=compare.getByRole('button',{name:'開始試算',exact:true});
+   const confirm=compare.getByRole('checkbox',{name:'確認兩套配裝的試算條件',exact:true});
    const report=compare.getByRole('region',{name:'v2 試卡比較結果',exact:true});
-   assert.equal(await report.count(),0);assert.equal(await calculate.isEnabled(),false);
+   assert.equal(await report.count(),0);assert.equal(await calculate.isEnabled(),true);
+   await calculate.click();await report.waitFor();
    for(const [label,value] of [
-    ['角色固定血量 %','100'],['主目標固定血量 %','100'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['Jerry 倍率','1'],
+    ['角色固定血量 %','100'],['主目標固定血量 %','100'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],
     ['目前配裝最大 HP','500'],['試用配裝最大 HP','600'],
     ['目前配裝原始裝備與卡片迴避 %','0'],['試用配裝原始裝備與卡片迴避 %','0'],
    ]) await compare.getByLabel(label,{exact:true}).fill(value);
@@ -47,7 +49,7 @@ await withPreview({},async(browser,base)=>{
      percent:d.querySelector('[data-trial-dps-percent]')?.dataset.trialDpsPercent,
      currentRect:a.getBoundingClientRect().toJSON(),candidateRect:b.getBoundingClientRect().toJSON()};
    }));
-   assert.equal(rows.length,4);
+   assert.equal(rows.length,8);
    for(const row of rows){
     assert.ok(Number.isFinite(row.a)&&Number.isFinite(row.b)&&Number.isFinite(row.delta));
     assert.equal(row.delta,row.b-row.a);
@@ -64,9 +66,13 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await report.count(),0,'any condition edit invalidates previous result');
    assert.equal(await calculate.isEnabled(),false);
    assert.equal(await confirm.isChecked(),false);
+   await dummy.getByRole('tab',{name:'傷害戰報',exact:true}).click();
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
+   assert.equal(await dummy.getByRole('combobox',{name:'試用卡片',exact:true}).inputValue(),'');
+   assert.equal(await report.count(),0);
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),storageKey),before);
    assert.deepEqual(errors,[]);
-   console.log('PASS trial workbench '+width+'px: grouped nine required fields, paired actual DPS, exact delta/percent, no overlap/overflow, stale result cleared/no writes');
+   console.log('PASS trial workbench '+width+'px: default encounter plus eight optional calibration fields, actual paired damage, exact delta/percent, no overlap/overflow, stale result cleared/no writes');
   }finally{await context.close();}
  }
 });

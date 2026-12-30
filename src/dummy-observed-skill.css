@@ -1,25 +1,10 @@
-/* Scope: current dummy skill picker and measured model only.
-   Use native select alongside the large search-and-select panel. */
-.dummy-acceptance .dummy-readable-skill-picker {min-width:0;display:grid;gap:.6rem;margin:.65rem 0;color:var(--dummy-text)}
-.dummy-acceptance .dummy-readable-skill-control {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem;align-items:end}
-.dummy-acceptance .dummy-readable-skill-control>label,
-.dummy-acceptance .dummy-readable-skill-panel>label {display:grid;gap:.35rem;min-width:0;color:var(--dummy-muted);font-size:.95rem}
-.dummy-acceptance .dummy-readable-skill-control select,
-.dummy-acceptance .dummy-readable-skill-panel input[type=search] {width:100%;max-width:100%;min-width:0;min-height:46px;font-size:1.08rem;padding:.6rem .75rem;border-radius:7px;border:1px solid var(--dummy-edge);background:var(--dummy-field);color:var(--dummy-text)}
-.dummy-acceptance .dummy-readable-skill-control .dummy-skill-open {min-height:46px;padding:.55rem .8rem;border:1px solid var(--dummy-gold);color:var(--dummy-gold);background:var(--dummy-raised);border-radius:7px;white-space:normal}
-.dummy-acceptance .dummy-readable-skill-panel {min-width:0;display:grid;gap:.65rem;border:1px solid var(--dummy-edge);border-radius:8px;padding:.8rem;background:var(--dummy-paper)}
-.dummy-acceptance .dummy-readable-skill-filters {display:flex;flex-wrap:wrap;gap:.4rem}
-.dummy-acceptance .dummy-readable-skill-filters>button {min-height:40px;flex:1 1 6rem;min-width:0;background:var(--dummy-field);color:var(--dummy-muted);border:1px solid var(--dummy-edge);border-radius:6px;padding:.45rem}
-.dummy-acceptance .dummy-readable-skill-filters>button[aria-pressed=true] {border-color:var(--dummy-gold);color:var(--dummy-text);background:var(--dummy-selected)}
-.dummy-acceptance .dummy-readable-skill-count {font-size:.85rem;color:var(--dummy-muted);margin:0}
-.dummy-acceptance .dummy-readable-skill-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:.5rem}
-.dummy-acceptance .dummy-readable-skill-option {min-width:0;min-height:80px;display:grid;gap:.22rem;justify-items:start;text-align:start;border:1px solid var(--dummy-edge);border-radius:7px;background:var(--dummy-raised);color:var(--dummy-text);padding:.65rem .8rem;overflow-wrap:anywhere}
-.dummy-acceptance .dummy-readable-skill-option strong {font-size:1.1rem;color:var(--dummy-text)}
-.dummy-acceptance .dummy-readable-skill-option span {font-size:.86rem;color:var(--dummy-muted)}
-.dummy-acceptance .dummy-readable-skill-option small {font-size:.83rem;color:var(--dummy-accent)}
-.dummy-acceptance .dummy-readable-skill-option[aria-pressed=true] {border-color:var(--dummy-gold);background:var(--dummy-selected)}
-.dummy-acceptance .dummy-readable-skill-option:disabled {background:var(--dummy-field);cursor:not-allowed}
-.dummy-acceptance .dummy-observed-workspace {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:.75rem;margin-top:.6rem;min-width:0;overflow-wrap:anywhere}
+/* A single native picker and a full-width optional calibration area. */
+.dummy-acceptance .dummy-readable-skill-picker {min-width:0;margin:.25rem 0;color:var(--dummy-text)}
+.dummy-acceptance .dummy-readable-skill-control {display:grid;grid-template-columns:minmax(0,1fr);align-items:end}
+.dummy-acceptance .dummy-readable-skill-control>label {display:grid;gap:.35rem;min-width:0;color:var(--dummy-muted);font-size:1rem}
+.dummy-acceptance .dummy-readable-skill-control select {width:100%;max-width:100%;min-width:0;min-height:46px;font-size:1.08rem;padding:.6rem .75rem;border-radius:7px;border:1px solid var(--dummy-edge);background:var(--dummy-field);color:var(--dummy-text)}
+.dummy-acceptance .dummy-selected-skill strong {color:var(--dummy-text);font-size:1.12rem}
+.dummy-acceptance .dummy-observed-workspace {display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin-top:.6rem;min-width:0;overflow-wrap:anywhere}
 .dummy-acceptance .dummy-observed-settings,.dummy-acceptance .dummy-observed-results {min-width:0;display:grid;gap:.55rem;align-content:start;padding:.85rem;border:1px solid var(--dummy-edge);border-radius:8px;background:var(--dummy-paper)}
 .dummy-acceptance .dummy-observed-settings>h3,.dummy-acceptance .dummy-observed-results>h3 {margin:0;color:var(--dummy-text);font-size:1.18rem}
 .dummy-acceptance .dummy-observed-settings>p,.dummy-acceptance .dummy-observed-results>p {margin:0;line-height:1.55}
@@ -37,8 +22,8 @@
 .dummy-acceptance .dummy-observed-empty {display:grid;gap:.55rem;padding:1.05rem;border:1px solid var(--dummy-edge);border-radius:7px;background:var(--dummy-field);color:var(--dummy-muted)}
 .dummy-acceptance .dummy-observed-empty strong {font-size:1.2rem;color:var(--dummy-gold)}
 .dummy-acceptance .dummy-observed-empty p {margin:0;line-height:1.55}
-@media(max-width:1000px){.dummy-acceptance .dummy-observed-workspace {grid-template-columns:minmax(0,1fr)}}
-@media(max-width:540px){.dummy-acceptance .dummy-readable-skill-control {grid-template-columns:minmax(0,1fr)}.dummy-acceptance .dummy-readable-skill-grid {grid-template-columns:minmax(0,1fr)}.dummy-acceptance .dummy-observed-settings,.dummy-acceptance .dummy-observed-results {padding:.6rem}.dummy-acceptance .dummy-observed-workspace .dummy-fields {grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:540px){.dummy-acceptance .dummy-observed-settings,.dummy-acceptance .dummy-observed-results {padding:.6rem}.dummy-acceptance .dummy-observed-workspace .dummy-fields {grid-template-columns:minmax(0,1fr)}}
 /* RC15: do not make missing formulas look like required user input. */
 .dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration {padding:.6rem 0;border:0;background:transparent}
 .dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration[open]> :not(summary) {margin-top:.65rem}
