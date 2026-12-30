@@ -229,14 +229,14 @@ html[data-jerry-theme="dusk"] :is(.tg-condition,.tg-base-note,.tg-branch-locked-
 
 /* RC22: chapter/filter chips require visibly stronger selection than generic controls.
    This stylesheet loads after jerry-light.css; preserve its intended chip accent. */
-html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]) {
+html[data-jerry-theme="dusk"] button.chip.selected[aria-pressed="true"] {
  background-color:var(--jerry-chip-selected);color:var(--jerry-chip-selected-ink);
  border-color:var(--jerry-chip-selected-keyline);box-shadow:inset 0 -3px 0 #496c82;font-weight:800;
 }
-html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]):hover:not(:disabled) {
+html[data-jerry-theme="dusk"] button.chip.selected[aria-pressed="true"]:hover:not(:disabled) {
  background-color:var(--jerry-chip-selected-hover);color:var(--jerry-chip-selected-ink);
  border-color:var(--jerry-chip-selected-keyline);
 }
-html[data-jerry-theme="dusk"] :is(.chip.selected,.chip[aria-pressed="true"]) :is(.stage-chip-count,small) {
+html[data-jerry-theme="dusk"] button.chip.selected[aria-pressed="true"] :is(.stage-chip-count,small) {
  background:transparent;color:var(--jerry-chip-selected-ink);border-color:transparent;
 }

@@ -24,6 +24,10 @@ await withPreview({},async(browser,base)=>{
    // actual DOM removal, not hidden content or a zero-result approximation.
    await version.selectOption('jerry');await hans.waitFor({state:'detached'});assert.equal(await version.inputValue(),'jerry');assert.equal(await hans.count(),0);
    await skill.selectOption('aimed_bolt');await dummy.locator('[data-jerry-explicit-condition="aimed_bolt"]').waitFor({state:'visible'});await jerry.waitFor({state:'visible'});assert.equal(await stun.inputValue(),'');
+   // Repeat using the actual native select keyboard path, not a scripted DOM event.
+   await version.scrollIntoViewIfNeeded();await version.focus();await version.press('ArrowDown');await version.press('Enter');await jerry.waitFor({state:'detached'});assert.equal(await version.inputValue(),'reference');
+   await skill.selectOption('blitz_beat');await hans.waitFor({state:'visible'});await hans.getByText('多目標技能試算（HANS 先行）',{exact:true}).click();assert.equal(await hans.getByRole('combobox',{name:'HANS 觸發方式'}).inputValue(),'');
+   await version.scrollIntoViewIfNeeded();await version.focus();await version.press('Home');await version.press('Enter');await hans.waitFor({state:'detached'});assert.equal(await version.inputValue(),'jerry');assert.equal(await hans.count(),0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);
    console.log('PASS explicit Jerry and HANS conditions',width);
   }finally{await context.close()}
