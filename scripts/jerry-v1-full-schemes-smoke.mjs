@@ -17,6 +17,7 @@ await withPreview({},async(browser,base)=>{
     x.draft.gearLoadout={main:{itemId:1117,version:'normal:1',quality:2,refine:0,stars:0,affixes:[]}};
     x.draft.weaponPlans={active:0,stored:[null,{off:'shield',extra:{},selected:{},locked:{}},null,null]};
     x.owned={'4678:0:6':3};
+    x.saves[0]={name:'舊四格存檔保留',draft:structuredClone(x.draft)};
     delete x.inventoryJournal;
     localStorage.setItem(key,JSON.stringify(x));
    },key);
@@ -27,6 +28,10 @@ await withPreview({},async(browser,base)=>{
    assert.equal(a.draft.weaponPlans.stored[1].selected['garment:0'],'4678:0:6');
    assert.equal(a.draft.weaponPlans.stored[2].extra.garment,1);
    assert.deepEqual(a.owned,{'4678:0:6':3});
+   assert.equal(a.saves[0].name,'舊四格存檔保留');
+   assert.equal(await page.getByText('配裝存檔（4 格）',{exact:true}).count(),0);
+   assert.ok(await page.locator('.loadout-gear-total').getByText(/卡片總 GS/).isVisible());
+   assert.ok(await page.getByRole('region',{name:'配裝存檔碼',exact:true}).evaluate(el=>!!(el.compareDocumentPosition(document.querySelector('#loadout-role-manager')) & Node.DOCUMENT_POSITION_FOLLOWING)));
    const button=name=>page.getByRole('button',{name,exact:true});
    const job=page.getByRole('combobox',{name:'配裝職業',exact:true});
    await button('武器方案 2').click();
@@ -51,6 +56,7 @@ await withPreview({},async(browser,base)=>{
    const copied=await read();assert.equal(copied.draft.weaponPlans.names[1],'魔法方案');
    assert.equal(copied.draft.weaponPlans.stored[3].job,'mage');
    assert.deepEqual(copied.owned,a.owned);
+   assert.deepEqual(copied.saves,a.saves,'old backups remain intact despite removing the duplicate save controls');
    await button('方案比較').click();
    await page.getByRole('table',{name:'各完整方案 GS 比較'}).waitFor();
    await page.reload({waitUntil:'networkidle'});await section.waitFor();

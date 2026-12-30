@@ -50,6 +50,18 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const holes=editor.getByRole('group',{name:'插卡孔位'});assert.equal(await holes.getByRole('button').count(),3);
    const beforePick=await raw();await holes.getByRole('button',{name:/第 1 孔/}).click();await onePanel('披肩｜第 1 孔換卡');await same();
    const cardLevel=editor.getByLabel('目前插卡合成等級',{exact:true});
+   const current=editor.getByRole('region',{name:'目前插卡',exact:true});
+   assert.match(await current.locator('.loadout-picker-gs').innerText(),/^\d+ GS$/);
+   assert.equal(await current.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(224, 198, 147)');
+   assert.equal(await current.locator('.loadout-picker-gs').evaluate(el=>getComputedStyle(el).color),'rgb(141, 181, 208)');
+   const positive=editor.locator('.loadout-picker-effects .loadout-effect-positive').first();await positive.waitFor();
+   assert.equal(await positive.evaluate(el=>getComputedStyle(el).color),'rgb(166, 201, 172)');
+   const effects=editor.locator('.loadout-picker-effects');
+   assert.equal(await effects.evaluate(el=>getComputedStyle(el).flexWrap),'wrap');
+   assert.ok(await effects.locator('.loadout-effect-item').count()>0);
+   assert.equal(await positive.evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
+
+
    async function pickFifth(){await editor.getByRole('button',{name:/傘蜥王卡片/}).first().click();await editor.locator('.loadout-version').filter({hasText:'五周目'}).click();}
    await pickFifth();assert.equal(await raw(),beforePick);
    await editor.getByRole('button',{name:'返回插卡總覽',exact:true}).click();await onePanel('披肩｜插卡總覽');await same();assert.equal(await raw(),beforePick);
@@ -68,7 +80,13 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await extra.selectOption('1');assert.equal(await holes.getByRole('button').count(),3);assert.match(await holes.innerText(),/傘蜥王/);
    await close();
    // Direct paper-doll socket, one panel including all tabs.
-   await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();await onePanel('披肩｜第 1 孔換卡');
+   const board=page.getByRole('region',{name:'手動配裝',exact:true});
+   const diamond=board.getByRole('button',{name:/^披肩 第 1 孔/});assert.equal(await diamond.innerText(),'◆');
+   const beforePreview=await raw();await diamond.click();
+   const preview=page.getByRole('dialog',{name:'披肩｜第 1 孔卡片資料',exact:true});await preview.waitFor();
+   assert.match(await preview.innerText(),/傘蜥王/);assert.match(await preview.innerText(),/版本：五周目/);
+   assert.equal(await page.locator('dialog[open]').count(),1);assert.equal(await raw(),beforePreview);
+   await preview.getByRole('button',{name:'變更插卡',exact:true}).click();await onePanel('披肩｜第 1 孔換卡');
    await marker();assert.equal(await tab('卡片配置').getAttribute('aria-pressed'),'true');
    await editor.getByRole('button',{name:'拔除卡片',exact:true}).click();await onePanel('披肩｜插卡總覽');await same();
    state=await read();assert.equal(state.draft.selected['garment:0'],undefined);assert.deepEqual(state.owned,initial.owned);

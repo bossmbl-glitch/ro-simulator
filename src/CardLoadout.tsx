@@ -23,7 +23,7 @@ import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
 import {evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
-import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear,type OneHandGrip} from './equipment-stats';
+import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear} from './equipment-stats';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {LoadoutAscensionPreview} from './LoadoutAscensionPreview';
 import {ascensionEfficiency} from './ascension-efficiency';
@@ -489,6 +489,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [raidRecipes,setRaidRecipes] = useState<Record<string,RaidRecipe>>(stored.raidRecipes ?? {});
  const [useAlternate,setUseAlternate] = useState(false);
  const [active,setActive] = useState<{part:string;hole:number|null}|null>(null);
+ const [socketPreview,setSocketPreview]=useState<{part:string;hole:number}|null>(null);
  const [pick,setPick] = useState('');
  const [query,setQuery] = useState('');
  const [attr,setAttr] = useState('all');
@@ -503,10 +504,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const roleImportFileRequest=useRef(0);
  const [backupStatus,setBackupStatus] = useState('');
  const backupField = useRef<HTMLTextAreaElement>(null);
- const [saveIndex,setSaveIndex] = useState(0);
- const [saveName,setSaveName] = useState(stored.saves?.[0]?.name ?? '');
- const [compare,setCompare] = useState<[number,number]>([0,1]);
- const [showCompare,setShowCompare] = useState(false);
  const [driveOpened,setDriveOpened] = useState(false);
  const [undo,setUndo] = useState<(Pick<Draft,'selected'|'extra'|'locked'> & {owned:Record<string,number>})|null>(null);
  const [storageError,setStorageError] = useState(false);
@@ -1057,17 +1054,13 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   }
  }
  function loadDraft(data:Draft) {
-  stopFit();setActive(null);setGearEditor(null);setNotice('');
+  stopFit();setActive(null);setGearEditor(null);setSocketPreview(null);setNotice('');
   setOff(data.off);setExtra(data.extra);setSelected(data.selected);setLocked(data.locked);setRequiredCards(data.required ?? {});
   setEquipmentGs(data.equipmentGs ?? {});setGearLoadout(data.gearLoadout ?? {});setStatPlan(data.statPlan ?? defaultStatPlan);setTalentBuilds(data.talentBuilds ?? {});setRecordedSkillLevels(data.recordedSkillLevels??{});setDummyPreferences(data.dummyPreferences);
   setWeaponPlans(migrateFullSchemes(data,data.weaponPlans??{active:0,stored:[null,null,null,null]}));
   setAscensionTargets(data.ascensionTargets??defaultAscensionTargets);
   setContext({lap:data.lap,job:data.job});setSettings(data.settings);
   setMinimums(data.minimums);setPreserve(data.preserve);setUndo(null);setFit(null);
- }
- function load(save:Save) {
-  loadDraft(save.draft);
-  setNotice('已載入 '+save.name);
  }
  function commitProfileWorkspace(next:SimulationWorkspace<Draft>,restored?:Draft):boolean {
   // An unsupported active role may only leave history via an explicit switch.
@@ -1151,9 +1144,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   setInventoryJournal(backup.inventoryJournal??createManualInventory(backup.owned));
   setCharacters(backup.characters??createSimulationWorkspace<Draft>());
   loadDraft(backup.draft);
-  setSaves(backup.saves);setSaveIndex(0);setSaveName(backup.saves[0]?.name ?? '');
+  setSaves(backup.saves);
   setOwned(backup.owned);setRaidRecipes(backup.raidRecipes);setCardPrices(backup.cardPrices ?? {});
-  setShowCompare(false);
   return 'restored';
  }
  async function copyBackup() {
@@ -1242,35 +1234,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   [extra,equipmentGs,gearLoadout,talentBuilds,recordedSkillLevels,selected,locked,requiredCards,owned,raidRecipes,cardPrices].every(value=>Object.keys(value).length===0)&&
   JSON.stringify(statPlan)===JSON.stringify(defaultStatPlan)&&JSON.stringify(settings)===JSON.stringify(defaultSettings)&&
   JSON.stringify(ascensionTargets)===JSON.stringify(defaultAscensionTargets)&&dummyPreferences===undefined;
- const comparison = showCompare ? compare.map(index => {
-  const save = saves[index];
-  if (!save) return null;
-  const data = save.draft;
-  const variants = new Map(cardOptions(cards,rules,data.job).map(option => [option.key,option]));
-  const main = gearItems.get(data.gearLoadout?.main?.itemId ?? -1);
-  const twoHanded=!!main&&isTwoHandedGear(main);
-  const grip:OneHandGrip = !twoHanded&&data.gearLoadout?.['off:'+data.off] ? data.off==='shield' ? 'shield' : 'dual' : 'bare';
-  const byHole = socketLayout(data,twoHanded).flatMap(part=>{
-   const gear=data.gearLoadout?.[part.partKey];
-   const item=gearItems.get(gear?.itemId ?? -1);
-   const scaling=rules.jobs.find(job=>job.id===data.job)?.scaling;
-   const job=scaling==='magic'||scaling==='ranged' ? scaling : 'melee';
-   const gsRule=item&&gear&&part.holes.length ? evaluateLoadoutGear(item,gear,stages,job,grip).scoreRule : undefined;
-   return part.holes.map(hole=>({...hole,gsRule,card:variants.get(data.selected[hole.id] ?? '')}));
-  });
-  const equipped = byHole.map(hole => hole.card ?? null);
-  return {name:save.name,byHole,totals:totalMetrics(equipped),
-   gs:loadoutCardGs(byHole.map(hole=>({...hole,current:hole.card ?? null,locked:false})),equipped),
-   unknown:equipped.some(option => option?.gs === null)};
- }) : [];
- const [left,right] = comparison;
- const comparisonChanges = left && right ? [...new Set([...left.byHole,...right.byHole].map(hole => hole.id))]
-  .flatMap(id => {
-   const a = left.byHole.find(hole => hole.id === id);
-   const b = right.byHole.find(hole => hole.id === id);
-   return a?.card?.key === b?.card?.key ? [] : [{id, name:(b ?? a)!.name+' 第 '+((b ?? a)!.index+1)+' 孔',
-    from:a?.card?.name ?? '空孔', to:b?.card?.name ?? '空孔'}];
-  }) : [];
  function clearInventoryLink() {
   setInventoryLink(null);
   if (location.hash.startsWith(inventoryLinkPrefix)) {
@@ -1518,10 +1481,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <div className="loadout-workspace-nav loadout-weapon-plans" role="group" aria-label="配裝方案">
     {weaponPlanNames.map((name,index)=>{
      const chosen=index===weaponPlans.active;
-     const c=chosen?draft:weaponPlans.stored[index];
-     const mainName=gearItems.get(c?.gearLoadout?.main?.itemId??-1)?.name;
-     return <button type="button" key={index} aria-label={'武器'+name} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
-      <strong>{weaponPlans.names?.[index]??name}{chosen&&<span className="loadout-scheme-active">使用中</span>}</strong><small>{c?[(rules.jobs.find(j=>j.id===c.job)?.name??c.job),mainName].filter(Boolean).join(' · '):'未設定（切換時複製）'}</small>
+     return <button type="button" key={index} aria-label={'武器'+name} title={weaponPlans.names?.[index]??name} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
+      <strong>{name}</strong>
      </button>;
     })}
    </div>
@@ -1582,17 +1543,19 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <button type="button" className="dummy-role-management-link" onClick={openRoleManager}>角色與歷史管理<span aria-hidden="true"> ↗</span></button>
   </section>}
   {workspaceView!=='dummy'&&<div className="loadout-fields loadout-role-fields">
-   <label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
+   {workspaceView!=='gear'&&<label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
     {rules.labels.map((label,index) => <option key={label} value={index+1}>{label}</option>)}
-   </select></label>
+   </select></label>}
    <label>職業<select aria-label="配裝職業" value={context.job} onChange={event => {changeJob(event.target.value);update('baselineCardGs',null);}}>
     {rules.jobs.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
    </select></label>
   </div>}
   {workspaceView!=='dummy'&&undo && <button onClick={() => {setSelected(undo.selected);setExtra(undo.extra);setLocked(undo.locked);setUndo(null);setNotice('已還原套用前的孔位與插卡。');}}>還原上次配卡</button>}
+  {workspaceView!=='dummy'&&workspaceView!=='gear'&&<div className="loadout-summary loadout-summary-top"><div>卡片總 GS <strong>{totalGs.toLocaleString('zh-TW')}</strong>{unknown&&<small> 部分卡片 GS 未確認</small>}</div></div>}
   {workspaceView==='gear'&&<section className="loadout-gear-view" aria-label="手動配裝">
    <div className="loadout-gear-total" aria-live="polite">
-    <span>預估總 GS</span> <strong>{gearTotal.toLocaleString('zh-TW')}</strong>
+    <span>預估總 GS <strong>{gearTotal.toLocaleString('zh-TW')}</strong></span>
+    <span>卡片總 GS <b className="loadout-card-gs-value">{totalGs.toLocaleString('zh-TW')}</b>{unknown&&<small> 部分卡片 GS 未確認</small>}</span>
     <small>裝備 GS 已計入 {finalEquipment.count}／{equipmentCount} 件 · 含已知卡片 GS</small>
    </div>
    <div className="loadout-gear-board">
@@ -1615,15 +1578,27 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
         <small>{row.scores?.final===undefined ? 'GS —' : 'GS '+row.scores.final}</small>
         <div className="loadout-holes">{row.holes.map(hole=><button type="button" key={hole.id} className={'loadout-hole'+(hole.current?' filled':'')}
          aria-label={row.label+' 第 '+(hole.index+1)+' 孔 · '+(hole.current?.name ?? '空孔')} title={hole.current?.name ?? '空孔'}
-         onClick={()=>openHole(row.id,hole.index,hole.current)}>
-         <span>{hole.current?shortSocketName(hole.current):'空孔 '+(hole.index+1)}</span>{locked[hole.id]&&<Lock size={9} className="gear-socket-lock"/>}
+         onClick={()=>hole.current?setSocketPreview({part:row.id,hole:hole.index}):openHole(row.id,hole.index,hole.current)}>
+         <span className="gear-socket-diamond" aria-hidden="true">{hole.current?'◆':'◇'}</span>{locked[hole.id]&&<Lock size={11} className="gear-socket-lock"/>}
         </button>)}</div>
        </div>
       </section>;
      })}</div>
     )}
    </div>
-   <p className="loadout-effects">裝備 GS 及強化效果依圖鑑資料試算。生效的套裝屬性可在角色狀態查看。</p>
+   <p className="loadout-effects loadout-socket-legend"><span aria-hidden="true">◆</span> 已插卡　<span aria-hidden="true">◇</span> 空孔　｜　點菱形查看卡片或插卡。</p>
+   {socketPreview&&(()=>{const row=equippedGear.find(part=>part.id===socketPreview.part);const hole=row?.holes.find(h=>h.index===socketPreview.hole);const card=hole?.current;
+    if(!row||!hole||!card)return <Panel title="卡片資料" onClose={()=>setSocketPreview(null)}><p>目前孔位已變更，請關閉後重新選取。</p></Panel>;
+    return <Panel title={row.label+'｜第 '+(hole.index+1)+' 孔卡片資料'} side onClose={()=>setSocketPreview(null)}>
+     <section className="loadout-socket-preview" aria-label="已插卡片明細">
+      <h3>{card.name}</h3><p>版本：{card.version}</p>
+      <h4>能力</h4>{card.metrics.size?<StatGrid totals={card.metrics}/>:<p>未收錄可核對的數值加成。</p>}
+      <h4>特效與觸發條件</h4>{card.special.length?<ul>{card.special.map((effect,i)=><li key={i}>{effect}</li>)}</ul>:<p>這個版本未收錄可核對的特效說明。</p>}
+      <p className="loadout-effects">依目前版本圖鑑資料顯示；未明示的觸發、倍率或冷卻不自行推估。</p>
+      <button className="loadout-primary" type="button" onClick={()=>{setSocketPreview(null);openHole(row.id,hole.index,card);}}>變更插卡</button>
+     </section>
+    </Panel>;
+   })()}
   </section>}
   {gearHandoff&&!gearEditor&&<Panel title="圖鑑裝備帶入預覽" onClose={()=>onConsumeGearHandoff?.()}>
    <p><strong>{handoffItem?.name??'裝備待確認'}</strong> · {handoffVersion?gearVersionLabel(handoffVersion):'版本待確認'} · {EQUIPMENT_QUALITIES[gearHandoff.quality]??'品質待確認'}</p>
@@ -1704,7 +1679,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <section className="loadout-current" aria-label="目前插卡">
     <div>
      <small>第 {slot.index+1} 孔 · 目前插卡</small>
-     {slot.current ? <strong>{slot.current.name} <small>{slot.current.version} · {slot.current.gs ?? '未確認'} GS</small></strong>
+     {slot.current ? <strong>{slot.current.name} <small className="loadout-picker-gs">{slot.current.gs ?? '未確認'} GS</small></strong>
       : <strong>空孔</strong>}
     </div>
     {currentCard&&currentCardLevels.length>1&&<label className="loadout-current-level">
@@ -1786,7 +1761,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
        </span><span>{option.gs ?? '未確認'} GS{pickerOwned&&<small className="loadout-in-stock"> · 庫存 {owned[option.key] ?? 0} 張</small>}</span>
       </button>)}
     </div>) : <p>沒有符合條件的卡片。</p>}</div>
-   {picked && <p className="loadout-effects">{picked.lines.join(' · ')}</p>}
+   {picked && <p className="loadout-effects loadout-picker-effects">{picked.lines.map((line,i)=><span key={i} className="loadout-effect-item">{i>0&&<span className="loadout-effect-separator" aria-hidden="true">· </span>}{line.split(/([+-]\d+(?:\.\d+)?(?:%| HP\/s)?)/g).map((part,j)=>/^[+-]\d/.test(part)?<strong key={j} className={part.startsWith('-')?'loadout-effect-negative':'loadout-effect-positive'}>{part}</strong>:<span key={j}>{part}</span>)}</span>)}</p>}
    <div className="loadout-fields">
     {picked && <label>該版本卡冊張數<input type="number" min="0" step="1" value={owned[pick] ?? 0}
      onChange={event => {
@@ -1861,7 +1836,7 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    {workspaceView==='cards'&&<section className="loadout-card-column" aria-label="裝備插卡">
     <h2>裝備插卡</h2>
   <div className="loadout-grid">{equippedGear.map(item => {
-   return <section className="loadout-part" key={item.id}>
+   return <section className="loadout-part" data-part={item.id} key={item.id}>
     <button className="loadout-part-name" onClick={() => openPart(item.id)}>
      {item.type === 'weapon' ? <Swords size={17}/> : <Shield size={17}/>}<strong>{item.label}</strong>
     </button>
@@ -1871,7 +1846,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       onClick={() => openHole(item.id,index,hole.current)}>
       {hole.current?shortSocketName(hole.current):'空孔 '+(index+1)}{locked[hole.id]&&<Lock size={12}/>}
      </button>)}</div>
-    <small>{item.holes.filter(hole => hole.current).map(hole => hole.current!.name).join('、') || '選擇卡片'}</small>
 
    </section>;
   })}</div>
@@ -2012,50 +1986,6 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   </div>
 
   <div className="loadout-management-area" hidden={workspaceView==='dummy'}>
-  <div id="loadout-role-manager">
-  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
-  <details className="loadout-section" aria-label="新增角色匯入">
-   <summary>新增角色匯入（不覆蓋存檔）</summary>
-   <p>只接受 <code>{roleImportFormat}</code> 角色 JSON，新增獨立模擬角色；不匯入或扣除真實卡冊、價格、庫存歷史、收藏或其他角色。完整備份帶入仍在頁尾。</p>
-   <label className="loadout-backup">選擇角色 JSON 檔案（1 MB 以下）<input type="file" aria-label="選擇角色 JSON 檔案" accept=".json,application/json"
-    disabled={!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';void loadRoleImportFile(file);}}/></label>
-   <label className="loadout-backup">角色匯入碼<textarea aria-label="角色匯入碼" rows={4} value={roleImportCode}
-    onChange={event=>{roleImportFileRequest.current++;setRoleImportCode(event.target.value);setRoleImportStatus('');}} placeholder="貼上單一角色 JSON"/></label>
-   <button type="button" className="loadout-primary" disabled={!roleImportCode.trim()||!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onClick={importRole}>新增並選取角色</button>
-   {roleImportStatus&&<p role="status">{roleImportStatus}</p>}
-  </details>
-</div>
-  <div className="loadout-summary">
-   <div>卡片總 GS <strong>{totalGs}</strong>{unknown && <small> 部分卡片 GS 未確認</small>}</div>
-
-  </div>
-  <details className="loadout-section">
-   <summary>配裝存檔（4 格）</summary>
-   <div className="loadout-fields">
-    <label>存檔位置<select value={saveIndex} onChange={event => {
-     const index = Number(event.target.value);setSaveIndex(index);setSaveName(saves[index]?.name ?? '');
-    }}>{saves.map((save,index) => <option key={index} value={index}>{index+1}. {save?.name ?? '空白'}</option>)}</select></label>
-    <label>存檔名稱<input maxLength={40} value={saveName} onChange={event => setSaveName(event.target.value)}/></label>
-    <button onClick={() => {
-     if (saves[saveIndex] && !window.confirm('覆蓋「'+saves[saveIndex]?.name+'」？')) return;
-     const name = saveName.trim() || '配裝 '+(saveIndex+1);
-     setSaves(saves.map((save,index) => index === saveIndex ? {name,draft} : save));
-     setSaveName(name);setNotice('已儲存 '+name);
-    }}>儲存配裝</button>
-    <button disabled={!saves[saveIndex]} onClick={() => {const save = saves[saveIndex];if (save) load(save);}}>載入配裝</button>
-    <button disabled={saves.filter(Boolean).length < 2} onClick={() => {
-     const available = saves.flatMap((save,index) => save ? [index] : []);
-     setCompare([available[0],available[1]]);setShowCompare(true);
-    }}>比較存檔</button>
-   </div>
-   <small>草稿與庫存保存在這個瀏覽器。四組配裝共用卡冊張數。</small>
-  </details>
-  <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
-   <summary>Google Drive 雲端存檔</summary>
-   <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
-   {driveOpened&&favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
-   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup} readCurrentSnapshot={readCurrentDriveSnapshot}/>}
-  </details>
   <section className="loadout-section" aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>
    <div className="loadout-fields">
@@ -2069,19 +1999,26 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    </label>
    {backupStatus && <p role="status">{backupStatus}</p>}
   </section>
+  <div id="loadout-role-manager">
+  <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
+  <details className="loadout-section" aria-label="新增角色匯入">
+   <summary>新增角色匯入（不覆蓋存檔）</summary>
+   <p>只接受 <code>{roleImportFormat}</code> 角色 JSON，新增獨立模擬角色；不匯入或扣除真實卡冊、價格、庫存歷史、收藏或其他角色。完整備份帶入仍在頁尾。</p>
+   <label className="loadout-backup">選擇角色 JSON 檔案（1 MB 以下）<input type="file" aria-label="選擇角色 JSON 檔案" accept=".json,application/json"
+    disabled={!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value='';void loadRoleImportFile(file);}}/></label>
+   <label className="loadout-backup">角色匯入碼<textarea aria-label="角色匯入碼" rows={4} value={roleImportCode}
+    onChange={event=>{roleImportFileRequest.current++;setRoleImportCode(event.target.value);setRoleImportStatus('');}} placeholder="貼上單一角色 JSON"/></label>
+   <button type="button" className="loadout-primary" disabled={!roleImportCode.trim()||!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onClick={importRole}>新增並選取角色</button>
+   {roleImportStatus&&<p role="status">{roleImportStatus}</p>}
+  </details>
+</div>
+  <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
+   <summary>Google Drive 雲端存檔</summary>
+   <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>
+   {driveOpened&&favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
+   {driveOpened&&!favoritesState.error&&<LoadoutDriveBackup snapshot={packBackup()} pristine={pristineLoadout} onRestore={restoreBackup} readCurrentSnapshot={readCurrentDriveSnapshot}/>}
+  </details>
   </div>
-  {showCompare && left && right && <Panel title="比較存檔" onClose={() => setShowCompare(false)}>
-   <div className="loadout-fields">{compare.map((value,side) =>
-    <label key={side}>{side === 0 ? '左側配裝' : '右側配裝'}<select value={value} onChange={event => {
-     const index = Number(event.target.value);
-     setCompare(side === 0 ? [index,compare[1]] : [compare[0],index]);
-    }}>{saves.map((save,i) => save && <option key={i} value={i}>{save.name}</option>)}</select></label>)}</div>
-   <p>{left.name} → {right.name}，卡片 GS {left.gs} → {right.gs}{(left.unknown || right.unknown) && '（部分 GS 未確認）'}</p>
-   <StatGrid totals={new Map([['pickupRadius%',0],['doubleChance%',0],...right.totals])} before={left.totals}/>
-   <h3>孔位差異</h3>
-   {comparisonChanges.length ? <ul>{comparisonChanges.map(change =>
-    <li key={change.id}>{change.name}：{change.from} → {change.to}</li>)}</ul> : <p>兩組的插卡相同。</p>}
-  </Panel>}
   {showFit && <Panel title="自動配卡" onClose={() => {stopFit();setShowFit(false);}}>
    <fieldset className="loadout-fit-settings" disabled={searching}>
    {sharedPanel&&<div className="loadout-section">

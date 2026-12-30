@@ -39,9 +39,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await go('?page=card-loadout');
    const key='ro-simulator:card-loadout:v1';await page.waitForFunction(k=>!!localStorage.getItem(k),key);
    const plan=page.getByRole('region',{name:'完整配裝方案'});
-   const active=plan.locator('button[aria-pressed=true]');await active.waitFor();assert.match(await active.innerText(),/使用中/);
-   assert.equal(await plan.locator('.loadout-scheme-active').count(),1);
-   await plan.getByRole('button',{name:'武器方案 2',exact:true}).click();assert.match(await active.innerText(),/使用中/);assert.equal(await active.getAttribute('aria-label'),'武器方案 2');
+   const active=plan.locator('button[aria-pressed=true]');await active.waitFor();assert.equal(await active.innerText(),'方案 1');
+   assert.deepEqual(await plan.getByRole('group',{name:'配裝方案'}).getByRole('button').allTextContents(),['方案 1','方案 2','方案 3','方案 4']);
+   assert.equal(await plan.locator('.loadout-scheme-active').count(),0);
+   assert.notEqual(await css(active,'background-color'),await css(plan.getByRole('button',{name:'武器方案 2',exact:true}),'background-color'));
+   await plan.getByRole('button',{name:'武器方案 2',exact:true}).click();assert.equal(await active.innerText(),'方案 2');assert.equal(await active.getAttribute('aria-label'),'武器方案 2');
    await plan.getByRole('button',{name:'武器方案 1',exact:true}).click();assert.equal(await active.getAttribute('aria-label'),'武器方案 1');
    await page.getByRole('button',{name:'天賦樹',exact:true}).click();
    const tree=page.getByRole('region',{name:'配裝天賦樹',exact:true});
@@ -50,6 +52,13 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    assert.equal(await tree.getByRole('navigation',{name:'三階轉職配點'}).locator('.tg-career-stage').count(),3);
    await page.getByRole('button',{name:'裝備插卡',exact:true}).click();
    const cardPage=page.getByRole('region',{name:'裝備插卡',exact:true});
+   for(const part of ['main','off']){
+    const row=cardPage.locator('.loadout-part[data-part="'+part+'"]');
+    assert.equal((await row.locator('.loadout-holes').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length)),4);
+    assert.ok(await row.locator('.loadout-hole').count()<=8);
+    assert.equal(await row.locator(':scope > small').count(),0);
+   }
+
    await cardPage.getByRole('button',{name:'披肩',exact:true}).click();
    const overview=page.getByRole('dialog',{name:'披肩｜插卡總覽',exact:true});await overview.waitFor();
    const stat=overview.getByRole('region',{name:'本部位卡片總合'});

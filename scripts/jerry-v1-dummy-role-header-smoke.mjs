@@ -40,7 +40,7 @@ await withPreview({},async(browser,base)=>{
    const beforeNav=await raw();
    await openDummyManagement(page);
    assert.equal(await page.getByRole('group',{name:'配裝分頁'}).getByRole('button',{name:'手動配裝',exact:true}).getAttribute('aria-pressed'),'true');
-   assert.equal(await page.getByText('配裝存檔（4 格）',{exact:true}).isVisible(),true);
+   assert.equal(await page.getByText('配裝存檔（4 格）',{exact:true}).count(),0);
    assert.equal(await page.locator('[aria-label="新增角色匯入"]').isVisible(),true);
    assert.equal(await page.getByText('Google Drive 雲端存檔',{exact:true}).isVisible(),true);
    assert.equal(await page.locator('[aria-label="配裝存檔碼"]').isVisible(),true);
