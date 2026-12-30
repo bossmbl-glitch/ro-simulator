@@ -1,10 +1,11 @@
 import {useState} from 'react';
+import {sharedSceneLabel,type SharedDummyScene} from './dummy-preferences';
 import {compareJerryBattleReceipts,type CalibrationReceipt,type CalibrationRow} from './jerry-battle-calibration';
 import './manual-battle-calibration.css';
 type Row={id:number;name:string;actual:string;model:string;actualPrimary:string;modelPrimary:string;actualHits:string;modelHits:string;actualTriggers:string;modelTriggers:string};
 const blank=(id:number):Row=>({id,name:'',actual:'',model:'',actualPrimary:'',modelPrimary:'',actualHits:'',modelHits:'',actualTriggers:'',modelTriggers:''});
 const n=(s:string,integer=false)=>{if(!s.trim())return null;const v=Number(s);if(!/^\d+(\.\d+)?$/.test(s.trim())||!Number.isFinite(v)||v<0||integer&&!Number.isSafeInteger(v))throw Error('請輸入非負數字，次數須為整數');return v};
-export function ManualBattleCalibration(){
+export function ManualBattleCalibration({sharedScene}:{sharedScene?:SharedDummyScene|null}={}){
  const version='JERRY-20261230-user-confirmed';
  const [role,setRole]=useState(''),[scene,setScene]=useState(''),[duration,setDuration]=useState(''),[targets,setTargets]=useState('1');
  const [a,setA]=useState(''),[b,setB]=useState(''),[ap,setAP]=useState(''),[bp,setBP]=useState('');
@@ -14,10 +15,12 @@ export function ManualBattleCalibration(){
  const update=(id:number,key:keyof Row,value:string)=>{setRows(old=>old.map(r=>r.id===id?{...r,[key]:value}:r));setResult(null)};
  function compare(){
   try{
-   const seconds=n(duration),targetCount=n(targets,true);
-   if(!version.trim()||!role.trim()||!scene.trim()||!seconds||!targetCount)throw Error('請填寫角色、測試條件、時間與目標數');
+   const seconds=sharedScene?sharedScene.duration:n(duration),targetCount=sharedScene?sharedScene.targetCount:n(targets,true);
+   if(sharedScene===null)throw Error('請先核對戰鬥環境');
+   const actualScene=sharedScene?sharedSceneLabel(sharedScene)+(scene.trim()?' · '+scene.trim():''):scene.trim();
+   if(!version.trim()||!role.trim()||!actualScene||!seconds||!targetCount)throw Error('請填寫角色、測試條件、時間與目標數');
    if(rows.some(r=>!r.name.trim())||new Set(rows.map(r=>r.name.trim())).size!==rows.length)throw Error('每項傷害來源需有不同且一致的名稱');
-   const identity={gameVersion:version.trim(),profileFingerprint:role.trim(),scenarioFingerprint:scene.trim(),durationSeconds:seconds,targetCount};
+   const identity={gameVersion:version.trim(),profileFingerprint:role.trim(),scenarioFingerprint:actualScene,durationSeconds:seconds,targetCount};
    const side=(s:'actual'|'model'):CalibrationRow[]=>rows.map(r=>({sourceId:r.name.trim(),label:r.name.trim(),damage:n(r[s]),primaryDamage:n(s==='actual'?r.actualPrimary:r.modelPrimary),hits:n(s==='actual'?r.actualHits:r.modelHits,true),activations:n(s==='actual'?r.actualTriggers:r.modelTriggers,true)}));
    const receipt=(actual:boolean):CalibrationReceipt=>({identity,origin:actual?'game-observation':'wiki-model',totalDamage:n(actual?a:b),primaryDamage:n(actual?ap:bp),completeSourceBreakdown:complete&&rows.length>0,rows:side(actual?'actual':'model')});
    const r=compareJerryBattleReceipts(receipt(true),receipt(false),{traceKind:fixed?'fixed':'random'});
@@ -26,7 +29,7 @@ export function ManualBattleCalibration(){
   }catch(e){setError(e instanceof Error?e.message:'請確認資料');setResult(null)}
  }
  return <details className="manual-calibration"><summary>實測戰報比對</summary><p>只輸入同角色、同時間、同目標與同配裝的遊戲及維基傷害。沒有看到的欄位留白，確定為零才填 0。</p>
- <div className="manual-grid">{field('角色名稱或代號',role,setRole,true)}{field('測試條件',scene,setScene,true)}{field('時間（秒）',duration,setDuration)}{field('目標數',targets,setTargets)}{field('遊戲總傷害',a,setA)}{field('維基總傷害',b,setB)}{field('遊戲主目標傷害',ap,setAP)}{field('維基主目標傷害',bp,setBP)}</div>
+ <div className="manual-grid">{field('角色名稱或代號',role,setRole,true)}{field(sharedScene===undefined?'測試條件':'補充測試條件',scene,setScene,true)}{sharedScene===undefined?<>{field('時間（秒）',duration,setDuration)}{field('目標數',targets,setTargets)}</>:<p>{sharedScene?sharedSceneLabel(sharedScene):'戰鬥環境待確認'}</p>}{field('遊戲總傷害',a,setA)}{field('維基總傷害',b,setB)}{field('遊戲主目標傷害',ap,setAP)}{field('維基主目標傷害',bp,setBP)}</div>
  <h3>技能與特效傷害</h3><button type="button" onClick={()=>{setRows(r=>[...r,blank(count)]);setCount(c=>c+1);setResult(null)}}>新增傷害來源</button>
  {rows.map(row=><fieldset key={row.id}><legend>{row.name||'新增來源'}</legend><div className="manual-grid">{field('技能／特效名稱',row.name,v=>update(row.id,'name',v),true)}{(['actual','model','actualPrimary','modelPrimary','actualHits','modelHits','actualTriggers','modelTriggers'] as const).map((key,index)=><div key={key}>{field(['遊戲傷害','維基傷害','遊戲主目標','維基主目標','遊戲命中','維基命中','遊戲觸發','維基觸發'][index],row[key],v=>update(row.id,key,v))}</div>)}</div><button type="button" onClick={()=>{setRows(r=>r.filter(x=>x.id!==row.id));setResult(null)}}>移除</button></fieldset>)}
  <label className="manual-check"><input type="checkbox" checked={fixed} onChange={e=>{setFixed(e.target.checked);setResult(null)}}/>本次沒有隨機傷害或觸發</label>

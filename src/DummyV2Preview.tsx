@@ -22,6 +22,12 @@ import {sourceNames} from './dummy-v2-labels';
 import {dummyModelEvidence} from './dummy-model-evidence';
 import {setCoverage} from './dummy-card-coverage';
 import {wrapDummyV2,type RecordedModelDps} from './historical-dps';
+import {jerryV2AmbushCandidates} from './jerry-v2-ambush-candidate-sidecar';
+import type {TalentCatalog} from './talents';
+import type {ReleaseBundle} from './game-release-data';
+import {latestCompatibleDummyAbility} from './latest-compatible-dummy-ability';
+import {projectRollingBleedFromNativeDirect} from './rolling-bleed-preview';
+import {selectedTalentEventFacts} from './selected-talent-event-reference';
 
 const fields={
  playerHp:'角色固定血量 %',primaryHp:'主目標固定血量 %',playerMaxHp:'角色最大 HP',
@@ -31,11 +37,12 @@ type Field=keyof typeof fields;
 type Props={
  base:Omit<V2Scene,Exclude<Field,'jerrySignature'>|'catalogIds'|'abilities'|'unmodeledCards'>;
  cards:CardOption[];slots:readonly FitSlot[];cardStep:number;measured:string;panelHp?:number;rawGearCardFlee?:number;reference:number;compareConfig?:V2CompareConfig;
+ latestMechanics?:ReleaseBundle;talentCatalog?:TalentCatalog|null;packedTalent?:string;
  selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(capture:CoverageCapture|null)=>void;
 };
 const format=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
 
-export default function DummyV2Preview({base,cards,slots,cardStep,measured,panelHp,rawGearCardFlee,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage}:Props){
+export default function DummyV2Preview({base,cards,slots,cardStep,measured,panelHp,rawGearCardFlee,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage,talentCatalog=null,packedTalent='',latestMechanics}:Props){
  const [values,setValues]=useState<Record<Field,string>>(()=>defaultDummyEncounter(panelHp,rawGearCardFlee));
  const [confirmed,setConfirmed]=useState(()=>!!values.playerMaxHp&&!!values.rawGearCardFlee);
  const [error,setError]=useState('');
@@ -46,10 +53,12 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
  const [reportLedger,setReportLedger]=useState<((key:string)=>DamageLedger)|undefined>();
  const [automaticCapture,setAutomaticCapture]=useState<AutomaticPreviewCapture|null>(null);
  const [automaticError,setAutomaticError]=useState('');
+ const [ambush,setAmbush]=useState<ReturnType<typeof jerryV2AmbushCandidates>|null>(null);
+ const [bleed,setBleed]=useState<ReturnType<typeof projectRollingBleedFromNativeDirect>>(null);
  const [automaticStamp,setAutomaticStamp]=useState('');
  const liveStamp=canonicalJson([base,values,modelMode,cardStep,measured,slots.map(slot=>[slot.id,slot.current?.key??null,selected[slot.id]??null])]);
- function clearAutomatic(){setReportLedger(undefined);setAutomaticCapture(null);setAutomaticError('');setAutomaticStamp('')}
- const resolved=cards.map(card=>({card,ability:dummyCardAbility(card,cardStep)}));
+ function clearAutomatic(){setAmbush(null);setBleed(null);setReportLedger(undefined);setAutomaticCapture(null);setAutomaticError('');setAutomaticStamp('')}
+ const resolved=cards.map(card=>({card,ability:import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?latestCompatibleDummyAbility(card,cardStep,latestMechanics):dummyCardAbility(card,cardStep)}));
  const abilities=resolved.flatMap(({ability})=>ability&&typeof ability.hero==='boolean'?[{...ability,hero:ability.hero}]:[]);
  const excluded=resolved.filter(({card,ability})=>card.special.length&&!ability)
   .map(({card})=>({name:card.name,...excludedEffects(card.card.id%cardStep,card.special)}));
@@ -92,6 +101,15 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
     if(canonicalJson(traced.run)!==canonicalJson(run))throw Error('Different preview');
     tracedRuns.set(key,traced);return traced;
    }
+   if(import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'&&packedTalent){
+    const current=runs.find(r=>r.key==='jerry');
+    if(current){
+     try{const traced=traceFor(current.key,current.run);
+     setAmbush(jerryV2AmbushCandidates({run:traced.run,ledger:traced.ledger,catalog:talentCatalog,job:base.job,packedTalent}));
+     const node=selectedTalentEventFacts(talentCatalog,base.job,packedTalent,'rolling_cutter').find(x=>x.nodeId==='guillotine_cross.0.s1a3');
+     if(node)setBleed(projectRollingBleedFromNativeDirect(traced.ledger,node.rank,base.dotBonus));}catch{setAmbush(null);setBleed(null);}
+    }
+   }
    setReportLedger(()=> (key:string)=>{
     const match=runs.find(r=>r.key===key);
     if(!match)throw Error('Unknown preview source');
@@ -101,6 +119,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
     key,label,report:run.report,primaryBoss:run.scene.primaryBoss,ledger:traceFor(key,run).ledger,
    }))});
    try{
+    if(import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'&&unknown.length)throw Error('Unmatched current card effects');
     const exactCards=bindAutomaticPreviewCards(cards,slots,selected,cardStep);
     setAutomaticCapture({cards:exactCards,read:()=>runs.map(({key,run})=>{
      const traced=traceFor(key,run);
@@ -125,6 +144,21 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
    [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
    configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="傷害來源排名"/>}
+  {ambush?.status==='model-candidate'&&<section className="dummy-box" aria-label="迴旋斬伏擊試算">
+    <h4>迴旋斬・伏擊</h4><p>已依本次暴擊與木樁位置計算可觸發的命中。伏擊需要再次傷害結算，以下不包含在總傷害中。</p>
+    <dl className="dummy-source-summary">
+     <div><dt>原技能暴擊</dt><dd>{ambush.candidateTriggers}</dd></div>
+     <div><dt>伏擊候選命中</dt><dd>{ambush.candidateHits}</dd></div>
+     <div><dt>伏擊傷害輸入</dt><dd><CompactNumber value={ambush.rawTotal??0}/></dd></div>
+     <div><dt>首次候選時間</dt><dd>{ambush.firstCandidateTime===null?'—':ambush.firstCandidateTime.toFixed(2)+' 秒'}</dd></div>
+     <div><dt>累計最終傷害</dt><dd>—</dd></div>
+     <div><dt>DPS・最高一擊・占比</dt><dd>—</dd></div>
+    </dl><details><summary>展開候選命中（{ambush.events.length} 筆）</summary><ul>{ambush.events.slice(0,120).map(e=><li key={e.id}>{e.time.toFixed(2)} 秒　目標 {Number(e.targetId.split(':').at(-1))+1}　傷害輸入 <CompactNumber value={e.rawOperand}/></li>)}</ul>{ambush.events.length>120&&<p>僅顯示前 120 筆；合計包含全部候選。</p>}</details>
+  </section>}
+  {bleed?.status==='known'&&<section className="dummy-box" aria-label="迴旋斬出血試算"><h4>迴旋斬・出血</h4><p>只看本招直擊、固定每半秒一次結算，不含其他出血及石化。以下為條件試算，不併入總傷害。</p>
+     <dl className="dummy-source-summary"><div><dt>試算累計傷害</dt><dd><CompactNumber value={bleed.estimateSubtotal}/></dd></div><div><dt>試算最高一擊</dt><dd><CompactNumber value={Math.max(...bleed.rows.map(e=>e.predictedRaw))}/></dd></div><div><dt>開始造成傷害</dt><dd>{bleed.rows[0]?.time.toFixed(2)} 秒</dd></div><div><dt>出血次數</dt><dd>{bleed.rows.length}</dd></div></dl>
+     <details><summary>展開出血明細</summary><ul>{bleed.rows.slice(0,120).map((e,i)=><li key={i}>{e.time.toFixed(2)} 秒　目標 {Number(e.targetId.split(':').at(-1))+1}　<CompactNumber value={e.predictedRaw}/></li>)}</ul></details>
+  </section>}
   <div className="dummy-report-after-notes">
   <p className="loadout-effects">依目前配裝估算，非遊戲實測。預設角色與目標滿血、木樁不反擊；未支援的特效不計入。</p>
   <details className="dummy-detail"><summary>本次模型條件、卡片與來源說明</summary>
@@ -144,7 +178,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   </div>
   </details>
   </div>
-  {single&&<div role="status"><p>傷害估算（非遊戲實測） · {modelMode==='jerry'?'Jerry':'HANS 先行參考'}</p><p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p></div>}
+  {single&&<div role="status"><p>傷害估算（非遊戲實測）{import.meta.env.VITE_JERRY_PRIVATE_SITE!=='1'&&(' · '+(modelMode==='jerry'?'Jerry':'HANS 先行參考'))}</p>{import.meta.env.VITE_JERRY_PRIVATE_SITE!=='1'&&<p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p>}</div>}
   {pair&&<div role="status">
    <p>傷害估算（非遊戲實測）</p>
    <p>全場 DPS：Jerry <CompactNumber value={pair.jerry.allDps}/>／參考 <CompactNumber value={pair.reference.allDps}/></p>

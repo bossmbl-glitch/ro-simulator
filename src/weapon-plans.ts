@@ -1,4 +1,5 @@
 import type {Equipment,Stage} from './types.ts';
+import type {ReleaseBundle} from './game-release-data.ts';
 import {parts,characterCardMetrics,type CardOption} from './card-loadout.ts';
 import {isTwoHandedGear,type OneHandGrip} from './equipment-stats.ts';
 import {activeLoadoutGearSets,evaluateLoadoutGear,loadoutGearScores,totalGearMetrics,type LoadoutGear} from './loadout-equipment.ts';
@@ -85,7 +86,7 @@ export function socketLayout(draft:Pick<WeaponPlan,'off'|'extra'>,twoHandedMain:
 }
 
 export function resolveEquipment(draft:WeaponPlan,gearItems:Map<number,Equipment>,byKey:Map<string,CardOption>,
- stages:Map<string,Stage>,gearClass:'magic'|'ranged'|'melee'){
+ stages:Map<string,Stage>,gearClass:'magic'|'ranged'|'melee',latestMechanics?:ReleaseBundle){
  const {gearLoadout={},equipmentGs={},selected,required:requiredCards={},locked,off}=draft;
  const mainGear = gearItems.get(gearLoadout.main?.itemId ?? -1);
  const twoHandedMain = !!mainGear && isTwoHandedGear(mainGear);
@@ -103,7 +104,7 @@ export function resolveEquipment(draft:WeaponPlan,gearItems:Map<number,Equipment
  const equippedGear = layout.map(part=>{
   const gear = part.blocked ? undefined : gearLoadout[part.partKey];
   const item = gearItems.get(gear?.itemId ?? -1);
-  const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip) : null;
+  const result = item && gear ? evaluateLoadoutGear(item,gear,stages,gearClass,grip,undefined,latestMechanics) : null;
   const cardGs = part.holes.reduce((sum,hole)=>sum+(hole.current?.gs ?? 0),0);
   const gearScores = loadoutGearScores(result,gear?.actualGs,cardGs);
   const scores = item ? gearScores : part.blocked ? undefined : equipmentGs[part.partKey];

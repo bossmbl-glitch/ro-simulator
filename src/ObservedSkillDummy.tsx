@@ -1,4 +1,5 @@
 import {CompactNumber} from './CompactNumber';
+import {sharedSceneLabel,type SharedDummyScene} from './dummy-preferences';
 import {useState} from 'react';
 import {runObservedSkillWithAutomaticReference,type ObservedAutomaticReference} from './effect-v3-observed-reference';
 import ObservedV3AutomaticReference from './ObservedV3AutomaticReference';
@@ -28,20 +29,21 @@ const labels:Record<Field,string>={
 };
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
-type Props={job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill?:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
+const sharedFields:Field[]=['duration','targetCount','targetsHit','radius'];
+type Props={embeddedAdvanced?:boolean;sharedScene?:SharedDummyScene|null;job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill?:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
 export default function ObservedSkillDummy(props:Props){
  // Remount synchronously on any captured role/loadout/source/version change.
  // The parent must supply the complete current role/equipment identity, including
  // configurations that happen to have the same aggregate panel values.
- const key=JSON.stringify([props.captureIdentity,props.job,props.cardStep,props.selected,
+ const key=JSON.stringify([props.sharedScene,props.captureIdentity,props.job,props.cardStep,props.selected,
   props.equippedSlots?.map(s=>[s.slotId,s.card.key]),props.cards.map(c=>c.key),
   props.panel,props.records[props.job],props.selectedSkill,props.modelMode,props.catalog?.source?.sha256,
   props.catalogError,props.skillRows]);
  return <ObservedSkillDummyCapture key={key} {...props}/>;
 }
-function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,equippedSlots,captureIdentity}:Props){
+function ObservedSkillDummyCapture({embeddedAdvanced=false,sharedScene,job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,equippedSlots,captureIdentity}:Props){
  const skill=selectedSkill;
- const [manualOpen,setManualOpen]=useState(false);
+ const [manualOpen,setManualOpen]=useState(embeddedAdvanced);
  const [comparison,setComparison]=useState<ObservedComparison>('rules');
  const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
   duration:'30',gap:'',targetCount:'1',targetsHit:'1',radius:'0',crit:String(panel.crit),critMultiplier:String(panel.critMult),
@@ -61,16 +63,18 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
  const skills=selectableDummySkills(skillRows);
  const linked=skills.find(s=>s.id===skill),selected=linked&&!linked.blocked?linked.skill:null;
  function invalidate(){setConfirmed(false);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}
- const other=Number(values.targetsHit)>1;
- const required=(Object.keys(labels) as Field[]).filter(k=>other||!['otherNormal','otherCritical'].includes(k));
+ const controlled=sharedScene!==undefined;
+ const invalidShared=controlled&&!sharedScene;
+ const other=controlled?(sharedScene?.targetsHit??0)>1:Number(values.targetsHit)>1;
+ const required=(Object.keys(labels) as Field[]).filter(k=>(!controlled||!sharedFields.includes(k))&&(other||!['otherNormal','otherCritical'].includes(k)));
  const missing=required.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
   setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation();
-  if(!catalog||!selected||!confirmed||missing.length)return;
+  if(!catalog||!selected||!confirmed||missing.length||invalidShared)return;
   const numbers=Object.fromEntries(required.map(k=>[k,Number(values[k])])) as Record<Field,number>;
   if(!other){numbers.otherNormal=0;numbers.otherCritical=0;}
   try{
-   const scene={...numbers,primaryBoss,burnCrit};
+   const scene:ObservedScene={...numbers,...(sharedScene?{duration:sharedScene.duration,targetCount:sharedScene.targetCount,targetsHit:sharedScene.targetsHit,radius:sharedScene.radius,primaryBoss:sharedScene.primaryBoss}:{primaryBoss}),burnCrit};
    const args=[catalog,job,skill,scene,cards,cardStep,confirmed,comparison] as const;
    const binding=!!captureIdentity&&!!equippedSlots&&equippedSlots.length===cards.length&&equippedSlots.every((slot,i)=>slot.card===cards[i]);
    const autoInput=binding?{binding:'same-current-capture-selection' as const,catalog,job,skillId:skill,scene,slots:equippedSlots!,selected:slotKeys,cardStep,confirmed,comparison}:null;
@@ -99,33 +103,33 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
   {linked?.blocked&&<p role="status">目前天賦未選此技能，不提供傷害試算。</p>}
   {selected&&<p className="dummy-selected-skill"><strong>{localizedSkillName(selected)}</strong> · Lv.1</p>}
   <details className="dummy-manual-calibration" open={manualOpen} onToggle={e=>setManualOpen(e.currentTarget.open)}>
-   <summary>進階：手動實測校正（選用）</summary>
-   <p>僅供已有遊戲實測資料的玩家校正模型，非一般試算必填。</p>
-  <label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
+   <summary>{embeddedAdvanced?'輸入實測命中資料':'進階：手動實測校正（選用）'}</summary>
+   <p>僅供已有遊戲實測資料的玩家校正模型，非一般試算必填。</p>{controlled&&<p role="status">{sharedScene?'沿用上方戰鬥環境：'+sharedSceneLabel(sharedScene)+'。請填同玩法、同目標的實測單次傷害。':'戰鬥環境未確認，請先修正上方設定。'}</p>}
+  {import.meta.env.VITE_JERRY_PRIVATE_SITE!=='1'&&<label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
    <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
-  </select></label>
+  </select></label>}
   {comparison==='card-parameters'&&<p>只比較已核對的既有卡片數值與 HANS 公開 12/29 參數；兩欄使用相同參考 v2 行為及實測直傷、間隔和條件。不推定 Jerry 新規則或實戰 DPS。</p>}
   <details className="dummy-detail dummy-observed-evidence"><summary>模型範圍與來源限制</summary>
    <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型，僅計算所選版本；同條件雙側才作比較。這不是該技能的自動傷害公式；已選天賦僅為模擬配點；不推算遊戲實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
    {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   </details>
   <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
-  <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>
+  <div className="loadout-fields dummy-fields">{basic.filter(k=>(!controlled||!sharedFields.includes(k))&&(other||!['otherNormal','otherCritical'].includes(k))).map(input)}</div>
   <details><summary>面板與受擊條件（必須核對）</summary>
    <p>已預填可讀的角色模擬面板，仍須自行核對。無受擊時請填受擊間隔、傷害皆 0。</p>
    <div className="loadout-fields dummy-fields">{advanced.map(input)}</div>
-   <label className="dummy-check"><input type="checkbox" checked={primaryBoss} onChange={e=>{setBoss(e.target.checked);invalidate()}}/>主目標為首領</label>
+   {!controlled&&<label className="dummy-check"><input type="checkbox" checked={primaryBoss} onChange={e=>{setBoss(e.target.checked);invalidate()}}/>主目標為首領</label>}
    <label className="dummy-check"><input type="checkbox" checked={burnCrit} onChange={e=>{setBurnCrit(e.target.checked);invalidate()}}/>燃燒採用已填暴擊倍率（模型選項）</label>
   </details>
   {missing.length>0&&<p>待填：{missing.map(k=>labels[k]).join('、')}</p>}
-  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
-  <button type="button" className="loadout-primary" disabled={!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
+  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={invalidShared||!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境{sharedScene&&'（'+sharedSceneLabel(sharedScene)+'）'}</label>
+  <button type="button" className="loadout-primary" disabled={invalidShared||!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
   {error&&<p role="alert">{error}</p>}
   </details>
   </div>
   <div className="dummy-observed-results">
    <h3>傷害結果</h3>
-   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'未選此技能':manualOpen?'尚未試算':'完整 DPS 尚待補齊'}</strong>{skill&&!linked?.blocked&&<p>單次傷害估算與完整戰報分開，未確認的觸發條件不計入 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'有實測資料時可展開進階校正。'}</p></div>}
+   {!embeddedAdvanced&&!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'未選此技能':manualOpen?'尚未試算':'完整 DPS 尚待補齊'}</strong>{skill&&!linked?.blocked&&<p>單次傷害估算與完整戰報分開，未確認的觸發條件不計入 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'有實測資料時可展開進階校正。'}</p></div>}
   {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>

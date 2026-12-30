@@ -1,5 +1,7 @@
 import {displayCardScore,displayCappedPlus,displayCardEffects,displayCardPlusLimit} from './latest-card-math';
 import {latestHellGearDisplay} from './latest-hell-gear-display';
+import {releaseHell5AffixExample} from './game-release-rules';
+import {JERRY_REFERENCE_CHECKPOINT} from './jerry-reference-checkpoint';
 import {SITE_BUILD_VERSION} from './site-build-version';
 import {CatalogOfficialArtwork} from './CatalogOfficialArtwork';
 import {catalogArtworkCandidates} from './catalog-artwork-display';
@@ -64,7 +66,7 @@ import {GearSetGuide} from './GearSetGuide';
 import {EquipmentDifficulty} from './EquipmentDifficulty';
 import {PrivateUpdates} from './PrivateUpdates';
 import {GameReleaseData} from './GameReleaseData';
-import {loadReleaseIndex,loadReleasePack,type ReleaseBundle,type ReleaseCatalogKind} from './game-release-data';
+import {loadReleaseIndex,loadReleasePack,type ReleaseBundle,type ReleaseCatalogKind,type GameReleaseSnapshot} from './game-release-data';
 import {frozenJerryReference,frozenJerryCatalogBundle} from './jerry-reference-checkpoint';
 import {checkpointCardCoverage} from './checkpoint-card-coverage';
 import {GameAnnouncements} from './GameAnnouncements';
@@ -266,6 +268,7 @@ function App(){
  const [legacyCatalog,setLegacyCatalog]=useState<Catalog|null>(null);
  const [latestCatalog,setLatestCatalog]=useState<Catalog|null>(null);
  const [latestMechanics,setLatestMechanics]=useState<ReleaseBundle|null>(null);
+ const [latestSnapshot,setLatestSnapshot]=useState<GameReleaseSnapshot|null>(null);
  const privateDisplay=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1';
  const [releaseBrowse,setReleaseBrowse]=useState(false);
  const releaseBrowseKind:Partial<Record<Page,ReleaseCatalogKind>>={items:'items',cards:'cards',stages:'stages',skills:'skills',talents:'talents',sets:'gearSets','gear-difficulty':'items','card-loadout':'cards',balance:'mechanics',events:'mechanics',notes:'mechanics',combat:'mechanics'} as Partial<Record<Page,ReleaseCatalogKind>>;
@@ -327,7 +330,7 @@ function App(){
    const latest=structuredClone(bundle['public/data/catalog.json']) as Catalog;
    const augmented=addRaidSources(latest,bundle['src/data/hans-raids.json']);
    if(augmented.items.length!==latest.items.length+45||augmented.cards.length!==482)throw Error('遊戲資料不完整');
-   if(!ac.signal.aborted){setLatestMechanics(bundle);setLatestCatalog(augmented);}
+   if(!ac.signal.aborted){setLatestSnapshot(snapshot);setLatestMechanics(bundle);setLatestCatalog(augmented);}
   })().catch(()=>{if(!ac.signal.aborted)setError('遊戲資料載入失敗，請重新整理。')});
   return ()=>ac.abort();
  },[]);
@@ -388,6 +391,7 @@ function App(){
  const stages=useMemo(()=>new Map((catalog?.stages||[]).map(x=>[x.id,x])),[catalog]);
  const monsters=useMemo(()=>new Map((catalog?.monsters||[]).map(x=>[x.id,x])),[catalog]);
  const items=useMemo(()=>new Map((catalog?.items||[]).map(x=>[x.id,x])),[catalog]);
+ const roleGearItems=useMemo(()=>privateDisplay&&latestCatalog?new Map([...items,...latestCatalog.items.filter(item=>item.sources.some(s=>s.hell5===true&&s.verificationState==='official')).map(item=>[item.id,item] as const)]):items,[items,privateDisplay,latestCatalog]);
  const cardVariants=useMemo(()=>catalog?catalogCardVariants(catalog.cards,catalog.lapRules):[],[catalog]);
  const cards=useMemo(()=>new Map(cardVariants.map(card=>[card.id,card])),[cardVariants]);
  const lookupIndex=useMemo(()=>catalog?buildLookupIndex(catalog,cardVariants,raids.map(raid=>({...raid,href:raidUrl(raid.id)}))):null,[catalog,cardVariants]);
@@ -659,8 +663,8 @@ function App(){
      </span>}{!privateDisplay&&releaseBrowseKind[state.page]&&<button type="button" className="search-more release-entry" aria-expanded={releaseBrowse} onClick={()=>{if(state.detail)navigate({detail:null},false,true);setReleaseBrowse(v=>!v)}}>{releaseBrowse?'返回現有圖鑑／試算':'查看遊戲版本資料'}</button>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
     {!cardPage&&sectionNavigation}
 
-    {!privateDisplay&&releaseBrowse&&releaseBrowseKind[state.page]?<GameReleaseData key={state.page} initialKind={releaseBrowseKind[state.page]}/>:state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout latestMechanics={privateDisplay?latestMechanics??undefined:undefined} latestCards={privateDisplay?latestCatalog?.cards:undefined} cards={cardVariants} gearItems={items} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
-     lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId} latestSets={latestSets}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
+    {!privateDisplay&&releaseBrowse&&releaseBrowseKind[state.page]?<GameReleaseData key={state.page} initialKind={releaseBrowseKind[state.page]}/>:state.page==='private-updates'?(catalog?<PrivateUpdates rules={catalog.lapRules} items={items} stages={stages} cards={cardVariants}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-market'?(catalog?<CardMarket cards={cardVariants} rules={catalog.lapRules} stages={stages}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='card-loadout'?(catalog?<CardLoadout latestSnapshot={privateDisplay?latestSnapshot:undefined} latestMechanics={privateDisplay?latestMechanics??undefined:undefined} latestCards={privateDisplay?latestCatalog?.cards:undefined} cards={cardVariants} gearItems={roleGearItems} gearArtwork={item=><Artwork kind="item" entity={item}/>} gearHandoff={gearHandoff} onConsumeGearHandoff={()=>setGearHandoff(null)} favoritesState={favoritesState} onFavoritesChanged={refreshFavorites} stages={stages} rules={catalog.lapRules}
+     lap={state.lap} job={state.gsJob} onContext={(lap,gsJob)=>navigate({lap,gsJob},false,true)}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='gear-difficulty'?(catalog?<EquipmentDifficulty items={[...items.values()]} stages={stages} latestMechanics={displayMechanics} privateCurrent={privateDisplay}/>:<p role="status">{error||'讀取中…'}</p>):state.page==='combat'?<CombatGuide/>:state.page==='sets'?<GearSetGuide key={state.setId} target={state.setId} latestSets={latestSets}/>:state.page==='events'?<GameNotes standalone/>:state.page==='notes'?<GameAnnouncements/>:state.page==='balance'?<BalanceHistory/>:state.page==='talents'?<TalentSimulator jobId={state.tj} token={state.tb} packed={state.t} onRoute={(tj,tb,t,replace=false)=>navigate({tj,tb,t,page:'talents'},false,replace)}/>:state.page==='skills'?<SkillsEncyclopedia jobId={state.skillJob} rank={state.skillRank} query={state.query} selectedId={state.skillId} onChange={(patch,replace=true)=>navigate(patch,false,replace)}/>:<>
     {error&&<div className="empty-state">{error}</div>}
     {!catalog&&!error&&<div className="empty-state">讀取中…</div>}
     {catalog&&<>
@@ -1257,6 +1261,7 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
  const difficulty=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  const extraChoices=difficultyAffixOptions(item,option,grip);
  const latest=option?.hell5&&latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
+ const hell5Example=latest&&latestMechanics?releaseHell5AffixExample(JERRY_REFERENCE_CHECKPOINT.version,latestMechanics,10,1):null;
  const fixed=latest?.fixed??fixedEquipmentEffects(item,option);
  const base=latest?.base??(option?equipmentBaseStats(item,option,quality):[]);
  const affixes=equipmentAffixPools(item,option,grip);
@@ -1274,7 +1279,7 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
    </div>}
    <div className="equipment-detail-actions">
     {favorite&&<button type="button" className="search-more" aria-pressed={!!favorited} disabled={!!favoritesState.error} onClick={()=>onFavorite(favorite,!favorited)}>{favorited?'已收藏（移除）':'收藏此版本'}</button>}
-    {option&&!option.hell5&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
+    {option&&(!option.hell5||!!(latestMechanics&&latestHellGearDisplay(item,latestMechanics)))&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
    </div>
    {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
    {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
@@ -1287,6 +1292,7 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
    {item.slot==='weapon'&&<WeaponElementForgeNote item={item}/>}
    {option?.enhanced&&<p className="stage-lap-note">依有效 Tier 11、整件 ×1.08 估算，額外詞綴隨機。{option.enhancedChapter===4&&'第四章強化版實際取得待確認。'}</p>}
    <h3 className="sheet-section">取得方式</h3><DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail} equipment raidDifficulty={option?.raid?option.difficulty??0:undefined}/>
+   {hell5Example&&<section className="stage-lap-note difficulty-affix-preview" aria-label="地獄Ⅴ額外難度詞綴"><h3>地獄Ⅴ額外難度詞綴</h3><p>隨機詞綴 ×2.3，顯示倍率 ×1.13。以下為單手倍率 1 的顯示示例，不代表每件裝備都會有這些詞綴。</p><div className="bonus-list"><span>STR +{hell5Example.displayPrimary}</span><span>HP +{Number(hell5Example.displayHp.toFixed(2))}</span><span>護甲 +{Number(hell5Example.displayArmor.toFixed(2))}</span><span>暴擊率 +{Number(hell5Example.displayCritPercent.toFixed(3))}%</span></div></section>}
    {difficulty&&<section className="stage-lap-note difficulty-affix-preview" aria-label="額外難度詞綴">
     <h3>額外難度詞綴</h3>
     <p className="difficulty-affix-version">{difficulty.name} · 整件 ×{difficulty.multiplier} · 額外詞綴 ×{difficulty.affixMultiplier}</p>

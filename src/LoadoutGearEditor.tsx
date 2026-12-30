@@ -1,6 +1,8 @@
 import {useState,type ReactNode} from 'react';
 import {Check,Search,Shield} from 'lucide-react';
 import type {Equipment,Stage} from './types';
+import type {ReleaseBundle} from './game-release-data';
+import {latestHellGearDisplay} from './latest-hell-gear-display';
 import {equipmentVersionOptions,formatEquipmentTiers,TIER_FILTER_OPTIONS,type GearTierOption} from './tier';
 import {BD1_NEW_SOURCE,dropOptions,dropPatch,isBoundlessNewEquipment} from './equipment-drops';
 import {sourceChapterMatches} from './stage-chapter';
@@ -15,7 +17,7 @@ import type {GsClass} from './equipment-gs';
 import {skillDamageAffixNames} from './skill-affix';
 
 type Props = {
- label:string; choices:Equipment[]; gear?:LoadoutGear; item?:Equipment; stages:Map<string,Stage>;
+ latestMechanics?:ReleaseBundle;label:string; choices:Equipment[]; gear?:LoadoutGear; item?:Equipment; stages:Map<string,Stage>;
  job:GsClass; grip:OneHandGrip; scores:ReturnType<typeof loadoutGearScores>; cardGs:number; artwork:(item:Equipment)=>ReactNode; onChange:(next:LoadoutGear|undefined)=>void;
 };
 const preferredVersion = (versions:GearTierOption[]) => versions.filter(version=>!version.enhanced).at(-1)??versions.at(-1);
@@ -88,7 +90,7 @@ function GearAffixPicker({options,gear,multiplier,hasDifficulty,onChange}:{
  </div>;
 }
 
-export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,scores,cardGs,artwork,onChange}:Props) {
+export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stages,job,grip,scores,cardGs,artwork,onChange}:Props) {
  const [query,setQuery]=useState('');
  const [weapon,setWeapon]=useState('all');
  const [tier,setTier]=useState('all');
@@ -96,20 +98,20 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
  const [limit,setLimit]=useState(12);
  const weaponTypes=weaponOptions(choices,'all');
  const weaponFilter=weaponTypes.some(([key])=>key===weapon)?weapon:'all';
- const versions=item ? loadoutGearVersions(item,stages) : [];
- const result=item && gear ? evaluateLoadoutGear(item,gear,stages,job,grip) : null;
+ const versions=item ? loadoutGearVersions(item,stages,latestMechanics) : [];
+ const result=item && gear ? evaluateLoadoutGear(item,gear,stages,job,grip,undefined,latestMechanics) : null;
  const currentPanelGs=matchingGearPanelGs(result,gear?.actualGs);
  const combined=totalGearMetrics(result ? [result.effects] : []);
  const pickupFactor=combined.get('pickupRadiusFactor');
  if (pickupFactor!==undefined) combined.set('pickupRadius%',pickupFactor*100);
  combined.delete('pickupRadiusFactor');
  const combinedStats=[...combined].filter(([,value])=>value!==0);
- const affixOptions=item ? loadoutAffixOptions(item,result?.version,grip) : null;
+ const affixOptions=item&&!result?.version?.hell5 ? loadoutAffixOptions(item,result?.version,grip) : null;
  const drop=dropPatch(source,'all');
  const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')&&
   (source!==BD1_NEW_SOURCE||isBoundlessNewEquipment(option.id))).flatMap(option=>{
-  const available=loadoutGearVersions(option,stages);
-  const sourced=source==='all'||source===BD1_NEW_SOURCE?available:equipmentVersionOptions(option,stages,undefined,
+  const available=loadoutGearVersions(option,stages,latestMechanics);
+  const sourced=drop.raidDifficulty==='6'?available.filter(v=>v.hell5===true):source==='all'||source===BD1_NEW_SOURCE?available:equipmentVersionOptions(option,stages,undefined,
    entry=>(drop.source==='all'||entry.sourceType===drop.source)&&sourceChapterMatches(entry,drop.stageChapter,stages),drop.raidDifficulty);
   const matching=sourced.filter(version=>tier==='all'||String(version.tier)===tier);
   return matching.length || !available.length&&source==='all'&&(tier==='all'||tier==='unknown')
@@ -144,7 +146,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
       const selected=option.id===item?.id;
       const base=preferredVersion(matching);
       const meta=[weaponLabel(option),formatEquipmentTiers(matching)||'等級未確認'].filter(Boolean).join(' · ');
-      const effects=fixedEquipmentEffects(option,base).slice(0,2);
+      const effects=(base?.hell5&&latestMechanics?latestHellGearDisplay(option,latestMechanics)?.fixed??[]:fixedEquipmentEffects(option,base)).slice(0,2);
       return <li key={option.id}>
        <button type="button" aria-pressed={selected} onClick={()=>choose(option,matching)}>
         <span className="loadout-gear-icon" aria-hidden="true">{artwork(option)}</span>
@@ -198,6 +200,7 @@ export function LoadoutGearEditor({label,choices,gear,item,stages,job,grip,score
        {levels(MAX_STARS,'★')}
       </select></label>}
      </div>
+     {result?.version?.hell5&&<p className="loadout-effects">地獄Ⅴ：未強化裝備的固定能力已收錄。精煉、升星、隨機詞綴的數值須依實際面板填寫，不自動套用舊規則。</p>}
      {result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
      {affixOptions&&(affixOptions.ordinary.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}

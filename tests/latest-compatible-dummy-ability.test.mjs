@@ -1,0 +1,24 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import index from '../public/data/game-releases/index.json' with {type:'json'};
+import {frozenJerryCatalogBundle,frozenJerryReference} from '../src/jerry-reference-checkpoint.ts';
+import {createLatestRoleCardOptions} from '../src/latest-role-card-options.ts';
+import {latestCompatibleDummyAbility} from '../src/latest-compatible-dummy-ability.ts';
+import {dummyCardAbility} from '../src/dummy-v2-engine.ts';
+const snapshot=frozenJerryReference(index);
+const read=k=>{const raw=gunzipSync(readFileSync('public/data/game-releases/'+snapshot.packs[k].file));assert.equal(createHash('sha256').update(raw).digest('hex'),snapshot.packs[k].sha256);return JSON.parse(raw);};
+const bundle=frozenJerryCatalogBundle(snapshot,read('catalog'),read('mechanics')),table=createLatestRoleCardOptions(snapshot,bundle,'guillotine_cross');
+test('preserve identical ranks only, changed params excluded fail-closed',()=>{
+ assert.equal(table.status,'ready');
+ const eligible=table.options.filter(c=>dummyCardAbility(c,table.rules.cardStep));
+ const matched=eligible.filter(c=>latestCompatibleDummyAbility(c,table.rules.cardStep,bundle));
+ assert.ok(matched.length>0);assert.ok(matched.length<eligible.length);
+ const c=matched[0],original=latestCompatibleDummyAbility(c,table.rules.cardStep,bundle);
+ const id=c.card.id%table.rules.cardStep;
+ assert.deepEqual(original,dummyCardAbility(c,table.rules.cardStep));
+ const changed=structuredClone(bundle),row=changed['src/data/hans-card-abilities.json'][id].levels[original.level-1],key=Object.keys(row)[0];row[key]+=1;
+ assert.equal(latestCompatibleDummyAbility(c,table.rules.cardStep,changed),undefined);
+ assert.equal(latestCompatibleDummyAbility(c,table.rules.cardStep,undefined),undefined);
+ console.log('compatible',matched.length,'of',eligible.length);
+});

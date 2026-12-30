@@ -1,4 +1,6 @@
 import type {Equipment,Stage} from './types.ts';
+import type {ReleaseBundle} from './game-release-data.ts';
+import {latestHellGearDisplay} from './latest-hell-gear-display.ts';
 import type {Coefficients} from './difficulty-rule-comparison.ts';
 import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
@@ -41,8 +43,9 @@ export function observedGearVersion(item:Equipment,version:GearTierOption){
  const observed=JERRY_OBSERVED_GEAR[item.id];
  return !!observed&&gearVersionKey(observed)===gearVersionKey(version);
 }
-export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>){
- const options = [...equipmentVersionOptions(item,stages).filter(x=>!x.hell5),...equipmentEnhancedPreviews(item)];
+export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>,latestMechanics?:ReleaseBundle){
+ const verifiedHell=latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
+ const options = [...equipmentVersionOptions(item,stages).filter(x=>!x.hell5||!!verifiedHell),...equipmentEnhancedPreviews(item)];
  const observed=JERRY_OBSERVED_GEAR[item.id];
  if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
  return options;
@@ -76,8 +79,16 @@ export function resolveLoadoutAffix(entry:string,options:ReturnType<typeof loado
  return {name:found?.name ?? line.slice(1),text:found?.value ? found.name+' +'+found.value+found.unit : undefined};
 }
 
-export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients) {
- const version=loadoutGearVersions(item,stages).find(option=>gearVersionKey(option)===gear.version);
+export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients,latestMechanics?:ReleaseBundle) {
+ const version=loadoutGearVersions(item,stages,latestMechanics).find(option=>gearVersionKey(option)===gear.version);
+ if(version?.hell5){
+  const reference=latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
+  const observed=new Map<string,string>();
+  for(const [key,label] of gearPanelStatFields){const value=gear.panelStats?.[key];if(value!==undefined)observed.set(key,label+' +'+value);}
+  if(gear.panelVit!==undefined)observed.set('vit','VIT +'+gear.panelVit);
+  const fixed=reference&&gear.refine===0&&gear.stars===0?[...reference.base,...reference.fixed]:[];
+  return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:undefined,partial:true,effects:[...fixed.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
+ }
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
  const affixOptions=loadoutAffixOptions(item,version,grip,undefined,coefficients);

@@ -1,0 +1,40 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';
+import index from '../public/data/game-releases/index.json' with {type:'json'};import {frozenJerryReference} from '../src/jerry-reference-checkpoint.ts';import {prepareLatestNullBaseSkills} from '../src/latest-null-base-skill-reference.ts';
+const s=frozenJerryReference(index),raw=gunzipSync(readFileSync('public/data/game-releases/'+s.packs.profession.file));assert.equal(createHash('sha256').update(raw).digest('hex'),s.packs.profession.sha256);
+const p=JSON.parse(raw),m=prepareLatestNullBaseSkills(s,p);assert.ok(m);
+const base={ownerJobConfirmed:true,eventConfirmed:true,ordinaryModeConfirmed:true,activeWindowConfirmed:true};
+test('all 20 registered missing-base skills preserve unknown damage and source',()=>{assert.equal(m.ids.length,20);for(const id of m.ids){let x=m.describe(id);assert.equal(x.registeredBase,null);assert.equal(x.dps,null);assert.equal(x.sourceVersion,'0.28.31');}});
+test('relative observed skill events and support effects are not synthesized DPS',()=>{
+ const run=(id,extra={})=>m.evaluate({id,...base,...extra});
+ assert.equal(run('bowling_bash',{basisConfirmed:true,basis:100,targetConfirmed:true}).result.secondaryHit,60);
+ assert.equal(run('charge_attack',{rideConfirmed:true}).result.maximumMultiplier,2);
+ assert.equal(run('charge_attack',{rideConfirmed:true}).result.distanceCurve,null);
+ assert.equal(run('heal',{basisConfirmed:true,basis:100,targetUndead:true,maxHp:1000}).result.relativeHit,200);
+ assert.equal(run('heal',{basisConfirmed:true,basis:100,targetUndead:true,maxHp:1000}).result.extraHealGrant,50);
+ assert.equal(run('auto_guard',{shieldEquipped:true,roll:.1}).result.blocked,true);
+ assert.equal(run('auto_guard',{shieldEquipped:false,roll:.1}).status,'unknown');
+ assert.equal(run('chemical_protection').result.incomingReduction,.12);
+ assert.equal(run('concentration').result.agiBonus,.12);assert.equal(run('endure').result.incomingReduction,.24);assert.equal(run('impositio').result.damageBonus,.1);
+ assert.equal(run('detecting',{targetConfirmed:true,targetIds:['a','b','c']}).result.incomingIncrease,.2);
+ assert.equal(run('divest_weapon',{targetConfirmed:true,targetIds:['a','b']}).result.outgoingReduction,.35);
+ assert.equal(run('divest_weapon',{targetConfirmed:true,targetIds:['a','b','c']}).status,'unknown');
+ assert.equal(run('heal').status,'unknown');assert.equal(run('endure',{activeWindowConfirmed:false}).status,'unknown');assert.equal(run('impositio').dps,null);
+});
+test('mutated source wording and non-current archive fail closed',()=>{let x=structuredClone(p);x['public/data/skills.json'].skills.find(s=>s.id==='endure').description='傷害 100%';assert.equal(prepareLatestNullBaseSkills(s,x),null);assert.equal(prepareLatestNullBaseSkills({...s,version:'0.39.0'},p),null);});
+
+test('second batch keeps buff, conditional and proc semantics separate',()=>{
+ const run=(id,extra={})=>m.evaluate({id,...base,...extra});
+ assert.equal(run('cloaking').result.damageBonus,.2);assert.equal(run('fear_breeze').result.haste,15);assert.equal(run('sn_limit_break').result.haste,10);
+ assert.equal(run('weapon_perfection',{targetBossOrElite:true}).result.combinedMultiplier,null);
+ assert.equal(run('weapon_perfection',{targetBossOrElite:false}).result.bossEliteBonus,0);
+ assert.equal(run('oratio',{targetConfirmed:true,targetIds:['a','b']}).result.initialDamage,null);
+ assert.equal(run('soul_curse',{targetConfirmed:true,targetIds:['a']}).result.incomingIncrease,.15);
+ assert.equal(run('auto_shadow_spell',{eventKind:'skill-hit',sourceEventConfirmed:true,roll:.1}).result.candidateTriggered,true);
+ assert.equal(run('auto_shadow_spell',{eventKind:'basic-attack',sourceEventConfirmed:true,roll:.1}).status,'unknown');
+ assert.equal(run('hindsight',{eventKind:'basic-attack',sourceEventConfirmed:true,roll:.5}).result.candidateTriggered,false);
+ const spirit={summonAttackConfirmed:true,targetConfirmed:true,basisConfirmed:true,basis:100,primaryTargetId:'a',targetIds:['b','c']};
+ assert.deepEqual(run('elemental_spirit',spirit).result.adjacent,[{targetId:'b',damage:50},{targetId:'c',damage:50}]);
+ assert.equal(run('elemental_spirit',{...spirit,targetIds:['a']}).status,'unknown');
+ assert.equal(run('dragon_breath',{targetConfirmed:true,hpRatio:1}).result.fullHpMultiplier,1.3);
+ assert.equal(run('dragon_breath',{targetConfirmed:true,hpRatio:.8}).status,'unknown');
+});

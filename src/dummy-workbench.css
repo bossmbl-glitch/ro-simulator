@@ -29,3 +29,13 @@
 .dummy-acceptance .dummy-empty-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:.5rem;margin:.75rem 0}
 .dummy-acceptance .dummy-empty-metrics>div{background:var(--dummy-raised);border:1px solid var(--dummy-edge);border-radius:8px;padding:.6rem;display:grid;gap:.25rem;color:var(--dummy-muted)}
 .dummy-acceptance .dummy-empty-metrics strong{color:var(--dummy-gold);font-size:1.6rem;font-weight:700}
+
+.dummy-acceptance .dummy-shared-scene .dummy-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:.6rem}
+.dummy-shared-scene .dummy-fields label{min-width:0}
+.dummy-source-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:.6rem;margin:.6rem 0}
+.dummy-source-summary>div{min-width:0;padding:.5rem;border:1px solid #455b68;border-radius:6px;background:#24323f}
+.dummy-source-summary dt{color:#d8c9b0;font-size:.9rem}
+.dummy-source-summary dd{color:#a9c9df;margin:.25rem 0 0;font-size:1rem;font-weight:600;overflow-wrap:anywhere}
+.dummy-talent-event-list details{padding:.55rem;border-bottom:1px solid #455b68}
+.dummy-talent-event-list summary{cursor:pointer;color:#e0c693;white-space:normal;overflow-wrap:anywhere}
+.dummy-talent-event-list summary small{display:block;color:#b5aea0;font-size:.8rem}

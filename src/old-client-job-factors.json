@@ -1,0 +1,970 @@
+{
+  "sourceVersion": "0.28.31",
+  "sourceSHA": "67556f4465a9351d0350f1ca3ec79c2de205be9114319307d5b4d7a85c9fd16b",
+  "sourceUrl": "https://ro.hans-webgametw.com/build/main-BNOcv2PN.hz064db1cf.js",
+  "sourceOffsets": {
+    "jobTable": 3458282,
+    "damagePipeline": 644186,
+    "jobSelection": 3475613
+  },
+  "semantics": {
+    "co": "mode raid ER else ES, fallback M then 1; exact actual job",
+    "K": "index raid0 else1, missing is runtime 1",
+    "S": "applies boss OR elite, otherwise1",
+    "A": "only actual runtime advanced threshold, not inferred from class",
+    "cb": "effective runtime roCB factor 1..2.5 if supplied; baseline explicit1, unknown live",
+    "bossUndeadAndElite": "both apply when boss even if undead false",
+    "normalDamageRoll": "0.9–1.1; midpoint explicitly1",
+    "area": "source soul power includes areaSkillDmg when area tag, other talent area hook separate; current JERRY panel does not directly return areaSkillDmg"
+  },
+  "M": {
+    "swordsman": 1.35,
+    "archer": 1.43,
+    "acolyte": 1.21,
+    "thief": 1.52,
+    "merchant": 1.43,
+    "taekwon": 1.5,
+    "ninja": 1.27,
+    "gunslinger": 1.11,
+    "knight": 1.02,
+    "crusader": 1.29,
+    "wizard": 1.23,
+    "hunter": 1.15,
+    "bard": 1.58,
+    "priest": 1.48,
+    "monk": 1.42,
+    "assassin": 1.47,
+    "rogue": 1.23,
+    "blacksmith": 1.2,
+    "alchemist": 1.14,
+    "star_gladiator": 1.54,
+    "royal_guard": 1.5,
+    "warlock": 1.26,
+    "sorcerer": 1.06,
+    "minstrel": 1.23,
+    "arch_bishop": 1.1,
+    "sura": 1.12,
+    "guillotine_cross": 1.34,
+    "soul_reaper": 1.14,
+    "kagerou": 1.41
+  },
+  "S": {
+    "arch_bishop": {
+      "adoramus": 7.43,
+      "epiclesis": 87.64,
+      "highness_heal": 87.64,
+      "judex": 12.09,
+      "oratio": 12.09
+    },
+    "genetic": {
+      "acid_demonstration": 3.92,
+      "cart_cannon": 10.12,
+      "cart_tornado": 10.12,
+      "hells_plant": 2.75,
+      "mandragora_howl": 2.75,
+      "spore_explosion": 1.04
+    },
+    "guillotine_cross": {
+      "cross_impact": 2.42,
+      "cross_ripper_slasher": 3.92,
+      "dark_claw": 2.42,
+      "poison_smoke": 23.72,
+      "rolling_cutter": 3.92
+    },
+    "kagerou": {
+      "cross_slash": 2.07,
+      "kunai_explosion": 8.43,
+      "kunai_splash": 8.43,
+      "shadow_warrior": 2.07,
+      "spirit_charm": 3.56,
+      "swirling_petal": 3.56
+    },
+    "mechanic": {
+      "arms_cannon": 18.36,
+      "cold_slower": 18.36,
+      "flame_launcher": 10.55,
+      "silver_sniper": 1.89,
+      "vulcan_arm": 1.89
+    },
+    "minstrel": {
+      "great_echo": 57.88,
+      "metallic_sound": 5.34,
+      "reverberation": 1.02,
+      "severe_rainstorm": 9.21
+    },
+    "rebellion": {
+      "crimson_marker": 5.13,
+      "dragon_tail": 1.01,
+      "fire_dance": 6.71,
+      "hammer_of_god": 3.92,
+      "howling_mine": 3.92,
+      "round_trip": 6.71
+    },
+    "royal_guard": {
+      "cannon_spear": 4.01,
+      "earth_drive": 5.17,
+      "genesis_ray": 5.17,
+      "shield_press": 2.43
+    },
+    "shadow_chaser": {
+      "fatal_menace": 11.23,
+      "feint_bomb": 11.23,
+      "reproduce": 8.21,
+      "triangle_shot": 2.42
+    },
+    "sorcerer": {
+      "diamond_dust": 27.45,
+      "elemental_spirit": 1.72,
+      "fire_walk": 27.45,
+      "psychic_wave": 27.05,
+      "vacuum_extreme": 27.05,
+      "varetyr_spear": 1.01
+    },
+    "star_emperor": {
+      "flash_kick": 4.21,
+      "gravity_control": 53.77,
+      "nova_explosion": 1.06,
+      "prominence_kick": 22.76,
+      "star_emperor_advent": 53.77
+    },
+    "sura": {
+      "howling_of_lion": 28.34,
+      "knuckle_arrow": 1.89,
+      "rampage_blaster": 28.34,
+      "skynet_blow": 8.04,
+      "tiger_cannon": 1.13
+    },
+    "warlock": {
+      "comet": 6.15,
+      "crimson_rock": 6.15,
+      "frost_misty": 24.07,
+      "jack_frost": 24.07,
+      "summon_spheres": 17.44,
+      "tetra_vortex": 13.36
+    }
+  },
+  "B": {
+    "gunslinger": {
+      "atk_gun": 3
+    },
+    "rebellion": {
+      "atk_gun": 1.5
+    }
+  },
+  "ER": {
+    "knight": 1.53,
+    "rune_knight": 1.5,
+    "warlock": 1.33,
+    "sorcerer": 1.23,
+    "ranger": 1.18,
+    "priest": 2.22,
+    "arch_bishop": 1.31,
+    "rogue": 1.64,
+    "shadow_chaser": 1.27,
+    "merchant": 1.74,
+    "blacksmith": 1.8,
+    "mechanic": 1.44,
+    "genetic": 1.5,
+    "star_emperor": 1.21,
+    "soul_linker": 1.5,
+    "soul_reaper": 1.71,
+    "gunslinger": 1.8
+  },
+  "K": {
+    "knight": {
+      "atk_twohand": [
+        2,
+        1.45
+      ],
+      "spear_boomerang": [
+        2,
+        1.45
+      ],
+      "atk_lance": [
+        2,
+        1.45
+      ],
+      "sword_dance": [
+        2,
+        1.45
+      ],
+      "auto_counter": [
+        2,
+        1.45
+      ],
+      "magnum": [
+        2,
+        1.45
+      ]
+    },
+    "rune_knight": {
+      "ignition_break": [
+        1.55,
+        1.26
+      ],
+      "wind_cutter": [
+        1.55,
+        1.26
+      ],
+      "spear_boomerang": [
+        1.55,
+        1.26
+      ],
+      "atk_twohand": [
+        1.55,
+        1.26
+      ],
+      "hundred_spear": [
+        1.55,
+        1.26
+      ]
+    },
+    "crusader": {
+      "shield_boomerang": [
+        2,
+        1.3
+      ],
+      "shield_bash": [
+        2,
+        1.3
+      ],
+      "atk_spear": [
+        2,
+        1.3
+      ],
+      "auto_guard": [
+        2,
+        1.3
+      ],
+      "sword_dance": [
+        2,
+        1.3
+      ],
+      "atk_lance": [
+        2,
+        1.3
+      ]
+    },
+    "royal_guard": {
+      "earth_drive": [
+        1.31,
+        1.05
+      ],
+      "genesis_ray": [
+        1.31,
+        1.05
+      ],
+      "shield_boomerang": [
+        1.31,
+        1.05
+      ]
+    },
+    "wizard": {
+      "firebolt": [
+        1,
+        1.7
+      ],
+      "coldbolt": [
+        1,
+        1.7
+      ],
+      "lightning": [
+        1,
+        1.7
+      ]
+    },
+    "warlock": {
+      "firebolt": [
+        1,
+        1.49
+      ],
+      "coldbolt": [
+        1,
+        1.49
+      ],
+      "lightning": [
+        1,
+        1.49
+      ],
+      "crimson_rock": [
+        1,
+        1.49
+      ],
+      "comet": [
+        1,
+        1.49
+      ]
+    },
+    "sage": {
+      "firebolt": [
+        1,
+        1.66
+      ],
+      "coldbolt": [
+        1,
+        1.66
+      ],
+      "lightning": [
+        1,
+        1.66
+      ]
+    },
+    "sorcerer": {
+      "firebolt": [
+        1,
+        1.53
+      ],
+      "coldbolt": [
+        1,
+        1.53
+      ],
+      "lightning": [
+        1,
+        1.53
+      ],
+      "varetyr_spear": [
+        1,
+        1.53
+      ]
+    },
+    "hunter": {
+      "atk_bow": [
+        1.35,
+        1.37
+      ],
+      "arrow_shower": [
+        1.35,
+        1.37
+      ],
+      "blitz_beat": [
+        1.35,
+        1.37
+      ],
+      "double_strafe": [
+        1.35,
+        1.37
+      ],
+      "fire_arrow": [
+        1.35,
+        1.37
+      ]
+    },
+    "ranger": {
+      "arrow_storm": [
+        1.38,
+        1.22
+      ],
+      "atk_bow": [
+        1.38,
+        1.22
+      ],
+      "arrow_shower": [
+        1.38,
+        1.22
+      ],
+      "blitz_beat": [
+        1.38,
+        1.22
+      ],
+      "cluster_bomb": [
+        1.38,
+        1.22
+      ],
+      "aimed_bolt": [
+        1.38,
+        1.22
+      ]
+    },
+    "bard": {
+      "dissonance": [
+        1.5,
+        1.34
+      ],
+      "arrow_vulcan": [
+        1.5,
+        1.34
+      ],
+      "arrow_shower": [
+        1.5,
+        1.34
+      ],
+      "atk_bow": [
+        1.5,
+        1.34
+      ],
+      "double_strafe": [
+        1.5,
+        1.34
+      ]
+    },
+    "minstrel": {
+      "dissonance": [
+        1.11,
+        1.17
+      ],
+      "severe_rainstorm": [
+        1.11,
+        1.17
+      ],
+      "arrow_vulcan": [
+        1.11,
+        1.17
+      ],
+      "arrow_shower": [
+        1.11,
+        1.17
+      ],
+      "reverberation": [
+        1.11,
+        1.17
+      ],
+      "metallic_sound": [
+        1.11,
+        1.17
+      ]
+    },
+    "priest": {
+      "signum_crucis": [
+        2,
+        1.41
+      ],
+      "holy_light": [
+        2,
+        1.41
+      ],
+      "sanctuary": [
+        2,
+        1.41
+      ],
+      "magnus_exorcismus": [
+        2,
+        1.41
+      ]
+    },
+    "arch_bishop": {
+      "signum_crucis": [
+        1.47,
+        1.26
+      ],
+      "adoramus": [
+        1.47,
+        1.26
+      ],
+      "sanctuary": [
+        1.47,
+        1.26
+      ],
+      "epiclesis": [
+        1.47,
+        1.26
+      ],
+      "holy_light": [
+        1.47,
+        1.26
+      ]
+    },
+    "monk": {
+      "finger_offensive": [
+        1.98,
+        1.49
+      ],
+      "atk_knuckle": [
+        1.98,
+        1.49
+      ],
+      "atk_blunt": [
+        1.98,
+        1.49
+      ],
+      "combo_finish": [
+        1.98,
+        1.49
+      ],
+      "signum_crucis": [
+        1.98,
+        1.49
+      ],
+      "asura_strike": [
+        1.98,
+        1.49
+      ]
+    },
+    "sura": {
+      "skynet_blow": [
+        1.21,
+        1.29
+      ],
+      "rampage_blaster": [
+        1.21,
+        1.29
+      ],
+      "finger_offensive": [
+        1.21,
+        1.29
+      ],
+      "asura_strike": [
+        1.21,
+        1.29
+      ],
+      "knuckle_arrow": [
+        1.21,
+        1.29
+      ],
+      "holy_smite": [
+        1.21,
+        1.29
+      ]
+    },
+    "thief": {
+      "fan_of_knives": [
+        1.05,
+        1.05
+      ],
+      "atk_dagger": [
+        1.05,
+        1.05
+      ],
+      "poison_bomb": [
+        1.05,
+        1.05
+      ],
+      "envenom": [
+        1.05,
+        1.05
+      ],
+      "atk_bow": [
+        1.05,
+        1.05
+      ]
+    },
+    "assassin": {
+      "fan_of_knives": [
+        2,
+        1.53
+      ],
+      "venom_knife": [
+        2,
+        1.53
+      ],
+      "grimtooth": [
+        2,
+        1.53
+      ],
+      "atk_dagger": [
+        2,
+        1.53
+      ],
+      "venom_dust": [
+        2,
+        1.53
+      ]
+    },
+    "guillotine_cross": {
+      "rolling_cutter": [
+        1.09,
+        1.07
+      ],
+      "cross_ripper_slasher": [
+        1.09,
+        1.07
+      ],
+      "fan_of_knives": [
+        1.09,
+        1.07
+      ],
+      "venom_knife": [
+        1.09,
+        1.07
+      ]
+    },
+    "rogue": {
+      "fan_of_knives": [
+        2,
+        1.39
+      ],
+      "atk_bow": [
+        2,
+        1.39
+      ],
+      "graffiti": [
+        2,
+        1.39
+      ],
+      "atk_dagger": [
+        2,
+        1.39
+      ]
+    },
+    "shadow_chaser": {
+      "fan_of_knives": [
+        1.46,
+        1.18
+      ],
+      "atk_bow": [
+        1.46,
+        1.18
+      ],
+      "graffiti": [
+        1.46,
+        1.18
+      ],
+      "triangle_shot": [
+        1.46,
+        1.18
+      ],
+      "atk_dagger": [
+        1.46,
+        1.18
+      ],
+      "reproduce": [
+        1.46,
+        1.18
+      ]
+    },
+    "blacksmith": {
+      "axe_tornado": [
+        2,
+        1.41
+      ],
+      "zeny_rain": [
+        2,
+        1.41
+      ],
+      "axe_boomerang": [
+        2,
+        1.41
+      ],
+      "greed": [
+        2,
+        1.41
+      ],
+      "rush_quake": [
+        2,
+        1.41
+      ],
+      "atk_axe2": [
+        2,
+        1.41
+      ]
+    },
+    "mechanic": {
+      "axe_tornado": [
+        1.46,
+        1.2
+      ],
+      "arms_cannon": [
+        1.46,
+        1.2
+      ],
+      "flame_launcher": [
+        1.46,
+        1.2
+      ],
+      "vulcan_arm": [
+        1.46,
+        1.2
+      ],
+      "axe_boomerang": [
+        1.46,
+        1.2
+      ],
+      "atk_axe2": [
+        1.46,
+        1.2
+      ]
+    },
+    "alchemist": {
+      "demonstration": [
+        2,
+        1.37
+      ],
+      "acid_terror": [
+        2,
+        1.37
+      ],
+      "zeny_rain": [
+        2,
+        1.37
+      ]
+    },
+    "genetic": {
+      "demonstration": [
+        1.78,
+        1.28
+      ],
+      "cart_cannon": [
+        1.78,
+        1.28
+      ],
+      "acid_terror": [
+        1.78,
+        1.28
+      ],
+      "cart_tornado": [
+        1.78,
+        1.28
+      ]
+    },
+    "star_gladiator": {
+      "warmth_sun": [
+        2,
+        2
+      ],
+      "full_moon_kick": [
+        2,
+        2
+      ]
+    },
+    "star_emperor": {
+      "warmth_sun": [
+        1.45,
+        1.21
+      ],
+      "prominence_kick": [
+        1.45,
+        1.21
+      ],
+      "full_moon_kick": [
+        1.45,
+        1.21
+      ],
+      "star_emperor_advent": [
+        1.45,
+        1.21
+      ]
+    },
+    "soul_linker": {
+      "tornado_kick": [
+        2,
+        1.49
+      ],
+      "estin": [
+        2,
+        1.49
+      ],
+      "counter_kick": [
+        2,
+        1.49
+      ],
+      "roundhouse": [
+        2,
+        1.49
+      ]
+    },
+    "soul_reaper": {
+      "curse_explosion": [
+        1.66,
+        1.19
+      ],
+      "eswhoo": [
+        1.66,
+        1.19
+      ],
+      "tornado_kick": [
+        1.66,
+        1.19
+      ],
+      "roundhouse": [
+        1.66,
+        1.19
+      ],
+      "counter_kick": [
+        1.66,
+        1.19
+      ],
+      "atk_rod": [
+        1.66,
+        1.19
+      ]
+    },
+    "ninja": {
+      "huuma": [
+        1.01,
+        1.01
+      ],
+      "shuriken": [
+        1.01,
+        1.01
+      ],
+      "atk_shuriken": [
+        1.01,
+        1.01
+      ]
+    },
+    "kagerou": {
+      "kunai_explosion": [
+        1.07,
+        1.16
+      ],
+      "kunai_splash": [
+        1.07,
+        1.16
+      ],
+      "huuma": [
+        1.07,
+        1.16
+      ]
+    },
+    "gunslinger": {
+      "desperado": [
+        1.2,
+        1.2
+      ],
+      "atk_gun": [
+        1.2,
+        1.2
+      ],
+      "spread_attack": [
+        1.2,
+        1.2
+      ],
+      "triple_action": [
+        1.2,
+        1.2
+      ]
+    },
+    "rebellion": {
+      "fire_dance": [
+        1.4,
+        1.26
+      ],
+      "round_trip": [
+        1.4,
+        1.26
+      ],
+      "desperado": [
+        1.4,
+        1.26
+      ]
+    }
+  },
+  "ES": {
+    "merchant": 2.15,
+    "gunslinger": 1.8,
+    "swordsman": 1.64,
+    "taekwon": 1.96,
+    "thief": 2.15,
+    "star_gladiator": 2.31,
+    "knight": 1.52,
+    "crusader": 1.64,
+    "priest": 1.93,
+    "monk": 2.04,
+    "assassin": 1.75,
+    "blacksmith": 1.41,
+    "alchemist": 1.32,
+    "bard": 1.71,
+    "soul_linker": 1.3,
+    "rune_knight": 1.09,
+    "genetic": 1.16,
+    "sorcerer": 1.3,
+    "royal_guard": 1.86,
+    "arch_bishop": 1.37,
+    "shadow_chaser": 1.39,
+    "star_emperor": 1.45,
+    "sura": 1.81,
+    "minstrel": 1.93,
+    "kagerou": 1.83,
+    "soul_reaper": 1.48,
+    "rebellion": 1.25
+  },
+  "A": {
+    "rune_knight": {
+      "bowling_bash": [
+        1.4,
+        1.6
+      ]
+    },
+    "royal_guard": {
+      "grand_cross": [
+        1.4,
+        1.6
+      ]
+    },
+    "warlock": {
+      "storm_gust": [
+        1.4,
+        1.6
+      ]
+    },
+    "sorcerer": {
+      "firebolt": [
+        1.15,
+        1.25
+      ],
+      "coldbolt": [
+        1.15,
+        1.25
+      ],
+      "lightning": [
+        1.15,
+        1.25
+      ]
+    },
+    "ranger": {
+      "blitz_beat": [
+        1.15,
+        1.25
+      ]
+    },
+    "minstrel": {
+      "arrow_vulcan": [
+        1.15,
+        1.25
+      ]
+    },
+    "arch_bishop": {
+      "magnus_exorcismus": [
+        1.4,
+        1.6
+      ]
+    },
+    "sura": {
+      "asura_strike": [
+        1.15,
+        1.25
+      ]
+    },
+    "shadow_chaser": {
+      "back_stab": [
+        1.05,
+        1.1
+      ]
+    },
+    "mechanic": {
+      "cart_revolution": [
+        1.05,
+        1.1
+      ]
+    },
+    "genetic": {
+      "acid_demonstration": [
+        1.05,
+        1.1
+      ]
+    },
+    "star_emperor": {
+      "full_moon_kick": [
+        1.05,
+        1.1
+      ]
+    },
+    "soul_reaper": {
+      "estin": [
+        1.15,
+        1.25
+      ]
+    },
+    "kagerou": {
+      "huuma": [
+        1.15,
+        1.25
+      ]
+    },
+    "rebellion": {
+      "desperado": [
+        1.15,
+        1.25
+      ]
+    }
+  }
+}

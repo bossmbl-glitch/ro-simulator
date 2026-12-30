@@ -20,3 +20,11 @@ export function isDummyPreferences(value:unknown):value is DummyPreferences{
   numeric(p.level,1,30,true)&&numeric(p.jerrySignature,1,100,false,true)&&(p.mode==='raid'||p.mode==='expedition')&&
   [p.boss,p.signature,p.burnCrit].every(v=>typeof v==='boolean')&&(p.ranking==='all'||p.ranking==='primary');
 }
+
+/** Validated shared battle environment. Editor strings stay transient; no save migration. */
+export type SharedDummyScene=Readonly<{mode:'raid'|'expedition';primaryBoss:boolean;targetCount:number;targetsHit:number;radius:number;duration:number}>;
+export function sharedDummyScene(p:Pick<DummyPreferences,'mode'|'boss'|'targetCount'|'targetsHit'|'spread'|'duration'>):SharedDummyScene|null{
+ if((p.mode!=='raid'&&p.mode!=='expedition')||typeof p.boss!=='boolean'||!numeric(p.targetCount,1,12,true)||!numeric(p.targetsHit,1,Number(p.targetCount),true,true)||!numeric(p.spread,0,60)||!numeric(p.duration,1,120))return null;
+ return {mode:p.mode,primaryBoss:p.boss,targetCount:Number(p.targetCount),targetsHit:p.targetsHit===''?Number(p.targetCount):Number(p.targetsHit),radius:Number(p.spread),duration:Number(p.duration)};
+}
+export const sharedSceneLabel=(s:SharedDummyScene)=>[s.mode==='raid'?'團本':'一般遠征',s.primaryBoss?'首領':'一般怪',s.targetCount+' 目標',s.targetsHit+' 每波命中',s.radius+' 公尺',s.duration+' 秒'].join(' · ');

@@ -19,13 +19,14 @@ import {CURRENT_MODEL} from './equipment-comparison';
 import {parseObservedDps} from './observed-dps';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
-import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
+import {defaultDummyPreferences,isDummyPreferences,sharedDummyScene,type DummyPreferences} from './dummy-preferences';
 import {dummyModelEvidence} from './dummy-model-evidence';
 import {sourceNames} from './dummy-v2-labels';
 import type {DummyModelMode} from './dummy-v2-adapter';
 import {DummyEffectCatalog,type CoverageCapture,type EffectCatalogNavigation} from './DummyEffectCatalog';
 import {EffectV3ReferencePanel} from './EffectV3ReferencePanel';
 import {currentConfigCoverage} from './dummy-current-config-coverage';
+import type {latestRoleSetMembership} from './latest-role-set-membership';
 import {DummyCurrentConfigCoverage} from './DummyCurrentConfigCoverage';
 import {DummyBattleReport} from './DummyBattleReport';
 import {excludedEffects} from './dummy-v2-status';
@@ -46,7 +47,15 @@ import {HansOverflowPreview} from './HansOverflowPreview';
 import {JerryCurrentHitPreview} from './JerryCurrentHitPreview';
 import {JerryDetectingPreview} from './JerryDetectingPreview';
 import {jerryDetectingReference} from './jerry-current-detecting';
-import {JerryExplicitConditionPreview} from './JerryExplicitConditionPreview';
+import {JerryExplicitConditionPreview,jerryExplicitConditionFields} from './JerryExplicitConditionPreview';
+import {jerryCurrentJobReference} from './jerry-current-job-reference';
+import {sameSourceSkillComponent} from './same-source-skill-components';
+import {exactOldSkillFact} from './old-client-skill-facts';
+import {exactOldMagicDescriptor} from './exact-old-hit';
+import {selectedTalentEventFacts} from './selected-talent-event-reference';
+import {OldMageDummyBattleReport,hasScheduledSkillModel} from './OldMageDummyBattleReport';
+import {latestCompatibleDummyAbility} from './latest-compatible-dummy-ability';
+import {skillConditionSummary} from './skill-condition-summary';
 import {HansSkillConditionDetails} from './HansSkillConditionDetails';
 import DummyTrialWorkbench,{trialPlacement} from './DummyTrialWorkbench';
 import {localizedSkillName} from './skills';
@@ -57,7 +66,7 @@ const TrialPreview=lazy(()=>import('./DummyV2Trial'));
 const ObservedSkill=lazy(()=>import('./ObservedSkillDummy'));
 const cachedDummy=createDummyCache();
 type Props = {
- latestMechanics?:ReleaseBundle;latestCards?:readonly Card[];
+ latestMechanics?:ReleaseBundle;latestCards?:readonly Card[];legacyEffectsAllowed?:boolean;currentCardSets?:ReturnType<typeof latestRoleSetMembership>;
  records:RecordedSkillLevels; previewProfile:string|null; job:string; cardStep:number; slots:FitSlot[]; options:CardOption[]; panel:Panel; skillBonus:number;
  weaponKey:string; talentCatalog:TalentCatalog|null;packedTalent:string;talentEffects:ReturnType<typeof loadoutTalentEffects>;gearSkillDamage:GearSkillBonus[];talentError:string;
  compareWeapons:()=>({cards:(CardOption|null)[];panel:Panel;skillBonus:number;active:boolean}|null)[];
@@ -87,7 +96,7 @@ function DummyField({label,value,onChange,min,max,step='any',placeholder}:{
   value={value} placeholder={placeholder} onChange={event=>onChange(event.target.value)}/></label>;
 }
 
-export default function LoadoutTrainingDummy({latestMechanics,latestCards,records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,rawGearCardFleeFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences,talentCatalog,packedTalent,talentEffects,gearSkillDamage,talentError}:Props) {
+export default function LoadoutTrainingDummy({latestMechanics,latestCards,legacyEffectsAllowed=true,currentCardSets,records,previewProfile,job,cardStep,slots,options,panel,skillBonus,weaponKey,compareWeapons,panelFor,rawGearCardFleeFor,selected,saveSnapshot,ascensionInputKey,ascensionPlan,savedPreferences,savePreferences,talentCatalog,packedTalent,talentEffects,gearSkillDamage,talentError}:Props) {
  const privateCurrent=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1';
  const tabs=[['report','傷害戰報'],['effects','卡片特效'],['trial','試用卡片']] as const;
  type Tab=typeof tabs[number][0];
@@ -107,6 +116,11 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
  const chosenRow=skillLinkage?.rows.find(r=>r.id===chosenSkill);
  const isCutter=job==='guillotine_cross'&&chosenSkill==='rolling_cutter';
  const detectingOnly=chosenSkill==='detecting'&&!!skillCatalog&&!!jerryDetectingReference(skillCatalog,job);
+ const autoRef=skillCatalog&&chosenRow&&!chosenRow.blocked?(privateCurrent?(exactOldSkillFact(skillCatalog,job,chosenSkill)?.descriptor??sameSourceSkillComponent(skillCatalog,job,chosenSkill)?.descriptor??exactOldMagicDescriptor(chosenSkill)):null)??jerryCurrentJobReference(skillCatalog,job,chosenSkill):null;
+ const skillSummary=skillCatalog&&chosenRow&&!chosenRow.blocked?skillConditionSummary(skillCatalog,job,chosenSkill):null;
+ const selectedTalentEvents=privateCurrent?selectedTalentEventFacts(talentCatalog,job,packedTalent,chosenSkill):[];
+ const scheduledSkill=privateCurrent&&skillCatalog?.source?.version==='0.28.31'&&skillCatalog.source.sha256==='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c'&&hasScheduledSkillModel(job,chosenSkill);
+ const conditionRef=skillCatalog&&chosenRow&&!chosenRow.blocked?jerryExplicitConditionFields(skillCatalog,job,chosenSkill):null;
  const [modelMode,setModelMode]=useState<DummyModelMode>('jerry');
  const [coverage,setCoverage]=useState<{key:string;capture:CoverageCapture}|null>(null);
  const [traceError,setTraceError]=useState('');
@@ -144,6 +158,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
  const [preferenceMessage,setPreferenceMessage]=useState('');
  const preferences:DummyPreferences={schema:1,targetCount,targetsHit,spread,duration,gap,hurtGap,level:'1',mode,boss,signature,jerrySignature,burnCrit,ranking};
  const validPreferences=isDummyPreferences(preferences);
+ const shared=sharedDummyScene(preferences);
  function restorePreferences(p:DummyPreferences){
   setTargetCount(p.targetCount);setTargetsHit(p.targetsHit);setSpread(p.spread);setDuration(p.duration);setGap(p.gap);
   resetLegacyLevel();setMode(p.mode);setBoss(p.boss);setRanking(p.ranking);
@@ -179,12 +194,12 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
  const trialReady=!!trial&&!!replacementSlot;
  const trialCards=placement?.cards??equipped;
  const currentPanel=trialReady?panelFor(trialCards):panel;
- const abilityFor=(card:CardOption|null)=>card?dummyCardAbility(card,cardStep):undefined;
+ const abilityFor=(card:CardOption|null)=>{if(!card||previewProfile===null)return undefined;const ability=dummyCardAbility(card,cardStep);return !privateCurrent?legacyEffectsAllowed?ability:undefined:ability&&latestCompatibleDummyAbility(card,cardStep,latestMechanics)?ability:undefined;};
  const abilities=trialCards.flatMap(card=>{const ability=abilityFor(card);return ability?[ability]:[];});
  const unmodeled=[...new Map(trialCards.flatMap(card=>card?.special.length&&!abilityFor(card)?[[card.key,card] as const]:[])).values()];
- const size=Math.trunc(numberIn(targetCount,4,1,12));
- const hitsPerWave=Math.trunc(numberIn(targetsHit,size,1,size));
- const seconds=numberIn(duration,30,1,120);
+ const size=privateCurrent?(shared?.targetCount??4):Math.trunc(numberIn(targetCount,4,1,12));
+ const hitsPerWave=privateCurrent?(shared?.targetsHit??size):Math.trunc(numberIn(targetsHit,size,1,size));
+ const seconds=privateCurrent?(shared?.duration??30):numberIn(duration,30,1,120);
  const waveGap=numberIn(gap,cooldownSeconds(4,panel.haste),.1,120);
  const levelSource='manual' as const;
  // The normal simulator is fixed at Lv.1. A temporary opt-in exists only
@@ -195,14 +210,14 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
  const validLevel=Number.isInteger(skillLevel)&&skillLevel>=1&&skillLevel<=30;
  // A trial always uses the model, but the original role's measured input remains intact.
  const measuredHit=trialId?0:numberIn(measured,0,0,1e30);
- const directReady=isCutter&&previewProfile!==null&&!!chosenRow&&!chosenRow.blocked&&(!packedTalent||!!talentCatalog&&!skillLinkage?.problem);
+ const directReady=isCutter&&(!privateCurrent||!!shared&&validPreferences)&&previewProfile!==null&&(!trialId||!privateCurrent&&legacyEffectsAllowed)&&!!chosenRow&&!chosenRow.blocked&&(!packedTalent||!!talentCatalog&&!skillLinkage?.problem);
  const directAvailable=validLevel&&directReady;
  const newSignature=1,oldSignature=1;
  const run=(newer:boolean,stats:Panel,active:typeof abilities,bonus=skillBonus,atLevel=skillLevel)=>{
   const {direct,baseBeforeSignature,overflow,bossFactor}=cutterDirect({modelId:CURRENT_MODEL,job,skill:'rolling_cutter',
    level:atLevel,mode,stats,bonus,signature:newer?newSignature:oldSignature,boss,measuredHit});
   const scenario:DummyScenario={
-   duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:numberIn(spread,1,0,60),
+   duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,radius:privateCurrent?(shared?.radius??1):numberIn(spread,1,0,60),
    hurtGap:numberIn(hurtGap,0,0,120),crit:stats.crit,critMultiplier:stats.critMult,dotBonus:stats.dot,
    hpBonus:Math.max(0,stats.hpBonus-stats.vitHpBonus),burnMultiplier:burnCrit?stats.critMult:1,abilities:active,newer,
    direct,
@@ -237,7 +252,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
 
  // Use the same resolved encounter and existing panel/engine, not source-row subtraction.
  // Measured direct hits contain the original card's effect and cannot isolate its removal.
- const countersAllowed=validLevel&&previewProfile!==null&&job==='guillotine_cross'&&modelMode==='compare'&&!measured.trim()&&!trialId;
+ const countersAllowed=legacyEffectsAllowed&&!privateCurrent&&validLevel&&previewProfile!==null&&job==='guillotine_cross'&&modelMode==='compare'&&!measured.trim()&&!trialId;
  type WeaponRow={active:boolean;unmodeled:boolean;models:{all:number;primary:number}[]};
  const [comparison,setComparison]=useState<{key:string;rows:(WeaponRow|null)[]|null}|null>(null);
  const comparisonKey=countersAllowed?JSON.stringify([weaponKey,previewProfile,job,cardStep,duration,gap,waveGap,targetCount,targetsHit,
@@ -306,7 +321,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
   }catch{setAscension({key:ascensionKey,result:null});}
  }
 
- const previewBase=showPreview&&normalRun&&!trialId&&previewProfile!==null?{
+ const previewBase=(privateCurrent||legacyEffectsAllowed)&&showPreview&&normalRun&&!trialId&&previewProfile!==null?{
   modelId:CURRENT_MODEL,job,skill:'rolling_cutter' as const,level:1,mode,skillBonus,trial:false as const,
   signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
   radius:normalRun.scenario.radius,crit:panel.crit,critMultiplier:panel.critMult,dotBonus:panel.dot,
@@ -318,13 +333,13 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
  const validShared=[duration,targetCount,spread].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
   Number(spread)===normalRun?.scenario.radius&&(!gap||Number(gap)===waveGap)&&
   (!targetsHit||Number(targetsHit)===hitsPerWave)&& (!!trialId||!measured||measuredHit>0&&Number(measured)===measuredHit);
- const transientBase=showPreview&&trialReady&&normalRun&&job==='guillotine_cross'&&previewProfile!==null?{
+ const transientBase=legacyEffectsAllowed&&!privateCurrent&&showPreview&&trialReady&&normalRun&&job==='guillotine_cross'&&previewProfile!==null?{
   level:1,mode,skillBonus,signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
   radius:normalRun.scenario.radius,primaryBoss:boss,
  }:null;
  const transientSelection=trialReady&&trial?{key:trial.key,name:trial.name,...(replacementSlot?.current?{replacement:{slotId:replacementSlot.id,cardKey:replacementSlot.current.key}}:{})}:null;
  const currentSlotKey=JSON.stringify(slots.map(slot=>[slot.id,slot.current?.key??null,selected[slot.id]??null]));
- const observedCaptureIdentity=JSON.stringify([previewProfile,weaponKey,ascensionInputKey,packedTalent,selected,gearSkillDamage,skillLinkage?.rows,slots.map(slot=>[slot.id,slot.current?.key??null])]);
+ const observedCaptureIdentity=JSON.stringify([privateCurrent?shared:undefined,previewProfile,weaponKey,ascensionInputKey,packedTalent,selected,gearSkillDamage,skillLinkage?.rows,slots.map(slot=>[slot.id,slot.current?.key??null])]);
  const coverageKey=JSON.stringify([weaponKey,previewProfile,job,chosenSkill,modelMode,trialId,currentSlotKey,observedCaptureIdentity,duration,targetCount,targetsHit,spread,gap,hurtGap,level,mode,boss,signature,burnCrit,jerrySignature,measured]);
  const currentCoverage=coverage?.key===coverageKey?coverage.capture:null;
  const configCoverage=useMemo(()=>currentConfigCoverage(slots.flatMap(slot=>slot.current?[slot.current]:[]),slots,selected,cardStep,isCutter?mode:'unknown',previewProfile===null),[slots,selected,cardStep,isCutter,mode,previewProfile]);
@@ -350,19 +365,39 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
     </Suspense>:<><p>請先停用試用卡，再預覽目前配裝。</p><p>目前技能或場景缺少可驗證的傷害公式，無法比較。</p></>):previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     !previewBase?<p>角色、技能或天賦資料尚未完整，暫無可計算的傷害。</p>:!validShared?<p>請核對上方時間、目標、間隔及暴擊輸入。</p>:
     <Suspense fallback={<p>正在載入傷害試算…</p>}>
-     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,currentSlotKey,panel.hp,modelMode])}
-      base={previewBase} cards={equipped} slots={slots} cardStep={cardStep} measured={measured} panelHp={panel.hp} rawGearCardFlee={rawGearCardFleeFor?.(equipped)} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}
+     <Preview key={JSON.stringify([previewProfile,weaponKey,levelSource,previewBase,cardStep,currentSlotKey,panel.hp,modelMode,packedTalent])}
+      base={previewBase} latestMechanics={privateCurrent?latestMechanics:undefined} talentCatalog={talentCatalog} packedTalent={packedTalent} cards={equipped} slots={slots} cardStep={cardStep} measured={measured} panelHp={panel.hp} rawGearCardFlee={rawGearCardFleeFor?.(equipped)} reference={newSignature} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}
       compareConfig={trialId||modelMode!=='compare'?undefined:{identity:JSON.stringify([weaponKey,ascensionInputKey]),cardStep,slots,skillBonus,compareWeapons,panelFor,ascensionPlan}}/>
     </Suspense>)}
   </details>
  );
+ const sharedFields=<>     <label>玩法<select value={mode} onChange={event=>setMode(event.target.value==='raid'?'raid':'expedition')}>
+      <option value="raid">團本</option><option value="expedition">一般遠征</option>
+     </select></label>
+     <label>主目標<select value={boss?'boss':'normal'} onChange={event=>setBoss(event.target.value==='boss')}>
+      <option value="boss">首領</option><option value="normal">一般怪</option>
+     </select></label>
+     <DummyField label="目標總數" value={targetCount} onChange={setTargetCount} min={1} max={12} step={1}/>
+     <DummyField label="每波命中幾隻" value={targetsHit} onChange={setTargetsHit} min={1} max={size} step={1} placeholder={String(size)}/>
+     <DummyField label="小怪離主目標（公尺）" value={spread} onChange={setSpread} min={0} max={60}/>
+     <DummyField label="測試時間（秒）" value={duration} onChange={setDuration} min={1} max={120}/>
+</>;
+ const scenePreferences=    <details className="dummy-detail"><summary>木樁場景偏好</summary>
+     <p className="loadout-effects">保存目前一般場景與戰報排序，跟隨各角色草稿及移機碼。一般技能等級固定 Lv.1；舊版相容校正、實測單次暴擊、試用卡、實測 DPS、模型結果及 V2 條件不存入偏好。</p>
+     <button type="button" disabled={!savePreferences||!validPreferences} onClick={()=>{
+      if(savePreferences&&validPreferences)setPreferenceMessage(savePreferences(preferences)?'木樁場景偏好已保存於本機角色草稿。':'偏好未保存，請保留設定並重試。');
+     }}>儲存目前木樁場景</button>
+     <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
+     {!validPreferences&&<p>請核對數值範圍後才能保存場景。</p>}{preferenceMessage&&<p role="status">{preferenceMessage}</p>}
+    </details>;
  return <section className="loadout-section loadout-training-dummy dummy-acceptance" aria-label="傷害木樁">
   <header className="dummy-header"><div><h2>傷害木樁</h2><p>沿用目前角色配裝，選擇技能查看傷害。</p></div>
    {!privateCurrent&&<label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');resetLegacyLevel();captureCoverage(null);setCaptureNotice('');}}>
     <option value="jerry">{import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?'Jerry（傷害待實測）':'Jerry 現行模型（預設）'}</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
    </select></label>}
-   {privateCurrent&&<p className="loadout-effects">傷害與特效仍須用遊戲木樁實測校正。</p>}
+   {privateCurrent&&<p className="loadout-effects">{legacyEffectsAllowed?'傷害與特效仍須用遊戲木樁實測校正。':'基礎技能及參數一致的卡片特效可試算；其他特效不計入。'}</p>}
   </header>
+  {privateCurrent&&<section className="dummy-box dummy-scene-card dummy-shared-scene" aria-label="戰鬥環境"><h3>戰鬥環境</h3><p>所有技能及試用卡片共用以下設定。</p><div className="loadout-fields dummy-fields">{sharedFields}</div>{!shared&&<p role="alert">請核對目標數、命中數、距離及測試時間。</p>}{scenePreferences}</section>}
   <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
    {tabs.map(([id,label],index)=><button type="button" role="tab" id={'dummy-tab-'+id} aria-selected={tab===id} aria-controls={'dummy-panel-'+id}
     tabIndex={tab===id?0:-1} key={id} onClick={()=>{if(id!=='trial'&&trialId){setTrialId('');setTrialKey('');setReplacement('');captureCoverage(null)}setTab(id)}} onKeyDown={event=>{
@@ -380,45 +415,39 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
   {isCutter&&<>  <p className="loadout-effects">迴旋斬配裝推估（非實戰）。</p>
   <p data-level-source={levelSource}>技能等級 Lv.1（固定預設）</p>
   <div className="dummy-box dummy-scene-card">
-    <h3>戰鬥環境</h3>
+    <h3>{privateCurrent?'迴旋斬專屬設定':'戰鬥環境'}</h3>
     <div className="loadout-fields dummy-fields">
-     <label>玩法<select value={mode} onChange={event=>setMode(event.target.value==='raid'?'raid':'expedition')}>
-      <option value="raid">團本</option><option value="expedition">一般遠征</option>
-     </select></label>
-     <label>主目標<select value={boss?'boss':'normal'} onChange={event=>setBoss(event.target.value==='boss')}>
-      <option value="boss">首領</option><option value="normal">一般怪</option>
-     </select></label>
-     <DummyField label="目標總數" value={targetCount} onChange={setTargetCount} min={1} max={12} step={1}/>
-     <DummyField label="每波命中幾隻" value={targetsHit} onChange={setTargetsHit} min={1} max={size} step={1} placeholder={String(size)}/>
-     <DummyField label="小怪離主目標（公尺）" value={spread} onChange={setSpread} min={0} max={60}/>
-     <DummyField label="測試時間（秒）" value={duration} onChange={setDuration} min={1} max={120}/>
+     {!privateCurrent&&sharedFields}
      <DummyField label="每波命中間隔（秒）" value={gap} onChange={setGap} min={.1} max={120} placeholder={waveGap.toFixed(2)}/>
      <DummyField label="實測單次暴擊（選填）" value={measured} onChange={setMeasured} min={1} max={1e30} placeholder="留空依配裝估算"/>
     </div>
-    <details className="dummy-detail"><summary>木樁場景偏好</summary>
-     <p className="loadout-effects">保存目前一般場景與戰報排序，跟隨各角色草稿及移機碼。一般技能等級固定 Lv.1；舊版相容校正、實測單次暴擊、試用卡、實測 DPS、模型結果及 V2 條件不存入偏好。</p>
-     <button type="button" disabled={!savePreferences||!validPreferences} onClick={()=>{
-      if(savePreferences&&validPreferences)setPreferenceMessage(savePreferences(preferences)?'木樁場景偏好已保存於本機角色草稿。':'偏好未保存，請保留設定並重試。');
-     }}>儲存目前木樁場景</button>
-     <button type="button" onClick={()=>{restorePreferences(savedPreferences??defaultDummyPreferences);setPreferenceMessage('已載入保存的場景（未修改存檔）。');}}>載入已儲存場景</button>
-     {!validPreferences&&<p>請核對數值範圍後才能保存場景。</p>}{preferenceMessage&&<p role="status">{preferenceMessage}</p>}
-    </details>
+    {!privateCurrent&&scenePreferences}
   </div>
 </>}
     </div>
     <div className="dummy-workbench-results">
      <h3 className="dummy-workbench-heading">02　傷害結果</h3>
-   {!chosenSkill?<p role="status">請選擇技能。</p>:skillCatalogError?<p role="alert">技能資料載入失敗，請重新整理。</p>:!skillLinkage?<p role="status">正在載入角色技能。</p>:previewProfile===null?<p role="status">角色版本尚未核對，暫無傷害結果。</p>:!chosenRow?<p role="status">此角色沒有該技能，請重新選擇。</p>:chosenRow.blocked?<p role="status">目前天賦未選此技能，請先確認角色配點。</p>:null}
+   {privateCurrent&&!isCutter&&!detectingOnly&&chosenRow?.skill&&!chosenRow.blocked&&!autoRef&&!scheduledSkill&&<section className="dummy-box" aria-label="技能基礎資料" data-current-skill-reference={chosenSkill}>
+    <h4>{localizedSkillName(chosenRow.skill)}</h4><p role="status">{skillSummary?.damageDeclaration==='none-described-not-runtime-zero'?skillSummary.categoryLabel+'：不列為獨立傷害。':'此技能尚無完整傷害公式，目前可查看基礎資料。'}</p>
+    <dl>{skillSummary?.damageDeclaration!=='none-described-not-runtime-zero'&&<><dt>基礎傷害係數</dt><dd>{chosenRow.skill.baseDamage??'尚未收錄'}</dd></>}<dt>冷卻時間</dt><dd>{chosenRow.skill.cooldown===null?'尚未收錄':chosenRow.skill.cooldown+' 秒'}</dd></dl>
+    {skillSummary?<><p>{skillSummary.playerText}</p>{skillSummary.calculableCondition&&<p>{skillSummary.calculableCondition}</p>}{skillSummary.damageDeclaration!=='none-described-not-runtime-zero'&&skillSummary.unknownReason&&<p>尚缺：{skillSummary.unknownReason}</p>}</>:chosenRow.skill.description&&<p>{chosenRow.skill.description}</p>}{conditionRef&&<p>已登錄的觸發條件可在下方查看，尚未等同完整戰報。</p>}
+   </section>}
+   {!chosenSkill?<p role="status">請選擇技能。</p>:skillCatalogError?<p role="alert">技能資料載入失敗，請重新整理。</p>:!skillLinkage?<p role="status">正在載入角色技能。</p>:previewProfile===null?<p role="status">目前配裝的傷害尚缺必要資料。</p>:!chosenRow?<p role="status">此角色沒有該技能，請重新選擇。</p>:chosenRow.blocked?<p role="status">目前天賦未選此技能，請先確認角色配點。</p>:null}
    {modelMode!=='reference'&&detectingOnly&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryDetectingPreview catalog={skillCatalog} job={job}/>}
-   {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryCurrentHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
-   {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryExplicitConditionPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
+   {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryCurrentHitPreview scene={privateCurrent?shared:undefined} advanced={privateCurrent&&advancedThird} catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
+   {privateCurrent&&shared&&skillCatalog?.source?.version==='0.28.31'&&skillCatalog.source.sha256==='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c'&&chosenRow?.skill&&!chosenRow.blocked&&previewProfile!==null&&<OldMageDummyBattleReport job={job} skill={chosenSkill} name={localizedSkillName(chosenRow.skill)} scene={shared} panel={panel} skillBonus={chosenRow.bonus?.value??0} advanced={advancedThird}/>}
+   {modelMode!=='reference'&&!isCutter&&!scheduledSkill&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryExplicitConditionPreview scene={privateCurrent?shared:undefined} catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansExplicitEventPreview key={JSON.stringify(['hans-explicit-events',previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} targetCount={size} mode={mode} boss={boss} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansSoulExplosionPreview catalog={skillCatalog} job={job} skill={chosenSkill} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansOverflowPreview key={JSON.stringify(['hans-overflow',previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} mode={mode} boss={boss}/>}
-   {!isCutter&&!(detectingOnly&&modelMode==='jerry')&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
+   {!privateCurrent&&!isCutter&&!(detectingOnly&&modelMode==='jerry')&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill sharedScene={privateCurrent?shared:undefined} key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}
 
+   {selectedTalentEvents.length>0&&<section className="dummy-box" aria-label="天賦獨立傷害來源">
+     <h4>天賦獨立傷害來源</h4><p>以下是已點選、具獨立傷害事件的天賦；尚無完整結算資料的列出條件，但不算進目前傷害總額。</p>
+     <div className="dummy-talent-event-list">{selectedTalentEvents.map(event=><details key={event.nodeId}><summary>{event.trigger.startsWith('普通攻擊')?'普攻':localizedSkillName(chosenRow?.skill??skillCatalog!.skills.find(s=>s.id===chosenSkill)!)}・{event.label} <small>傷害尚未計入</small></summary><p>觸發：{event.trigger}</p><p>{event.event}</p><dl className="dummy-source-summary"><div><dt>累計傷害</dt><dd>—</dd></div><div><dt>DPS</dt><dd>—</dd></div><div><dt>最高一擊</dt><dd>—</dd></div><div><dt>開始造成傷害</dt><dd>—</dd></div></dl></details>)}</div>
+   </section>}
    {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary>{modelMode!=='jerry'&&skillCatalog&&chosenRow&&<><HansSkillConditionDetails catalog={skillCatalog} job={job} skill={chosenSkill}/><AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/></>}<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
 
    {isCutter&&<>
@@ -547,8 +576,9 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
 
     </details>}
    </>}
-   {privateCurrent&&<ManualBattleCalibration/>}
-   <DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>
+   {privateCurrent&&<details className="dummy-detail dummy-shared-calibration"><summary>實測戰報與校正（選用）</summary>   {!isCutter&&!(detectingOnly&&modelMode==='jerry')&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill embeddedAdvanced sharedScene={privateCurrent?shared:undefined} key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
+     job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}<ManualBattleCalibration sharedScene={shared} key={JSON.stringify(shared)}/></details>}
+   {legacyEffectsAllowed&&<DummyCurrentConfigCoverage coverage={configCoverage} runs={currentCoverage?.runs??[]} trial={!!trialId} onOpen={openCoverageDetail}/>}
     </div>
    </div>
    {!privateCurrent&&<details className="dummy-box dummy-detail dummy-advanced-note"><summary>模型規則與來源限制</summary>
@@ -556,7 +586,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
    </details>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-effects" id="dummy-panel-effects" hidden={tab!=='effects'}>
-   {tab==='effects'&&privateCurrent?(latestCards&&latestMechanics?<LatestDummyEffects catalog={latestCards} mechanics={latestMechanics} equipped={equipped} cardStep={cardStep} navigation={catalogNavigation}/>:<p role="status">正在讀取卡片特效…</p>):tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
+   {tab==='effects'&&privateCurrent?(latestCards&&latestMechanics?<LatestDummyEffects membership={currentCardSets} catalog={latestCards} mechanics={latestMechanics} equipped={equipped} cardStep={cardStep} navigation={catalogNavigation}/>:<p role="status">正在讀取卡片特效…</p>):tab==='effects'&&<><DummyEffectCatalog initialNavigation={catalogNavigation} onNavigationHandled={()=>setCatalogNavigation(undefined)} options={options} setSceneMode={isCutter&&previewProfile!==null?mode:'unknown'} unresolvedSetSlots={previewProfile===null||slots.some(slot=>!!selected[slot.id]&&!slot.current)} equipped={equipped} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} cardStep={cardStep} runs={currentCoverage?.runs??[]} onTrace={currentCoverage?.trace?traceCoverage:undefined} renderReference={props=><EffectV3ReferencePanel key={props.card.key} {...props} roleJobId={job} skillCatalog={skillCatalog} learningRows={skillLinkage?.rows??[]}/>}/>
    {traceError&&<p role="alert">{traceError}</p>}</>}
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
@@ -565,7 +595,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,record
     onVersion={key=>{setTrialKey(key);setReplacement('');captureCoverage(null)}}
     onSlot={id=>{setReplacement(id);captureCoverage(null)}} onClear={()=>{setTrialId('');setTrialKey('');setReplacement('');captureCoverage(null)}}
     onScene={()=>{setTrialId('');setTrialKey('');setReplacement('');setTab('report')}} sceneLabel={`${mode==='raid'?'團本':'一般遠征'} · ${seconds} 秒 · ${size} 目標${chosenRow?.skill?' · '+localizedSkillName(chosenRow.skill):''}`}
-    evidence={trial?dummyModelEvidence([trial.card.id%cardStep]).map(note=><p key={note}>{note}</p>):null} unavailableReason={!isCutter?'此技能的傷害公式尚未核實，不能可靠估算試卡後傷害。':undefined} results={isCutter&&trialReady?v2Panel:undefined}/>
+    evidence={trial&&!privateCurrent?dummyModelEvidence([trial.card.id%cardStep]).map(note=><p key={note}>{note}</p>):null} unavailableReason={privateCurrent?'目前試用卡片的完整傷害尚待核對。':!isCutter?'此技能的傷害公式尚未核實，不能可靠估算試卡後傷害。':undefined} results={!privateCurrent&&isCutter&&trialReady?v2Panel:undefined}/>
 
   </section>
  </section>;

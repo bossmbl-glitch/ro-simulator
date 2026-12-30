@@ -1,4 +1,5 @@
 import type {Equipment,Stage} from './types.ts';
+import type {ReleaseBundle} from './game-release-data.ts';
 import {equipmentUsableBy} from './weapon-filters.ts';
 import {EQUIPMENT_QUALITIES,isTwoHandedGear} from './equipment-stats.ts';
 import {gearVersionKey} from './equipment-difficulty.ts';
@@ -16,8 +17,8 @@ export function gearFitsSlot(item:Equipment,slot:string,job:string,twoHandedMain
   !(isOff&&twoHandedMain);
 }
 /** Only the selected catalog ID/version/quality transfers; no assumed affixes, upgrades or actual GS. */
-export function gearHandoffDraft(candidate:GearHandoff,item:Equipment|undefined,stages:Map<string,Stage>):LoadoutGear|undefined{
+export function gearHandoffDraft(candidate:GearHandoff,item:Equipment|undefined,stages:Map<string,Stage>,latestMechanics?:ReleaseBundle):LoadoutGear|undefined{
  if(!item||candidate.itemId!==item.id||!Number.isInteger(candidate.quality)||candidate.quality<0||candidate.quality>=EQUIPMENT_QUALITIES.length||
-  !loadoutGearVersions(item,stages).some(v=>gearVersionKey(v)===candidate.version))return undefined;
+  !loadoutGearVersions(item,stages,latestMechanics).some(v=>gearVersionKey(v)===candidate.version))return undefined;
  return {itemId:candidate.itemId,version:candidate.version,quality:candidate.quality,refine:0,stars:0,affixes:[]};
 }

@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import type {SharedDummyScene} from './dummy-preferences';
 import type {SkillCatalog} from './skills.ts';
 import type {projectedPanel} from './loadout-attributes.ts';
 import {formatCompactNumber,fullNumber} from './compact-number.ts';
@@ -117,20 +118,25 @@ export function resolveJerryExplicitConditionPreview(catalog:SkillCatalog,job:st
  return {status:estimated?'estimate':'factor-only',base,adjustedBase,factors,normal:estimated?.normal??null,notes,dps:null};
 }
 
-type Props={catalog:SkillCatalog;job:string;skill:string;panel:ReturnType<typeof projectedPanel>;skillBonus?:number;contextKey?:string};
-export function JerryExplicitConditionPreview({catalog,job,skill,panel,skillBonus=0,contextKey=''}:Props){
- const identity=JSON.stringify([catalog.source.sha256,catalog.source.version,job,skill,contextKey]);
+type Props={scene?:SharedDummyScene|null;catalog:SkillCatalog;job:string;skill:string;panel:ReturnType<typeof projectedPanel>;skillBonus?:number;contextKey?:string};
+export function JerryExplicitConditionPreview({catalog,job,skill,panel,skillBonus=0,contextKey='',scene}:Props){
+ const identity=JSON.stringify([catalog.source.sha256,catalog.source.version,job,skill,contextKey,scene]);
  const [state,setState]=useState<{identity:string;values:Values}>({identity,values:{}});
  // No stale selections when moving between characters, builds or skills.
  useEffect(()=>{setState(previous=>previous.identity===identity?previous:{identity,values:{}});},[identity]);
- const values=state.identity===identity?state.values:{};
+ const localValues=state.identity===identity?state.values:{};
  const schema=jerryExplicitConditionFields(catalog,job,skill);
- const result=schema?resolveJerryExplicitConditionPreview(catalog,job,skill,values,panel,skillBonus):null;
+ const fields=schema?.fields.filter(f=>scene===undefined||f!=='merchantTarget'&&f!=='targetClass')??[];
+ const values:Values={...localValues,...(scene&&schema?.fields.includes('merchantTarget')?{merchantTarget:scene.primaryBoss?'boss':'normal'}:{}),...(scene&&schema?.fields.includes('targetClass')?{targetClass:scene.primaryBoss?'boss':'normal'}:{})};
+ const parsed=schema?resolveJerryExplicitConditionPreview(catalog,job,skill,values,panel,skillBonus):null;
+ const matches=scene===undefined||!!scene&&scene.mode==='expedition'&&!scene.primaryBoss;
+ const result=parsed&&(!matches&&parsed.status==='estimate'?{...parsed,status:'factor-only' as const,normal:null}:parsed);
  if(!schema||!result)return null;
  return <section className="dummy-box" aria-label="Jerry 現行版條件試算" data-jerry-explicit-condition={skill}>
   <h4>條件傷害試算（選用）</h4>
-  {!!schema.fields.length&&<div className="loadout-fields dummy-fields">
-   {schema.fields.map(field=><label key={field}>{labels[field]}
+  {scene!==undefined&&!matches&&<p role="status">本次玩法或主目標的最終傷害係數尚待確認，僅顯示已核對的技能條件參考。</p>}
+  {!!fields.length&&<div className="loadout-fields dummy-fields">
+   {fields.map(field=><label key={field}>{labels[field]}
     <select aria-label={labels[field]} value={values[field]??''} onChange={event=>setState(previous=>({identity,values:{...(previous.identity===identity?previous.values:{}),[field]:event.target.value}}))}>
      <option value="">未指定</option>
      {options(field).map(([v,label])=><option key={v} value={v}>{label}</option>)}
