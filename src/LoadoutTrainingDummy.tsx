@@ -387,9 +387,9 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     </div>
     <div className="dummy-workbench-results">
      <h3 className="dummy-workbench-heading">02　傷害結果</h3>
-   {!isCutter&&<p>此職業／技能不使用迴旋斬自動模型。請選擇當前職業實際技能、手填固定命中與場景。</p>}
+   {!isCutter&&<p>此技能尚未接入完整自動傷害公式，請選擇技能查看可用資料與缺少的公式。</p>}
   <details className="dummy-box dummy-detail" open={showObservedSkill} onToggle={e=>{setShowObservedSkill(e.currentTarget.open);if(!e.currentTarget.open)captureCoverage(null)}}>
-   <summary>其他職業／技能：實測命中模型</summary>
+   <summary>其他職業／技能：模型與進階校正</summary>
    {showObservedSkill&&(trialId?<p>請先停用試用卡，再預覽目前配裝。</p>:previewProfile===null?<p>角色版本或存檔無法核對，暫停預覽。</p>:
     <Suspense fallback={<p>載入技能命中模型…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,records[job],chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={isCutter?'':chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>)}
@@ -553,7 +553,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      <section><h4>試用配裝</h4>{trial?<><p>{trialCards.filter(Boolean).length} 張卡片 · {replacementSlot?'替換':'額外試用'}</p><strong>{trial.name}</strong><small>精確版本 {trial.key} · 1 張</small>{replacementSlot&&<p>替換 {replacementSlot.current?.name}（{replacementSlot.id}）</p>}<details><summary>查看試用配裝的精確卡片</summary><ul>{trialCards.flatMap((card,index)=>card?[<li key={card.key+':'+index}>{card.name} <small>({card.key})</small></li>]:[])}</ul></details></>:<p>尚未選取試用卡片</p>}</section>
     </div>
     {!trial&&<p className="loadout-effects">先選擇卡片及版本，再做比較；沒有試用結果時不顯示推估數值。</p>}
-    {!isCutter&&<p>其他職業／技能的實測基準只屬原配裝，不會套用至試卡後的傷害；請依實際新配裝重新觀測。</p>}
+    {!isCutter&&<p>此技能尚缺完整自動公式，不能可靠預估試卡後傷害；原配裝實測值也不能套用新配裝。</p>}
     {isCutter&&trialId&&v2Panel}
    </div>
    </div>

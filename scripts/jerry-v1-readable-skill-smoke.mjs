@@ -15,9 +15,9 @@ await withPreview({},async(browser,base)=>{
    await returnToDummy(page);
    const dummy=page.getByRole('region',{name:'傷害木樁',exact:true});
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
-   const summary=dummy.getByText('其他職業／技能：實測命中模型',{exact:true});
+   const summary=dummy.getByText('其他職業／技能：模型與進階校正',{exact:true});
    await openDummyDetails(summary);
-   const native=observed.getByRole('combobox',{name:'實測技能',exact:true});
+   const native=observed.getByRole('combobox',{name:'目前試算技能',exact:true});
    await native.waitFor();
    assert.equal(await native.locator('option[value="rolling_cutter"]').count(),0);
    assert.ok(!(await native.locator('option[value="firebolt"]').innerText()).includes('firebolt'));
@@ -28,13 +28,13 @@ await withPreview({},async(browser,base)=>{
    assert.ok(await picker.locator('[data-skill-id]').count()>2);
    const all=picker.getByRole('button',{name:'全部技能',exact:true});
    assert.equal(await all.getAttribute('aria-pressed'),'true');
-   const search=picker.getByRole('searchbox',{name:'搜尋實測技能',exact:true});
+   const search=picker.getByRole('searchbox',{name:'搜尋目前試算技能',exact:true});
    await search.fill('不存在的技能');
    await picker.getByText('沒有符合篩選的技能。',{exact:true}).waitFor();
    await search.fill('火箭術');
    const fire=picker.locator('[data-skill-id="firebolt"]');
    assert.equal(await picker.locator('[data-skill-id]').count(),1);
-   assert.match(await fire.innerText(),/火箭術.*需填實測直傷/s);
+   assert.match(await fire.innerText(),/火箭術.*自動公式待補/s);
    assert.doesNotMatch(await fire.innerText(),/已學習/); // no unverified learned claim
    await fire.focus();
    await fire.press('Enter');
@@ -42,6 +42,8 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await native.inputValue(),'firebolt');
    assert.equal(await picker.count(),0);
    const normal=observed.getByRole('spinbutton',{name:'主目標普通單次直傷',exact:true});
+   assert.equal(await normal.isVisible(),false);
+   await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    await normal.fill('123');
    assert.equal(await observed.getByRole('button',{name:'計算實測命中模型',exact:true}).isEnabled(),false);
    await open.click();
@@ -51,6 +53,9 @@ await withPreview({},async(browser,base)=>{
    await cold.click();
    await observed.getByText(/圖鑑技能 冰箭術/).waitFor();
    assert.equal(await native.inputValue(),'coldbolt');
+   assert.equal(await normal.isVisible(),false);
+   await observed.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    assert.equal(await normal.inputValue(),''); // changing skill resets prior measured hit
    assert.equal(await observed.getByText('尚未試算',{exact:true}).count(),1);
    await open.click();await search.press('Escape');

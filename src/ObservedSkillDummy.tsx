@@ -42,6 +42,7 @@ export default function ObservedSkillDummy(props:Props){
 }
 function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:slotKeys,saveSnapshot,modelMode,onCoverage,catalog,catalogError,skillRows,selectedSkill,onSkill,equippedSlots,captureIdentity}:Props){
  const skill=selectedSkill;
+ const [manualOpen,setManualOpen]=useState(false);
  const [comparison,setComparison]=useState<ObservedComparison>('rules');
  const [values,setValues]=useState<Record<Field,string>>({primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',
   duration:'30',gap:'',targetCount:'1',targetsHit:'1',radius:'0',crit:String(panel.crit),critMultiplier:String(panel.critMult),
@@ -96,9 +97,14 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
  if(!catalog)return <p role="status">讀取目前職業技能圖鑑…</p>;
  return <section aria-label="其他技能實測命中模型" className="dummy-observed-workspace">
   <div className="dummy-observed-settings">
-   <h3>固定命中試算設定</h3>
-   <p className="dummy-observed-hint">此技能需手填直傷及命中間隔；模型推估非遊戲實測 DPS。</p>
-   <DummyReadableSkillPicker rows={skillRows} skill={skill} onSkill={id=>{onSkill(id);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}/>
+   <h3>技能試算設定</h3>
+   <p className="dummy-observed-hint">優先使用角色目前配裝、卡片、天賦與已核對公式，不必先輸入傷害。</p>
+   <DummyReadableSkillPicker label="目前試算技能" rows={skillRows} skill={skill} onSkill={id=>{onSkill(id);setValues(v=>({...v,primaryNormal:'',primaryCritical:'',otherNormal:'',otherCritical:'',gap:''}));invalidate()}}/>
+  {linked?.blocked&&<p role="status">目前角色未學或記錄矛盾，不提供此技能傷害。</p>}
+  {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。已讀取目前角色及技能資料。</p>}
+  <details className="dummy-manual-calibration" open={manualOpen} onToggle={e=>setManualOpen(e.currentTarget.open)}>
+   <summary>進階：手動實測校正（選用）</summary>
+   <p>僅供已有遊戲實測資料的玩家校正模型，非一般試算必填。</p>
   <label>比較方式<select aria-label="實測模型比較方式" value={comparison} onChange={e=>{setComparison(e.target.value as ObservedComparison);invalidate()}}>
    <option value="rules">原舊／參考模型行為（同基礎參數）</option><option value="card-parameters">純卡片參數 A/B（同 v2 模型行為）</option>
   </select></label>
@@ -107,8 +113,6 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
    <p>同一已登錄技能、固定直傷與間隔，使用已插卡片的既有 v2 特效模型，僅計算所選版本；同條件雙側才作比較。這不是該技能的自動傷害公式；已選天賦僅為模擬配點；不推算遊戲實際已學、技能觸發、招牌、冷卻、爆傷或傷害資格，未認證遊戲機制。試算不自動保存、不扣卡冊。可明確保存已完成且核對的角色歷史。</p>
    {dummyModelEvidence(cards.map(card=>card.card.id%cardStep)).map(note=><p key={note}>{note}</p>)}
   </details>
-  {linked?.blocked&&<p role="status">目前角色未學或記錄矛盾，不提供此技能傷害。</p>}
-  {selected&&<p>圖鑑技能 {localizedSkillName(selected)}；角色手填等級：{level===undefined?'未記錄':level}。僅識別，未代入命中傷害。</p>}
   <p>請填不含另外特效的單次直傷，不會由暴擊反推普通命中。若絕不暴擊，暴擊直傷可填 0；若必定暴擊，普通直傷可填 0。每波至少命中主目標。</p>
   <div className="loadout-fields dummy-fields">{basic.filter(k=>other||!['otherNormal','otherCritical'].includes(k)).map(input)}</div>
   <details><summary>面板與受擊條件（必須核對）</summary>
@@ -121,10 +125,11 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
   <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!selected||!!missing.length} onChange={e=>{setConfirmed(e.target.checked);setResult(null);setSingle(null);clearAutomatic();onCoverage(null);setError('');clearObservation()}}/>確認這是同一角色、配置、技能、不含額外特效的直傷及固定情境</label>
   <button type="button" className="loadout-primary" disabled={!confirmed||!selected||!!missing.length} onClick={calculate}>計算實測命中模型</button>
   {error&&<p role="alert">{error}</p>}
+  </details>
   </div>
   <div className="dummy-observed-results">
-   <h3>固定命中結果</h3>
-   {!result&&!single&&<div className="dummy-observed-empty"><strong>尚未試算</strong><p>完成左側技能、實測直傷及場景核對後，按「計算實測命中模型」查看結果。</p><p>未支援的傷害保持未知，不以零替代、不推估技能倍率。</p></div>}
+   <h3>傷害結果</h3>
+   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'技能學習狀態待核':manualOpen?'尚未試算':'自動傷害公式待補'}</strong>{skill&&!linked?.blocked&&<p>缺少此技能完整直傷公式、命中頻率與觸發條件的同版證據。角色及卡片資料已帶入，但目前無法可靠計算 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'不必填傷害數字；如已有實測資料，可自行展開進階校正。'}</p><p>未支援的傷害保持未知，不以零替代、不套用其他技能倍率。</p></div>}
   {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>

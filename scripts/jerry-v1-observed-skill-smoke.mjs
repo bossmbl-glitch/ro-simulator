@@ -19,11 +19,14 @@ await withPreview({},async(browser,base)=>{
    await returnToDummy(page);
    await dummyCompare(page.getByRole('region',{name:'傷害木樁',exact:true}));
    const original=await page.evaluate(()=>localStorage.getItem('ro-simulator:card-loadout:v1'));
-   await openDummyDetails(page.getByText('其他職業／技能：實測命中模型',{exact:true}));
+   await openDummyDetails(page.getByText('其他職業／技能：模型與進階校正',{exact:true}));
    const region=page.getByRole('region',{name:'其他技能實測命中模型',exact:true});
-   const skill=region.getByRole('combobox',{name:'實測技能',exact:true});
+   const skill=region.getByRole('combobox',{name:'目前試算技能',exact:true});
    await skill.waitFor();await skill.selectOption('firebolt');
    assert.equal(await skill.locator('option[value="rolling_cutter"]').count(),0);
+   await region.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   assert.equal(await region.getByLabel('主目標普通單次直傷',{exact:true}).isVisible(),false);
+   await region.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    const calculate=region.getByRole('button',{name:'計算實測命中模型'});
    assert.equal(await calculate.isEnabled(),false);
    const field=name=>region.getByRole('spinbutton',{name,exact:true});

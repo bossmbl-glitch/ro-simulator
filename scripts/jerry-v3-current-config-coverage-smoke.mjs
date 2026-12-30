@@ -66,10 +66,11 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
    await returnToDummy(page);
    await dummyCompare(dummy);
-   await openDummyDetails(dummy.getByText('其他職業／技能：實測命中模型',{exact:true}));
+   await openDummyDetails(dummy.getByText('其他職業／技能：模型與進階校正',{exact:true}));
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
-   const skill=observed.getByRole('combobox',{name:'實測技能',exact:true});await skill.waitFor();await skill.selectOption('firebolt');
+   const skill=observed.getByRole('combobox',{name:'目前試算技能',exact:true});await skill.waitFor();await skill.selectOption('firebolt');
    const field=name=>observed.getByRole('spinbutton',{name,exact:true});
+   await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    for(const [name,value] of [['主目標普通單次直傷','40'],['主目標暴擊單次直傷','100'],['測試秒數','2'],['每波實測命中間隔（秒）','1'],['目標總數','2'],['每波命中目標數','2'],['小怪距主目標（公尺）','1'],['其他目標普通單次直傷','20'],['其他目標暴擊單次直傷','60']])await field(name).fill(value);
    await openDummyDetails(observed.getByText('面板與受擊條件（必須核對）',{exact:true}));
    for(const [name,value] of [['原始暴擊率 %（含溢出）','100'],['面板暴擊倍率','2'],['持續傷害加成 %','0'],['HP 加成 %（不含 VIT）','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0'],['角色固定血量 %','100'],['主目標固定血量 %','100'],['角色最大 HP','500'],['裝備／卡片原始迴避 %','0']])await field(name).fill(value);

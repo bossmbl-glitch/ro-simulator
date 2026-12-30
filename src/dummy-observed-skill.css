@@ -39,3 +39,15 @@
 .dummy-acceptance .dummy-observed-empty p {margin:0;line-height:1.55}
 @media(max-width:1000px){.dummy-acceptance .dummy-observed-workspace {grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){.dummy-acceptance .dummy-readable-skill-control {grid-template-columns:minmax(0,1fr)}.dummy-acceptance .dummy-readable-skill-grid {grid-template-columns:minmax(0,1fr)}.dummy-acceptance .dummy-observed-settings,.dummy-acceptance .dummy-observed-results {padding:.6rem}.dummy-acceptance .dummy-observed-workspace .dummy-fields {grid-template-columns:minmax(0,1fr)}}
+/* RC15: do not make missing formulas look like required user input. */
+.dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration {padding:.6rem 0;border:0;background:transparent}
+.dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration[open]> :not(summary) {margin-top:.65rem}
+.dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration>summary {min-height:44px;display:flex;align-items:center;gap:.4rem}
+.dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration>summary::before {content:'＋'}
+.dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration[open]>summary::before {content:'－'}
+@media(max-width:540px){
+ .dummy-acceptance .dummy-workbench:not(.dummy-workbench-cutter) .dummy-workbench-results {padding:.4rem;border:0}
+ .dummy-acceptance .dummy-workbench:not(.dummy-workbench-cutter) .dummy-workbench-results>.dummy-detail {padding:0;border:0}
+ .dummy-acceptance .dummy-observed-workspace .dummy-observed-settings,.dummy-acceptance .dummy-observed-workspace .dummy-observed-results {border:0;padding:.35rem}
+ .dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration details {padding:.45rem 0;border:0;background:transparent}
+}

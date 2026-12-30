@@ -5,7 +5,7 @@ import './dummy-observed-skill.css';
 
 type PickerFilter='all'|'selected'|'unconfirmed';
 type SkillPickerProps={rows:readonly SkillLinkRow[];skill:string;onSkill:(id:string)=>void;label?:string;allowSelectedBlocked?:boolean;placeholder?:string};
-const modelLabel=(row:SkillLinkRow)=>row.model==='cutter'?'配裝推估 · 非實戰':row.model==='measured'?'需填實測直傷':row.model==='passive'?'被動 · 不作直傷試算':'模型待核';
+const modelLabel=(row:SkillLinkRow)=>row.model==='cutter'?'配裝推估 · 非實戰':row.model==='measured'?'自動公式待補':row.model==='passive'?'被動 · 不作直傷試算':'模型待核';
 /** Native select is retained for platform accessibility. The explicit search
  * panel provides large, keyboard-operable rows without hiding model limits. */
 export function DummyReadableSkillPicker({rows,skill,onSkill,label='實測技能',allowSelectedBlocked=false,placeholder='請選擇此職業圖鑑技能'}:SkillPickerProps){

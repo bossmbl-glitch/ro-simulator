@@ -25,11 +25,14 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');
    await returnToDummy(page);
    const observed=dummy.getByRole('region',{name:'其他技能實測命中模型',exact:true});
-   const measured=observed.getByRole('combobox',{name:'實測技能',exact:true});
+   const measured=observed.getByRole('combobox',{name:'目前試算技能',exact:true});
    await measured.waitFor();await measured.selectOption('firebolt');
    await role.locator('[data-current-skill="firebolt"]').waitFor();
    assert.equal(await measured.locator('option[value="rolling_cutter"]').count(),0);
    assert.equal(await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).count(),0);
+   await observed.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   assert.equal(await observed.getByLabel('主目標普通單次直傷',{exact:true}).isVisible(),false);
+   await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    assert.equal(await observed.getByRole('button',{name:'計算實測命中模型',exact:true}).isEnabled(),false);
    assert.equal(await observed.getByLabel('主目標普通單次直傷',{exact:true}).inputValue(),'');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
