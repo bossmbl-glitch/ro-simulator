@@ -22,6 +22,18 @@ function groupContext(cards:readonly EffectV3CardInput[],step:number,setId:strin
  const set=sets.sets.find(s=>s.id===setId);
  if(!set)throw Error('Missing documented set identity');
  const relevant=cards.filter(c=>set.members.includes(canonical(c.catalogId,step)));
+ if(setId==='S2'){
+  const exactLevels=new Map<number,number>();
+  let mixed=false;
+  for(const c of relevant){
+   const id=c.catalogId%step;
+   if(c.catalogId!==id||canonical(c.catalogId,step)!==id||!set.members.includes(id)||!Number.isSafeInteger(c.level)||c.level<1||c.level>22){mixed=true;continue;}
+   const prior=exactLevels.get(id);
+   if(prior!==undefined&&prior!==c.level)mixed=true;
+   exactLevels.set(id,c.level);
+  }
+  return {count:exactLevels.size,mixed};
+ }
  const distinct=new Set(relevant.map(c=>canonical(c.catalogId,step)));
  return {count:relevant.length,mixed:relevant.length!==distinct.size||relevant.some(c=>c.catalogId!==canonical(c.catalogId,step))};
 }
@@ -35,7 +47,7 @@ export function automaticStaticExtraReference({source,group,cards,cardStep,direc
  if(source.catalogId!==id||source.registryId!==id){note('Exact ordinary registered card identity unavailable.');return rows;}
  if(id===4392){
   if(!exactTurretCopies(group)||!Number.isSafeInteger(p.maxN)||p.maxN<=0||!Number.isFinite(p.vis)||p.vis<=0||group.length<1){note('Exact same-rank turret count parameters unavailable.');return rows;}
-  const s2=groupContext(cards,cardStep,'S2'),uncertain=s2.count>=3;
+  const s2=groupContext(cards,cardStep,'S2'),uncertain=s2.count>=3||s2.mixed;
   // Same exact-rank group count as documented manual handler. This is a
   // registry deployment declaration, not an observed entity or shot stream.
   rows.push({time:0,sourceEventId:null,status:uncertain?'unknown':'modeled',detail:{kind:'static-turret-reference',copies:group.length,perCard:p.maxN,registeredOrdinaryCap:15,baseCount:uncertain?null:Math.min(15,p.maxN*group.length),visualLimitPerSecond:p.vis,nonDps:true}});

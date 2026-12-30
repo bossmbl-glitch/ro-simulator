@@ -108,3 +108,17 @@ test('archived genesis permits neutral or single non-unity factor only, no five-
  for(const c of [{...catalog,source:{...catalog.source,version:'0.28.42'}},{...catalog,skills:catalog.skills.map(s=>s.id===skill?{...s,baseDamage:999}:s)}])assert.equal(get(c,job,skill,{nearbyEnemies:'0',undead:'no'},panel),null);
  for(const [j,s] of [['sura','tiger_cannon'],['rebellion_rank3','dragon_tail'],['sura','rampage_blaster']])assert.equal(fields(catalog,j,s),null);
 });
+
+test('merchant historical mark is explicit, once on normal target; boss factor only',()=>{
+ for(const job of ['merchant','blacksmith','mechanic','alchemist','genetic']){
+  assert.deepEqual(fields(catalog,job,'mammonite').fields,['merchantTarget','merchantMark']);
+  const html=renderToStaticMarkup(createElement(JerryExplicitConditionPreview,{catalog,job,skill:'mammonite',panel}));
+  assert.match(html,/撒錢術標記已生效/);assert.match(html,/舊版維基審閱文字/);assert.doesNotMatch(html,/data-jerry-explicit-hit=/);
+  const r=g(job,'mammonite',{});assert.equal(r.status,'unknown');assert.equal(r.normal,null);
+  const yes=g(job,'mammonite',{merchantTarget:'normal',merchantMark:'yes'}),no=g(job,'mammonite',{merchantTarget:'normal',merchantMark:'no'});
+  assert.equal(yes.adjustedBase,279);assert.equal(no.adjustedBase,186);assert.ok(Math.abs(yes.normal/no.normal-1.5)<1e-12);assert.equal(yes.dps,null);
+  const boss=g(job,'mammonite',{merchantTarget:'boss',merchantMark:'yes'});assert.equal(boss.status,'factor-only');assert.equal(boss.normal,null);assert.equal(boss.adjustedBase,null);assert.equal(boss.factors[0].multiplier,1.3);
+ }
+ assert.equal(g('hunter','mammonite',{}),null);
+ assert.equal(g('merchant','mammonite',{merchantTarget:'elite',merchantMark:'yes'}).status,'unknown');
+});

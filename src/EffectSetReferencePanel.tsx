@@ -134,6 +134,7 @@ export function EffectSetReferencePanel({membership,autoMode='unknown',automatic
   </section>}
   <details><summary>套裝條件與參考計算</summary>
    <p>HANS 圖鑑 {JERRY_SET_REFERENCE.version} 參考規則，未證實 Jerry 實戰一致；不改變裝備或木樁傷害。</p>
+   {membership.kind==='group'&&<p className="loadout-effects" data-set-source-era={Number(s.slice(1))<=8?'early':'later'}>{Number(s.slice(1))<=8?'0.28.30 公告已有此組，0.28.35 快照文字一致；完整 0.28.31 實際機制未核，不自動套入現行傷害。':'本庫 0.33.2 快照首次收錄此組；整檔 0.28.40 標示不代表 JERRY 0.28.31 已生效。此為後期無際圖鑑參考。'}</p>}
    {!membership.activatedTiers.length&&<p>目前未達成員門檻。可先查看適用條件及輸入欄位，不會產生有效套裝結果。</p>}
    {EVENT_SET_IDS.has(s)&&<p>可明示事件：{(eventChoices[s]??[]).map(([,label])=>label).join('、')}。未提供條件保持未知；不自動生成事件。</p>}
    <div className="loadout-fields dummy-fields">

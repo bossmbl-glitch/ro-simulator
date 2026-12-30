@@ -33,6 +33,9 @@ await withPreview({},async(browser,base)=>{
     const set=effects.locator('[data-set-id="'+id+'"]');const head=set.locator('summary').first();if(!await head.evaluate(e=>e.parentElement.open))await head.click();
     await openDummyDetails(set.locator('[data-set-advanced]>summary'));
     await set.getByText('套裝條件與參考計算',{exact:true}).click();
+    const era=set.locator('[data-set-source-era]');
+    if(/^S[0-9]+$/.test(id)){await era.waitFor();const early=Number(id.slice(1))<=8;assert.equal(await era.getAttribute('data-set-source-era'),early?'early':'later');assert.match(await era.innerText(),early?/0\.28\.30.*0\.28\.35.*未核/:/0\.33\.2.*不代表 JERRY.*已生效/);}
+    else assert.equal(await era.count(),0);
     const mode=set.getByRole('combobox',{name:'參考模式',exact:true});assert.equal(await mode.inputValue(),'follow');
     await mode.selectOption('pvp');await mode.selectOption('follow');
     assert.match(await mode.locator('option[value="follow"]').innerText(),/副本/);

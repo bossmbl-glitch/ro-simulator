@@ -112,3 +112,15 @@ test('two additional ongoing owner costs only, independent from hurt/regen/count
  assert.equal(zero.directStream.status,'incomplete');assert.equal(rows(zero,4683,'static-penalty-reference')[0].detail.baseOnlyFraction,.06);
  assert.equal(rows(zero,4688,'static-penalty-reference')[0].detail.baseOnlyFraction,.5);
 });
+test('S2 exact distinct membership does not suppress same-rank turret copies',()=>{
+ const same=automaticEffectReference(fixture([c(4392,6,'a'),c(4392,6,'b'),c(4392,6,'c')]).input());
+ const turret=rows(same,4392,'static-turret-reference');
+ assert.equal(turret.length,1);assert.equal(turret[0].status,'modeled');assert.equal(turret[0].detail.baseCount,9);assert.equal(same.addedDamage,null);
+ const three=automaticEffectReference(fixture([c(4392),c(4674),c(4242)]).input());
+ assert.equal(rows(three,4392,'static-turret-reference')[0].detail.baseCount,null);
+ assert.equal(rows(three,4674,'roll-required-candidate').length,0);
+ const mix=automaticEffectReference(fixture([c(4392,1,'a'),c(4392,6,'b')]).input());
+ assert.equal(rows(mix,4392,'static-turret-reference').length,0);
+ const alias=automaticEffectReference(fixture([c(4392),c(4641)]).input());
+ assert.equal(rows(alias,4392,'static-turret-reference')[0]?.detail.baseCount,null);
+});
