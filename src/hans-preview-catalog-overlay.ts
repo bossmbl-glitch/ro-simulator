@@ -80,7 +80,7 @@ export function hansPreviewCatalogOverlay(snapshot:GameReleaseSnapshot,catalogBu
   if(!card)return null;
   const evidence=releaseCardEvidence(mechanics,String(id));
   return freeze({card,registeredRankCount:evidence.levels.length||null,
-    rawRankEvidence:evidence.levels,rawRankDescriptions:evidence.special,sets:evidence.memberships});
+    rawRankEvidence:evidence.levels,rawRankDescriptions:evidence.special.length?evidence.special:evidence.descriptions,sets:evidence.memberships});
  }
  function cardRank(id:number,rankIndex:number){
   if(!Number.isSafeInteger(rankIndex)||rankIndex<0)return null;

@@ -326,3 +326,22 @@ test('only registered opening choice is support, preserving any additional unkno
  assert.deepEqual(excludedEffects(id,[PORING_ABILITY_TEXT,'?']),{support:true,unknown:true});
  assert.deepEqual(excludedEffects(0,[PORING_ABILITY_TEXT]),{support:false,unknown:true});
 });
+
+test('fixed rolling-cutter wave trace does not manufacture a second event from double overflow',()=>{
+ // This locks current simulator behavior (not a game rule): extra overflow
+ // scales a direct receipt, never its count or the card proc schedule.
+ const times=[];
+ for(const overflow of [0,.5,5]){
+  const scene={...fixture(['ambush']),job:'guillotine_cross',duration:4,gap:1,hurtGap:0,incomingDamage:0,primaryBoss:false,
+   direct:{basis:'model-input-estimate',baseBeforeSignature:100,bossFactor:1,overflow}};
+  const result=traceDummyV2(scene,{...controls,hurtGap:'0',incomingDamage:'0',measured:''});
+  for(const side of ['jerry','reference']){
+   const direct=result[side].events.filter(e=>e.effectId===null);
+   assert.equal(direct.length,8);
+   assert.deepEqual(direct.map(e=>e.time),[0,0,1,1,2,2,3,3]);
+   assert.ok(direct.every(e=>e.amount===100*(2+overflow)));
+   const proc=result[side].events.filter(e=>e.effectId==='ambush').map(e=>e.time);
+   if(overflow===0)times.push(proc);else assert.deepEqual(proc,times[side==='jerry'?0:1]);
+  }
+ }
+});

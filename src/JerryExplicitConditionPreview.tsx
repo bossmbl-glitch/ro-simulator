@@ -9,10 +9,11 @@ import {resolveJerryCurrentCrossRipper,resolveJerryCurrentUndeadCross} from './j
 
 import {jerryCurrentArchivedTriggerCandidate} from './jerry-current-archived-trigger-candidates.ts';
 import {jerryCurrentMerchantMarkReference} from './jerry-current-merchant-mark-reference.ts';
+import {jerryMetallicCondition} from './jerry-current-metallic-condition.ts';
 
 type Field=MagicConditionField|'stacks'|'stunned'|'targetClass'|'receivedHit'|'counterTarget'|'nearbyEnemies'|'merchantTarget'|'merchantMark';
 type Values=Partial<Record<Field,string>>;
-type Kind='magic'|'hunter'|'melee'|'archived-trigger'|'merchant-mark';
+type Kind='magic'|'hunter'|'melee'|'archived-trigger'|'merchant-mark'|'metallic-stun';
 type Fields={kind:Kind;fields:readonly Field[]};
 type Result={
  status:'unknown'|'estimate'|'factor-only'|'not-triggered';base:number|null;adjustedBase:number|null;
@@ -42,6 +43,7 @@ export function jerryExplicitConditionFields(catalog:SkillCatalog,job:string,ski
  if(resolveJerryCurrentUndeadCross(catalog,job,skill,false))return {kind:'melee',fields:['undead']};
  if(skill==='auto_counter'&&jerryCurrentArchivedTriggerCandidate(catalog,job,skill,{kind:'received-hit',receivedHit:true,target:'primary'}))return {kind:'archived-trigger',fields:['receivedHit','counterTarget']};
  if(skill==='genesis_ray'&&jerryCurrentArchivedTriggerCandidate(catalog,job,skill,{kind:'genesis',nearbyEnemies:0,undead:false}))return {kind:'archived-trigger',fields:['nearbyEnemies','undead']};
+ if(skill==='metallic_sound'&&jerryMetallicCondition(catalog,job,false))return {kind:'metallic-stun',fields:['stunned']};
  if(skill==='mammonite'&&jerryCurrentMerchantMarkReference(catalog,job,{mode:'expedition',target:'normal',markedActive:false,basis:'unmarked-archived-base'}))return {kind:'merchant-mark',fields:['merchantTarget','merchantMark']};
  return null;
 }
@@ -79,6 +81,11 @@ export function resolveJerryExplicitConditionPreview(catalog:SkillCatalog,job:st
   if(!result)return unknown();
   base=result.rawBase;adjustedBase=result.base;desc=result;notes=result.notes;
   factors=[{label:skill==='cross_ripper_slasher'?labels.stacks:labels.undead,multiplier:result.multiplier}];
+ }else if(schema.kind==='metallic-stun'){
+  const result=jerryMetallicCondition(catalog,job,values.stunned==='yes');
+  if(!result)return unknown();
+  base=result.rawBase;desc=result.descriptor;adjustedBase=desc.base;notes=result.notes;
+  factors=[{label:labels.stunned,multiplier:result.multiplier}];
  }else if(schema.kind==='merchant-mark'){
   const result=jerryCurrentMerchantMarkReference(catalog,job,{mode:'expedition',target:values.merchantTarget==='boss'?'boss':'normal',markedActive:values.merchantMark==='yes',basis:'unmarked-archived-base'});
   if(!result)return unknown();

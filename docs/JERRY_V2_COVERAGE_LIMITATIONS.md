@@ -33,3 +33,6 @@
 - `v2CoverageEvidence(registrationId, level)` 使用登錄 ID（不是隨意加偏移的 catalog id）與明示登錄階 1–22，回傳精確基礎/英雄 param、cardAbilityText、來源hash、runtimeVerified:false。沒有精確參數則 undefined，不補英雄原卡或將未知等同0。
 - `V2_SOURCE_READY_CANDIDATES` 為新版本改善清單。缺場景事件輸入者需新契約；沒有缺欄也不可默默改凍結模型，應另版本驗證。此批不修歷史輸出，不傳參數到計算器，純 display evidence。
 - 測試 `tests/effect-v2-coverage-limitations.test.mjs`：39 canonical、9 hero ×22 exact ranks、來源SHA、九個分支、具體缺項與 evidence lookup 不變更引擎/registry。
+
+## 迴旋斬雙重施放（RC27 查核，非實機）
+既有 0–100% 雙重施放率不會產生額外命中；大於 100% 只按既有溢出模型增加同一筆直傷。若卡片讀取該命中，也只會讀較大的原事件傷害，而非第二個命中事件。這是現有模擬器的限制，不是 JERRY/HANS 遊戲規則的結論。真正獨立第二波的施放時序、命中/暴擊收據與天賦伏擊資格尚未取得同版證據；不修改引擎或歷史戰報，不以另一版補洞。

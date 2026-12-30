@@ -21,7 +21,7 @@ test('latest HANS preview contains exact registered differences and never mutate
  const ci=new Set(current.items.map(x=>x.id)),cc=new Set(current.cards.map(x=>x.id));
  assert.deepEqual(got.catalog.items.filter(x=>!ci.has(x.id)).map(x=>x.id).sort((a,b)=>a-b),[...got.addedEquipmentIds].sort((a,b)=>a-b));
  assert.deepEqual(got.catalog.cards.filter(x=>!cc.has(x.id)).map(x=>x.id).sort((a,b)=>a-b),[...got.addedCardIds].sort((a,b)=>a-b));
- assert.equal(got.card(4698).card.name,'變異晶片卡片');assert.equal(got.addedCardIds.includes(4698),false);assert.equal(got.cardRank(4698,0).description,null);
+ assert.equal(got.card(4698).card.name,'變異晶片卡片');assert.equal(got.addedCardIds.includes(4698),false);assert.match(got.cardRank(4698,0).description,/鑽頭/);
  const gear=got.equipment(18691);assert.ok(gear.sourceVersions.every(s=>s.sourceTier===10&&s.hell5));assert.ok(gear.setReferences.some(s=>s.id==='hell_dragon'));
  assert.equal(got.card(4705).registeredRankCount,22);
  assert.ok(got.cardRank(4705,5));assert.equal(got.cardRank(4705,22),null);

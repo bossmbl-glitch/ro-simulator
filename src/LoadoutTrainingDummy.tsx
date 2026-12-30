@@ -40,6 +40,8 @@ import {HansExplicitEventPreview} from './HansExplicitEventPreview';
 import {HansSoulExplosionPreview} from './HansSoulExplosionPreview';
 import {HansOverflowPreview} from './HansOverflowPreview';
 import {JerryCurrentHitPreview} from './JerryCurrentHitPreview';
+import {JerryDetectingPreview} from './JerryDetectingPreview';
+import {jerryDetectingReference} from './jerry-current-detecting';
 import {JerryExplicitConditionPreview} from './JerryExplicitConditionPreview';
 import {HansSkillConditionDetails} from './HansSkillConditionDetails';
 import DummyTrialWorkbench,{trialPlacement} from './DummyTrialWorkbench';
@@ -98,6 +100,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const skillLinkage=useMemo(()=>skillCatalog?currentDummySkills(skillCatalog,job,talentCatalog,packedTalent,{},gearSkillDamage,talentEffects):null,[skillCatalog,job,talentCatalog,packedTalent,records,gearSkillDamage,talentEffects]);
  const chosenRow=skillLinkage?.rows.find(r=>r.id===chosenSkill);
  const isCutter=job==='guillotine_cross'&&chosenSkill==='rolling_cutter';
+ const detectingOnly=chosenSkill==='detecting'&&!!skillCatalog&&!!jerryDetectingReference(skillCatalog,job);
  const [modelMode,setModelMode]=useState<DummyModelMode>('jerry');
  const [coverage,setCoverage]=useState<{key:string;capture:CoverageCapture}|null>(null);
  const [traceError,setTraceError]=useState('');
@@ -350,7 +353,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  return <section className="loadout-section loadout-training-dummy dummy-acceptance" aria-label="傷害木樁">
   <header className="dummy-header"><div><h2>傷害木樁</h2><p>沿用目前角色配裝，選擇技能查看傷害。</p></div>
    <label>規則版本<select aria-label="木樁規則版本" value={modelMode} onChange={e=>{setModelMode(e.target.value as DummyModelMode);setLegacyOpen(e.target.value==='compare');resetLegacyLevel();captureCoverage(null);setCaptureNotice('');}}>
-    <option value="jerry">Jerry 現行模型（預設）</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
+    <option value="jerry">{import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?'Jerry 原保存模型（待新版木樁校正）':'Jerry 現行模型（預設）'}</option><option value="reference">HANS 先行參考模型</option><option value="compare">Jerry／HANS 同條件比較</option>
    </select></label>
   </header>
   <nav className="dummy-page-tabs" role="tablist" aria-label="木樁功能頁籤">
@@ -399,18 +402,20 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     <div className="dummy-workbench-results">
      <h3 className="dummy-workbench-heading">02　傷害結果</h3>
    {!chosenSkill?<p role="status">請選擇技能。</p>:skillCatalogError?<p role="alert">技能資料載入失敗，請重新整理。</p>:!skillLinkage?<p role="status">正在載入角色技能。</p>:previewProfile===null?<p role="status">角色版本尚未核對，暫無傷害結果。</p>:!chosenRow?<p role="status">此角色沒有該技能，請重新選擇。</p>:chosenRow.blocked?<p role="status">目前天賦未選此技能，請先確認角色配點。</p>:null}
+   {modelMode!=='reference'&&detectingOnly&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryDetectingPreview catalog={skillCatalog} job={job}/>}
    {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryCurrentHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
    {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryExplicitConditionPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansExplicitEventPreview key={JSON.stringify(['hans-explicit-events',previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} targetCount={size} mode={mode} boss={boss} skillBonus={chosenRow.bonus?.value??0} signatureSelected={selectedSignature}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansSoulExplosionPreview catalog={skillCatalog} job={job} skill={chosenSkill} contextKey={JSON.stringify([previewProfile,weaponKey,packedTalent,currentSlotKey])}/>}
    {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansOverflowPreview key={JSON.stringify(['hans-overflow',previewProfile,weaponKey,packedTalent,currentSlotKey])} version="hans-preview" catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} mode={mode} boss={boss}/>}
-   {!isCutter&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
+   {!isCutter&&!(detectingOnly&&modelMode==='jerry')&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}
 
    {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary>{modelMode!=='jerry'&&skillCatalog&&chosenRow&&<><HansSkillConditionDetails catalog={skillCatalog} job={job} skill={chosenSkill}/><AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/></>}<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
 
    {isCutter&&<>
+    {normalRun&&!chosenRow?.blocked&&<p className="loadout-effects" data-cutter-double-scope>目前只計算雙重施放溢出的單擊增傷，額外施放的命中次數及伏擊連鎖尚未納入；以下 DPS 不是完整實戰輸出。</p>}
     {normalRun&&!trialId&&(!Number.isFinite(rawGearCardFleeFor?.(equipped))||!(panel.hp&&panel.hp>0))&&<div className="dummy-box">
       <h4>目前可計算的基本傷害</h4><p>部分卡片的條件仍缺資料；以下僅列已支援的基礎模型，不是完整傷害。</p>
       <DummyBattleReport skill="迴旋斬" runs={[...(normalPreviousRun?[{key:'jerry',label:'Jerry',report:normalPreviousRun.report,allDps:total(normalPreviousRun.report,'damage')/seconds,primaryDps:total(normalPreviousRun.report,'primary')/seconds}]:[]),...(normalNextRun?[{key:'reference',label:'HANS 先行參考',report:normalNextRun.report,allDps:total(normalNextRun.report,'damage')/seconds,primaryDps:total(normalNextRun.report,'primary')/seconds}]:[])]} sourceLabels={labels} configured={abilities.map(a=>a.effect)} scope={ranking} onScope={setRanking} tableLabel="基本傷害來源" unsupported={unmodeled.map(c=>c.name)} support={[]}/>

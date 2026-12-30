@@ -8,6 +8,11 @@ import {releaseCardRankLabel} from './game-release-data';
 import {HansPreviewCatalogPanel} from './HansPreviewCatalogPanel';
 import {CatalogOfficialArtwork} from './CatalogOfficialArtwork';
 import {catalogArtworkCandidates} from './catalog-artwork-display';
+import {frozenJerryReference,frozenJerryCatalogBundle,isJerryReferenceCheckpoint,JERRY_REFERENCE_CHECKPOINT} from './jerry-reference-checkpoint';
+import {checkpointCardCoverage} from './checkpoint-card-coverage';
+import {createJerryFrozenEquipmentReference} from './jerry-frozen-equipment-reference';
+import {FrozenTalentDetails} from './FrozenTalentDetails';
+import type {Equipment,Card} from './types';
 
 type Mode='jerry'|'hans'|'history';
 const groups:Record<ReleaseCatalogKind,string>={items:'裝備',cards:'卡片',stages:'關卡',monsters:'怪物',skills:'技能',talents:'天賦',cardSets:'卡片套裝',gearSets:'裝備套裝',mechanics:'遊戲機制與公式資料'};
@@ -95,7 +100,9 @@ function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:stri
  </section>;
 }
 async function loadBrowsePack(snapshot:GameReleaseSnapshot,kind:ReleaseCatalogKind){
- if(kind==='cards'||kind==='items'){const [catalog,mechanics]=await Promise.all([loadReleasePack(snapshot,'catalog'),loadReleasePack(snapshot,'mechanics')]);return {...catalog,...mechanics};}
+ if(kind==='cards'||kind==='items'){const [catalog,mechanics]=await Promise.all([loadReleasePack(snapshot,'catalog'),loadReleasePack(snapshot,'mechanics')]);
+  if(isJerryReferenceCheckpoint(snapshot)&&import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'){const frozen=frozenJerryCatalogBundle(snapshot,catalog,mechanics);if(!frozen)throw Error('分界圖鑑資料無法核對');if(kind==='cards'&&!checkpointCardCoverage(snapshot,frozen,frozen))throw Error('卡片特效登錄不完整');if(kind==='items'&&!createJerryFrozenEquipmentReference(snapshot,catalog,mechanics))throw Error('裝備階級登錄不完整');return frozen;}
+  return {...catalog,...mechanics};}
  return loadReleasePack(snapshot,releasePackKind(kind));
 }
 function browseRows(bundle:ReleaseBundle,kind:ReleaseCatalogKind){return kind==='cards'?releaseCardRows(bundle):kind==='items'?releaseItemRows(bundle):releaseRows(bundle,kind);}
@@ -114,8 +121,11 @@ function HellSetCalculator({snapshot,row}:{snapshot:GameReleaseSnapshot;row:Rele
 function RowDetails({row,snapshot,group}:{row:ReleaseRow;snapshot:GameReleaseSnapshot;group:ReleaseCatalogKind}){
  const source=snapshot.files[row.path],fields=compactFields[group]??Object.keys(row.record).slice(0,8);
  return <section className="release-detail" aria-label="版本資料明細">
+  {import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'&&(group==='items'||group==='cards')&&<span className="art large" role="img" aria-label={row.name}><CatalogOfficialArtwork candidates={catalogArtworkCandidates(group==='items'?'item':'card',row.record as unknown as Equipment|Card,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={<span>{row.name.slice(0,1)}</span>}/></span>}
   <h3>{row.name}</h3><p>資料身分：{row.id} · HANS 維基 {snapshot.version} 節點</p>
   <dl>{fields.filter(k=>Object.hasOwn(row.record,k)).map(k=><div key={k}><dt>{fieldNames[k]??k}</dt><dd>{display(row.record[k])}</dd></div>)}</dl>
+  {group==='talents'&&<FrozenTalentDetails key={row.id} job={row.record}/>}
+  {group==='items'&&Array.isArray(row.record.sources)&&row.record.sources.length>0&&row.record.sources.every(v=>v&&typeof v==='object'&&Object.hasOwn(v,'hell5')&&(v as {hell5?:boolean}).hell5===true)&&<p className="release-status">此件只登錄 T10・地獄Ⅴ來源；不使用舊地獄Ⅳ裝備階級。</p>}
   {group==='gearSets'&&row.record.needH5===true&&<HellSetCalculator key={snapshot.commit+':'+row.id} snapshot={snapshot} row={row}/>}
   {group==='cards'&&<details><summary>版本卡片特效與套裝</summary><CardReleaseEvidence key={snapshot.commit+':'+row.id} snapshot={snapshot} id={row.id}/></details>}
   <details><summary>精確資料與來源</summary>
@@ -129,14 +139,16 @@ function RowDetails({row,snapshot,group}:{row:ReleaseRow;snapshot:GameReleaseSna
 }
 export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatalogKind}){
  const [index,setIndex]=useState<GameReleaseIndex|null>(null),[indexError,setIndexError]=useState(false);
- const [mode,setMode]=useState<Mode>('hans'),[boundary,setBoundary]=useState(''),[history,setHistory]=useState('');
+ const privateCheckpoint=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1';
+ const [mode,setMode]=useState<Mode>(privateCheckpoint?'jerry':'hans'),[boundary,setBoundary]=useState(''),[history,setHistory]=useState('');
  const [group,setGroup]=useState<ReleaseCatalogKind>(initialKind),[query,setQuery]=useState(''),[limit,setLimit]=useState(30);
+ const [slotFilter,setSlotFilter]=useState(''),[sourceFilter,setSourceFilter]=useState('');
  const [loaded,setLoaded]=useState<{key:string;bundle:ReleaseBundle}|null>(null),[error,setError]=useState('');
  const [showRules,setShowRules]=useState(false);
  const [diffId,setDiffId]=useState<string|null>(null),[onlyFuture,setOnlyFuture]=useState(false);
  const [selected,setSelected]=useState<string|null>(null),[compare,setCompare]=useState(false),[compareLoaded,setCompareLoaded]=useState<{key:string;bundle:ReleaseBundle}|null>(null),[compareError,setCompareError]=useState('');
  const [status,setStatus]=useState('');
- useEffect(()=>{let live=true;loadReleaseIndex().then(value=>{if(live){setIndex(value);setBoundary(readReleaseBoundary(localStorage,value));setHistory(value.latestReference)}}).catch(()=>{if(live)setIndexError(true)});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;loadReleaseIndex().then(value=>{if(live){setIndex(value);setBoundary(privateCheckpoint?(frozenJerryReference(value)?.version??''):readReleaseBoundary(localStorage,value));setHistory(value.latestReference)}}).catch(()=>{if(live)setIndexError(true)});return()=>{live=false}},[]);
  const version=mode==='jerry'?boundary:mode==='history'?history:index?.latestReference??'';
  const snapshot=index?exactRelease(index,version):null;
  const pack=releasePackKind(group);
@@ -151,23 +163,25 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
  const comparison=useMemo(()=>{if(!compare||!other||key===otherKey||compareLoaded?.key!==otherKey||loaded?.key!==key)return null;try{const older=browseRows(compareLoaded.bundle,group),current=rowResult.rows;return mode==='hans'?releaseChanges(older,current):releaseChanges(current,older);}catch{return null}},[compare,compareLoaded,loaded,key,otherKey,mode,group,rowResult.rows]);
  const search=query.trim().toLocaleLowerCase();
  const futureIds=useMemo(()=>new Set(comparison?.filter(c=>c.status==='added'||c.status==='changed').map(c=>c.id)??[]),[comparison]);
- const filtered=rowResult.rows.filter(row=>(!onlyFuture||mode!=='hans'||futureIds.has(row.id))&&(!search||(row.name+' '+row.id).toLocaleLowerCase().includes(search)));
+ const slots=useMemo(()=>[...new Set(rowResult.rows.map(r=>String(r.record.slot??r.record.equipSlot??'')).filter(Boolean))].sort(),[rowResult.rows]);
+ const matchesSource=(row:ReleaseRow)=>!sourceFilter||Array.isArray(row.record.sources)&&row.record.sources.some(s=>s&&typeof s==='object'&&(sourceFilter==='hell-v'?(s as {hell5?:boolean}).hell5===true:sourceFilter==='boundless'?Array.isArray((s as {stageRefs?:unknown[]}).stageRefs)&&(s as {stageRefs:unknown[]}).stageRefs.some(ref=>!!ref&&typeof ref==='object'&&String((ref as {stageId?:unknown}).stageId??'').startsWith('bd1_')):(s as {sourceType?:string}).sourceType===sourceFilter));
+ const filtered=rowResult.rows.filter(row=>(!slotFilter||String(row.record.slot??row.record.equipSlot??'')===slotFilter)&&matchesSource(row)&&(!onlyFuture||mode!=='hans'||futureIds.has(row.id))&&(!search||(row.name+' '+row.id).toLocaleLowerCase().includes(search)));
  const row=rowResult.rows.find(r=>r.id===selected);
  const summary=comparison&&['added','removed','changed','same'].map(s=>comparison.filter(c=>c.status===s).length);
  const changes=comparison?.filter(c=>c.status!=='same'&&(!search||(c.name+' '+c.id).toLocaleLowerCase().includes(search)))??[];
  const detailedChange=changes.find(c=>c.id===diffId);
  const beforeVersion=mode==='hans'?other?.version:snapshot?.version,afterVersion=mode==='hans'?snapshot?.version:other?.version;
- function setCutoff(value:string){if(!index)return;setOnlyFuture(false);if(!saveReleaseBoundary(localStorage,index,value)){setStatus('本機分界未儲存');return;}setBoundary(value);setStatus(value?'已儲存對照分界 '+value+'；不修改正式遊戲規則或角色。':'已清除對照分界。');}
- function changeGroup(v:ReleaseCatalogKind){setGroup(v);setQuery('');setLimit(30);setSelected(null);setDiffId(null);}
+ function setCutoff(value:string){if(!index||privateCheckpoint)return;setOnlyFuture(false);if(!saveReleaseBoundary(localStorage,index,value)){setStatus('本機分界未儲存');return;}setBoundary(value);setStatus(value?'已儲存對照分界 '+value+'；不修改正式遊戲規則或角色。':'已清除對照分界。');}
+ function changeGroup(v:ReleaseCatalogKind){setGroup(v);setQuery('');setSlotFilter('');setSourceFilter('');setLimit(30);setSelected(null);setDiffId(null);}
  if(indexError)return <p role="alert">版本資料清單無法核對；不以其他版本資料替代。</p>;
  if(!index)return <p role="status">載入 HANS 維基版本節點…</p>;
  return <section className="release-workbench" aria-label="遊戲版本資料瀏覽" id="game-version-data">
   <header><h2>遊戲版本資料</h2><p>Jerry 現行對照與 HANS 先行參考獨立。以下為已凍結的 HANS 維基資料，不代表 Jerry 已實裝或完整戰鬥公式。</p></header>
   <div className="release-controls">
-   <label>Jerry 對照分界<select aria-label="Jerry 對照分界" value={boundary} onChange={e=>setCutoff(e.target.value)}>
+   <label>Jerry 對照分界<select aria-label="Jerry 對照分界" value={boundary} disabled={privateCheckpoint} onChange={e=>setCutoff(e.target.value)}>
     <option value="">尚未核對版本</option>{index.snapshots.map(s=><option key={s.version} value={s.version}>{s.version}</option>)}
    </select></label>
-   <p className="release-hint">選擇實際公告相符的對照點；此設定只影響本頁資料瀏覽，不切換角色、庫存、現行公式。</p>
+   <p className="release-hint">{privateCheckpoint?'12/30 已凍結目前核對資料為 Jerry 對照節點；之後 HANS 新資料列為先行版。實際遊戲係數由新版木樁校正；原角色與舊戰報保留。':'選擇實際公告相符的對照點；此設定只影響本頁資料瀏覽，不切換角色、庫存、現行公式。'}</p>
    {status&&<p role="status">{status}</p>}
    <div className="release-modes" role="group" aria-label="資料版本分流">
     {([['jerry','Jerry 對照版'],['hans','HANS 先行參考'],['history','歷史節點']] as const).map(([v,label])=><button key={v} type="button" aria-pressed={mode===v} onClick={()=>{setMode(v);setSelected(null);setCompare(false);setOnlyFuture(false);setLimit(30)}}>{label}</button>)}
@@ -176,15 +190,18 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
   </div>
   {!snapshot?<div className="release-status" role="status"><h3>尚未設定 Jerry 對照分界</h3><p>請先選擇可核對的歷史節點，未確認的版本不套用 HANS 最新值。</p></div>:<>
    <div className="release-status">
-    <strong>HANS 維基 {snapshot.version} · {snapshot.date}</strong>
+    <strong>{privateCheckpoint&&mode==='jerry'?'Jerry 凍結對照（HANS 維基來源）':'HANS 維基'} {snapshot.version} · {snapshot.date}</strong>
+    {privateCheckpoint&&mode==='jerry'&&isJerryReferenceCheckpoint(snapshot)&&<p data-jerry-reference-checkpoint={JERRY_REFERENCE_CHECKPOINT.id}>版本節點：{JERRY_REFERENCE_CHECKPOINT.date} · 包含術語校正 {JERRY_REFERENCE_CHECKPOINT.terminologyCommit.slice(0,8)}。僅圖鑑資料已對齊；新遊戲實測與傷害模型仍分開驗證。</p>}
     <span>{releaseSide(snapshot.version,boundary)==='preview'?'分界之後｜先行參考':releaseSide(snapshot.version,boundary)==='through-boundary'?'分界之內｜Jerry 核對用':'Jerry 分界尚未設定'}</span>
     <a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/commit/'+snapshot.commit} target="_blank" rel="noreferrer">來源更新節點 {snapshot.commit.slice(0,8)}</a>
     <p>未提供中間版本或完整同版數值時保持待核，不能拿最新值補舊版。</p>
    </div>
-   {mode==='hans'&&(group==='items'||group==='cards')&&<HansPreviewCatalogPanel key={group} initialKind={group} renderArtwork={(kind,entity,fallback)=><CatalogOfficialArtwork candidates={catalogArtworkCandidates(kind,entity,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={fallback}/>}/>}
+   {mode==='hans'&&!privateCheckpoint&&(group==='items'||group==='cards')&&<HansPreviewCatalogPanel key={group} initialKind={group} renderArtwork={(kind,entity,fallback)=><CatalogOfficialArtwork candidates={catalogArtworkCandidates(kind,entity,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={fallback}/>}/>}
    {(group==='items'||group==='cards'||group==='mechanics')&&<details className="release-status" onToggle={e=>setShowRules(e.currentTarget.open)}><summary>此版本機制與獨立試算</summary>{showRules&&<GameReleaseRulePreview key={snapshot.commit+':'+group} snapshot={snapshot} mode={group==='items'?'equipment':group==='cards'?'cards':'both'} cardId={row?.id}/>}</details>}
+   {privateCheckpoint&&mode==='jerry'&&group==='cards'&&loaded?.key===key&&!error&&<p className="release-hint" data-checkpoint-card-coverage>170 種特效、3,740 階參數與觸發文字已逐筆核對。資料已備齊，實際觸發與戰報仍由新版木樁驗證。</p>}
    <div className="release-counts">{(['items','cards','stages','monsters','skills','cardSets','gearSets'] as const).map(k=><button type="button" key={k} aria-pressed={k===group} onClick={()=>changeGroup(k)}><span>{groups[k]}</span><strong>{snapshot.counts[k]??'待核'}</strong></button>)}</div>
    <div className="release-filters"><label>資料類別<select aria-label="版本資料類別" value={group} onChange={e=>changeGroup(e.target.value as ReleaseCatalogKind)}>{Object.entries(groups).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></label>
+    {privateCheckpoint&&(group==='items'||group==='cards')&&<><label>部位<select aria-label="版本裝備部位" value={slotFilter} onChange={e=>{setSlotFilter(e.target.value);setSelected(null);setLimit(30)}}><option value="">全部</option>{slots.map(s=><option key={s} value={s}>{simpleLabels[s]??({head_top:'頭飾',acc:'飾品',offhand:'副手'} as Record<string,string>)[s]??s}</option>)}</select></label><label>取得來源<select aria-label="版本裝備來源" value={sourceFilter} onChange={e=>{setSourceFilter(e.target.value);setSelected(null);setLimit(30)}}><option value="">全部</option><option value="boundless">第六章／無際</option><option value="hell-v">地獄Ⅴ</option><option value="raid">副本</option><option value="monsterDrop">怪物掉落</option></select></label></>}
     <label>查詢名稱或 ID<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setLimit(30)}} placeholder="例：別西卜"/></label>
     <button type="button" aria-pressed={compare} disabled={!other||otherKey===key} onClick={()=>{if(compare)setOnlyFuture(false);setCompare(v=>!v)}}>{compare?'收合差異':'比較 Jerry／先行差異'}</button>
     {mode==='hans'&&boundary&&<button type="button" aria-pressed={onlyFuture} disabled={otherKey===key} onClick={()=>{setOnlyFuture(v=>!v);setCompare(true);setLimit(30)}}>{onlyFuture?'顯示完整 HANS 版本':'只看分界後新增／變更'}</button>}
