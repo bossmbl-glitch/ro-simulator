@@ -49,10 +49,20 @@ await withPreview({},async(browser,base)=>{
    assert.equal(c.draft.weaponPlans.stored[1].statPlan.planned.str,2);
    await button('武器方案 2').click();
    assert.equal(await job.inputValue(),'mage');
-   page.once('dialog',dialog=>dialog.accept('魔法方案'));
    await button('重新命名').click();
-   page.once('dialog',dialog=>dialog.accept());
-   await page.getByLabel('複製方案至').selectOption('3');
+   const rename=page.getByRole('form',{name:'重新命名目前方案',exact:true});
+   const renameInput=rename.getByRole('textbox',{name:'方案名稱',exact:true});
+   assert.equal(await renameInput.inputValue(),'方案 2');
+   await renameInput.fill('魔法方案');
+   await rename.getByRole('button',{name:'儲存名稱',exact:true}).click();
+   await rename.waitFor({state:'hidden'});
+   const renamed=button('武器方案 2 魔法方案');
+   await renamed.waitFor();assert.equal(await renamed.getAttribute('aria-pressed'),'true');
+   assert.equal((await read()).draft.weaponPlans.names[1],'魔法方案');
+   const confirmCopy=page.waitForEvent('dialog').then(async dialog=>{
+    assert.equal(dialog.type(),'confirm');assert.match(dialog.message(),/覆寫 方案 4？實體卡冊不變/);await dialog.accept();
+   });
+   await Promise.all([confirmCopy,page.getByLabel('複製方案至').selectOption('3')]);
    const copied=await read();assert.equal(copied.draft.weaponPlans.names[1],'魔法方案');
    assert.equal(copied.draft.weaponPlans.stored[3].job,'mage');
    assert.deepEqual(copied.owned,a.owned);
@@ -61,7 +71,9 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('table',{name:'各完整方案 GS 比較'}).waitFor();
    await page.reload({waitUntil:'networkidle'});await section.waitFor();
    assert.equal(await job.inputValue(),'mage');
-   assert.equal(await button('武器方案 2').getAttribute('aria-pressed'),'true');
+   assert.equal(await renamed.getAttribute('aria-pressed'),'true');
+   const restored=await read();assert.equal(restored.draft.weaponPlans.names[1],'魔法方案');
+   assert.equal(restored.draft.weaponPlans.stored[3].job,'mage');
    // Right-side editor and tabs; gear page shows all ten slots, no GS input in insert view.
    assert.equal(await page.locator('.loadout-gear-slot').count(),10);
    await page.getByRole('button',{name:/選擇披肩裝備/}).click();

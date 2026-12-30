@@ -115,7 +115,8 @@ await withPreview({},async(browser,base)=>{
   assert.notDeepEqual(values.slice(0,4),values.slice(8,12));
   assert.equal(values.length,16);
   const verifyDps=async offset=>{
-   const [all,primary]=await dummy.locator('.dummy-metrics').allTextContents();
+   const all=await dummy.locator('.dummy-metrics').filter({hasText:/^全場 DPS　/}).innerText();
+   const primary=await dummy.locator('.dummy-metrics').filter({hasText:/^主目標 DPS　/}).innerText();
    assert.equal(all,'全場 DPS　'+values[offset]+' → '+values[offset+2]);
    assert.equal(primary,'主目標 DPS　'+values[offset+1]+' → '+values[offset+3]);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
