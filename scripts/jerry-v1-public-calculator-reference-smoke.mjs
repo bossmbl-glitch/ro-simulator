@@ -31,10 +31,30 @@ await withPreview({},async(browser,base)=>{
    assert.match(await signature.innerText(),/團本 ×1.3/);
    await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('compare');
    await jerry.waitFor();await reference.waitFor();
+   await skill.selectOption('aimed_bolt');await reference.waitFor();
+   const readHit=async()=>Number((await reference.locator('[data-exact-number]').first().getAttribute('data-exact-number')).replaceAll(',',''));
+   const before=await readHit();const jerryBefore=await jerry.locator('[data-exact-number]').first().getAttribute('data-exact-number');
+   await dummy.getByRole('checkbox',{name:'在本次 HANS 先行單擊試算中選擇此招牌'}).check();
+   await reference.getByText('一般遠征 · 小怪 · Lv.1 · 已選招牌（先行試算）',{exact:true}).waitFor();
+   assert.ok(Math.abs((await readHit())/before-1.2)<.0001);
+   assert.equal(await jerry.locator('[data-exact-number]').first().getAttribute('data-exact-number'),jerryBefore);
+   await dummy.getByText('技能與天賦計算來源',{exact:true}).click();
+   await dummy.getByRole('region',{name:'HANS 技能相容性與觸發條件'}).waitFor();
+   assert.equal(await dummy.locator('.dummy-skill-compatibility [data-compatibility="yes"]').count(),3);
+
    await skill.selectOption('arcane_shot');
    await reference.waitFor({state:'detached'}); // hybrid power not inferred
    await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('jerry');
    assert.equal(await reference.count(),0);
+   await openDummyManagement(page);
+   await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('star_gladiator');
+   await returnToDummy(page);
+   await skill.selectOption('new_moon_kick');
+   await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('reference');
+   await reference.waitFor();
+   const primary=Number((await reference.locator('[data-exact-number]').first().getAttribute('data-exact-number')).replaceAll(',',''));
+   const secondary=Number((await reference.getByText(/周圍單次命中/).locator('[data-exact-number]').getAttribute('data-exact-number')).replaceAll(',',''));
+   assert.ok(Math.abs(secondary/primary-.5)<.0001);
    assert.deepEqual(errors,[]);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    console.log('PASS HANS public reference isolation',width);

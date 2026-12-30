@@ -22,7 +22,9 @@ await withPreview({},async(browser,base)=>{
    const before=await page.evaluate(k=>localStorage.getItem(k),key);
    const picker=dummy.getByRole('combobox',{name:'目前角色技能',exact:true});await picker.waitFor();
    assert.equal(await picker.inputValue(),'rolling_cutter');
-   assert.equal(await dummy.getByLabel('技能等級',{exact:true}).inputValue(),'1');
+   assert.match(await dummy.locator('[data-level-source]').innerText(),/Lv\.1/);
+   assert.equal(await dummy.getByLabel('技能等級',{exact:true}).count(),0);
+   assert.equal(await dummy.getByLabel('舊版試算技能等級',{exact:true}).count(),0);
    assert.equal(await dummy.getByRole('combobox',{name:'目前試算技能',exact:true}).count(),0);
    const preview=dummy.getByRole('region',{name:'v2 唯讀試算',exact:true});await preview.waitFor();
    const report=preview.getByRole('region',{name:'完整模型戰報',exact:true});await report.waitFor();

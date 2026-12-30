@@ -52,3 +52,9 @@
 @media (forced-colors:active){
  .dummy-acceptance .dummy-readable-skill-picker .dummy-skill-status,.dummy-acceptance .dummy-readable-skill-picker select[data-skill-status]{color:ButtonText;border-color:ButtonText;background:Canvas}
 }
+
+.dummy-skill-compatibility {display:flex;flex-wrap:wrap;gap:.45rem;margin:.55rem 0}
+.dummy-skill-compatibility span {padding:.35rem .55rem;border:1px solid #617080;border-radius:.4rem;font-weight:600;font-size:.92rem}
+.dummy-skill-compatibility [data-compatibility="yes"] {color:#a6d8b3;background:#254336;border-color:#4e9b72}
+.dummy-skill-compatibility [data-compatibility="no"] {color:#c5cbd0;background:#353c46}
+.dummy-skill-compatibility [data-compatibility="unknown"] {color:#ebc293;background:#473c31;border-color:#a07e59}

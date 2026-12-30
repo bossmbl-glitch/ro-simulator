@@ -1,6 +1,6 @@
 /* Role status/points: user-approved hierarchy. Do not recolour unrelated wiki pages. */
 .loadout :is(.loadout-points-layout,.loadout-status-column){
- --role-stat-heading:#e0c693;
+ --role-stat-heading:#d8c9b0;
  --role-stat-label:#c5cbd0;
  --role-stat-number:#9fd3f5;
  --role-stat-muted:#a4b0ba;
