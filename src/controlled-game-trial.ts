@@ -1,5 +1,6 @@
 /** Directly recorded A/B game results. No simulation formulas, derived hit
  * inference, version conversion, or automatic changes to character data. */
+import type {SharedDummyScene} from './dummy-preferences';
 export type TrialMeasurement=Readonly<{all:number;primary:number|null;hits:number|null}>;
 export type TrialPair=Readonly<{baseline:TrialMeasurement;candidate:TrialMeasurement}>;
 export type TrialContext=Readonly<{gameVersion:string;role:string;target:string;variable:string;duration:number;targetCount:number;conditionsMatched:boolean}>;
@@ -24,4 +25,24 @@ export function compareControlledGameTrials(context:TrialContext,pairs:readonly 
   ratio:range(rows.flatMap(r=>r.ratio===null?[]:[r.ratio])),primaryRatio:range(rows.flatMap(r=>r.primaryRatio===null?[]:[r.primaryRatio])),
   baselineDps:range(rows.map(r=>r.baselineDps)),candidateDps:range(rows.map(r=>r.candidateDps)),deltaDps:range(rows.map(r=>r.deltaDps)),hitDelta:range(rows.flatMap(r=>r.hitDelta===null?[]:[r.hitDelta])),
   zeroBaselineCount:pairs.filter(p=>p.baseline.all===0).length,mechanismVerified:false as const};
+}
+
+/** Explicitly exported observations. Derived rows may be recomputed; the
+ * raw reported inputs and no-mechanism-proof boundary are retained. */
+export function makeControlledTrialReceipt(context:TrialContext,pairs:readonly TrialPair[],notes='',scene:SharedDummyScene|null=null){
+ const result=compareControlledGameTrials(context,pairs);
+ if(!result||typeof notes!=='string'||notes.length>2000)return null;
+ if(scene&&(scene.duration!==context.duration||scene.targetCount!==context.targetCount||
+  !['raid','expedition'].includes(scene.mode)||typeof scene.primaryBoss!=='boolean'||
+  !validCount(scene.targetsHit)||scene.targetsHit<1||scene.targetsHit>scene.targetCount||!valid(scene.radius,60)))return null;
+ return {
+  schema:'jerry-controlled-game-trial-v1' as const,
+  provenance:'user-reported-game-measurements' as const,
+  context:{...result.context},
+  scene:scene?{...scene}:null,
+  pairs:pairs.map(p=>({baseline:{...p.baseline},candidate:{...p.candidate}})),
+  notes:notes.trim(),
+  comparison:result,
+  mechanismVerified:false as const
+ };
 }

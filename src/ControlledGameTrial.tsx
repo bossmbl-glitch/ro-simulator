@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {compareControlledGameTrials,type TrialMeasurement} from './controlled-game-trial';
+import {compareControlledGameTrials,makeControlledTrialReceipt,type TrialMeasurement} from './controlled-game-trial';
 import {sharedSceneLabel,type SharedDummyScene} from './dummy-preferences';
 const blank=()=>({allA:'',allB:'',primaryA:'',primaryB:'',hitsA:'',hitsB:''});
 type Draft=ReturnType<typeof blank>;
@@ -14,16 +14,32 @@ const scale=(x:number|null)=>x===null?'待確認':x.toLocaleString('zh-TW',{maxi
 export function ControlledGameTrial({sharedScene}:{sharedScene?:SharedDummyScene|null}){
  const [version,setVersion]=useState(''),[role,setRole]=useState(''),[target,setTarget]=useState('巴風特'),[variable,setVariable]=useState('伏擊'),[duration,setDuration]=useState(''),[targets,setTargets]=useState('2');
  const [pairs,setPairs]=useState<Draft[]>([blank()]),[same,setSame]=useState(false),[result,setResult]=useState<ReturnType<typeof compareControlledGameTrials>>(null),[error,setError]=useState('');
- const reset=()=>{setResult(null);setError('')};
+ const [notes,setNotes]=useState(''),[receipt,setReceipt]=useState(''),[copyStatus,setCopyStatus]=useState('');
+ const clearReceipt=()=>{setReceipt('');setCopyStatus('')};
+ const reset=()=>{setResult(null);setError('');clearReceipt()};
  const field=(label:string,value:string,set:(v:string)=>void,text=false)=><label>{label}<input aria-label={label} value={value} inputMode={text?'text':'decimal'} onChange={e=>{set(e.currentTarget.value);reset()}}/></label>;
  const edit=(i:number,key:keyof Draft,v:string)=>{setPairs(p=>p.map((x,j)=>j===i?{...x,[key]:v}:x));reset()};
  const measure=(row:Draft,side:'A'|'B'):TrialMeasurement=>({all:parse(row['all'+side as keyof Draft])!,primary:parse(row['primary'+side as keyof Draft],true),hits:parse(row['hits'+side as keyof Draft],true,true)});
+ const trialContext=()=>({gameVersion:version,role,target,variable,duration:sharedScene?.duration??parse(duration)!,targetCount:sharedScene?.targetCount??parse(targets,false,true)!,conditionsMatched:same});
+ const trialPairs=()=>pairs.map(p=>({baseline:measure(p,'A'),candidate:measure(p,'B')}));
+ function exportReceipt(){
+  clearReceipt();
+  try{
+   const evidence=makeControlledTrialReceipt(trialContext(),trialPairs(),notes,sharedScene??null);
+   if(!evidence)throw Error('請先核對實測輸入及附註。');
+   setReceipt(JSON.stringify(evidence,null,2));
+  }catch(e){setCopyStatus(e instanceof Error?e.message:'無法產生實測紀錄。')}
+ }
+ async function copyReceipt(){
+  try{await navigator.clipboard.writeText(receipt);setCopyStatus('已複製實測紀錄。')}
+  catch{setCopyStatus('無法直接複製，請選取下方文字手動複製。')}
+ }
  function compare(){
   try{
    if(sharedScene===null)throw Error('請先設定相同的木樁戰鬥環境。');
-   const r=compareControlledGameTrials({gameVersion:version,role,target,variable,duration:sharedScene?.duration??parse(duration)!,targetCount:sharedScene?.targetCount??parse(targets,false,true)!,conditionsMatched:same},pairs.map(p=>({baseline:measure(p,'A'),candidate:measure(p,'B')})));
+   const r=compareControlledGameTrials(trialContext(),trialPairs());
    if(!r)throw Error('請核對版本、角色、目標、唯一變因及每組的總傷害；主目標不得大於全場。');
-   setResult(r);setError('');
+   setResult(r);setError('');clearReceipt();
   }catch(e){setResult(null);setError(e instanceof Error?e.message:'請核對輸入。')}
  }
  return <details className="manual-calibration controlled-game-trial"><summary>遊戲實測 A/B（單一變因）</summary>
@@ -42,6 +58,11 @@ export function ControlledGameTrial({sharedScene}:{sharedScene?:SharedDummyScene
     <dt>主目標傷害倍率</dt><dd>{scale(result.primaryRatio?.median??null)}</dd><dt>配對 DPS 增減中位數</dt><dd>{num(result.deltaDps!.median)}</dd></dl>
    {!!result.zeroBaselineCount&&<p>有 {result.zeroBaselineCount} 組基準為 0，不能計算倍率；仍保留絕對差值。</p>}
    <div className="manual-scroll"><table><thead><tr><th>組別</th><th>A DPS</th><th>B DPS</th><th>倍率</th><th>命中增減</th></tr></thead><tbody>{result.rows.map(row=><tr key={row.index}><th>{row.index}</th><td>{num(row.baselineDps)}</td><td>{num(row.candidateDps)}</td><td>{scale(row.ratio)}</td><td>{row.hitDelta===null?'待確認':num(row.hitDelta)}</td></tr>)}</tbody></table></div>
+   <label>實測附註（選填，例：戰報事件時間或目標編號）<textarea rows={3} aria-label="實測附註" value={notes} maxLength={2000} onChange={e=>{setNotes(e.currentTarget.value);clearReceipt()}}/></label>
+   <p>產生紀錄包含你輸入的角色代號、原始 A/B 數字、共同戰鬥環境及附註。請先確認沒有私人資訊再自行分享。</p>
+   <button type="button" onClick={exportReceipt}>產生實測紀錄</button>
+   {receipt&&<><textarea aria-label="實測紀錄文字" readOnly rows={8} value={receipt}/><button type="button" onClick={copyReceipt}>複製實測紀錄</button></>}
+   {copyStatus&&<p role="status">{copyStatus}</p>}
    <p>這是真實遊戲輸入的比較，不是程式計算傷害或連鎖證明。未儲存到任何角色或雲端。</p></section>}
  </details>;
 }

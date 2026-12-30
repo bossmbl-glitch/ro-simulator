@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareControlledGameTrials as compare} from '../src/controlled-game-trial.ts';
+import {compareControlledGameTrials as compare,makeControlledTrialReceipt} from '../src/controlled-game-trial.ts';
 const context={gameVersion:'measured sample',role:'test role',target:'Baphomet',variable:'Ambush',duration:10,targetCount:3,conditionsMatched:true};
 const side=(all,primary=null,hits=null)=>({all,primary,hits});
 const pair=(a,b)=>({baseline:a,candidate:b});
@@ -15,4 +15,27 @@ test('strict matched conditions and valid measured values',()=>{
  const p=[pair(side(100),side(200))];for(const patch of [{conditionsMatched:false},{gameVersion:''},{duration:0},{targetCount:1.5},{variable:''}])assert.equal(compare({...context,...patch},p),null);
  for(const invalid of [side(100,200),side(-1),side(1,null,1.5),side(NaN),side(100,undefined)]){if(invalid.primary===null&&invalid.all===100&&invalid.hits===null)continue;assert.equal(compare(context,[pair(invalid,side(200))]),null);}
  assert.equal(compare(context,[]),null);assert.equal(compare(context,Array.from({length:31},()=>p[0])),null);
+});
+
+test('receipt preserves original paired inputs and unknown values; no verified mechanism or auto-save',()=>{
+ const p=[pair(side(0,null,3),side(200,150,null))];
+ const receipt=makeControlledTrialReceipt(context,p,' observed events: target A then B ');
+ assert.equal(receipt.schema,'jerry-controlled-game-trial-v1');
+ assert.equal(receipt.provenance,'user-reported-game-measurements');
+ assert.deepEqual(receipt.pairs,p);
+ assert.notEqual(receipt.pairs,p);assert.notEqual(receipt.pairs[0].baseline,p[0].baseline);
+ assert.equal(receipt.notes,'observed events: target A then B');
+ assert.equal(receipt.comparison.ratio,null);assert.equal(receipt.mechanismVerified,false);
+ assert.equal(makeControlledTrialReceipt({...context,conditionsMatched:false},p),null);
+ assert.equal(makeControlledTrialReceipt(context,p,'a'.repeat(2001)),null);
+});
+
+test('receipt retains a consistent shared scene without assuming unavailable settings',()=>{
+ const p=[pair(side(100),side(200))];
+ const scene={mode:'raid',primaryBoss:true,targetCount:3,targetsHit:2,radius:2,duration:10};
+ const value=makeControlledTrialReceipt(context,p,'',scene);
+ assert.deepEqual(value.scene,scene);assert.notEqual(value.scene,scene);
+ assert.equal(makeControlledTrialReceipt(context,p).scene,null);
+ assert.equal(makeControlledTrialReceipt(context,p,'',{...scene,duration:11}),null);
+ assert.equal(makeControlledTrialReceipt(context,p,'',{...scene,targetsHit:4}),null);
 });
