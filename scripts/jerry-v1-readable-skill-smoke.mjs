@@ -57,7 +57,10 @@ await withPreview({},async(browser,base)=>{
    await observed.getByText('自動傷害公式待補',{exact:true}).waitFor();
    await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    assert.equal(await normal.inputValue(),''); // changing skill resets prior measured hit
-   assert.equal(await observed.getByText('尚未試算',{exact:true}).count(),1);
+   // Native details emits toggle after the click; wait for the actual React result state.
+   const pending=observed.getByText('尚未試算',{exact:true});
+   await pending.waitFor({state:'visible'});
+   assert.equal(await pending.count(),1);
    await open.click();await search.press('Escape');
    assert.equal(await picker.count(),0);
    const settings=await observed.locator('.dummy-observed-settings').boundingBox(),results=await observed.locator('.dummy-observed-results').boundingBox();
