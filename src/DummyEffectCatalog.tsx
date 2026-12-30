@@ -12,6 +12,7 @@ import {DummyReadableDamageEvent} from './DummyReadableDamageEvent';
 import {formatCompactNumber,fullNumber} from './compact-number';
 import type {SetMode} from './jerry-set-model';
 import {automaticJerrySetAudit,setAutoStatusText} from './jerry-set-auto-audit';
+import {groupSetResultScope,setResultScopeText} from './jerry-set-result-scope';
 import {EffectSetReferencePanel,EVENT_SET_IDS,STATIC_SET_IDS} from './EffectSetReferencePanel';
 import {EVENT_REFERENCE_IDS,DOCUMENTED_ONLY_IDS} from './effect-v3-coverage-registry';
 import {v2CoverageEvidence} from './effect-v2-coverage-limitations';
@@ -297,7 +298,7 @@ export function DummyEffectCatalog({options,equipped,equippedSlots,cardStep,runs
     <section className="dummy-effect-block"><h4>套裝效果</h4><p>{set.description.replace('目前裝配階級：',exactSets.error||membership?.exactCards.some((c,i,a)=>a.some((x,j)=>i!==j&&x.baseId===c.baseId&&x.key!==c.key))?'其中已裝配版本參考（控制階級未知）：':'目前裝配階級：')}</p></section>
     <section className="dummy-effect-block"><h4>如何達成</h4><p>圖鑑門檻：{set.tiers.join('／')}{set.unit}；{membership?membership.activatedTiers.length?'符合成員門檻 '+membership.activatedTiers.join('／')+'（場景及機制仍須確認）':'未達成員門檻':'門檻未知'}</p>
     <ul className="dummy-effect-set-links">{set.members.map(id=><li key={id}><span className="dummy-effect-caption">{membership?.matchedBaseIds.includes(id)?'已裝備':exactSets.error?'未核對':'未裝備'} · </span>{memberBaseIds.has(id)?<button type="button" data-open-member={id} onClick={()=>openCard(id)}>{name(id)}　›</button>:<span>{name(id)}（版本待核）</span>}</li>)}</ul></section>
-    <section className="dummy-effect-block" data-set-player-result><h4>本次木樁結果</h4><div className="dummy-effect-metrics"><div><span>觸發次數</span><b>—</b></div><div><span>傷害總計</span><b>—</b></div></div><p className="dummy-effect-caption">{membership&&!membership.activatedTiers.length?'尚未達成套裝門檻。':!membership?'配裝資料仍待確認。':'此套裝沒有可獨立歸屬本次的傷害數值；不能把卡片同類合計當成套裝貢獻。'}</p></section>
+    <section className="dummy-effect-block" data-set-player-result><h4>本次木樁結果</h4>{!membership?<p>配裝資料尚未核對。</p>:!membership.activatedTiers.length?<p>尚未達成套裝門檻。</p>:(()=>{const scope=groupSetResultScope(set.id,membership.activatedTiers);if(scope==='unknown')return <p>尚無可單獨歸屬此套裝的傷害數值。</p>;const info=setResultScopeText[scope];return <p data-set-result-scope={scope}><strong>{info.label}</strong>：{info.detail}</p>;})()}</section>
     <details data-set-advanced className="dummy-effect-advanced"><summary>公式、來源與詳細計算</summary>
      <p>{setAutoStatusText[automatic?.status??'unknown']} · {(STATIC_SET_IDS.has(set.id)||set.kind==='pair')?'條件／參數參考':EVENT_SET_IDS.has(set.id)?'獨立事件參考':'規則已收錄／未建模'}；{set.reason}</p>
      {membership&&<EffectSetReferencePanel key={membership.setId} membership={membership} autoMode={setSceneMode} automatic={automatic}/>}
