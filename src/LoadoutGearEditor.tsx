@@ -200,7 +200,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
        {levels(MAX_STARS,'★')}
       </select></label>}
      </div>
-     {result?.version?.hell5&&<p className="loadout-effects">地獄Ⅴ：未強化裝備的固定能力已收錄。精煉、升星、隨機詞綴的數值須依實際面板填寫，不自動套用舊規則。</p>}
+     {result?.version?.hell5&&<p className="loadout-effects">地獄Ⅴ：未確認的本體與詞綴以實際面板填寫；精煉、升星不自動套用舊規則。</p>}
      {result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
      {affixOptions&&(affixOptions.ordinary.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}

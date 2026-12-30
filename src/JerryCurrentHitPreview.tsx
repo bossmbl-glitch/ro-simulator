@@ -6,6 +6,7 @@ import {estimateJerryCurrentHit} from './jerry-current-hit';
 import {CompactNumber} from './CompactNumber';
 import {sameSourceSkillComponent,exactSkillClientSha} from './same-source-skill-components';
 import {exactOldSkillFact} from './old-client-skill-facts';
+import {conditionalSkillComponents} from './old-client-conditional-components';
 import {exactOldMagicDescriptor,estimateExactOldClientHit} from './exact-old-hit';
 import {jobSkillReference} from './job-skill-reference';
 import oldMagic from './old-client-magic-values.json';
@@ -17,6 +18,7 @@ export function JerryCurrentHitPreview({catalog,job,skill,panel,skillBonus=0,sce
  const verifiedSource=catalog.source?.sha256===exactSkillClientSha&&catalog.source.version==='0.28.31';
  const magic=verifiedSource&&scene!==undefined?exactOldMagicDescriptor(skill):null;
  const fact=verifiedSource&&scene!==undefined?exactOldSkillFact(catalog,job,skill):null;
+ const conditional=verifiedSource&&scene!==undefined?conditionalSkillComponents(catalog,job,skill):null;
  const desc=magic??fact?.descriptor??(source?{version:'0.28.31' as const,soulSha:exactSkillClientSha,skill,owner:source.owner,prePowerComponent:source.base,powerSelection:source.kind,area:false}:null);
  const owner=!!desc&&!!jobSkillReference(catalog,job)?.some(g=>g.job.id===desc.owner&&g.entries.some(e=>e.id===skill&&e.skill?.id===skill));
  const exact=desc&&scene&&owner&&[1,2,3].includes(rank??0)?estimateExactOldClientHit(desc,{meleeAtk:panel.meleeAtk,rangedAtk:panel.rangedAtk,matk:panel.matk,damageBonus:panel.damageBonus,bossUndead:panel.bossUndead,bossElite:panel.bossElite,areaSkillDmgPct:desc.area?0:undefined,hybridDmgPct:desc.powerSelection==='hybrid'?0:undefined,skillBonusPct:Math.max(0,skillBonus)},{version:'0.28.31',mainSha:oldLayers.sourceSHA,job,rank:rank as 1|2|3,mode:scene.mode,target:scene.primaryBoss?'boss':'normal',undead:false,scenario:'unmodified-direct-midpoint',cb:1,advanced,skillConditionMultiplier:1},owner):null;
@@ -32,7 +34,7 @@ export function JerryCurrentHitPreview({catalog,job,skill,panel,skillBonus=0,sce
   </details>
  </section>;
  const result=ref&&rank?estimateJerryCurrentHit(ref,job,skill,rank,panel,Math.max(0,skillBonus)):null;
- if(!ref||!result)return desc&&owner&&scene!==undefined?<section className="dummy-box"><h4>技能基礎資料</h4><p>單次基礎係數 {Number(desc.prePowerComponent.toFixed(4))}</p><p>基準冷卻 {exactMagic?exactMagic.runtimeCooldownBaseline:fact?.effectiveCD??source?.cd??'—'} 秒</p><p>本次角色或戰鬥條件未齊，暫時無法計算完整單次傷害。</p></section>:null;
+ if(!ref||!result)return conditional?<section className="dummy-box" aria-label="技能命中條件"><h4>技能命中條件</h4><p>{conditional.note}</p><p>基準冷卻 {conditional.cooldown} 秒（未扣急速）</p><ul>{conditional.components.map(c=><li key={c.label}>{c.label}：<CompactNumber value={c.base}/></li>)}</ul><p>{conditional.power==='status'?'以上是狀態輸入，不是傷害。':'以上是單次基礎係數，並非完整傷害；須依實際命中與條件計算。'}</p></section>:desc&&owner&&scene!==undefined?<section className="dummy-box"><h4>技能基礎資料</h4><p>單次基礎係數 {Number(desc.prePowerComponent.toFixed(4))}</p><p>基準冷卻 {exactMagic?exactMagic.runtimeCooldownBaseline:fact?.effectiveCD??source?.cd??'—'} 秒</p><p>本次角色或戰鬥條件未齊，暫時無法計算完整單次傷害。</p></section>:null;
  if(scene===null)return <p role="status">戰鬥環境尚待確認。</p>;
  const matches=scene===undefined||scene.mode==='expedition'&&!scene.primaryBoss;
  return <section className="dummy-box" aria-label="Jerry 現行版單次傷害估算" data-jerry-current-hit={matches?skill:undefined} data-jerry-current-hit-reference={!matches?skill:undefined}>

@@ -4,7 +4,8 @@ type Kind='chain'|'field'|'bleed';
 const nodes:Readonly<Record<string,{kind:Kind;skill:string;maxRank:number}>>={
  'guillotine_cross.0.s2af':{kind:'chain',skill:'cross_ripper_slasher',maxRank:1},'blacksmith.0.s2af':{kind:'chain',skill:'axe_boomerang',maxRank:1},'alchemist.0.s1af':{kind:'chain',skill:'acid_terror',maxRank:1},'rebellion_rank3.0.s2af':{kind:'chain',skill:'round_trip',maxRank:1},'soul_reaper.0.s1af':{kind:'chain',skill:'espa',maxRank:1},'mechanic.2.s2af':{kind:'chain',skill:'vulcan_arm',maxRank:1},
  'wizard.0.s2af':{kind:'field',skill:'fire_pillar',maxRank:1},'ranger.1.s1af':{kind:'field',skill:'cluster_bomb',maxRank:1},'rune_knight.0.s1af':{kind:'field',skill:'ignition_break',maxRank:1},'mechanic.1.s1af':{kind:'field',skill:'flame_launcher',maxRank:1},
- 'hunter.0.steel_crow':{kind:'bleed',skill:'blitz_beat',maxRank:3},'genetic.0.s2b2':{kind:'bleed',skill:'cart_tornado',maxRank:3},'guillotine_cross.0.s1a3':{kind:'bleed',skill:'rolling_cutter',maxRank:3},'mechanic.1.s1a3':{kind:'bleed',skill:'flame_launcher',maxRank:3}};
+ 'hunter.0.steel_crow':{kind:'bleed',skill:'blitz_beat',maxRank:3},'genetic.0.s2b2':{kind:'bleed',skill:'cart_tornado',maxRank:3},'guillotine_cross.0.s1a3':{kind:'bleed',skill:'rolling_cutter',maxRank:3},'mechanic.1.s1a3':{kind:'bleed',skill:'flame_launcher',maxRank:3},
+ 'assassin.0.s1a3':{kind:'bleed',skill:'sonic_blow',maxRank:3},'assassin.0.s2a2':{kind:'bleed',skill:'grimtooth',maxRank:3},'monk.1.s1b3':{kind:'bleed',skill:'chain_combo',maxRank:2}};
 export type TalentSelection={source:Source;nodeId:string;rank:number;selectedConfirmed:true};
 type Point={id:string;x:number;y:number};
 export type Hit={id:string;src:string;part:string|null;target:Point;time:number;loggedRawDamage:number};
@@ -71,7 +72,7 @@ function validState(z:BleedState){
 export function addTalentBleed(s:TalentSelection,h:Hit,z:BleedState,input:{dotBonusPercent:number;otherBleedConfirmedAbsent:true;observedSourcePart:string}){
  if(!selection(s,h,'bleed')||!validState(z)||z.targetId!==h.target.id||z.lastApplyAt!==null&&z.lastApplyAt>h.time||!num(input.dotBonusPercent)||input.otherBleedConfirmedAbsent!==true||!text(input.observedSourcePart)||!input.observedSourcePart.startsWith('Sangrado'))return unknown('出血天賦/來源/其他疊加條件未核對');
  if(h.loggedRawDamage===0)return {status:'known' as const,state:z,added:null};
- const entry:BleedEntry={parentId:h.id,src:h.src,part:input.observedSourcePart,targetId:h.target.id,createdAt:h.time,expiresAt:h.time+3,dps:h.loggedRawDamage*.15*s.rank*(1+input.dotBonusPercent/100)/3};
+ const entry:BleedEntry={parentId:h.id,src:h.src,part:input.observedSourcePart,targetId:h.target.id,createdAt:h.time,expiresAt:h.time+3,dps:h.loggedRawDamage*(s.nodeId==='assassin.0.s2a2'?.2:.15)*s.rank*(1+input.dotBonusPercent/100)/3};
  if(!num(entry.dps))return unknown('出血數值溢位');
  const entries=[...z.entries.filter(e=>e.expiresAt>h.time),entry].slice(-40);
  return {status:'known' as const,state:{targetId:z.targetId,entries,lastSource:{src:entry.src,part:entry.part,parentId:entry.parentId},lastApplyAt:h.time},added:entry};

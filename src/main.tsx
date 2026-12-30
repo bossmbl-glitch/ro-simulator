@@ -34,8 +34,9 @@ import {TalentSimulator} from './TalentSimulator';
 import {SkillsEncyclopedia} from './SkillsEncyclopedia';
 import {CombatGuide} from './CombatGuide';
 import {BalanceHistory} from './BalanceHistory';
-import {equipmentTier,equipmentEnhancedPreviews,equipmentVersionOptions,equipmentMatchesVersion,formatEquipmentTiers,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
+import {equipmentTier,equipmentEnhancedPreviews,equipmentMatchesVersion,formatEquipmentTiers,parseTierFilter,TIER_FILTER_OPTIONS} from './tier';
 import type {GearTierOption} from './tier';
+import {currentGearVersions,archivedRaidRawRoll} from './current-equipment-versions';
 import {CHAPTER4_T10_TEXT,CHAPTER4_ENHANCED_TEXT,CHAPTER5_T10_TEXT,CHAPTER5_FESTIVAL_T10_TEXT,isChapter5Festival,chapter4LapLootText,chapter4GearTierText,chapter5LapLootText,chapter5StageMechanics,gearVersionKey,gearVersionLabel,gearVersionSuffix,raidGearDifficulty,raidRollDifficulty,stageEquipmentTiers,gearSetPieceEligible,isChapter4FestivalStage} from './equipment-difficulty';
 import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
@@ -391,7 +392,18 @@ function App(){
  const stages=useMemo(()=>new Map((catalog?.stages||[]).map(x=>[x.id,x])),[catalog]);
  const monsters=useMemo(()=>new Map((catalog?.monsters||[]).map(x=>[x.id,x])),[catalog]);
  const items=useMemo(()=>new Map((catalog?.items||[]).map(x=>[x.id,x])),[catalog]);
- const roleGearItems=useMemo(()=>privateDisplay&&latestCatalog?new Map([...items,...latestCatalog.items.filter(item=>item.sources.some(s=>s.hell5===true&&s.verificationState==='official')).map(item=>[item.id,item] as const)]):items,[items,privateDisplay,latestCatalog]);
+ const roleGearItems=useMemo(()=>{
+  if(!privateDisplay||!latestCatalog)return items;
+  const result=new Map(items);
+  for(const item of latestCatalog.items){
+   const existing=result.get(item.id);
+   if(item.sources.some(s=>s.hell5===true&&s.verificationState==='official')){result.set(item.id,item);continue;}
+   if(!existing)continue;
+   const sources=item.sources.filter(s=>s.sourceType==='raid'&&s.verificationState==='official'&&!s.hell5);
+   if(sources.length)result.set(item.id,{...existing,sources:[...existing.sources.filter(s=>s.sourceType!=='raid'),...sources]});
+  }
+  return result;
+ },[items,privateDisplay,latestCatalog]);
  const cardVariants=useMemo(()=>catalog?catalogCardVariants(catalog.cards,catalog.lapRules):[],[catalog]);
  const cards=useMemo(()=>new Map(cardVariants.map(card=>[card.id,card])),[cardVariants]);
  const lookupIndex=useMemo(()=>catalog?buildLookupIndex(catalog,cardVariants,raids.map(raid=>({...raid,href:raidUrl(raid.id)}))):null,[catalog,cardVariants]);
@@ -488,11 +500,11 @@ function App(){
   equipmentMatchesSlot(i,selectedEquipmentSlot)&&
   equipmentUsableBy(i,state.job)&&
   (i.sources.some(s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages))||state.source==='all'&&state.stageChapter==='all')&&
-  equipmentMatchesVersion(i,stages,state.tier,state.raidDifficulty,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages))&&
+  (privateDisplay&&latestMechanics&&state.raidDifficulty==='6'?currentGearVersions(i,stages,latestMechanics,undefined,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages),'6').some(v=>state.tier==='all'||String(v.tier)===state.tier):equipmentMatchesVersion(i,stages,state.tier,state.raidDifficulty,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages)))&&
   entryMatches(i,state.query,state.attr)
-  )||[],[catalog,selectedEquipmentSlot,state.job,state.tier,state.source,state.stageChapter,state.query,state.attr,state.raidDifficulty,stages]);
+  )||[],[catalog,selectedEquipmentSlot,state.job,state.tier,state.source,state.stageChapter,state.query,state.attr,state.raidDifficulty,stages,privateDisplay,latestMechanics]);
  const eligibleEquip=useMemo(()=>matchingEquip.filter(i=>state.showUnknown||hasConfirmedAcquisition(i)),[matchingEquip,state.showUnknown]);
- const listGearOptions=useCallback((item:Equipment)=>equipmentVersionOptions(item,stages,undefined,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages),state.raidDifficulty).filter(v=>state.tier==='all'||String(v.tier)===state.tier),[stages,state.source,state.stageChapter,state.raidDifficulty,state.tier]);
+ const listGearOptions=useCallback((item:Equipment)=>currentGearVersions(item,stages,privateDisplay?latestMechanics??undefined:undefined,undefined,s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages),state.raidDifficulty).filter(v=>state.tier==='all'||String(v.tier)===state.tier),[stages,state.source,state.stageChapter,state.raidDifficulty,state.tier,privateDisplay,latestMechanics]);
  const gearMinGs=gearThreshold(state.gearMinGs,true),gearMinAttribute=gearThreshold(state.gearMinAttribute);
  const gearRankingActive=state.page==='items'&&state.mode==='list'&&(state.gearSort!=='catalog'||state.gearAttribute!==''||gearMinGs!==null);
  const gearRanking=useMemo(()=>gearRankingActive?rankEquipment(eligibleEquip,listGearOptions,{sort:state.gearSort,gsClass:state.gearGsClass,attribute:state.gearAttribute,minGs:gearMinGs,minAttribute:gearMinAttribute}):null,[gearRankingActive,eligibleEquip,listGearOptions,state.gearSort,state.gearGsClass,state.gearAttribute,gearMinGs,gearMinAttribute]);
@@ -749,7 +761,7 @@ function App(){
       {!favoritesState.favorites.length&&!favoritesState.error&&<p>尚無收藏。請在裝備詳情中收藏指定版本。</p>}
       <ul>{favoritesState.favorites.map(favorite=>{
        const item=items.get(favorite.itemId);
-       const option=item&&[...equipmentVersionOptions(item,stages),...equipmentEnhancedPreviews(item)].find(x=>gearVersionKey(x)===favorite.version);
+       const option=item&&[...currentGearVersions(item,stages,privateDisplay?latestMechanics??undefined:undefined),...equipmentEnhancedPreviews(item)].find(x=>gearVersionKey(x)===favorite.version);
        return <li key={favoriteKey(favorite)}><div><strong>{item?.name??'裝備待確認'} · ID {favorite.itemId}</strong><small>{option?gearVersionLabel(option):'版本待確認：'+favorite.version}</small></div>
         <button type="button" disabled={!item||!option} onClick={()=>openDetail('item',favorite.itemId,0,favorite.version)}>查看版本</button>
         <button type="button" aria-label={'移除收藏 '+favorite.itemId+' '+favorite.version} onClick={()=>toggleFavorite(favorite,false)}>移除</button>
@@ -762,13 +774,13 @@ function App(){
         const ranked=rankedGearById.get(entry.id);
         const versions='slot'in entry?listGearOptions(entry):[],chosen=ranked?ranked.version??undefined:versions[0],filteredVersion=state.raidDifficulty!=='all'||state.tier!=='all'||state.stageChapter!=='all';
         const rankingText=ranked?'比較版本 '+(chosen?gearVersionLabel(chosen):'待核')+' · 本體 GS '+(ranked.gs??'待核')+(state.gearAttribute?' · '+GEAR_ATTRIBUTES.find(([id])=>id===state.gearAttribute)?.[1]+' '+(ranked.attribute??'無可比數值'):''):undefined;
-        const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='5'&&versions.length===1?'・五章T'+chosen.tier:state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
+        const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(chosen.hell5?'地獄Ⅴ':raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='5'&&versions.length===1?'・五章T'+chosen.tier:state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
         return <LootResult latestMechanics={displayMechanics} key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
          onOpen={openDetail} gearPreview={(ranked||filteredVersion)&&chosen?gearVersionKey(chosen):undefined} source={sourceLine(entry)} rankingText={rankingText}
-         tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
+         tier={'slot'in entry?(filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(chosen?.hell5?'地獄Ⅴ':raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):equipmentTier(entry,stages).text):undefined}
          nameSuffix={suffix}
-         affixOptions={'slot'in entry?(ranked&&chosen?[chosen]:state.raidDifficulty!=='all'?versions:versions.filter(v=>!v.raid)):undefined}
-         effect={'slot'in entry?(state.raidDifficulty!=='all'&&chosen&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen).slice(0,entry.bonuses.length)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined):undefined}/>;
+         affixOptions={'slot'in entry?(ranked&&chosen?[chosen].filter(v=>!v.hell5):state.raidDifficulty!=='all'?versions.filter(v=>!v.hell5):versions.filter(v=>!v.raid)):undefined}
+         effect={'slot'in entry?(state.raidDifficulty!=='all'&&chosen&&!chosen.hell5&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen).slice(0,entry.bonuses.length)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined):undefined}/>;
         });
         return group.entries.length>1?<details className="equipment-name-group" key={group.key} open>
          <summary aria-label={'同名裝備 '+group.name+'，'+group.entries.length+' 筆'}><strong>{group.name}</strong><span>同名裝備 · {group.entries.length} 筆</span></summary>
@@ -874,7 +886,7 @@ function RaidBrowser({latestMechanics,selected,items,cards,page,view,data,onChan
   const baseGear=kind==='card'?[]:raidGearIds.map(id=>items.get(id)!).filter(item=>
    equipmentUsableBy(item,view.job)&&
    (view.tier==='all'||view.tier===String(raid.tier))&&entryMatches(item,matchesTitle?'':view.query,view.attr));
-  const gear=baseGear.filter(item=>equipmentMatchesSlot(item,selectedSlot));
+  const gear=baseGear.filter(item=>equipmentMatchesSlot(item,selectedSlot)&&(!latestMechanics||effectiveDiff!=='6'||currentGearVersions(item,new Map(data.stages.map(s=>[s.id,s])),latestMechanics,undefined,src=>src.raidId===raid.id,'6').some(v=>!v.hell5Exclusive)));
   const lootCards=kind==='item'?[]:RAID_DIFFICULTIES.filter(d=>effectiveDiff==='all'||effectiveDiff===String(d.id))
    .flatMap(({id:difficulty})=>raid.cards.map(id=>cards.get(raidCardId(id,data.lapRules,difficulty))))
    .filter((card):card is Card=>!!card&&(kind==='all'||view.slot==='all'||card.equipSlot===view.slot)&&entryMatches(card,matchesTitle?'':view.query,view.attr,latestMechanics));
@@ -884,7 +896,7 @@ function RaidBrowser({latestMechanics,selected,items,cards,page,view,data,onChan
  const result=results.find(entry=>entry.raid.id===selected)||results[0];
  const {raid,baseGear,gear,lootCards}=result??{raid:raids[0],baseGear:[],gear:[],lootCards:[]};
  const activeDiffNum=effectiveDiff==='all'?0:Number(effectiveDiff);
- const gearOption:GearTierOption={tier:raid.tier,raid:true,...(activeDiffNum>0?{difficulty:Number(raidRollDifficulty(effectiveDiff))}:{})};
+ const gearOption:GearTierOption={tier:raid.tier,raid:true,...(latestMechanics&&effectiveDiff==='6'?{difficulty:6,hell5:true as const}:activeDiffNum>0?{difficulty:Number(raidRollDifficulty(effectiveDiff))}:{})};
  const gearNarrowed=!!terms||view.slot!=='all'||view.job!=='all'||view.tier!=='all'||view.attr!=='all';
  const explicitGearFilter=!!terms||view.slot!=='all'||view.tier!=='all'||view.attr!=='all';
  const filtered=view.raidDifficulty!=='all'||gearNarrowed;
@@ -911,19 +923,19 @@ function RaidBrowser({latestMechanics,selected,items,cards,page,view,data,onChan
  const gearSection=kind!=='card'&&gear.length>0&&<section className={'raid-gear-disclosure'+(gearOpen?' is-open':'')} aria-label="擲骰裝備">
   <button type="button" className="raid-gear-summary" aria-expanded={gearOpen} aria-controls={gearOpen?'raid-gear-'+raid.id:undefined} onClick={()=>setGearOpenManual(!gearOpen)}>
    <span className="raid-gear-summary-main">
-    <strong>{gearVersionLabel(gearOption)} 擲骰裝備</strong>
+    <strong>{gearVersionLabel(gearOption)} {gearOption.hell5?"王掉落裝備":"擲骰裝備"}</strong>
     <span className="raid-gear-summary-badge">{gear.length} 件{view.job!=='all'?' · '+equipmentJobLabel(view.job):''}</span>
    </span>
    <span className="raid-gear-summary-hint">{gearOpen?'收合':'展開篩選'}<ChevronDown size={16} aria-hidden="true"/></span>
   </button>
   {gearOpen&&<div id={'raid-gear-'+raid.id} className="raid-gear-body">
-   <p className="raid-detail-meta">王約每 10 人掉 {raid.gearPer10} 件（無條件進位），精英另計，單品掉落機率未公開。{effectiveDiff==='all'?'目前預覽普通版，點上方難度可查看各難度裝備版本。':activeDiffNum>0?'只列此難度的擲骰版本；首通、兌換及場內小怪裝備沒有難度。':'首通、兌換及場內小怪裝備沒有難度。'}</p>
+   <p className="raid-detail-meta">王約每 10 人掉 {raid.gearPer10} 件（無條件進位），精英另計，單品掉落機率未公開。{effectiveDiff==='all'?'目前預覽普通版，點上方難度可查看各難度裝備版本。':gearOption.hell5?'此處列副本一般裝備的地獄Ⅴ參考版本；擲骰仍沿用地獄Ⅳ，不代表每件都有實測掉落。':activeDiffNum>0?'只列此難度的擲骰版本；首通、兌換及場內小怪裝備沒有難度。':'首通、兌換及場內小怪裝備沒有難度。'}</p>
    <div className="raid-gear-local-filters">
     {kind!=='item'&&<EquipmentJobPicker label="副本職業" value={view.job} compact onChange={job=>onChange({job,slot:normalizeEquipmentSlot(selectedSlot,job,data.items)})}/>}
     <EquipmentSlotPills items={baseGear} value={selectedSlot} onChange={slot=>onChange({slot})} label="副本裝備部位快篩"/>
    </div>
    {gear.length>0?<>
-    <div className="raid-pool raid-gear-pool">{visibleGear.map(item=><LootResult key={item.id} entry={item} rules={data.lapRules} lap={view.lap} compact gearPreview={gearVersionKey(gearOption)} effect={[...equipmentBaseStats(item,gearOption),...fixedEquipmentEffects(item,gearOption)].slice(0,3).join(' · ')||undefined}
+    <div className="raid-pool raid-gear-pool">{visibleGear.map(item=><LootResult key={item.id} entry={item} rules={data.lapRules} lap={view.lap} compact gearPreview={gearVersionKey(gearOption)} effect={gearOption.hell5?'整件 ×1.65；實際裝備數值以遊戲為準':[...equipmentBaseStats(item,gearOption),...fixedEquipmentEffects(item,gearOption)].slice(0,3).join(' · ')||undefined}
      source={item.jobs.length?item.jobs.map(id=>jobNames.get(id)||id).join('／'):'全職業'} onOpen={openDetail}/>)}</div>
     {gear.length>visibleGear.length&&<button type="button" className="load-more raid-gear-more" onClick={()=>setShowAllGear(true)}>顯示全部 {gear.length} 件裝備（還有 {gear.length-visibleGear.length} 件）</button>}
     {showAllGear&&!gearNarrowed&&gear.length>initialGearLimit&&<button type="button" className="search-more raid-gear-collapse" onClick={()=>setShowAllGear(false)}>收合裝備清單</button>}
@@ -1251,20 +1263,21 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
 }
 function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,favoritesState,favoriteNotice,onFavorite,stages,monsters,openDetail}:{latestMechanics?:ReleaseBundle;latestSets?:readonly GearSet[];item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;favoritesState:{favorites:GearFavorite[];error:string};favoriteNotice:string;onFavorite:(candidate:GearFavorite,include:boolean)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
- const options=equipmentVersionOptions(item,stages);
+ const options=currentGearVersions(item,stages,latestMechanics);
  const previews=[...options,...equipmentEnhancedPreviews(item)];
- const matching=options.filter(x=>(tierFilter==='all'||String(x.tier)===tierFilter)&&(raidDifficulty==='all'||x.raid&&(x.hell5?raidDifficulty==='6':String(x.difficulty??0)===raidRollDifficulty(raidDifficulty))));
- const first=(tierFilter!=='all'||raidDifficulty!=='all'?matching[0]:undefined)??equipmentVersionOptions(item,stages,lap)[0]??options[0];
+ const matching=options.filter(x=>(tierFilter==='all'||String(x.tier)===tierFilter)&&(raidDifficulty==='all'||x.raid&&(x.hell5?raidDifficulty==='6':(!latestMechanics||raidDifficulty!=='6')&&String(x.difficulty??0)===raidRollDifficulty(raidDifficulty))));
+ const first=(tierFilter!=='all'||raidDifficulty!=='all'?matching[0]:undefined)??currentGearVersions(item,stages,latestMechanics,lap)[0]??options[0];
  const [quality,setQuality]=useState(4);
  const [grip,setGrip]=useState<OneHandGrip>('shield');
  const option=previews.find(x=>gearVersionKey(x)===gearPreview)??first;
  const difficulty=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  const extraChoices=difficultyAffixOptions(item,option,grip);
  const latest=option?.hell5&&latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
- const hell5Example=latest&&latestMechanics?releaseHell5AffixExample(JERRY_REFERENCE_CHECKPOINT.version,latestMechanics,10,1):null;
- const fixed=latest?.fixed??fixedEquipmentEffects(item,option);
- const base=latest?.base??(option?equipmentBaseStats(item,option,quality):[]);
- const affixes=equipmentAffixPools(item,option,grip);
+ const hell5Example=option?.hell5&&latestMechanics?releaseHell5AffixExample(JERRY_REFERENCE_CHECKPOINT.version,latestMechanics,option.tier,1):null;
+ const rawHell5=option?.hell5&&latestMechanics?['str','hp','armor','crit'].map(key=>archivedRaidRawRoll(option.tier,6,key,latestMechanics)):null;
+ const fixed=latest?.fixed??(option?.hell5?[]:fixedEquipmentEffects(item,option));
+ const base=latest?.base??(option&&!option.hell5?equipmentBaseStats(item,option,quality):[]);
+ const affixes=option?.hell5?null:equipmentAffixPools(item,option,grip);
  const oneHand=isOneHandedGear(item);
  const favorite=option&&!option.hell5?{itemId:item.id,version:gearVersionKey(option)}:null;
  const favorited=favorite&&favoritesState.favorites.some(x=>favoriteKey(x)===favoriteKey(favorite));
@@ -1279,20 +1292,20 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
    </div>}
    <div className="equipment-detail-actions">
     {favorite&&<button type="button" className="search-more" aria-pressed={!!favorited} disabled={!!favoritesState.error} onClick={()=>onFavorite(favorite,!favorited)}>{favorited?'已收藏（移除）':'收藏此版本'}</button>}
-    {option&&(!option.hell5||!!(latestMechanics&&latestHellGearDisplay(item,latestMechanics)))&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
+    {option&&(!option.hell5||!!latestMechanics&&(!option.hell5Exclusive||!!latestHellGearDisplay(item,latestMechanics)))&&<button type="button" className="search-more" onClick={()=>onGearHandoff({itemId:item.id,version:gearVersionKey(option),quality})}>帶入角色模擬預覽</button>}
    </div>
    {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
    {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
    <h3 className="sheet-section">基礎能力</h3>
-   {option?.hell5&&<p className="tier-note">地獄Ⅴ專屬裝備：整件倍率 ×1.65，額外詞綴 ×2.3；額外詞綴顯示倍率沿用 ×1.13。以下為圖鑑能力試算，實際數值以遊戲為準。</p>}
-   {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{latest?'此部位無獨立 DEF。':!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
+   {option?.hell5&&<p className="tier-note">地獄Ⅴ：整件倍率 ×1.65、額外難度詞綴 ×2.3。擲骰與王掉落分開，未確認的裝備面板值不套用舊倍率。</p>}
+   {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{option?.hell5&&!latest?'此版本的本體數值尚無完整面板核對。':latest?'此部位無獨立 DEF。':!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>
-   {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
+   {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{option?.hell5&&!latest?'此版本的固定效果數值仍需面板核對。':record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
    {item.slot==='weapon'&&<WeaponElementForgeNote item={item}/>}
    {option?.enhanced&&<p className="stage-lap-note">依有效 Tier 11、整件 ×1.08 估算，額外詞綴隨機。{option.enhancedChapter===4&&'第四章強化版實際取得待確認。'}</p>}
    <h3 className="sheet-section">取得方式</h3><DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail} equipment raidDifficulty={option?.raid?option.difficulty??0:undefined}/>
-   {hell5Example&&<section className="stage-lap-note difficulty-affix-preview" aria-label="地獄Ⅴ額外難度詞綴"><h3>地獄Ⅴ額外難度詞綴</h3><p>隨機詞綴 ×2.3，顯示倍率 ×1.13。以下為單手倍率 1 的顯示示例，不代表每件裝備都會有這些詞綴。</p><div className="bonus-list"><span>STR +{hell5Example.displayPrimary}</span><span>HP +{Number(hell5Example.displayHp.toFixed(2))}</span><span>護甲 +{Number(hell5Example.displayArmor.toFixed(2))}</span><span>暴擊率 +{Number(hell5Example.displayCritPercent.toFixed(3))}%</span></div></section>}
+   {hell5Example&&<section className="stage-lap-note difficulty-affix-preview" aria-label="地獄Ⅴ額外難度詞綴"><h3>地獄Ⅴ額外難度詞綴</h3><p>隨機難度詞綴 ×2.3。以下是基礎數值示例，不代表每件裝備會取得相同詞綴；裝備已強化或持握不同時，以實際面板為準。</p><div className="bonus-list"><span>STR +{rawHell5?.[0]??'—'}</span><span>HP +{rawHell5?.[1]??'—'}</span><span>護甲 +{rawHell5?.[2]??'—'}</span><span>暴擊率 +{rawHell5?.[3]==null?'—':Number((rawHell5[3]*100).toFixed(3))}%</span></div></section>}
    {difficulty&&<section className="stage-lap-note difficulty-affix-preview" aria-label="額外難度詞綴">
     <h3>額外難度詞綴</h3>
     <p className="difficulty-affix-version">{difficulty.name} · 整件 ×{difficulty.multiplier} · 額外詞綴 ×{difficulty.affixMultiplier}</p>

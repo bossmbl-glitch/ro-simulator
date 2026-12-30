@@ -2,7 +2,8 @@ import type {Equipment,Stage} from './types.ts';
 import type {ReleaseBundle} from './game-release-data.ts';
 import {latestHellGearDisplay} from './latest-hell-gear-display.ts';
 import type {Coefficients} from './difficulty-rule-comparison.ts';
-import {equipmentEnhancedPreviews,equipmentVersionOptions,type GearTierOption} from './tier.ts';
+import {currentGearVersions} from './current-equipment-versions.ts';
+import {equipmentEnhancedPreviews,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './equipment-gs.ts';
 import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearAffixMultiplier,equipmentHpStat,gearRecord,isOneHandedGear,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
@@ -45,7 +46,7 @@ export function observedGearVersion(item:Equipment,version:GearTierOption){
 }
 export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>,latestMechanics?:ReleaseBundle){
  const verifiedHell=latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
- const options = [...equipmentVersionOptions(item,stages).filter(x=>!x.hell5||!!verifiedHell),...equipmentEnhancedPreviews(item)];
+ const options = [...currentGearVersions(item,stages,latestMechanics).filter(x=>!x.hell5||!!latestMechanics&&(!x.hell5Exclusive||!!verifiedHell)),...equipmentEnhancedPreviews(item)];
  const observed=JERRY_OBSERVED_GEAR[item.id];
  if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
  return options;
@@ -87,7 +88,9 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
   for(const [key,label] of gearPanelStatFields){const value=gear.panelStats?.[key];if(value!==undefined)observed.set(key,label+' +'+value);}
   if(gear.panelVit!==undefined)observed.set('vit','VIT +'+gear.panelVit);
   const fixed=reference&&gear.refine===0&&gear.stars===0?[...reference.base,...reference.fixed]:[];
-  return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:undefined,partial:true,effects:[...fixed.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
+  const manual=gear.affixes.flatMap(entry=>{const {source,line}=readGearAffix(entry);if(line.startsWith('@')||!line||isOptionalGearAffixSource(source)&&gear.disabledAffixSources?.includes(source))return [];return totalGearMetrics([[line]]).size?[line]:[];});
+  const known=[...fixed,...manual];
+  return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:undefined,partial:true,effects:[...known.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
  }
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);

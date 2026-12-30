@@ -47,8 +47,10 @@ import {compareLoadoutAcquisition, loadoutCostEstimator, loadoutRecipes, SOCKET_
 import {LoadoutCostComparison} from './LoadoutCostComparison';
 import {LoadoutCardEffects} from './LoadoutCardEffects';
 import type {RaidRecipe} from './loadout-cost';
-import {lazy, Suspense, useEffect, useMemo, useRef, useState} from 'react';
+import {lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
+import {targetWorkspaceNavTop,workspaceScrollDestination} from './workspace-scroll-anchor';
+import {DummyPanelBoundary} from './DummyPanelBoundary';
 import {ArrowLeft, Diamond, Lock, Shield, Swords, X} from 'lucide-react';
 import {baseCardId,isHeroCard} from './card-quick-filters';
 import {cardSlot} from './cards/controls';
@@ -442,6 +444,21 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  const [workspaceView,setWorkspaceView] = useState<'gear'|'cards'|'points'|'stats'|'talents'|'dummy'>(()=>
   TrainingDummy&&new URLSearchParams(location.search).get('dummy')==='1'?'dummy':vitLink||observedPanel?'stats':'gear');
  const [dummyOpened,setDummyOpened]=useState(workspaceView==='dummy');
+ const workspaceNavRef=useRef<HTMLDivElement>(null),workspaceAnchor=useRef<number|null>(null);
+ function switchWorkspaceView(next:typeof workspaceView){
+  if(next===workspaceView)return;
+  const nav=workspaceNavRef.current;
+  workspaceAnchor.current=nav?targetWorkspaceNavTop(nav.getBoundingClientRect().top,window.innerHeight):null;
+  if(next==='dummy')setDummyOpened(true);
+  setWorkspaceView(next);
+ }
+ useLayoutEffect(()=>{
+  const nav=workspaceNavRef.current,anchor=workspaceAnchor.current;
+  workspaceAnchor.current=null;
+  if(!nav||anchor===null)return;
+  const y=workspaceScrollDestination(window.scrollY,nav.getBoundingClientRect().top,anchor);
+  if(y!==null&&Math.abs(window.scrollY-y)>1)window.scrollTo({top:y,behavior:'instant'});
+ },[workspaceView]);
  const roleManagerJump=useRef(false);
  useEffect(()=>{
   if(workspaceView==='dummy'||!roleManagerJump.current)return;
@@ -1553,17 +1570,17 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
      const knownCards=r?.slots.some(s=>s.current&&s.current.gs!==null);
      return <tr key={i}><th>{weaponPlans.names?.[i]??weaponPlanNames[i]}</th><td>{j?.name??'未設定'}</td><td>{r&&(known||knownCards)?total?.toLocaleString('zh-TW')+'（'+known+'/'+r.equipmentCount+' 件裝備已知）':'未知'}</td><td>{c?.job===context.job?'同職業可用已支援技能的木樁比較':'不同職業／未設定，DPS 不直接換算'}</td></tr>;
     })}</tbody></table>
-    {TrainingDummy&&<button type="button" onClick={()=>{setDummyOpened(true);setWorkspaceView('dummy');}}>前往同條件傷害木樁比較</button>}
+    {TrainingDummy&&<button type="button" onClick={()=>switchWorkspaceView('dummy')}>前往同條件傷害木樁比較</button>}
    </div>}
    <small>四方案各自保存全身裝備、插卡、孔位、職業、素質與天賦；實際卡冊共用，不扣庫存。</small>
   </section>}
-  <div className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
-   <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>setWorkspaceView('gear')}>手動配裝</button>
-   <button type="button" aria-pressed={workspaceView==='cards'} onClick={()=>setWorkspaceView('cards')}>裝備插卡</button>
-   <button type="button" aria-pressed={workspaceView==='points'} onClick={()=>setWorkspaceView('points')}>素質配點</button>
-   <button type="button" aria-pressed={workspaceView==='talents'} onClick={()=>setWorkspaceView('talents')}>天賦樹</button>
-   <button type="button" aria-pressed={workspaceView==='stats'} onClick={()=>setWorkspaceView('stats')}>角色狀態</button>
-   {TrainingDummy&&<button type="button" aria-pressed={workspaceView==='dummy'} onClick={()=>{setDummyOpened(true);setWorkspaceView('dummy');}}>傷害木樁</button>}
+  <div ref={workspaceNavRef} className="loadout-workspace-nav" role="group" aria-label="配裝分頁">
+   <button type="button" aria-pressed={workspaceView==='gear'} onClick={()=>switchWorkspaceView('gear')}>手動配裝</button>
+   <button type="button" aria-pressed={workspaceView==='cards'} onClick={()=>switchWorkspaceView('cards')}>裝備插卡</button>
+   <button type="button" aria-pressed={workspaceView==='points'} onClick={()=>switchWorkspaceView('points')}>素質配點</button>
+   <button type="button" aria-pressed={workspaceView==='talents'} onClick={()=>switchWorkspaceView('talents')}>天賦樹</button>
+   <button type="button" aria-pressed={workspaceView==='stats'} onClick={()=>switchWorkspaceView('stats')}>角色狀態</button>
+   {TrainingDummy&&<button type="button" aria-pressed={workspaceView==='dummy'} onClick={()=>switchWorkspaceView('dummy')}>傷害木樁</button>}
   </div>
   {workspaceView==='dummy'&&<section className="dummy-role-header" aria-label="木樁角色與配裝方案">
    <label className="dummy-role-picker"><span>模擬角色</span>
@@ -1865,8 +1882,8 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
     </div>}
   </Panel>}
   <div className="loadout-workspace" data-view={workspaceView}>
-   {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'}>
-    <Suspense fallback={<p role="status">載入傷害木樁…</p>}>
+   {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'} className="dummy-workspace-stable">
+    <DummyPanelBoundary key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])}><Suspense fallback={<p className="dummy-load-placeholder" role="status">載入傷害木樁…</p>}>
      <TrainingDummy currentCardSets={currentCardSets} latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} legacyEffectsAllowed={currentDamageReady} previewProfile={!directDamageReady||readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={!privateCurrent||currentDamageReady?saveDummySnapshot:undefined}
       skillBonus={skillBonus} compareWeapons={compareWeapons} talentCatalog={talentCatalog} packedTalent={packedTalent} talentEffects={talentEffects} gearSkillDamage={gearSkillDamage} talentError={talentError}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
@@ -1881,7 +1898,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
         (part.scores?.base!==undefined||part.scores?.final!==undefined))
        ?trialCards=>(gearTotals.get('flee%')??0)+(privateCurrent&&trialCards.length===equipped.length&&trialCards.every((c,i)=>c?.key===equipped[i]?.key)?panelCards.get('flee%')??0:characterCardMetrics(trialCards).get('flee%')??0):undefined}
       panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
-    </Suspense>
+    </Suspense></DummyPanelBoundary>
    </div>}
    {workspaceView==='cards'&&<section className="loadout-card-column" aria-label="裝備插卡">
     <h2>裝備插卡</h2>
@@ -1927,7 +1944,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
       })}</tbody>
      </table>
      <p className="loadout-comparison-note">單次命中倍率依目前傷害試算的目標與特殊效果計算。</p>
-     <button type="button" onClick={()=>setWorkspaceView('stats')}>查看完整角色狀態</button>
+     <button type="button" onClick={()=>switchWorkspaceView('stats')}>查看完整角色狀態</button>
     </aside>
    </section>}
    {workspaceView==='talents'&&<section className="loadout-section" aria-label="配裝天賦樹">
@@ -1936,7 +1953,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
       <TalentSimulator key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} jobId={context.job} loadoutJob={context.job} token="" packed={packedTalent}
        onRoute={(_,__,packed)=>{setTalentBuilds(current=>({...current,[context.job]:packed}));setFit(null);}}/>
      : <p>請先選擇有天賦資料的職業。</p>}
-    <button type="button" onClick={()=>setWorkspaceView('stats')}>查看角色狀態</button>
+    <button type="button" onClick={()=>switchWorkspaceView('stats')}>查看角色狀態</button>
    </section>}
    {workspaceView==='stats'&&<aside className="loadout-status-column loadout-section" aria-label="角色狀態">
     <header className="loadout-status-header">
@@ -2026,7 +2043,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
     <LoadoutJobSkillReference job={context.job} gearSkillDamage={gearSkillDamage} talents={talentEffects} packedTalent={packedTalent} levels={recordedSkillLevels[context.job]??{}} onLevel={(id,raw)=>setRecordedSkillLevels(previous=>recordSkillLevel(previous,context.job,id,raw))}/>
     {(talentError||talentEffects.error)&&<p role="status">{talentError||talentEffects.error}</p>}
     <p className="loadout-effects">角色狀態依目前的配點、裝備、卡片、天賦和坐騎估算。未收錄的套裝與詞綴會造成試算差異。</p>
-    <button type="button" onClick={()=>setWorkspaceView('points')}>設定配點與額外加成</button>
+    <button type="button" onClick={()=>switchWorkspaceView('points')}>設定配點與額外加成</button>
     <details className="loadout-stat-baseline">
      <summary>卡片加成與特殊效果</summary>
      <StatGrid totals={totals}/>

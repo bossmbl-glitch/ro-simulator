@@ -3,7 +3,7 @@ import {CHAPTER4_LOOT,CHAPTER4_ENHANCED_PREVIEW,CHAPTER5_LOOT,CHAPTER5_ENHANCED_
 
 export type TierStatus='verified'|'candidate'|'unknown';
 export interface EquipmentTier {text:string;status:TierStatus;levels:number[]}
-export interface GearTierOption {tier:number;raid:boolean;difficulty?:number;hell5?:true;enhanced?:boolean;enhancedChapter?:4|5|60}
+export interface GearTierOption {tier:number;raid:boolean;difficulty?:number;hell5?:true;hell5Exclusive?:true;enhanced?:boolean;enhancedChapter?:4|5|60}
 export const TIER_FILTER_OPTIONS:ReadonlyArray<readonly [string,string]>=[
  ['all','全部等級'],...Array.from({length:10},(_,i)=>[String(i+1),'T'+(i+1)] as const),['unknown','等級未確認']
 ];
@@ -61,7 +61,7 @@ export function formatEquipmentTiers(options:GearTierOption[]):string{
   const groups:string[]=[];
   for(let i=0;i<levels.length;i++){const start=levels[i];let end=start;while(i+1<levels.length&&levels[i+1]===end+1)end=levels[++i];groups.push('T'+start+(end>start?'–T'+end:''));}
   return [prefix+groups.join('／')];
- }),...(options.some(x=>x.hell5)?['副本 T10・地獄Ⅴ']:[])].join(' · ');
+ }),...[...new Set(options.filter(x=>x.hell5).map(x=>x.tier))].sort((a,b)=>a-b).map(t=>'副本 T'+t+'・地獄Ⅴ')].join(' · ');
 }
 /** Tiers are source/loot-instance properties. Never infer a tier from a base item ID. */
 export function equipmentTier(item:Equipment,stages:Map<string,Stage>):EquipmentTier{

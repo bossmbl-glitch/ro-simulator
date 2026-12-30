@@ -3,6 +3,8 @@ import {createVersionRegistry,resolveRule} from './version-core.ts';
 import {equipmentBaseValues,difficultyAffixValue,gearAffixMultiplier} from './equipment-stats.ts';
 import {equipmentBaseGs} from './equipment-gs.ts';
 import {equipmentVersionOptions,equipmentEnhancedPreviews} from './tier.ts';
+import {currentGearVersions} from './current-equipment-versions.ts';
+import type {ReleaseBundle} from './game-release-data.ts';
 import {gearVersionKey,gearDifficultyMultiplier,raidGearDifficulty} from './equipment-difficulty.ts';
 import type {Equipment,Stage} from './types';
 import type {GearTierOption} from './tier.ts';
@@ -21,13 +23,13 @@ export function catalogTierRange(items:readonly Equipment[],stages:ReadonlyMap<s
  const maximum=tiers.length?Math.max(...tiers):0;
  return Array.from({length:maximum},(_,i)=>i+1);
 }
-export function itemComparisonOptions(item:Equipment,stages:ReadonlyMap<string,Stage>):GearTierOption[]{
- return [...new Map([...equipmentVersionOptions(item,new Map(stages)),...equipmentEnhancedPreviews(item)].map(o=>[gearVersionKey(o),o])).values()];
+export function itemComparisonOptions(item:Equipment,stages:ReadonlyMap<string,Stage>,bundle?:ReleaseBundle):GearTierOption[]{
+ return [...new Map([...currentGearVersions(item,new Map(stages),bundle),...equipmentEnhancedPreviews(item)].map(o=>[gearVersionKey(o),o])).values()];
 }
 /** Only verified raid equipment options in the selected tier are eligible for the growth view. */
-export function catalogDifficultyIdsByTier(items:readonly Equipment[],stages:ReadonlyMap<string,Stage>):Map<number,Set<number>> {
+export function catalogDifficultyIdsByTier(items:readonly Equipment[],stages:ReadonlyMap<string,Stage>,bundle?:ReleaseBundle):Map<number,Set<number>> {
  const stageMap=new Map(stages),byTier=new Map<number,Set<number>>();
- for(const item of items)for(const option of equipmentVersionOptions(item,stageMap)){
+ for(const item of items)for(const option of currentGearVersions(item,stageMap,bundle)){
   if(!option.raid||option.difficulty===undefined)continue;
   const ids=byTier.get(option.tier)??new Set<number>();ids.add(option.difficulty);byTier.set(option.tier,ids);
  }
