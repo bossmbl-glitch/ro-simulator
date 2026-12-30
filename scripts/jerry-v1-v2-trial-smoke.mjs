@@ -47,6 +47,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await confirm.isVisible(),false);
    await calculate.click();await table.waitFor();
    assert.equal(await table.locator('tbody tr').count(),8);
+   const initialInsertedDeltas=await table.locator('[data-trial-dps-delta]').evaluateAll(nodes=>nodes.map(n=>Number(n.dataset.trialDpsDelta)));
    const fill=async()=>{
     await openDummyDetails(compare.getByText('進階：情境與面板資料',{exact:true}));
     for(const [label,value] of [
@@ -79,9 +80,11 @@ await withPreview({},async(browser,base)=>{
    await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).fill('100');
    await chooseDummyTrial(dummy,'4238',{slotId:'accessory-left:1',mode:'insert'});
    await compare.waitFor();assert.equal(await calculate.isEnabled(),true);
-   await calculate.click();await table.waitFor();
+   await selectVersion.selectOption('4238:0:5');await chooseTrialPlacement(dummy,{slotId:'accessory-left:1',mode:'insert'});
+   await compare.waitFor();await calculate.click();await table.waitFor();
+   assert.deepEqual(await finite(),initialInsertedDeltas,'trial estimate independent of original role measured crit');
    await chooseDummyTrial(dummy,'');await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).waitFor();
-   assert.equal(await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).inputValue(),'','selecting a trial cannot carry a prior measured damage into another configuration');
+   assert.equal(await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).inputValue(),'100','original role measured value survives trial, without being used for trial');
    assert.equal(await raw(),before,'transient trial must not write role, inventory or history');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);

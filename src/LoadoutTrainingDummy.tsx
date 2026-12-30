@@ -161,7 +161,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  const level=manualLevel;
  const skillLevel=Number(level);
  const validLevel=Number.isInteger(skillLevel)&&skillLevel>=1&&skillLevel<=30;
- const measuredHit=numberIn(measured,0,0,1e30);
+ // A trial always uses the model, but the original role's measured input remains intact.
+ const measuredHit=trialId?0:numberIn(measured,0,0,1e30);
  const directAvailable=validLevel&&isCutter&&previewProfile!==null&&!!chosenRow&&!chosenRow.blocked&&(!packedTalent||!!talentCatalog&&!skillLinkage?.problem);
  const newSignature=1,oldSignature=1;
  const run=(newer:boolean,stats:Panel,active:typeof abilities,bonus=skillBonus)=>{
@@ -278,8 +279,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  }:null;
  const validShared=[duration,targetCount,spread,level].every(x=>x.trim())&&Number(duration)===seconds&&Number(targetCount)===size&&
   Number(level)===skillLevel&&Number(spread)===activeRun?.scenario.radius&&(!gap||Number(gap)===waveGap)&&
-  (!targetsHit||Number(targetsHit)===hitsPerWave)&&(!measured||measuredHit>0&&Number(measured)===measuredHit);
- const transientBase=showPreview&&trialReady&&activeRun&&job==='guillotine_cross'&&!measured.trim()&&previewProfile!==null?{
+  (!targetsHit||Number(targetsHit)===hitsPerWave)&& (!!trialId||!measured||measuredHit>0&&Number(measured)===measuredHit);
+ const transientBase=showPreview&&trialReady&&activeRun&&job==='guillotine_cross'&&previewProfile!==null?{
   level:skillLevel,mode,skillBonus,signatureEnabled:signature,burnCrit,duration:seconds,gap:waveGap,targetCount:size,targetsHit:hitsPerWave,
   radius:activeRun.scenario.radius,primaryBoss:boss,
  }:null;
@@ -510,7 +511,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
    <DummyTrialWorkbench cardGroups={cardsWithEffects} cardId={trialId} card={trial} versions={trialVersions} slots={slots} slotId={replacementSlot?.id??''}
-    onCard={id=>{setTrialId(id);setTrialKey('');setReplacement('');setMeasured('');setShowPreview(true);captureCoverage(null)}}
+    onCard={id=>{setTrialId(id);setTrialKey('');setReplacement('');setShowPreview(true);captureCoverage(null)}}
     onVersion={key=>{setTrialKey(key);setReplacement('');captureCoverage(null)}}
     onSlot={id=>{setReplacement(id);captureCoverage(null)}} onClear={()=>{setTrialId('');setTrialKey('');setReplacement('');captureCoverage(null)}}
     onScene={()=>{setTrialId('');setTrialKey('');setReplacement('');setTab('report')}} sceneLabel={`${mode==='raid'?'團本':'一般遠征'} · ${seconds} 秒 · ${size} 目標${chosenRow?.skill?' · '+localizedSkillName(chosenRow.skill):''}`}

@@ -53,7 +53,7 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    const current=editor.getByRole('region',{name:'目前插卡',exact:true});
    assert.match(await current.locator('.loadout-picker-gs').innerText(),/^\d+ GS$/);
    assert.equal(await current.locator('strong').evaluate(el=>getComputedStyle(el).color),'rgb(224, 198, 147)');
-   assert.equal(await current.locator('.loadout-picker-gs').evaluate(el=>getComputedStyle(el).color),'rgb(141, 181, 208)');
+   assert.equal(await current.locator('.loadout-picker-gs').evaluate(el=>getComputedStyle(el).color),'rgb(159, 211, 245)');
    const positive=editor.locator('.loadout-picker-effects .loadout-effect-positive').first();await positive.waitFor();
    assert.equal(await positive.evaluate(el=>getComputedStyle(el).color),'rgb(166, 201, 172)');
    const effects=editor.locator('.loadout-picker-effects');

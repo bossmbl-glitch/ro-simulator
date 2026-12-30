@@ -65,7 +65,14 @@ await withPreview({args:['--no-sandbox']},async(browser,base)=>{
    await chooseDummyTrial(dummy,{index:1});
    await auto.waitFor({state:'detached'});assert.equal(await auto.count(),0,'trial has no automatic reference panel');
    await chooseDummyTrial(dummy,'');
-   assert.equal(await auto.count(),0,'return from trial requires new capture');
+   // Returning to the report starts a fresh default-scene capture automatically.
+   // It must not revive the previously expanded V3 result (target HP was 1%).
+   await auto.waitFor();
+   assert.equal(await auto.locator('[data-auto-reference="ready"]').count(),0,'previous expanded reference must not survive trial');
+   await openV2Fields(preview);
+   assert.equal(await preview.getByRole('spinbutton',{name:'主目標固定血量 %',exact:true}).inputValue(),'100');
+   assert.equal(await preview.getByRole('spinbutton',{name:'角色固定血量 %',exact:true}).inputValue(),'100');
+   assert.equal(await dummy.getByLabel('實測單次暴擊（選填）',{exact:true}).inputValue(),'100','original measured hit retained on return');
    await dummy.getByRole('combobox',{name:'主目標',exact:true}).selectOption('normal');
    await openV2Fields(preview);
    for(const [label,value] of [['角色固定血量 %','80'],['主目標固定血量 %','1'],['角色最大 HP','500'],['裝備與卡片原始迴避 %','0'],['受擊間隔（秒）','0'],['每次受到的傷害','0']])await preview.getByRole('spinbutton',{name:label,exact:true}).fill(value);

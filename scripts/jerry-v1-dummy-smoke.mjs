@@ -157,7 +157,11 @@ await withPreview({},async(browser,base)=>{
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ro-simulator:card-loadout:v1')).owned),bag);
    console.log('PASS v2 preview '+width+'px: budget, explicit confirmation, invalidation, no snapshot or bag writes');
 
-   const amounts=()=>dummy.locator('[data-damage]').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('data-damage'))));
+   // The primary report is now auto-recaptured on return. Scope legacy
+   // ranking checks to the legacy table so the two independent reports never mix.
+   const legacyTable=dummy.getByRole('table',{name:'新舊版本傷害排名',exact:true});
+   const legacyReport=dummy.getByRole('region',{name:'完整模型戰報',exact:true}).filter({has:page.getByRole('table',{name:'新舊版本傷害排名',exact:true})});
+   const amounts=()=>legacyTable.locator('[data-damage]').evaluateAll(nodes=>nodes.map(n=>Number(n.getAttribute('data-damage'))));
    const all=await amounts();assert.ok(all.length>=2&&all.every(n=>Number.isFinite(n)&&n>0));
    await dummy.getByText('查看試算依據',{exact:true}).click();assert.deepEqual(await amounts(),all);
    // Evidence note follows the exact trial identity without modifying a save.
@@ -177,9 +181,9 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await evidence.count(),0);
    assert.deepEqual(await amounts(),all);
    assert.deepEqual(await snapshots(),before);
-   await dummy.getByRole('combobox',{name:/^排名依據/}).selectOption('primary');
+   await legacyReport.getByRole('combobox',{name:/^排名依據/}).selectOption('primary');
    const primary=await amounts();assert.ok(primary.every((n,i)=>n>0&&n<=all[i]));
-   await dummy.getByRole('combobox',{name:/^排名依據/}).selectOption('all');assert.deepEqual(await amounts(),all);
+   await legacyReport.getByRole('combobox',{name:/^排名依據/}).selectOption('all');assert.deepEqual(await amounts(),all);
    await dummy.getByLabel('測試時間（秒）',{exact:true}).fill('1');assert.notDeepEqual(await amounts(),all);
    assert.deepEqual((await snapshots())[0].result.dps,frozen);
    assert.doesNotMatch(await dummy.innerText(),/hans-ro-fanwiki|ro\.hans-webgametw\.com/);
