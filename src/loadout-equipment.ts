@@ -1,4 +1,6 @@
 import type {Equipment,Stage} from './types.ts';
+import {isObservedT11Namespace,ownerObservedT11Options,type OwnerObservedT11} from './owner-observed-t11.ts';
+import {OWNER_OBSERVED_T11} from './owner-observed-t11-overlay.ts';
 import type {ReleaseBundle} from './game-release-data.ts';
 import {latestHellGearDisplay} from './latest-hell-gear-display.ts';
 import type {Coefficients} from './difficulty-rule-comparison.ts';
@@ -41,18 +43,22 @@ const JERRY_OBSERVED_GEAR:Readonly<Record<number,GearTierOption>>={
  5170:{tier:10,raid:true,difficulty:5},2718:{tier:10,raid:false},
 };
 export function observedGearVersion(item:Equipment,version:GearTierOption){
+ if(version.observedT11)return true;
  const observed=JERRY_OBSERVED_GEAR[item.id];
  return !!observed&&gearVersionKey(observed)===gearVersionKey(version);
 }
-export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>,latestMechanics?:ReleaseBundle){
+export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>,latestMechanics?:ReleaseBundle,ownerT11:readonly OwnerObservedT11[]=OWNER_OBSERVED_T11){
  const verifiedHell=latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
  const options = [...currentGearVersions(item,stages,latestMechanics).filter(x=>!x.hell5||!!latestMechanics&&(!x.hell5Exclusive||!!verifiedHell)),...equipmentEnhancedPreviews(item)];
  const observed=JERRY_OBSERVED_GEAR[item.id];
  if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
+ // Latest private data must be loaded; observed-only rows never enter the catalog acquisition pool.
+ if(latestMechanics)options.push(...ownerObservedT11Options(item.id,ownerT11));
  return options;
 }
 
 export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip),coefficients?:Coefficients){
+ if(version?.observedT11)return {ordinary:[],difficulty:[],seal:[]};
  const ordinary=equipmentAffixChoices(item,version,grip,affixMultiplier,coefficients?.multiplier);
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
@@ -80,8 +86,39 @@ export function resolveLoadoutAffix(entry:string,options:ReturnType<typeof loado
  return {name:found?.name ?? line.slice(1),text:found?.value ? found.name+' +'+found.value+found.unit : undefined};
 }
 
-export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients,latestMechanics?:ReleaseBundle) {
- const version=loadoutGearVersions(item,stages,latestMechanics).find(option=>gearVersionKey(option)===gear.version);
+/** Accept only individually entered numeric, recognized lines; no @ formulas, duplicate same-source stat, or untagged panel totals. */
+export function validObservedT11Affixes(entries:unknown):entries is string[]{
+ if(!Array.isArray(entries)||entries.length>30)return false;
+ const seen=new Set<string>();
+ return entries.every(entry=>{
+  if(typeof entry!=='string'||entry.length>100||! /^(ordinary|difficulty|seal)\|/.test(entry))return false;
+  const {source,line}=readGearAffix(entry);
+  if(!/^.+? \+\d+(?:\.\d+)?(?:%| HP\/s)?$/.test(line))return false;
+  const metrics=totalGearMetrics([[line]]);
+  if(!metrics.size||[...metrics.values()].some(v=>!Number.isFinite(v)||v<0||v>1e12))return false;
+  const keys=[...metrics.keys()].map(key=>source+':'+key);
+  if(keys.some(key=>seen.has(key)))return false;
+  for(const key of keys)seen.add(key);
+  return true;
+ });
+}
+export function switchObservedT11Version(gear:LoadoutGear,next:string):LoadoutGear{
+ if(next===gear.version)return gear;
+ const crossing=isObservedT11Namespace(next)||isObservedT11Namespace(gear.version);
+ return crossing?{...gear,version:next,actualGs:undefined,panelVit:undefined,panelStats:undefined,affixes:[],disabledAffixSources:undefined,skillDamage:undefined}:{...gear,actualGs:undefined,version:next};
+}
+export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients,latestMechanics?:ReleaseBundle,ownerT11:readonly OwnerObservedT11[]=OWNER_OBSERVED_T11) {
+ const version=loadoutGearVersions(item,stages,latestMechanics,ownerT11).find(option=>gearVersionKey(option)===gear.version);
+ if(isObservedT11Namespace(gear.version)){
+  // No automatic base/fixed/random/refine/star/GS values; an orphaned/forged version also never falls back to normal T11.
+  const observed=new Map<string,string>();
+  if(version?.observedT11){
+   for(const [key,label] of gearPanelStatFields){const value=gear.panelStats?.[key];if(typeof value==='number'&&Number.isFinite(value)&&value>=0)observed.set(key,label+' +'+value);}
+   if(typeof gear.panelVit==='number'&&Number.isFinite(gear.panelVit)&&gear.panelVit>=0)observed.set('vit','VIT +'+gear.panelVit);
+  }
+  const explicit=version?.observedT11&&validObservedT11Affixes(gear.affixes)?gear.affixes.flatMap(entry=>{const {source,line}=readGearAffix(entry);return isOptionalGearAffixSource(source)&&gear.disabledAffixSources?.includes(source)?[]:[line];}):[];
+  return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:isOneHandedGear(item)?grip:undefined,partial:true,manualOnly:true as const,effects:[...explicit.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
+ }
  if(version?.hell5){
   const reference=latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
   const observed=new Map<string,string>();
@@ -166,6 +203,11 @@ export function matchingGearPanelGs(result:ReturnType<typeof evaluateLoadoutGear
 }
 export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|null,recorded:GearPanelGs|undefined,cardGs:number){
  const actual=matchingGearPanelGs(result,recorded);
+ if(result?.manualOnly){
+  // Actual GS is a receipt, not an inferred T11 upgrade or card-delta calculation.
+  const same=!!result.version&&actual?.cardGs!==undefined&&actual.cardGs===cardGs;
+  return {base:result.version?actual?.base:undefined,cards:same?actual?.panelCardGs:undefined,upgrade:undefined,final:same?actual?.final:undefined,gear:undefined};
+ }
  const scoreFor=(score:number)=>result?.scoreRule ? equipmentCardGs(result.scoreRule,score) : score;
  const projectedCards=scoreFor(cardGs);
  const originalCards=scoreFor(actual?.cardGs ?? cardGs);
@@ -184,6 +226,11 @@ export function loadoutGearScores(result:ReturnType<typeof evaluateLoadoutGear>|
 
 export function updateGearPanelGs(recorded:GearPanelGs|undefined,field:GearPanelGsField,value:number|undefined,cardGs:number,result:ReturnType<typeof evaluateLoadoutGear>|null=null):GearPanelGs{
  const actual=matchingGearPanelGs(result,recorded);
+ if(result?.manualOnly){
+  if(field==='base')return {...actual,base:value,grip:result.scoreGrip??actual?.grip};
+  const same=actual?.cardGs===cardGs;
+  return {base:actual?.base,cardGs,grip:result.scoreGrip??actual?.grip,panelCardGs:same?actual?.panelCardGs:undefined,final:same?actual?.final:undefined,[field]:value};
+ }
  const scores=loadoutGearScores(result,actual,cardGs);
  return {base:actual?.base,final:actual?.final===undefined?undefined:scores.final,panelCardGs:actual?.panelCardGs===undefined?undefined:scores.cards,
   cardGs,grip:result?.scoreGrip ?? actual?.grip,[field]:value};

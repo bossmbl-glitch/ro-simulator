@@ -120,9 +120,9 @@ export function resolveEquipment(draft:WeaponPlan,gearItems:Map<number,Equipment
   item&&result?.version ? [{itemId:item.id,version:result.version}] : []));
  const setEffects = activeSets.map(set=>set.effects);
  const gearTotals = totalGearMetrics([...itemEffects,...setEffects]);
- const gearSkillDamage = equippedGear.flatMap(({gear,item})=>{
+ const gearSkillDamage = equippedGear.flatMap(({gear,item,result})=>{
   const affix=gear?.skillDamage;
-  return item&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
+  return item&&(!result?.manualOnly||!!result.version)&&affix?.bonus!==undefined ? [{id:affix.id,source:item.name,bonus:affix.bonus}] : [];
  });
  return {mainGear,twoHandedMain,layout,equipmentCount,grip,gsRules,equippedGear,slots,itemEffects,activeSets,setEffects,gearTotals,gearSkillDamage};
 }

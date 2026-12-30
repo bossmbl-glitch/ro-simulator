@@ -2,6 +2,7 @@ import {useState,type ReactNode} from 'react';
 import {Check,Search,Shield} from 'lucide-react';
 import type {Equipment,Stage} from './types';
 import type {ReleaseBundle} from './game-release-data';
+import {isObservedT11Namespace,isObservedT11Key,OBSERVED_T11_LABELS} from './owner-observed-t11';
 import {latestHellGearDisplay} from './latest-hell-gear-display';
 import {equipmentVersionOptions,formatEquipmentTiers,TIER_FILTER_OPTIONS,type GearTierOption} from './tier';
 import {BD1_NEW_SOURCE,dropOptions,dropPatch,isBoundlessNewEquipment} from './equipment-drops';
@@ -9,7 +10,7 @@ import {sourceChapterMatches} from './stage-chapter';
 import {equipmentMatchesSlot,weaponLabel,weaponOptions} from './weapon-filters';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
 import {EQUIPMENT_QUALITIES,fixedEquipmentEffects,gearRecord,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats';
-import {evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,observedGearVersion,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,matchingGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
+import {validObservedT11Affixes,switchObservedT11Version,evaluateLoadoutGear,canRefineEquipment,loadoutGearVersions,observedGearVersion,loadoutGearScores,loadoutAffixOptions,resolveLoadoutAffix,updateGearPanelGs,matchingGearPanelGs,gearPanelStatFields,totalGearMetrics,OPTIONAL_GEAR_AFFIX_SOURCES,readGearAffix,type GearAffixSource,type GearPanelGsField,type LoadoutGear} from './loadout-equipment';
 import {formatValue,metricLabel,metricUnit} from './card-loadout';
 import {MAX_STARS,REFINE_STEPS} from './equipment-upgrade';
 import {entryMatches} from './search';
@@ -20,7 +21,7 @@ type Props = {
  latestMechanics?:ReleaseBundle;label:string; choices:Equipment[]; gear?:LoadoutGear; item?:Equipment; stages:Map<string,Stage>;
  job:GsClass; grip:OneHandGrip; scores:ReturnType<typeof loadoutGearScores>; cardGs:number; artwork:(item:Equipment)=>ReactNode; onChange:(next:LoadoutGear|undefined)=>void;
 };
-const preferredVersion = (versions:GearTierOption[]) => versions.filter(version=>!version.enhanced).at(-1)??versions.at(-1);
+const preferredVersion = (versions:GearTierOption[]) => versions.filter(version=>!version.enhanced&&!version.observedT11).at(-1)??versions.filter(version=>!version.observedT11).at(-1)??versions.at(-1);
 const levels = (max:number,prefix:string) => Array.from({length:max+1},(_,index)=>
  <option value={index} key={index}>{prefix}{index}</option>);
 const skillDamageOptions = Object.entries(skillDamageAffixNames).sort((a,b)=>a[1].localeCompare(b[1],'zh-Hant'));
@@ -90,6 +91,20 @@ function GearAffixPicker({options,gear,multiplier,hasDifficulty,onChange}:{
  </div>;
 }
 
+function ManualObservedT11Affixes({gear,onChange}:{gear:LoadoutGear;onChange:(next:LoadoutGear)=>void}){
+ const sources=['ordinary','difficulty','seal'] as const;
+ type Source=typeof sources[number];
+ const [values,setValues]=useState<Record<Source,string>>(()=>Object.fromEntries(sources.map(source=>[source,gear.affixes.filter(entry=>readGearAffix(entry).source===source).map(entry=>readGearAffix(entry).line).join('\n')])) as Record<Source,string>);
+ const entries=sources.flatMap(source=>values[source].split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>source+'|'+line));
+ const valid=validObservedT11Affixes(entries);
+ return <fieldset className="loadout-gear-panel"><legend>實物詞綴（手動實測）</legend>
+  <p className="loadout-effects">逐條輸入已確認的詞綴數值，每列一項，例如 VIT +12、護甲 +3.4；同來源同屬性合計後輸入。不乘難度、精煉或升星。下方實測裝備合計會取代相同屬性，避免重算。</p>
+  {sources.map(source=><label key={source}>{affixSectionLabels[source]}<textarea rows={2} aria-label={'實物'+affixSectionLabels[source]} value={values[source]} onChange={event=>{const value=event.currentTarget.value;setValues(previous=>({...previous,[source]:value}));}}/></label>)}
+  {!valid&&<p role="alert">請核對詞綴名稱、數值格式，同來源同屬性不可重複。</p>}
+  <button type="button" disabled={!valid} onClick={()=>onChange({...gear,affixes:entries,disabledAffixSources:undefined})}>套用本件實測詞綴</button>
+ </fieldset>;
+}
+
 export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stages,job,grip,scores,cardGs,artwork,onChange}:Props) {
  const [query,setQuery]=useState('');
  const [weapon,setWeapon]=useState('all');
@@ -106,14 +121,16 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
  if (pickupFactor!==undefined) combined.set('pickupRadius%',pickupFactor*100);
  combined.delete('pickupRadiusFactor');
  const combinedStats=[...combined].filter(([,value])=>value!==0);
- const affixOptions=item&&!result?.version?.hell5 ? loadoutAffixOptions(item,result?.version,grip) : null;
+ const manualOnly=!!gear&&isObservedT11Namespace(gear.version);
+ const manualRegistered=!!result?.version?.observedT11;
+ const affixOptions=item&&!manualOnly&&!result?.version?.hell5 ? loadoutAffixOptions(item,result?.version,grip) : null;
  const drop=dropPatch(source,'all');
  const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')&&
   (source!==BD1_NEW_SOURCE||isBoundlessNewEquipment(option.id))).flatMap(option=>{
   const available=loadoutGearVersions(option,stages,latestMechanics);
   const sourced=drop.raidDifficulty==='6'?available.filter(v=>v.hell5===true):source==='all'||source===BD1_NEW_SOURCE?available:equipmentVersionOptions(option,stages,undefined,
    entry=>(drop.source==='all'||entry.sourceType===drop.source)&&sourceChapterMatches(entry,drop.stageChapter,stages),drop.raidDifficulty);
-  const matching=sourced.filter(version=>tier==='all'||String(version.tier)===tier);
+  const matching=sourced.filter(version=>tier==='all'||(tier==='11'?!!version.observedT11:String(version.tier)===tier));
   return matching.length || !available.length&&source==='all'&&(tier==='all'||tier==='unknown')
    ? [{option,versions:matching}] : [];
  });
@@ -135,6 +152,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
      </select></label>}
      <label>裝備等級<select aria-label="裝備等級" value={tier} onChange={event=>{setTier(event.currentTarget.value);setLimit(12);}}>
       {TIER_FILTER_OPTIONS.map(([key,name])=><option key={key} value={key}>{name}</option>)}
+      {latestMechanics&&<option value="11">T11（已登錄實物）</option>}
      </select></label>
      <label>掉落來源<select aria-label="掉落來源" value={source} onChange={event=>{setSource(event.currentTarget.value);setLimit(12);}}>
       {dropOptions.map(([key,name])=><option key={key} value={key}>{name}</option>)}
@@ -146,7 +164,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
       const selected=option.id===item?.id;
       const base=preferredVersion(matching);
       const meta=[weaponLabel(option),formatEquipmentTiers(matching)||'等級未確認'].filter(Boolean).join(' · ');
-      const effects=(base?.hell5&&latestMechanics?latestHellGearDisplay(option,latestMechanics)?.fixed??[]:fixedEquipmentEffects(option,base)).slice(0,2);
+      const effects=(base?.observedT11?[]:base?.hell5&&latestMechanics?latestHellGearDisplay(option,latestMechanics)?.fixed??[]:fixedEquipmentEffects(option,base)).slice(0,2);
       return <li key={option.id}>
        <button type="button" aria-pressed={selected} onClick={()=>choose(option,matching)}>
         <span className="loadout-gear-icon" aria-hidden="true">{artwork(option)}</span>
@@ -186,9 +204,10 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
       </dl> : <p className="loadout-effects">目前無可加總的屬性。</p>}
      </section>
      <div className="loadout-fields">
-      <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>onChange({...gear,actualGs:undefined,version:event.currentTarget.value})}>
-       {!versions.length&&<option value="">版本未確認</option>}
-       {versions.map(option=><option value={gearVersionKey(option)} key={gearVersionKey(option)}>{gearVersionLabel(option)}{observedGearVersion(item,option)?"（Jerry 面板回報）":""}</option>)}
+      <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>{const next=event.currentTarget.value;if(next===gear.version)return;const crossing=manualOnly||isObservedT11Namespace(next);const hasData=!!gear.actualGs||gear.panelVit!==undefined||!!gear.panelStats||!!gear.affixes.length||!!gear.skillDamage;if(crossing&&hasData&&!window.confirm('切換實物版本會清除本件裝備的實測面板／詞綴／GS，其他角色、方案和已儲存資料不受影響。確定？'))return;onChange(switchObservedT11Version(gear,next));}}>
+       {manualOnly&&!manualRegistered&&<option value={gear.version} disabled>{isObservedT11Key(gear.version)?OBSERVED_T11_LABELS[gear.version]:'實物版本'}（待登錄；原存檔保留）</option>}
+       {!versions.length&&!manualOnly&&<option value="">版本未確認</option>}
+       {versions.map(option=><option value={gearVersionKey(option)} key={gearVersionKey(option)}>{gearVersionLabel(option)}{observedGearVersion(item,option)&&!option.observedT11?"（Jerry 面板回報）":""}</option>)}
       </select></label>
       <label>品質<select aria-label="品質" value={gear.quality} onChange={event=>onChange({...gear,actualGs:undefined,quality:Number(event.currentTarget.value)})}>
        {EQUIPMENT_QUALITIES.map((quality,index)=><option value={index} key={quality}>{quality}</option>)}
@@ -201,12 +220,14 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
       </select></label>}
      </div>
      {result?.version?.hell5&&<p className="loadout-effects">地獄Ⅴ：未確認的本體與詞綴以實際面板填寫；精煉、升星不自動套用舊規則。</p>}
-     {result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
+     {!manualOnly&&result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
+     {manualOnly&&<p className="loadout-effects">{manualRegistered?'僅本件實物；不代表圖鑑通用取得來源。未核裝備數值、GS、套裝、精煉及升星不自動計算。':'此實物版本尚未在這個站點登錄；原存檔仍保留，不套入角色數值。'}</p>}
+     {manualOnly&&manualRegistered&&<ManualObservedT11Affixes key={gear.itemId+'-'+gear.version} gear={gear} onChange={onChange}/>}
      {affixOptions&&(affixOptions.ordinary.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}
        hasDifficulty={!!(result?.version?.difficulty || result?.version?.enhanced)}
        gear={gear} onChange={onChange}/>}
-     {(gear.quality===EQUIPMENT_QUALITIES.length-1||gear.skillDamage)&&<fieldset className="loadout-gear-panel">
+     {(!manualOnly||manualRegistered)&&(gear.quality===EQUIPMENT_QUALITIES.length-1||gear.skillDamage)&&<fieldset className="loadout-gear-panel">
       <legend>技能傷害詞綴</legend>
       <div className="loadout-fields">
        <label>技能<select aria-label="技能傷害詞綴" value={gear.skillDamage?.id ?? ''} onChange={event=>{
@@ -238,7 +259,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
         ['base','面板基礎 GS',scores.base],['panelCardGs','面板插卡 GS',scores.cards],['final','面板最終 GS',scores.final],
        ] satisfies [GearPanelGsField,string,number|undefined][]).map(([field,label,score])=><label key={field}>{label}
         <input type="number" min="0" step="1" inputMode="numeric" aria-label={label}
-         placeholder="選填" value={currentPanelGs?.[field]===undefined?'':score??''}
+         disabled={manualOnly&&!manualRegistered} placeholder="選填" value={manualOnly?currentPanelGs?.[field]??'':currentPanelGs?.[field]===undefined?'':score??''}
          onChange={event=>{
           const input=event.currentTarget;
           const value=input.valueAsNumber;
@@ -247,21 +268,21 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
          }}/>
        </label>)}
       </div>
-      <p className="loadout-effects">填入目前配裝的面板值。之後在同一件裝備換卡，會按試算的卡片 GS 差額更新。</p>
+      <p className="loadout-effects">{manualOnly?'只記錄你實測的 GS；不重算換卡差額。若插卡原始 GS 已變更，重新實測後填入。':'填入目前配裝的面板值。之後在同一件裝備換卡，會按試算的卡片 GS 差額更新。'}</p>
      </details>
     <details className="loadout-gear-panel">
      <summary>填入這件裝備的實測屬性</summary>
-     <p className="loadout-effects">填入單件裝備的數值，包含強化與詞綴，插卡在角色狀態中另計。更改裝備版本、強化或詞綴後會改用試算。</p>
+     <p className="loadout-effects">{manualOnly?'填入本件裝備的實測合計（含強化與詞綴，但不含插卡）；同屬性會取代上方個別詞綴。沒有實測值保持空白。':'填入單件裝備的數值，包含強化與詞綴，插卡在角色狀態中另計。更改裝備版本、強化或詞綴後會改用試算。'}</p>
      <div className="loadout-fields">
      <label>實測裝備 VIT<input type="number" min="0" step="1" inputMode="numeric" aria-label="實測裝備 VIT"
-      placeholder="沿用裝備試算" value={gear.panelVit ?? ''} onChange={event=>{
+      disabled={manualOnly&&!manualRegistered} placeholder={manualOnly?'選填實測合計':'沿用裝備試算'} value={gear.panelVit ?? ''} onChange={event=>{
        const input=event.currentTarget;
        if(input.validity.badInput||input.value!==''&&(!Number.isSafeInteger(input.valueAsNumber)||input.valueAsNumber<0))return;
        onChange({...gear,panelVit:input.value===''?undefined:input.valueAsNumber});
       }}/></label>
       {gearPanelStatFields.map(([key,label])=><label key={key}>實測裝備 {label}
        <input type="number" min="0" step="any" inputMode="decimal" aria-label={'實測裝備 '+label}
-        placeholder="沿用裝備試算" value={gear.panelStats?.[key] ?? ''} onChange={event=>{
+        disabled={manualOnly&&!manualRegistered} placeholder={manualOnly?'選填實測合計':'沿用裝備試算'} value={gear.panelStats?.[key] ?? ''} onChange={event=>{
          const input=event.currentTarget;
          if(input.validity.badInput||input.value!==''&&(!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<0))return;
          onChange({...gear,panelStats:{...gear.panelStats,[key]:input.value===''?undefined:input.valueAsNumber}});

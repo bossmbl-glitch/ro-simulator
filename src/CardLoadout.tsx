@@ -26,7 +26,8 @@ import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
+import {isStoredGearVersion,isObservedT11Namespace} from './owner-observed-t11';
+import {validObservedT11Affixes,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
 import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear} from './equipment-stats';
 import {gearVersionKey,gearVersionLabel} from './equipment-difficulty';
@@ -221,7 +222,8 @@ const validScores = (value:unknown):value is EquipmentGs =>
 const validEquipmentGs = (value:unknown):value is Record<string,EquipmentGs> => recordOf(value,validScores);
 
 const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
- recordOf(value,entry=>isRecord(entry) && countValue(entry.itemId) && stringValue(entry.version) &&
+ recordOf(value,entry=>isRecord(entry) && countValue(entry.itemId) && isStoredGearVersion(entry.version) &&
+  (!isObservedT11Namespace(entry.version)||validObservedT11Affixes(entry.affixes)) &&
   (entry.panelVit===undefined || countValue(entry.panelVit)) &&
   (entry.panelStats===undefined || isRecord(entry.panelStats) && Object.entries(entry.panelStats).every(([key,value])=>
    gearPanelStatFields.some(([field])=>field===key) && typeof value==='number' && Number.isFinite(value) && value>=0)) &&
