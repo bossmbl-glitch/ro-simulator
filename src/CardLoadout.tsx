@@ -1,3 +1,4 @@
+import {CompactNumber} from './CompactNumber';
 import {HansRoleStackPreview} from './HansRoleStackPreview';
 import {actualCardTotals} from './inventory-ledger';
 import {PhysicalComparison} from './PhysicalComparison';
@@ -427,6 +428,8 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
  const [gearLoadout,setGearLoadout] = useState<Record<string,LoadoutGear>>(initial?.gearLoadout ?? {});
  const [weaponPlans,setWeaponPlans] = useState(initial?.weaponPlans ?? defaultWeaponPlans);
  const [showSchemeCompare,setShowSchemeCompare]=useState(false);
+ const [renameScheme,setRenameScheme]=useState<{index:number;name:string}|null>(null);
+ useEffect(()=>{setRenameScheme(null);},[weaponPlans.active,characters.activeId]);
  const [gearTab,setGearTab]=useState<'gear'|'cards'|'combined'>('gear');
  const [gearEditor,setGearEditor] = useState<{id:string;off:Draft['off'];changes:Record<string,LoadoutGear|null>}|null>(null);
  const [vitLink,setVitLink] = useState(()=>readVitLink(location.hash));
@@ -1032,11 +1035,11 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
   catch{setStorageError(true);setNotice('方案切換未保存，已保留目前配裝。');return;}
   setStorageError(false);loadDraft(nextDraft);
  }
- function commitSchemeCollection(plans:WeaponPlans<Scheme>){
-  if(readError||archivedActive)return;
+ function commitSchemeCollection(plans:WeaponPlans<Scheme>):boolean{
+  if(readError||archivedActive||externalConflict)return false;
   try{persistEditor({draft:{...draft,weaponPlans:plans},saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
-  catch{setStorageError(true);setNotice('方案變更未保存，原方案仍保留。');return;}
-  setStorageError(false);setWeaponPlans(plans);
+  catch{setStorageError(true);setNotice('方案變更未保存，原方案仍保留。');return false;}
+  setStorageError(false);setWeaponPlans(plans);return true;
  }
  function runFit() {
   stopFit();
@@ -1495,16 +1498,14 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
    <div className="loadout-workspace-nav loadout-weapon-plans" role="group" aria-label="配裝方案">
     {weaponPlanNames.map((name,index)=>{
      const chosen=index===weaponPlans.active;
-     return <button type="button" key={index} aria-label={'武器'+name} title={weaponPlans.names?.[index]??name} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
-      <strong>{name}</strong>
+     const label=weaponPlans.names?.[index]??name;
+     return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} title={label} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
+      <strong>{label}</strong>
      </button>;
     })}
    </div>
    <div className="loadout-scheme-actions">
-    <button type="button" onClick={()=>{
-     const name=window.prompt('目前方案名稱',weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active])?.trim();
-     if(name&&name.length<=60)commitSchemeCollection({...weaponPlans,names:weaponPlanNames.map((n,i)=>i===weaponPlans.active?name:weaponPlans.names?.[i]??n)});
-    }}>重新命名</button>
+    <button type="button" disabled={!!readError||archivedActive||externalConflict} onClick={()=>setRenameScheme({index:weaponPlans.active,name:weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]})}>重新命名</button>
     <label>複製至 <select aria-label="複製方案至" value="" onChange={e=>{
      const i=Number(e.target.value);if(!e.target.value||i===weaponPlans.active)return;
      if(window.confirm('用目前完整配裝覆寫 '+(weaponPlans.names?.[i]??weaponPlanNames[i])+'？實體卡冊不變。'))
@@ -1512,6 +1513,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
     }}><option value="">選擇方案</option>{weaponPlanNames.map((n,i)=><option key={i} value={i} disabled={i===weaponPlans.active}>{weaponPlans.names?.[i]??n}</option>)}</select></label>
     <button type="button" onClick={()=>setShowSchemeCompare(v=>!v)} aria-expanded={showSchemeCompare}>方案比較</button>
    </div>
+   {renameScheme&&renameScheme.index===weaponPlans.active&&<form className="loadout-scheme-rename" aria-label="重新命名目前方案" onSubmit={e=>{
+    e.preventDefault();const name=renameScheme.name.trim();if(!name||name.length>60)return;
+    if(commitSchemeCollection({...weaponPlans,names:weaponPlanNames.map((n,i)=>i===renameScheme.index?name:weaponPlans.names?.[i]??n)})){setRenameScheme(null);setNotice('已儲存方案名稱。');}
+   }}><label>方案名稱<input aria-label="方案名稱" autoFocus maxLength={60} value={renameScheme.name} onChange={e=>setRenameScheme({...renameScheme,name:e.target.value})} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();setRenameScheme(null);}}}/></label>
+     <button type="submit" disabled={!renameScheme.name.trim()||!!readError||archivedActive||externalConflict}>儲存名稱</button><button type="button" onClick={()=>setRenameScheme(null)}>取消</button>
+   </form>}
    {showSchemeCompare&&<div className="loadout-scheme-comparison">
     <table aria-label="各完整方案 GS 比較"><thead><tr><th>方案</th><th>職業</th><th>已知 GS 小計</th><th>傷害比較</th></tr></thead><tbody>{weaponCandidates(draft,weaponPlans).map((c,i)=>{
      const j=c&&rules.jobs.find(j=>j.id===c.job);
@@ -1886,11 +1893,12 @@ export default function CardLoadout({cards,gearItems,gearArtwork,gearHandoff,onC
       <thead><tr><th scope="col">角色數值</th><th scope="col">配點前</th><th scope="col">配點後</th><th scope="col">變化</th></tr></thead>
       <tbody>{comparisonRows.map(([label,before,after,unit,decimals])=>{
        const round=(value:number)=>Number(value.toFixed(decimals??2));
-       const show=(value:number|undefined)=>value===undefined?'—':unit==='×'?'×'+round(value):round(value)+unit;
-       const delta=before===undefined||after===undefined?undefined:round(after-before);
+       const show=(value:number|undefined)=><CompactNumber value={value} digits={decimals??2} prefix={unit==='×'?'×':''} suffix={unit==='×'?'':unit}/>;
+       const rawDelta=before===undefined||after===undefined?undefined:after-before;
+       const delta=rawDelta===undefined?undefined:round(rawDelta);
        const deltaUnit=unit==='%'?' 百分點':unit==='×'?'×':unit;
        return <tr key={label}><th scope="row">{label}</th><td>{show(before)}</td><td>{show(after)}</td>
-        <td data-change={delta===undefined||delta===0?undefined:delta>0?'up':'down'}>{delta===undefined?'—':delta===0?'0':(delta>0?'＋':'')+delta+deltaUnit}</td></tr>;
+        <td data-change={delta===undefined||delta===0?undefined:delta>0?'up':'down'}>{delta===undefined?'—':delta===0?'0':<CompactNumber value={rawDelta} digits={decimals??2} sign suffix={deltaUnit}/>}</td></tr>;
       })}</tbody>
      </table>
      <p className="loadout-comparison-note">單次命中倍率依目前傷害試算的目標與特殊效果計算。</p>

@@ -7,7 +7,7 @@ import raw from './data/hans-card-abilities.json' with {type:'json'};
 export const EFFECT_V3_AUTO_MORE_IDS=[4367,300272,300148,4305,4318] as const;
 type Mechanic='falcon'|'judgment'|'tidal';
 export type AutomaticMoreDetail=
- | {kind:'first-counter-candidate';mechanic:Mechanic;directCount:number;threshold:number;thresholdSource:'registry'|'exact-set-registry'|'display-crosschecked';conditional:true;candidateEffectOnly:true;relatedPartner?:EffectV3Card}
+ | {kind:'first-counter-candidate';mechanic:Mechanic;directCount:number;threshold:number;thresholdSource:'registry'|'exact-set-registry'|'display-crosschecked';conditional:true;candidateEffectOnly:true;relatedPartner?:EffectV3Card;distanceCap?:{value:number;source:'max'|'setMax'};falconHitOverload?:{stacks:1;targetPartner:{catalogId:number;level:number;slotId:string};status:'rule-only'}}
  | {kind:'roll-required-candidate';mechanic:'explosion'|'freeze';chance:number;targetId:string;targetKind:'primary-boss'|'primary-nonboss'|'unknown';requiresRoll:true;eligibilityConfirmed:false;readinessConfirmed:false;conditional:true;candidateEffectOnly:true}
  | {kind:'note';reason:string};
 type AutomaticMoreRow={time:number;sourceEventId:string|null;status:'conditional-reference'|'excluded'|'unknown';detail:AutomaticMoreDetail};
@@ -39,7 +39,7 @@ export function automaticMoreReference({source,cards,cardStep,direct,complete,ma
   const first=direct[threshold-1];
   if(first){
    const mechanic:Mechanic=id===4367?'falcon':id===300272?'judgment':'tidal';
-   rows.push({time:first.time,sourceEventId:first.id,status:'conditional-reference',detail:{kind:'first-counter-candidate',mechanic,directCount:threshold,threshold,thresholdSource,conditional:true,candidateEffectOnly:true,...(relatedPartner?{relatedPartner}:{})}});
+   rows.push({time:first.time,sourceEventId:first.id,status:'conditional-reference',detail:{kind:'first-counter-candidate',mechanic,directCount:threshold,threshold,thresholdSource,conditional:true,candidateEffectOnly:true,...(relatedPartner?{relatedPartner}:{}) ,...(id===4367?{distanceCap:{value:relatedPartner?p.setMax:p.max,source:relatedPartner?'setMax' as const:'max' as const},...(relatedPartner?{falconHitOverload:{stacks:1 as const,targetPartner:{catalogId:relatedPartner.catalogId,level:relatedPartner.level,slotId:relatedPartner.slotId},status:'rule-only' as const}}:{})}:{})}});
   }else note('Complete direct model stream does not reach the first conditional threshold; no game activation/exclusion inferred.');
   note('First direct-only count candidate assumes count zero and qualifying direct evaluations. Actual eligibility, phase, reset, effect basis and target selection remain unknown. No additional cycles or DPS inferred.');
  }else{

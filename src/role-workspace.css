@@ -115,3 +115,8 @@
 .loadout-panel-side .loadout-picker-effects{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .loadout-panel-side .loadout-effect-item{flex:0 0 auto;max-inline-size:100%;word-break:keep-all;overflow-wrap:anywhere}
 .loadout-panel-side .loadout-effect-item strong{white-space:nowrap}
+.loadout .loadout-scheme-bar .loadout-weapon-plans button strong{overflow-wrap:anywhere;word-break:normal}
+.loadout-scheme-rename{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem;padding:.6rem;background:var(--wiki-surface);border:1px solid var(--wiki-border);border-radius:6px}
+.loadout-scheme-rename label{display:grid;gap:.25rem;flex:1 1 12rem;min-width:0}
+.loadout-scheme-rename input{width:100%;min-width:0;font-size:1rem;padding:.55rem}
+.loadout-scheme-rename button{min-height:42px}

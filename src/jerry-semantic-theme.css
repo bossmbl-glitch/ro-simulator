@@ -162,3 +162,7 @@ html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table
 html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=down] {color:var(--jerry-danger)}
 html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=unknown] {color:var(--wiki-muted)}
 html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table) tbody td[data-change=equal] {color:var(--jerry-value)}
+/* Compact values are single typographic units; detail tools retain original numbers. */
+.jerry-compact-number {white-space:nowrap;font-variant-numeric:tabular-nums;display:inline-block;max-width:100%}
+.dummy-acceptance .dummy-workbench-settings label.dummy-advanced-third-toggle {display:flex;align-items:center;justify-content:flex-start;gap:.55rem;width:fit-content;max-width:100%;margin:.65rem 0;white-space:normal;cursor:pointer}
+.dummy-acceptance .dummy-workbench-settings label.dummy-advanced-third-toggle input[type=checkbox] {width:1.15rem;min-width:1.15rem;height:1.15rem;margin:0;flex:0 0 auto;accent-color:var(--wiki-accent)}

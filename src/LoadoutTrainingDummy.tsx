@@ -1,3 +1,5 @@
+import {formatCompactNumber} from './compact-number';
+import {CompactNumber} from './CompactNumber';
 import {cutterDirect} from './rolling-cutter';
 import type {RecordedSkillLevels} from './recorded-skill-levels';
 import {lazy,Suspense,useEffect,useMemo,useState} from 'react';
@@ -53,13 +55,7 @@ const labels:Record<DummySource,string> = {
  direct:'迴旋斬',ambush:'迴旋斬・伏擊',ifrit:'燃燒・伊芙莉特',
  firework:'迴旋斬・爆竹',stomp:'冰原踐踏',volley:'變異連射',
 };
-const formatter=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2});
-const compact=(number:number)=>{
- for(const [threshold,unit] of [[1e16,'京'],[1e12,'兆'],[1e8,'億'],[1e4,'萬']] as const) {
-  if(Math.abs(number)>=threshold)return formatter.format(number/threshold)+' '+unit;
- }
- return formatter.format(number);
-};
+const compact=(number:number)=>formatCompactNumber(number);
 const signedDps=(number:number)=>number!==0&&Math.abs(number)<.005?(number>0?'+':'')+number.toExponential(2):(number>0?'+':'')+compact(number);
 const numberIn=(value:string,fallback:number,min:number,max:number)=>{
  const result=value.trim()===''?fallback:Number(value);
@@ -337,7 +333,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     <div className="dummy-workbench-settings">
      <h3 className="dummy-workbench-heading">01　試算設定</h3>
   {skillCatalogError?<p role="alert">技能圖鑑載入失敗，暫停角色技能模型。</p>:!skillLinkage?<p role="status">正在核對角色技能…</p>:<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={true}/>}
-  {chosenSkill&&<><label className="dummy-check"><input type="checkbox" checked={advancedThird} onChange={e=>setAdvancedThird(e.target.checked)}/>是否進階三轉</label>{advancedThird&&<p className="loadout-effects">本次尚無已核對的進階三轉係數；不自動套用未確認倍率。</p>}</>}
+  {chosenSkill&&<><label className="dummy-check dummy-advanced-third-toggle"><input type="checkbox" checked={advancedThird} onChange={e=>setAdvancedThird(e.target.checked)}/><span>是否進階三轉</span></label>{advancedThird&&<p className="loadout-effects">本次尚無已核對的進階三轉係數；不自動套用未確認倍率。</p>}</>}
   {isCutter&&<>  <p className="loadout-effects">迴旋斬配裝推估（非實戰）。</p>
   <p data-level-source={levelSource}>技能等級 Lv.{skillLevel}（預設 1）</p>
   <div className="dummy-box dummy-scene-card">
@@ -444,7 +440,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      <thead><tr><th scope="col" style={{width:'32%'}}>方案與模型</th><th scope="col">全場 DPS</th><th scope="col">主目標 DPS</th></tr></thead>
      <tbody>{visibleComparison.rows.map((row,index)=>row?row.models.map((model,i)=>
       <tr key={index+'-'+i}><th scope="row">方案 {index+1}{row.active?'（目前）':''}<small>{i?'參考新版':'Jerry 舊版'}{row.unmodeled?' · 有未建模特效':''}</small></th>
-       <td>{compact(model.all)}</td><td>{compact(model.primary)}</td></tr>):
+       <td><CompactNumber value={model.all}/></td><td><CompactNumber value={model.primary}/></td></tr>):
       <tr key={index}><th scope="row">方案 {index+1}</th><td colSpan={2}>未設定／不同職業或資料待核，傷害未知</td></tr>)}</tbody>
     </table>:<p role="alert">無法核對裝備、卡片或模型輸入，未產生比較。</p>)}
    </section>

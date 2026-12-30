@@ -1,10 +1,10 @@
 import {Fragment,useId,useState} from 'react';
+import {CompactNumber} from './CompactNumber';
 import type {DamageLedger} from './damage-event-ledger';
 import type {ReportSourceRun as Run} from './dummy-report-source-evidence';
 import {DummyReportSourceEvidence} from './DummyReportSourceEvidence';
 type Props={skill:string;runs:readonly Run[];sourceLabels:Readonly<Record<string,string>>;configured:readonly string[];
  unsupported?:readonly string[];support?:readonly string[];scope?:'all'|'primary';onScope?:(scope:'all'|'primary')=>void;tableLabel?:string;readLedger?:(key:string)=>DamageLedger};
-const format=(n:number)=>n!==0&&Math.abs(n)<.005?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupported=[],support=[],scope,onScope,tableLabel='模型傷害排名',readLedger}:Props){
  const [localScope,setLocalScope]=useState<'all'|'primary'>('all'),[group,setGroup]=useState<'detail'|'skill'|'effect'>('detail');
  const evidenceId=useId();
@@ -26,7 +26,7 @@ export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupporte
  const value=(run:Run,sources:string[])=>sources.reduce((sum,k)=>sum+(run.report[k]?.[field]??0),0);
  rows.sort((a,b)=>value(runs[runs.length-1],b.sources)-value(runs[runs.length-1],a.sources));
  return <section aria-label="完整模型戰報">
-  <div className="dummy-dps-banner">{runs.map(run=><div key={run.key}><strong>{run.label}</strong><div><span>全場 DPS</span><b>{format(run.allDps)}</b></div><div><span>主要目標 DPS</span><b>{format(run.primaryDps)}</b></div></div>)}</div>
+  <div className="dummy-dps-banner">{runs.map(run=><div key={run.key}><strong>{run.label}</strong><div><span>全場 DPS</span><b><CompactNumber value={run.allDps} smallScientific={.005}/></b></div><div><span>主要目標 DPS</span><b><CompactNumber value={run.primaryDps} smallScientific={.005}/></b></div></div>)}</div>
   {(unsupported.length>0||support.length>0)&&<p>以上為已建模傷害小計，不是完整遊戲實測 DPS；未知與輔助不加入排名。</p>}
   <div className="loadout-fields dummy-fields">
    <label>排名分組<select value={group} onChange={e=>{setGroup(e.target.value as typeof group);setExpanded(null);}}><option value="detail">詳細（技能 × 特效）</option><option value="skill">技能</option><option value="effect">特效</option></select></label>
@@ -38,7 +38,7 @@ export function DummyBattleReport({skill,runs,sourceLabels,configured,unsupporte
     const open=validExpanded?.key===row.id,id=evidenceId+'-'+row.id;
     return <Fragment key={row.id}><tr onClick={()=>toggle(row.id)} style={{cursor:'pointer'}}><td>{index+1}</td><th scope="row">
      <button type="button" aria-expanded={open} aria-controls={open?id:undefined} onClick={e=>{e.stopPropagation();toggle(row.id);}} style={{textAlign:'left',maxWidth:'100%',overflowWrap:'anywhere',whiteSpace:'normal'}}>{row.label}<small>{open?'收合來源證據':'查看公式／事件'}</small></button></th>
-    {runs.map(run=><td key={run.key} data-damage={value(run,row.sources)}>{format(value(run,row.sources))}
+    {runs.map(run=><td key={run.key} data-damage={value(run,row.sources)}><CompactNumber value={value(run,row.sources)} smallScientific={.005}/>
      <small>{row.sources.reduce((n,k)=>n+(run.report[k]?.activations??0),0)} 次觸發 · {row.sources.reduce((n,k)=>n+(run.report[k]?.hits??0),0)} 次傷害{selectedScope==='primary'?'（次數為來源全場紀錄）':''}</small></td>)}
    </tr>{open&&<tr id={id} data-report-source={row.id}><td colSpan={runs.length+2} style={{textAlign:'left'}}><DummyReportSourceEvidence runs={runs} sources={row.sources} scope={selectedScope} sourceLabels={sourceLabels} readLedgers={validExpanded!.ledgers}/></td></tr>}</Fragment>;
    })}</tbody>

@@ -1,3 +1,5 @@
+import {formatCompactNumber} from './compact-number';
+import {CompactNumber} from './CompactNumber';
 import {useState} from 'react';
 import {defaultDummyEncounter} from './dummy-default-encounter';
 import {runDummyV2Trial,type TrialBase,type TrialConfiguration,type TrialSelection,type TrialConditions,type TrialResult} from './dummy-v2-trial';
@@ -17,7 +19,7 @@ const groups=[
  {id:'trial',label:'試用配裝條件',keys:['trialMaxHp','trialRawFlee']},
 ] as const satisfies readonly {id:string;label:string;keys:readonly (keyof TrialConditions)[]}[];
 
-const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+const format=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
 const signed=(n:number)=>(n>0?'+':'')+format(n);
 type Props={base:TrialBase;current:TrialConfiguration;candidate:TrialConfiguration;selection:TrialSelection;cardStep:number;modelMode:DummyModelMode;currentRawFlee?:number;candidateRawFlee?:number};
 
@@ -79,8 +81,8 @@ export default function DummyV2Trial({base,current,candidate,selection,cardStep,
      const a=calc(result.current),b=calc(result.candidate),delta=b-a;
      const percent=a>0?(delta/a)*100:null;
      return <tr role="row" key={model+scope}><th role="rowheader" scope="row">{model==='jerry'?'Jerry':'參考'} · {scope==='allDps'?'全場 DPS':scope==='primaryDps'?'主目標 DPS':scope==='totalDamage'?'總傷害':'已計入的卡片特效傷害'}</th>
-      <td role="cell" className="dummy-trial-result-side" data-trial-current-dps={a}><small className="dummy-trial-mobile-label" aria-hidden="true">目前配裝</small><strong>{format(a)}</strong></td>
-      <td role="cell" className="dummy-trial-result-side" data-trial-candidate-dps={b}><small className="dummy-trial-mobile-label" aria-hidden="true">試用配裝</small><strong>{format(b)}</strong></td>
+      <td role="cell" className="dummy-trial-result-side" data-trial-current-dps={a}><small className="dummy-trial-mobile-label" aria-hidden="true">目前配裝</small><strong><CompactNumber value={a} smallScientific={.01}/></strong></td>
+      <td role="cell" className="dummy-trial-result-side" data-trial-candidate-dps={b}><small className="dummy-trial-mobile-label" aria-hidden="true">試用配裝</small><strong><CompactNumber value={b} smallScientific={.01}/></strong></td>
       <td role="cell" className="dummy-trial-result-delta" data-trial-dps-delta={delta} data-direction={delta>0?'up':delta<0?'down':'equal'}><small className="dummy-trial-mobile-label" aria-hidden="true">試用差值</small><strong>{signed(delta)}</strong>
        <small>{percent!==null&&Number.isFinite(percent)?<span data-trial-dps-percent={percent}>{signed(percent)}%</span>:a===0?'基準為 0，不計百分比':'百分比無法表示'}</small></td></tr>;
     }))}</tbody>

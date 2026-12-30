@@ -42,6 +42,13 @@ test('falcon exact ordinary 4365 setN, hero alias/duplicate never default',()=>{
  const result=automaticEffectReference(input()),candidate=rows(result,4367,'first-counter-candidate')[0];
  assert.equal(candidate.detail.threshold,6);assert.equal(candidate.detail.thresholdSource,'exact-set-registry');
  assert.equal(candidate.detail.relatedPartner.catalogId,4365);assert.equal(candidate.detail.relatedPartner.level,8);
+ assert.deepEqual(candidate.detail.distanceCap,{value:cardAbilities[4367].levels[5].setMax,source:'setMax'});
+ assert.deepEqual(candidate.detail.falconHitOverload,{stacks:1,targetPartner:{catalogId:4365,level:8,slotId:candidate.detail.relatedPartner.slotId},status:'rule-only'});
+ assert.equal(result.addedDamage,null);assert.deepEqual(result.v2Totals,{allDps:t.pair.jerry.allDps,primaryDps:t.pair.jerry.primaryDps});
+ const plain=rows(automaticEffectReference(fixture([c(4367,6)]).input()),4367,'first-counter-candidate')[0];
+ assert.deepEqual(plain.detail.distanceCap,{value:cardAbilities[4367].levels[5].max,source:'max'});
+ assert.equal(plain.detail.falconHitOverload,undefined);
+
  assert.equal(candidate.sourceEventId,t.jerry.events.filter(x=>x.effectId===null)[5].id);
  for(const cards of [[c(4367),c(4975)],[c(4367),c(4365,1,'p1'),c(4365,6,'p2')],[c(4367,1,'s1'),c(4367,6,'s2')]]){
   const r=automaticEffectReference(fixture(cards).input());

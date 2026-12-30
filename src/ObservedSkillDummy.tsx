@@ -1,3 +1,4 @@
+import {CompactNumber} from './CompactNumber';
 import {useState} from 'react';
 import {runObservedSkillWithAutomaticReference,type ObservedAutomaticReference} from './effect-v3-observed-reference';
 import ObservedV3AutomaticReference from './ObservedV3AutomaticReference';
@@ -27,7 +28,6 @@ const labels:Record<Field,string>={
 };
 const basic:Field[]=['primaryNormal','primaryCritical','otherNormal','otherCritical','duration','gap','targetCount','targetsHit','radius'];
 const advanced=(Object.keys(labels) as Field[]).filter(k=>!basic.includes(k));
-const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
 type Props={job:string;catalog:SkillCatalog|null;catalogError:boolean;skillRows:readonly SkillLinkRow[];selectedSkill:string;onSkill?:(id:string)=>void;records:RecordedSkillLevels;cards:CardOption[];cardStep:number;panel:ReturnType<typeof projectedPanel>;selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(c:CoverageCapture|null)=>void;equippedSlots?:readonly {slotId:string;card:CardOption}[];captureIdentity?:string};
 export default function ObservedSkillDummy(props:Props){
  // Remount synchronously on any captured role/loadout/source/version change.
@@ -129,8 +129,8 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
   {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>
-    <p>全場 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.allDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.allDps)}</p>
-    <p>主目標 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} {format(result.old.primaryDps)}／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} {format(result.reference.primaryDps)}</p>
+    <p>全場 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} <CompactNumber value={result.old.allDps} smallScientific={.01}/>／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} <CompactNumber value={result.reference.allDps} smallScientific={.01}/></p>
+    <p>主目標 DPS：{result.comparison==='rules'?'舊模型':'基礎參數'} <CompactNumber value={result.old.primaryDps} smallScientific={.01}/>／{result.comparison==='rules'?'參考模型':'HANS 12/29 參數'} <CompactNumber value={result.reference.primaryDps} smallScientific={.01}/></p>
     {result.omitted.filter(r=>r.unknown).length>0&&<p>未支援（傷害未知）：{result.omitted.filter(r=>r.unknown).map(r=>r.name).join('、')}</p>}
     {result.omitted.filter(r=>r.support).length>0&&<p>輔助（未模擬）：{result.omitted.filter(r=>r.support).map(r=>r.name).join('、')}</p>}
     <details><summary>實測 DPS 與模型誤差（固定命中）</summary>

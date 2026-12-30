@@ -1,3 +1,5 @@
+import {formatCompactNumber} from './compact-number';
+import {CompactNumber} from './CompactNumber';
 import {excludedEffects,sourceStatus} from './dummy-v2-status';
 import {DummyV2Diagnostics} from './DummyV2Diagnostics';
 import {DummyV2Compare} from './DummyV2Compare';
@@ -31,7 +33,7 @@ type Props={
  cards:CardOption[];slots:readonly FitSlot[];cardStep:number;measured:string;panelHp?:number;rawGearCardFlee?:number;reference:number;compareConfig?:V2CompareConfig;
  selected:Readonly<Record<string,string>>;saveSnapshot?:(dps:RecordedModelDps)=>boolean;modelMode:DummyModelMode;onCoverage:(capture:CoverageCapture|null)=>void;
 };
-const format=(n:number)=>n>0&&n<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+const format=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
 
 export default function DummyV2Preview({base,cards,slots,cardStep,measured,panelHp,rawGearCardFlee,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage}:Props){
  const [values,setValues]=useState<Record<Field,string>>(()=>defaultDummyEncounter(panelHp,rawGearCardFlee));
@@ -143,8 +145,8 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   {single&&<div role="status"><p>傷害估算（非遊戲實測） · {modelMode==='jerry'?'Jerry':'HANS 先行參考'}</p><p>單側未計算另一版本；如需雙側保存、反事實或比較，請選同條件雙側比較。</p></div>}
   {pair&&<div role="status">
    <p>傷害估算（非遊戲實測）</p>
-   <p>全場 DPS：Jerry {format(pair.jerry.allDps)}／參考 {format(pair.reference.allDps)}</p>
-   <p>主目標 DPS：Jerry {format(pair.jerry.primaryDps)}／參考 {format(pair.reference.primaryDps)}</p>
+   <p>全場 DPS：Jerry <CompactNumber value={pair.jerry.allDps}/>／參考 <CompactNumber value={pair.reference.allDps}/></p>
+   <p>主目標 DPS：Jerry <CompactNumber value={pair.jerry.primaryDps}/>／參考 <CompactNumber value={pair.reference.primaryDps}/></p>
    <button type="button" className="loadout-primary" disabled={!saveSnapshot} onClick={()=>{
     if(!saveSnapshot)return;
     try{setCaptureNotice(saveSnapshot(wrapDummyV2(pair,base.modelId,{job:base.job,selected:{...selected}},cardStep))?'v2 木樁場景及結果已保存至角色歷史。':'無法保存 v2 歷史；原資料不變。')}

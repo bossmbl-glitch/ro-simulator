@@ -1,3 +1,5 @@
+import {formatCompactNumber} from './compact-number';
+import {CompactNumber} from './CompactNumber';
 import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {sourceNames} from './dummy-v2-labels';
 import {historyView} from './historical-dps.ts';
@@ -11,7 +13,7 @@ import {frozenSkillLevelRows,type RecordedSkillLevels} from './recorded-skill-le
 
 function HistoricalObservedResult({dps}:{dps:RecordedObservedDps}){
  const a=dps.comparison==='rules'?'舊模型':'基礎參數',b=dps.comparison==='rules'?'參考模型':'HANS 12/29 參數';
- const format=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+ const format=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
  const s=dps.scene;
  return <section aria-label="歷史固定命中模型">
   <p style={{overflowWrap:'anywhere'}}>原模型：{dps.modelId} · {dps.engine} · 技能 {dps.skillName}（{dps.job}/{dps.skill}）</p>
@@ -43,8 +45,8 @@ function HistoricalResult({result}:{result?:SimulationSnapshotResult}){
   {observed?<HistoricalObservedResult dps={observed}/>:dps?<>
    <p style={{overflowWrap:'anywhere'}}>原模型：{dps.modelId} · {dps.engine}</p>
    <p>DPS：{dps.basis==='measured-input-estimate'?'實測單次暴擊輸入推估':'配裝模型推估'}（非遊戲實測DPS）。</p>
-   <p>全場 DPS：Jerry 舊版 {dps.jerry.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.allDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
-   <p>主目標 DPS：Jerry 舊版 {dps.jerry.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}／參考新版 {dps.reference.primaryDps.toLocaleString('zh-TW',{maximumFractionDigits:2})}</p>
+   <p>全場 DPS：Jerry 舊版 <CompactNumber value={dps.jerry.allDps} smallScientific={.01}/>／參考新版 <CompactNumber value={dps.reference.allDps} smallScientific={.01}/></p>
+   <p>主目標 DPS：Jerry 舊版 <CompactNumber value={dps.jerry.primaryDps} smallScientific={.01}/>／參考新版 <CompactNumber value={dps.reference.primaryDps} smallScientific={.01}/></p>
    {dps.engine==='rolling-cutter-dummy-v1'&&dps.observedDps&&<ObservedDpsComparison observed={dps.observedDps} jerry={dps.jerry} reference={dps.reference}/>}
    <p>等級來源：{'levelSource' in dps&&dps.levelSource?(dps.levelSource==='recorded'?'角色手填記錄':'獨立手動試算'):'未記錄'}{dps.basis==='measured-input-estimate'&&'（手填暴擊未套用等級倍率）'}</p>
    <p>迴旋斬 Lv.{dps.level} · {dps.mode==='raid'?'團本':'一般遠征'} · {dps.jerry.inputs.duration} 秒 · {dps.jerry.inputs.targetCount} 目標／每波 {dps.jerry.inputs.targetsHit} 命中。</p>

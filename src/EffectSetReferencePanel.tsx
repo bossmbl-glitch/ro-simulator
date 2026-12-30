@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {jerryStompSetReference} from './jerry-stomp-set-reference';
 import {setAutoStatusText,type SetAutomaticRow} from './jerry-set-auto-audit';
 import {evaluateJerrySetEffects,JERRY_SET_REFERENCE,type SetMembership,type SetMode,type SetScene,type SetOperation} from './jerry-set-model';
 import {evaluateJerrySetEvent,type SetEventInput,type SetEventOperation} from './jerry-set-event-model';
@@ -15,6 +16,21 @@ const fieldNames:Record<string,string>={fraction:'比例',amount:'數值',match:
 const fmt=(x:unknown):string=>x===null?'未知':typeof x==='number'?x.toLocaleString('zh-TW',{maximumFractionDigits:6}):typeof x==='object'?JSON.stringify(x):String(x);
 const status={active:'條件符合／參考結果',inactive:'條件不符',unknown:'未知／待補條件','rule-only':'圖鑑規則，未執行'};
 const reason=(r:string)=>r==='Documented membership threshold not reached'?'未達圖鑑成員門檻。':r==='Exact pair not equipped'?'未裝備精確雙卡。':r.includes('mode')||r.includes('Mode')?'模式適用規則待核，請勿假設生效。':r.includes('region')||r.includes('chapter')?'區域／章節條件須核對。':r.includes('not implemented')?'成員已確認；此靜態效果尚未建模。':r;
+function StompSetReference({membership,mode}:{membership:SetMembership;mode:SetMode}){
+ const [average,setAverage]=useState(''),[hp,setHp]=useState(''),[distances,setDistances]=useState('');
+ const parsed=distances.trim()&&distances.trim()!=='—'?distances.split(/[,，]/).map(s=>s.trim()?Number(s):NaN):[];
+ const ready=average.trim()!==''&&hp.trim()!==''&&distances.trim()!=='';
+ const r=ready?jerryStompSetReference(membership,mode,Number(average),Number(hp),parsed):null;
+ return <section aria-label="長夜寒冬單次踐踏對照"><h4>冰原踐踏範圍對照</h4>
+  <p>先明示一次已觸發的冰原踐踏；主目標距離為 0，輸入其餘敵人與主目標的距離。只比同次事件，不另加進戰報。</p>
+  <div className="loadout-fields dummy-fields">
+   <label>平均單次傷害<input type="number" min="0" step="any" value={average} onChange={e=>setAverage(e.target.value)}/></label>
+   <label>最大 HP 加成 %<input type="number" min="0" step="any" value={hp} onChange={e=>setHp(e.target.value)}/></label>
+   <label>其他敵人距離（公尺，逗號分隔；無則輸入 —）<input value={distances} onChange={e=>setDistances(e.target.value)} placeholder="例如 4.5,4.5"/></label>
+  </div>
+  {r?.status==='known'?<div role="status"><p>單卡範圍 {fmt(r.baseRadius)} 公尺，命中 {r.baselineHits} 隻：{fmt(r.baselineDamage)}</p><p>套裝範圍 {fmt(r.setRadius)} 公尺，命中 {r.setHits} 隻：{fmt(r.setDamage)}</p><strong>同次事件傷害差：+{fmt(r.delta)}</strong><small>　不包含冰霜新星或額外觸發。僅為同版維基規則參考。</small></div>:<p role="status">{r?.reason??'請輸入明示場景。'}</p>}
+ </section>
+}
 function Operation({op}:{op:SetOperation|SetEventOperation|SetExtraOperation}){
  return <div><strong>{names[op.kind]??op.kind}</strong>{op.kind==='damage-event'&&'repeat' in op&&<p>{op.mechanism==='enhanced-damage'?'原事件替換值，不是額外傷害。':'明確複寫／區域事件參考，不加進戰報。'}</p>}<dl className="dummy-effect-params">{Object.entries(op).filter(([k])=>k!=='kind').map(([k,v])=><div key={k}><dt>{fieldNames[k]??k}</dt><dd>{typeof v==='number'&&['fraction','probability','damageIncrease'].includes(k)?fmt(v*100)+'%':fmt(v)}</dd></div>)}</dl></div>;
 }
@@ -129,6 +145,7 @@ export function EffectSetReferencePanel({membership,autoMode='unknown',automatic
    </div>
    {error&&<p role="alert">{error}</p>}
    {rows.map((r,i)=><div key={i}><strong>{status[r.status]} {r.tier==null?'':'· '+r.tier+' 門檻'}</strong><p>{EVENT_SET_IDS.has(s)&&r.status==='unknown'?'已提供獨立事件參考模型，請於下方指定事件。':reason(r.reason)}</p>{r.operation&&<Operation op={r.operation}/>}</div>)}
+   {s==='K4996'&&<StompSetReference key={mode+':'+membership.exactCards.map(c=>c.key+'×'+c.copies).join('|')} membership={membership} mode={mode}/>}
    {EVENT_SET_IDS.has(s)&&<EventForm key={mode+':'+membership.exactCards.map(c=>c.key+'×'+c.copies).join('|')} membership={membership} mode={mode}/>}
   </details>
  </div>;

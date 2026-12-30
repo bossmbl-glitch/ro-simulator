@@ -1,9 +1,11 @@
+import {formatCompactNumber} from './compact-number';
+import {CompactNumber} from './CompactNumber';
 import {useState} from 'react';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import {withoutOneSocket} from './dummy-single-card';
 import {evaluateV2Candidate,prepareV2Ascension,v2CandidateNeeds,v2ComparisonAllowed,v2ComparisonPartial,type V2Candidate,type V2CandidateConditions,type V2CompareConfig,type V2Pair} from './dummy-v2-candidates';
 
-const fmt=(n:number)=>n!==0&&Math.abs(n)<.01?n.toExponential(3):n.toLocaleString('zh-TW',{maximumFractionDigits:2});
+const fmt=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
 const signed=(n:number)=>(n>0?'+':'')+fmt(n);
 type Row={candidate:V2Candidate|null;label:string;conditions:V2CandidateConditions;result?:V2Pair;error?:string};
 export function DummyV2Compare({pair,config}:{pair:V2Pair;config:V2CompareConfig}){
@@ -77,7 +79,7 @@ export function DummyV2Compare({pair,config}:{pair:V2Pair;config:V2CompareConfig
       {rows.flatMap((row,i)=>{if(!row.result)return [<tr key={i}><th>{row.label}</th><td colSpan={2}>{row.candidate?row.error??'尚未計算':'未設定／不同職業或資料待核，傷害未知'}</td></tr>];
        const result=row.result,partial=v2ComparisonPartial(result)||v2ComparisonPartial(pair);
        return (['jerry','reference'] as const).map(model=><tr key={i+model}><th scope="row">{row.label}<small>{model==='jerry'?'Jerry':'參考'}{v2ComparisonPartial(result)?' · 僅已建模部分':''}</small></th>
-        {(['allDps','primaryDps'] as const).map(key=><td key={key}>{kind==='removal'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small>{partial?'完整保留效益未知':'保留效益 '+signed(pair[model][key]-result[model][key])}</small></>:kind==='ascension'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small data-v2-ascension-dps={result[model][key]-pair[model][key]}>差額 {signed(result[model][key]-pair[model][key])} · 每百萬點：{partial?'未完整建模':ratio(result[model][key]-pair[model][key])}</small></>:fmt(result[model][key])}</td>)}</tr>);})}
+        {(['allDps','primaryDps'] as const).map(key=><td key={key}>{kind==='removal'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small>{partial?'完整保留效益未知':'保留效益 '+signed(pair[model][key]-result[model][key])}</small></>:kind==='ascension'?<>{fmt(pair[model][key])}／{fmt(result[model][key])}<small data-v2-ascension-dps={result[model][key]-pair[model][key]}>差額 {signed(result[model][key]-pair[model][key])} · 每百萬點：{partial?'未完整建模':ratio(result[model][key]-pair[model][key])}</small></>:<CompactNumber value={result[model][key]} smallScientific={.01}/>}</td>)}</tr>);})}
      </tbody></table>}
      {kind==='ascension'&&<p>升階前／後 DPS 為同一 v2 模型的推估；不代表實戰，若原配置或候選含未建模特效，完整效益未知。</p>}
      {kind==='removal'&&<p>單卡移除顯示目前／移除後 DPS；正差值為保留該卡的模型效益，不可把多張卡的差值直接相加。</p>}
