@@ -227,7 +227,7 @@ await withPreview({},async(browser,base)=>{
    const row=profiles.locator('li').filter({hasText:'rolling-cutter-dummy-v2'}).first();
    await row.getByText('查看木樁測試與每個目標',{exact:true}).click();
    await row.getByText(/手填實測單次暴擊：246/).waitFor();
-   await row.getByText(/查看 41 個來源/).click();
+   await row.getByText(/查看 41 個傷害來源/).click();
    await row.getByText('迴旋斬：123／123',{exact:true}).waitFor();
    await row.getByText('燃燒・地獄火柱：0／0',{exact:true}).waitFor();
    assert.deepEqual((await snapshots()).map(s=>s.result.dps),[frozen,ordinary,dps]);
