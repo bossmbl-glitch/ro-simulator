@@ -2,7 +2,7 @@ import {compareGameVersions,releaseCardEvidence,type ReleaseBundle} from './game
 
 export type ReleaseEffectMode='ordinary'|'world-boss'|'pvp';
 export type ReleaseEffectInput={cardId:number;rankIndex:number;copies:number;mode:ReleaseEffectMode;hpBonusPercent?:number;hpLossLastFiveSecondsPercent?:number};
-export type ReleaseEffectResult={status:'known';referenceOnly:true;description:string;rows:readonly {label:string;value:number;unit:'%'|'×'|'次'|'秒'|'個'|'公尺'}[];note:string}|{status:'unknown';reason:string};
+export type ReleaseEffectResult={status:'known';referenceOnly:true;description:string;rows:readonly {label:string;value:number;unit:'%'|'×'|'次'|'秒'|'個'|'公尺'|'傷害'|'HP'}[];note:string}|{status:'unknown';reason:string};
 const ids=[4693,4694,4695,4696,4697,4698,4699,4700,4701,4702,4703,4704,4705,4706,4707,4708] as const;
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e9;
 const positive=(x:unknown):x is number=>finite(x)&&x>0;

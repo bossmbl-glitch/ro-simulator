@@ -75,10 +75,13 @@ export function releaseStackExtraGs(version:string,bundle:ReleaseBundle,id:numbe
 /** Pinned HANS wiki display branch, not a verified server computation. */
 export function releaseHell5AffixExample(version:string,bundle:ReleaseBundle,tier=10,handMultiplier=1){
  const row=releaseEquipmentRules(version,bundle).find(r=>r.name==='地獄Ⅴ');
- if(!row||row.affix!==2.3||row.affixScale!==1.13||!Number.isInteger(tier)||tier<1||tier>11||![1,1.5,2].includes(handMultiplier))return null;
- const rawPrimary=Math.round((tier+1)*row.affix);
- const rawCrit=Number(((tier+1)*row.affix*.01).toFixed(4));
- return {rawPrimary,displayPrimary:Math.round(rawPrimary*handMultiplier*row.affixScale),rawCrit,displayCritPercent:rawCrit*handMultiplier*row.affixScale*100};
+ if(!row||row.affix!==2.3||row.affixScale!==1.13||!Number.isInteger(tier)||tier<1||tier>10||![1,1.5,2].includes(handMultiplier))return null;
+ const factor=(tier+1)*row.affix;
+ const rawPrimary=Math.max(1,Math.round(factor));
+ const rawHp=Math.round(factor*5),rawArmor=Number((factor*.4).toFixed(4));
+ const rawCrit=Number((factor*.01).toFixed(4));
+ const display=(raw:number)=>raw*handMultiplier*row.affixScale!;
+ return {rawPrimary,displayPrimary:Math.round(display(rawPrimary)),rawHp,displayHp:display(rawHp),rawArmor,displayArmor:display(rawArmor),rawCrit,displayCritPercent:display(rawCrit)*100,criticalDamage:null};
 }
 /** Current role's exact active sockets only, no inventory or inactive-plan counts. */
 export function releaseRoleStackPreview(version:string,bundle:ReleaseBundle,cardIds:readonly number[],critPercent:number,unresolved=false){
@@ -92,4 +95,25 @@ export function releaseRoleStackPreview(version:string,bundle:ReleaseBundle,card
  const unresolvedVariants=cardIds.filter(id=>id>=1_000_000&&(source.six.includes(id%1_000_000)||source.core.includes(id%1_000_000)));
  const complete=unresolvedVariants.length===0&&rows.every(row=>row.result.status==='known');
  return {rows,partner,critPercent,unresolvedVariants,totalExtraGs:complete?rows.reduce((n,row)=>n+(row.result.status==='known'?row.result.extraGs:0),0):null};
+}
+
+export type T11SourceRow={name:string;whole:number;extraAffix:number|null;affixEvidence:string;source:string;acquisition:string;chancePercent:number|null;materialAmount:null;materialCost:null;successPercent:null};
+/** Only pinned, separately documented sources; the old gacha affix is reference metadata, never multiplied. */
+export function releaseT11Sources(version:string,bundle:ReleaseBundle):T11SourceRow[]{
+ if(!['0.37.0','0.38.0'].includes(version))return [];
+ const coefficients=bundle['src/data/hans-v0370.json'],difficulties=bundle['src/data/hans-equipment-difficulty.json'],raids=bundle['src/data/hans-raids.json'],old=bundle['src/data/hans-v0270.json'];
+ if(!object(coefficients)||!object(coefficients.hell5Multipliers)||!object(difficulties)||!object(difficulties.boundless)||!object(raids)||!object(raids.difficultyRules)||!object(old)||!object(old.gacha))return [];
+ const {hell5,t11Hell5,gachaT11}=coefficients.hell5Multipliers;
+ if(!object(hell5)||!object(t11Hell5)||!object(gachaT11)||!finite(hell5.after)||!finite(t11Hell5.after)||!finite(gachaT11.after)||!finite(difficulties.boundless.multiplier)||!finite(difficulties.boundless.extraMultiplier))return [];
+ const hellRule=raids.difficultyRules.hell5;
+ if(typeof hellRule!=='string'||!hellRule.includes('5%')||!hellRule.includes('T11'))return [];
+ const blank={materialAmount:null,materialCost:null,successPercent:null} as const;
+ const gacha=old.gacha.t11,mythic=old.gacha.mythic;
+ return [
+ {name:'地獄Ⅴ',whole:hell5.after,extraAffix:2.3,affixEvidence:'現行維基詞綴顯示乘數仍1.13，遊戲實值待核',source:'0.37 公告／副本規則',acquisition:'通關同副本地獄Ⅳ解鎖；地獄Ⅴ掉落',chancePercent:null,...blank},
+ {name:'T11・地獄Ⅴ',whole:t11Hell5.after,extraAffix:null,affixEvidence:'普通掉落 T11 詞綴未知；不可套用神話 T11 2.7',source:'0.37 公告／副本規則',acquisition:'地獄Ⅴ王每件裝備掉落升階機率',chancePercent:5,...blank},
+ {name:'轉蛋 T11',whole:gachaT11.after,extraAffix:object(gacha)&&finite(gacha.affixMultiplier)?gacha.affixMultiplier:null,affixEvidence:'0.27 詞綴登錄，與0.37整件倍率不可直接相乘',source:'0.37 公告、0.27 轉蛋規則',acquisition:'轉蛋機；普通 T11 實際機率未公開',chancePercent:null,...blank},
+ {name:'神話 T11（轉蛋）',whole:t11Hell5.after,extraAffix:object(mythic)&&finite(mythic.affixMultiplier)?mythic.affixMultiplier:null,affixEvidence:'0.27 詞綴登錄，未進0.37計算函式',source:'0.37 公告、0.27 轉蛋規則',acquisition:'轉蛋神話品；僅舊公告機率參考',chancePercent:object(mythic)&&finite(mythic.chancePercent)?mythic.chancePercent:null,...blank},
+ {name:'T10・第五章／無際精良品',whole:difficulties.boundless.multiplier,extraAffix:difficulties.boundless.extraMultiplier,affixEvidence:'有效 Tier 11；與地獄Ⅴ/轉蛋為不同來源',source:'0.37 裝備難度規則（第五章公告及無際規則）',acquisition:'撿取後由伺服器認領，小機率升階；實際每日上限與機率未公開',chancePercent:null,...blank}
+ ];
 }

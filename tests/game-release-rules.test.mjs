@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {releaseEquipmentRules,releaseHell5AffixExample,releaseNeutralFallback,releaseStackCards,releaseStackExtraGs,releaseRoleStackPreview} from '../src/game-release-rules.ts';
+import {releaseEquipmentRules,releaseT11Sources,releaseHell5AffixExample,releaseNeutralFallback,releaseStackCards,releaseStackExtraGs,releaseRoleStackPreview} from '../src/game-release-rules.ts';
 const root='public/data/game-releases/',index=JSON.parse(readFileSync(root+'index.json'));
 function bundle(v){const s=index.snapshots.find(s=>s.version===v);return JSON.parse(gunzipSync(readFileSync(root+s.packs.mechanics.file)));}
 test('0.37 source coefficients distinct from ordinary difficulty, no unsupported affix or old version fallback',()=>{
@@ -54,4 +54,21 @@ test('readonly role preview counts only active exact ids, derives partner, block
  assert.equal(releaseRoleStackPreview(v,data,[4708,4708],100).totalExtraGs,0);
  assert.equal(releaseRoleStackPreview(v,data,ids,100,true),null);
  assert.equal(releaseRoleStackPreview('0.37.0',data,ids,100),null);
+});
+
+test('H5 affix exact rounding/grip and separated T11 sources; no unsupported cost',()=>{
+ const data=bundle('0.37.0');
+ const values=[1,1.5,2].map(grip=>releaseHell5AffixExample('0.37.0',data,10,grip));
+ assert.deepEqual(values.map(x=>x.displayPrimary),[28,42,56]);
+ assert.equal(values[0].rawHp,126);
+ assert.ok(Math.abs(values[0].displayHp-142.38)<1e-8);
+ assert.equal(values[0].criticalDamage,null);
+ assert.equal(releaseHell5AffixExample('0.37.0',data,11,1),null,'T11 Hell V needs distinct unverified affix rule');
+ const rows=releaseT11Sources('0.37.0',data);
+ assert.deepEqual(rows.map(r=>r.whole),[1.65,1.94,2.44,1.94,1.08]);
+ assert.deepEqual(rows.map(r=>r.extraAffix),[2.3,null,1.3,2.7,1.3]);
+ assert.deepEqual(rows.map(r=>r.chancePercent),[null,5,null,0.01,null]);
+ assert.ok(rows.every(r=>r.materialAmount===null&&r.materialCost===null&&r.successPercent===null));
+ assert.deepEqual(releaseT11Sources('0.34.0',data),[]);
+ assert.deepEqual(releaseT11Sources('0.39.0',data),[]);
 });

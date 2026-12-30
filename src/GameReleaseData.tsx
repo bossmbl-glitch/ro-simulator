@@ -3,6 +3,8 @@ import {exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releas
 import './game-release-data.css';
 import {GameReleaseRulePreview} from './GameReleaseRulePreview';
 import {hasReleaseCardCalculation,releaseCardEffectExample,releaseHellSetBonusExample,type ReleaseEffectMode,type HellSetId} from './game-release-effect-rules';
+import {releaseOrdinaryCardExample,releaseOrdinaryCardSpec,type OrdinaryEventInput} from './game-release-ordinary-effects';
+import {releaseCardRankLabel} from './game-release-data';
 
 type Mode='jerry'|'hans'|'history';
 const groups:Record<ReleaseCatalogKind,string>={items:'裝備',cards:'卡片',stages:'關卡',monsters:'怪物',skills:'技能',talents:'天賦',cardSets:'卡片套裝',gearSets:'裝備套裝',mechanics:'遊戲機制與公式資料'};
@@ -43,6 +45,32 @@ function ReferenceCardCalculator({snapshot,data,id,rankIndex}:{snapshot:GameRele
   {result.status==='known'?<div className="release-status" role="status">{result.rows.map(row=><p key={row.label}><strong>{row.label}：{row.value.toLocaleString('zh-TW',{maximumFractionDigits:8})} {row.unit}</strong></p>)}<small>{result.note}</small></div>:<p role="status">{result.reason}</p>}
  </section>;
 }
+function OrdinaryCardCalculator({snapshot,data,id,rankIndex}:{snapshot:GameReleaseSnapshot;data:ReleaseBundle;id:string;rankIndex:number}){
+ const spec=releaseOrdinaryCardSpec(Number(id))!;
+ const [event,setEvent]=useState<OrdinaryEventInput['event']>('unspecified');
+ const [mode,setMode]=useState<ReleaseEffectMode>('ordinary');
+ const [fields,setFields]=useState<Record<string,string>>({});
+ const [targetKind,setTargetKind]=useState<OrdinaryEventInput['targetKind']>();
+ const field=(k:string,label:string,max?:number,step='any')=><label key={k}>{label}<input aria-label={label} type="number" min="0" max={max} step={step} value={fields[k]??''} onChange={e=>setFields(f=>({...f,[k]:e.target.value}))}/></label>;
+ const v=(k:string)=>fields[k]?.trim()?Number(fields[k]):undefined;
+ const result=releaseOrdinaryCardExample(snapshot.version,data,{cardId:Number(id),rankIndex,copies:1,mode,event,damage:v('damage'),targets:v('targets'),maxHp:v('maxHp'),hpBonus:v('hpBonus'),hp:v('hp'),targetHp:v('targetHp'),targetKind});
+ return <section className="release-rule-preview" aria-label="HANS 普通卡單次事件試算"><h4>單張卡片觸發試算</h4>
+ <p>本版單張、單次已知事件，不會自行觸發或套入角色。多張規則及未驗證模式暫不模擬。</p>
+ <label>戰鬥模式<select aria-label="普通卡試算戰鬥模式" value={mode} onChange={e=>setMode(e.target.value as ReleaseEffectMode)}><option value="ordinary">一般 PvE</option><option value="world-boss">世界王</option><option value="pvp">PvP／公會戰／主戰場／攻城</option></select></label>
+ <p>觸發條件：{spec.event}</p>
+ <label>本次條件<select aria-label="普通卡單次觸發條件" value={event} onChange={e=>setEvent(e.target.value as OrdinaryEventInput['event'])}><option value="unspecified">尚未指定</option><option value="confirmed">已達成條件</option><option value="not-triggered">未達成條件</option></select></label>
+ {event==='confirmed'&&<>
+ {spec.damage&&field('damage',spec.damage)}
+ {spec.targets&&field('targets',spec.targets,1000,'1')}
+ {spec.maxHp&&field('maxHp','最大 HP')}
+ {spec.hpBonus&&field('hpBonus','最大 HP 加成 %')}
+ {spec.hp&&field('hp','當時 HP %',100)}
+ {spec.targetHp&&field('targetHp','目標判定時 HP %',100)}
+ {spec.targetKind&&<label>敵人類型<select aria-label="單次事件敵人類型" value={targetKind??''} onChange={e=>setTargetKind((e.target.value||undefined) as OrdinaryEventInput['targetKind'])}><option value="">請選擇</option><option value="normal">普通</option><option value="elite">菁英</option><option value="boss">頭目</option></select></label>}
+ </>}
+ {result.status==='known'?<div className="release-status" role="status">{result.rows.map(r=><p key={r.label}><strong>{r.label}：{r.value.toLocaleString('zh-TW',{maximumFractionDigits:8})} {r.unit}</strong></p>)}<small>{result.note}</small></div>:<p role="status">{result.reason}</p>}
+ </section>
+}
 function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:string}){
  const [data,setData]=useState<ReleaseBundle|null>(null),[error,setError]=useState(false),[level,setLevel]=useState(1);
  useEffect(()=>{let live=true;setData(null);setError(false);setLevel(1);loadReleasePack(snapshot,'mechanics').then(b=>{if(live)setData(b)}).catch(()=>{if(live)setError(true)});return()=>{live=false}},[snapshot.commit,id]);
@@ -52,14 +80,14 @@ function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:stri
  return <section className="release-card-evidence" aria-label="版本卡片特殊能力">
   <h4>特殊能力及套裝（精確卡片 ID）</h4>
   {!count?<p>此節點沒有此精確卡片 ID 的特效數值表。不能用新版或其他卡片代替。</p>:<>
-   <label>登錄階索引<select value={level} onChange={v=>setLevel(Number(v.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{i+1}</option>)}</select></label>
-   <p>索引屬來源參數表，不自行轉換成遊戲改造階級。</p>
+   <label>登錄階索引<select value={level} onChange={v=>setLevel(Number(v.target.value))}>{Array.from({length:count},(_,i)=><option key={i+1} value={i+1}>{releaseCardRankLabel(snapshot.version,i+1,count)}</option>)}</select></label>
+   <p>精確來源索引；先行版已核對的階級名稱一併顯示。地獄Ⅴ特殊能力與Ⅳ同列，不等於基礎卡片效果相同。</p>
    {(e.special[level-1]||e.descriptions[level-1])&&<p>{e.special[level-1]||e.descriptions[level-1]}</p>}
    {e.levels[level-1]!==undefined&&<details><summary>來源數值細節</summary><pre>{JSON.stringify(e.levels[level-1],null,2)}</pre></details>}
    {e.discovery!==undefined&&<p>尋寶登錄值：{display(e.discovery)}</p>}
   </>}
   {e.memberships.length>0&&<ul>{e.memberships.map(s=><li key={String(s.id)}><strong>{display(s.name)}</strong><p>{display(s.text)}</p></li>)}</ul>}
-  {hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
+  {releaseOrdinaryCardSpec(Number(id))&&e.special.length===22?<OrdinaryCardCalculator key={snapshot.commit+':'+id+':'+level} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
   <small>參考來源：hans-card-abilities.json、hans-card-sets.json、hans-mvp-descriptions.json；數值與卡文是版本快照，不等同已接入角色 DPS。</small>
  </section>;
 }

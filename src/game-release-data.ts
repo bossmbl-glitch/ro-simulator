@@ -156,3 +156,10 @@ export function releaseItemRows(bundle:ReleaseBundle):ReleaseRow[]{
   return {...row,record:{...row.record,...(plain(rule)?{equipmentRule:rule}:{}),...(memberships.length?{gearSetMemberships:memberships}:{})}};
  });
 }
+
+/** Mapping of the pinned 0.35–0.38 22-row HANS wiki table, not a live game rule. */
+export function releaseCardRankLabel(version:string,index:number,count:number):string{
+ if(count!==22||compareGameVersions(version,'0.35.0')<0||compareGameVersions(version,'0.38.0')>0||!Number.isInteger(index)||index<1||index>22)return String(index);
+ const label=index===1?'未改造':index<=6?'改 '+(index-1):index===7?'副本版':index<=12?'改⁵＋'+(index-7):index<=17?['惡夢','地獄','地獄Ⅱ','地獄Ⅲ','地獄Ⅳ／Ⅴ'][index-13]:'副本＋'+(index-17);
+ return label+'（'+index+'）';
+}
