@@ -125,7 +125,7 @@ function ObservedSkillDummyCapture({job,records,cards,cardStep,panel,selected:sl
   </div>
   <div className="dummy-observed-results">
    <h3>傷害結果</h3>
-   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'未選此技能':manualOpen?'尚未試算':'自動傷害公式待補'}</strong>{skill&&!linked?.blocked&&<p>角色及卡片已帶入，但目前缺少此技能完整傷害公式，無法可靠計算 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'不必填傷害數字；如已有實測資料，可自行展開進階校正。'}</p><p>未確認的傷害不以 0 或其他技能倍率替代。</p></div>}
+   {!result&&!single&&<div className="dummy-observed-empty"><strong>{!skill?'請先選擇技能':linked?.blocked?'未選此技能':manualOpen?'尚未試算':'完整 DPS 尚待補齊'}</strong>{skill&&!linked?.blocked&&<p>單次傷害估算與完整戰報分開，未確認的觸發條件不計入 DPS。</p>}<p>{manualOpen?'若已有實測直傷及場景，可選擇手動校正並計算固定命中模型。':'有實測資料時可展開進階校正。'}</p></div>}
   {(result||single)&&<ObservedV3AutomaticReference references={automatic} slots={equippedSlots??[]} failed={automaticFailed}/>}
   {result&&<div role="status">
     <p>固定命中模型推估（非遊戲實測 DPS），不是目前職業自動公式。</p>

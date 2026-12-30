@@ -42,7 +42,7 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await measured.locator('option[value="rolling_cutter"]').count(),0);
    assert.equal(await observed.getByRole('combobox',{name:'目前試算技能',exact:true}).count(),0);
    assert.equal(await dummy.getByRole('region',{name:'v2 唯讀試算',exact:true}).count(),0);
-   await observed.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   await observed.getByText('完整 DPS 尚待補齊',{exact:true}).waitFor();
    assert.equal(await observed.getByLabel('主目標普通單次直傷',{exact:true}).isVisible(),false);
    await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    assert.equal(await observed.getByRole('button',{name:'計算實測命中模型',exact:true}).isEnabled(),false);

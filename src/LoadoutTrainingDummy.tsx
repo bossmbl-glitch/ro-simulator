@@ -34,6 +34,7 @@ import {CurrentDummySkill} from './CurrentDummySkill';
 import {AdvancedSignatureReference} from './AdvancedSignatureReference';
 import {AllJobSkillReference} from './AllJobSkillReference';
 import {HansCalculatorHitPreview} from './HansCalculatorHitPreview';
+import {JerryCurrentHitPreview} from './JerryCurrentHitPreview';
 import DummyTrialWorkbench,{trialPlacement} from './DummyTrialWorkbench';
 import {localizedSkillName} from './skills';
 
@@ -379,12 +380,12 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     <div className="dummy-workbench-results">
      <h3 className="dummy-workbench-heading">02　傷害結果</h3>
    {!chosenSkill?<p role="status">請選擇技能。</p>:skillCatalogError?<p role="alert">技能資料載入失敗，請重新整理。</p>:!skillLinkage?<p role="status">正在載入角色技能。</p>:previewProfile===null?<p role="status">角色版本尚未核對，暫無傷害結果。</p>:!chosenRow?<p role="status">此角色沒有該技能，請重新選擇。</p>:chosenRow.blocked?<p role="status">目前天賦未選此技能，請先確認角色配點。</p>:null}
+   {modelMode!=='reference'&&!isCutter&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<JerryCurrentHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
+   {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
    {!isCutter&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}
 
-   {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
-   {skillCatalog&&chosenRow&&<AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/>}
-   {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary><CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
+   {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary>{skillCatalog&&chosenRow&&<AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/>}<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
 
    {isCutter&&<>
     {activeRun&&!trialId&&(!Number.isFinite(rawGearCardFleeFor?.(equipped))||!(panel.hp&&panel.hp>0))&&<div className="dummy-box">

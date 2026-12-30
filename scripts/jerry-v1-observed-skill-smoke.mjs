@@ -24,7 +24,7 @@ await withPreview({},async(browser,base)=>{
    await skill.waitFor();await skill.selectOption('firebolt');
    assert.equal(await region.getByRole('combobox',{name:'目前試算技能',exact:true}).count(),0);
    assert.equal(await skill.locator('option[value="rolling_cutter"]').count(),0);
-   await region.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   await region.getByText('完整 DPS 尚待補齊',{exact:true}).waitFor();
    assert.equal(await region.getByLabel('主目標普通單次直傷',{exact:true}).isVisible(),false);
    await region.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    const calculate=region.getByRole('button',{name:'計算實測命中模型'});

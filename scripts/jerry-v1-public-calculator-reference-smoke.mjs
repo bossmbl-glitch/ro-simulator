@@ -16,8 +16,11 @@ await withPreview({},async(browser,base)=>{
    await skill.waitFor();await skill.selectOption('arrow_storm');
    const reference=dummy.getByRole('region',{name:'HANS 先行版單次傷害參考',exact:true});
    assert.equal(await reference.count(),0);
+   const jerry=dummy.getByRole('region',{name:'Jerry 現行版單次傷害估算',exact:true});
+   await jerry.waitFor();assert.match(await jerry.innerText(),/普通命中/);
+   assert.ok(Number(await jerry.locator('[data-exact-number]').first().getAttribute('data-exact-number').then(x=>x.replaceAll(',','')))>0);
    await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('reference');
-   await reference.waitFor();
+   await reference.waitFor();assert.equal(await jerry.count(),0);
    assert.match(await reference.innerText(),/普通命中/);
    assert.match(await reference.innerText(),/整招全中（3 次）/);
    assert.ok(Number(await reference.locator('[data-exact-number]').first().getAttribute('data-exact-number').then(x=>x.replaceAll(',','')))>0);
@@ -26,6 +29,8 @@ await withPreview({},async(browser,base)=>{
    await signature.waitFor();
    assert.match(await signature.innerText(),/一般遠征 ×1.5/);
    assert.match(await signature.innerText(),/團本 ×1.3/);
+   await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('compare');
+   await jerry.waitFor();await reference.waitFor();
    await skill.selectOption('arcane_shot');
    await reference.waitFor({state:'detached'}); // hybrid power not inferred
    await dummy.getByRole('combobox',{name:'木樁規則版本',exact:true}).selectOption('jerry');

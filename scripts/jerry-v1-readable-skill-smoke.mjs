@@ -39,7 +39,7 @@ await withPreview({},async(browser,base)=>{
    await observed.getByText('冰箭術',{exact:true}).waitFor();
    assert.equal(await native.inputValue(),'coldbolt');
    assert.equal(await normal.isVisible(),false);
-   await observed.getByText('自動傷害公式待補',{exact:true}).waitFor();
+   await observed.getByText('完整 DPS 尚待補齊',{exact:true}).waitFor();
    await observed.getByText('進階：手動實測校正（選用）',{exact:true}).click();
    assert.equal(await normal.inputValue(),''); // changing skill resets prior measured hit
    // Native details emits toggle after the click; wait for the actual React result state.
