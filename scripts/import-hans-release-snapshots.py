@@ -21,6 +21,7 @@ POINTS = [
     ("0.36.0", "23db3d5", "V0.36.0 補充"),
     ("0.37.0", "46376db", "V0.37.0"),
     ("0.38.0", "19a55cb", "V0.38.0 與後續維基修正"),
+    ("0.39.0", "4899d8684f338856d33f17bf90d85e2994f43e15", "V0.39.0 公開維基先行資料（與 JERRY 凍結 0.38 分離）"),
 ]
 def git(*a):
     return subprocess.check_output(["git", "-C", str(UPSTREAM), *a])
@@ -46,7 +47,7 @@ def category(path):
     return "mechanics"
 def eligible(p):
     return p in ("public/data/catalog.json","public/data/skills.json","public/data/talents.json","public/data/balance.json","docs/HANS_SOURCE_AUDIT.json","docs/HANS_BALANCE_RELEASES.json") or (p.startswith("src/data/hans-") and p.endswith(".json"))
-manifest={"schemaVersion":1,"sourceRepository":"https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io","sourceSite":"https://hans-ro-fanwiki.github.io/","latestReference":"0.38.0","snapshots":[]}
+manifest={"schemaVersion":1,"sourceRepository":"https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io","sourceSite":"https://hans-ro-fanwiki.github.io/","latestReference":"0.39.0","snapshots":[]}
 for version,ref,description in POINTS:
     commit=git("rev-parse",ref).decode().strip()
     date=git("show","-s","--format=%cs",commit).decode().strip()

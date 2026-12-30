@@ -40,7 +40,7 @@ export function makeHansPreviewCatalogPanelModel(snapshot:GameReleaseSnapshot,ca
 }
 export type HansPreviewCatalogPanelModel=NonNullable<ReturnType<typeof makeHansPreviewCatalogPanelModel>>;
 export async function loadHansPreviewCatalogPanel(){
- const index=await loadReleaseIndex(),snapshot=exactRelease(index,index.latestReference),baseline=exactRelease(index,baseVersion);
+ const index=await loadReleaseIndex(),snapshot=exactRelease(index,'0.38.0'),baseline=exactRelease(index,baseVersion);
  if(!snapshot||!baseline)throw Error('先行版與比較節點無法核對');
  const [catalog,mechanics,before]=await Promise.all([loadReleasePack(snapshot,'catalog'),loadReleasePack(snapshot,'mechanics'),loadReleasePack(baseline,'catalog')]);
  const model=makeHansPreviewCatalogPanelModel(snapshot,catalog,mechanics,baseline,before);

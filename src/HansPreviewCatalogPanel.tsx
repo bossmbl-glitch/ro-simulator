@@ -17,8 +17,8 @@ export function HansPreviewCatalogPanel({initialKind='items',onBrowseRecord,rend
  const [open,setOpen]=useState(false),[model,setModel]=useState<HansPreviewCatalogPanelModel|null>(null),[failed,setFailed]=useState(false);
  const [retry,setRetry]=useState(0);
  useEffect(()=>{if(!open||model)return;let live=true;setFailed(false);loadHansPreviewCatalogPanel().then(v=>{if(live)setModel(v)}).catch(()=>{if(live)setFailed(true)});return()=>{live=false}},[open,model,retry]);
- return <details className="release-status hans-preview-catalog-panel" onToggle={e=>setOpen(e.currentTarget.open)}><summary>HANS 先行圖鑑：新增及數值變更</summary>
-  {open&&<section className="release-workbench" aria-label="HANS 最新圖鑑預覽">
+ return <details className="release-status hans-preview-catalog-panel" onToggle={e=>setOpen(e.currentTarget.open)}><summary>HANS 0.38.0 歷史圖鑑：新增及數值變更</summary>
+  {open&&<section className="release-workbench" aria-label="HANS 0.38 歷史圖鑑預覽">
    <p>唯讀資料瀏覽，只顯示來源已核對的圖鑑差異；不是實際可裝備或插卡清單，不改 JERRY 現行、角色、庫存、存檔及傷害木樁。</p>
    {failed?<div role="alert"><p>先行版資料完整性或版本未能核對；不使用其他版本補入。</p><button type="button" onClick={()=>setRetry(x=>x+1)}>重試核對</button></div>:!model?<p role="status">讀取資料並核對 SHA-256…</p>:<HansPreviewCatalogView model={model} initialKind={initialKind} onBrowseRecord={onBrowseRecord} renderArtwork={renderArtwork}/>}
   </section>}

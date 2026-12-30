@@ -6,6 +6,8 @@ import {hasReleaseCardCalculation,releaseCardEffectExample,releaseHellSetBonusEx
 import {releaseOrdinaryCardExample,releaseOrdinaryCardSpec,type OrdinaryEventInput} from './game-release-ordinary-effects';
 import {releaseCardRankLabel} from './game-release-data';
 import {HansPreviewCatalogPanel} from './HansPreviewCatalogPanel';
+import {Hans039UpdatePanel} from './Hans039UpdatePanel';
+import {isHans039Snapshot,hans039CardStatus,hans039SetPaused} from './hans-v0390-preview';
 import {CatalogOfficialArtwork} from './CatalogOfficialArtwork';
 import {catalogArtworkCandidates} from './catalog-artwork-display';
 import {frozenJerryReference,frozenJerryCatalogBundle,isJerryReferenceCheckpoint,JERRY_REFERENCE_CHECKPOINT} from './jerry-reference-checkpoint';
@@ -94,8 +96,8 @@ function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:stri
    {e.levels[level-1]!==undefined&&<details><summary>來源數值細節</summary><pre>{JSON.stringify(e.levels[level-1],null,2)}</pre></details>}
    {e.discovery!==undefined&&<p>尋寶登錄值：{display(e.discovery)}</p>}
   </>}
-  {e.memberships.length>0&&<ul>{e.memberships.map(s=><li key={String(s.id)}><strong>{display(s.name)}</strong><p>{display(s.text)}</p></li>)}</ul>}
-  {releaseOrdinaryCardSpec(Number(id))&&e.special.length===22?<OrdinaryCardCalculator key={snapshot.commit+':'+id+':'+level} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
+  {e.memberships.length>0&&<ul>{e.memberships.map(s=><li key={String(s.id)}><strong>{display(s.name)}{hans039SetPaused(snapshot,String(s.id))&&'（效果暫停）'}</strong><p>{display(s.text)}</p></li>)}</ul>}
+  {!hans039CardStatus(snapshot,id)&&releaseOrdinaryCardSpec(Number(id))&&e.special.length===22?<OrdinaryCardCalculator key={snapshot.commit+':'+id+':'+level} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:!hans039CardStatus(snapshot,id)&&hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
   <small>參考來源：hans-card-abilities.json、hans-card-sets.json、hans-mvp-descriptions.json；數值與卡文是版本快照，不等同已接入角色 DPS。</small>
  </section>;
 }
@@ -123,6 +125,8 @@ function RowDetails({row,snapshot,group}:{row:ReleaseRow;snapshot:GameReleaseSna
  return <section className="release-detail" aria-label="版本資料明細">
   {import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'&&(group==='items'||group==='cards')&&<span className="art large" role="img" aria-label={row.name}><CatalogOfficialArtwork candidates={catalogArtworkCandidates(group==='items'?'item':'card',row.record as unknown as Equipment|Card,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={<span>{row.name.slice(0,1)}</span>}/></span>}
   <h3>{row.name}</h3><p>資料身分：{row.id} · HANS 維基 {snapshot.version} 節點</p>
+  {group==='cards'&&hans039CardStatus(snapshot,row.id)&&<p className="release-status">{hans039CardStatus(snapshot,row.id)==='domain-unopened'?'王域尚未開放；掉落與合成待公告，不代表可取得。':'副本卡登錄；實際開放、掉落及兌換待遊戲確認。'}</p>}
+  {group==='cardSets'&&hans039SetPaused(snapshot,row.id)&&<p className="release-status"><strong>套裝效果暫停生效</strong>；公開公告待修正後再開放，不計算戰鬥收益。</p>}
   <dl>{fields.filter(k=>Object.hasOwn(row.record,k)).map(k=><div key={k}><dt>{fieldNames[k]??k}</dt><dd>{display(row.record[k])}</dd></div>)}</dl>
   {group==='talents'&&<FrozenTalentDetails key={row.id} job={row.record}/>}
   {group==='items'&&Array.isArray(row.record.sources)&&row.record.sources.length>0&&row.record.sources.every(v=>v&&typeof v==='object'&&Object.hasOwn(v,'hell5')&&(v as {hell5?:boolean}).hell5===true)&&<p className="release-status">此件只登錄 T10・地獄Ⅴ來源；不使用舊地獄Ⅳ裝備階級。</p>}
@@ -196,6 +200,7 @@ export function GameReleaseData({initialKind='items'}:{initialKind?:ReleaseCatal
     <a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/commit/'+snapshot.commit} target="_blank" rel="noreferrer">來源更新節點 {snapshot.commit.slice(0,8)}</a>
     <p>未提供中間版本或完整同版數值時保持待核，不能拿最新值補舊版。</p>
    </div>
+   {mode!=='jerry'&&isHans039Snapshot(snapshot)&&<Hans039UpdatePanel key={snapshot.commit} snapshot={snapshot}/>}
    {mode==='hans'&&!privateCheckpoint&&(group==='items'||group==='cards')&&<HansPreviewCatalogPanel key={group} initialKind={group} renderArtwork={(kind,entity,fallback)=><CatalogOfficialArtwork candidates={catalogArtworkCandidates(kind,entity,{VITE_JERRY_PRIVATE_SITE:import.meta.env.VITE_JERRY_PRIVATE_SITE,VITE_JERRY_PRIVATE_ARTWORK:import.meta.env.VITE_JERRY_PRIVATE_ARTWORK})} fallback={fallback}/>}/>}
    {(group==='items'||group==='cards'||group==='mechanics')&&<details className="release-status" onToggle={e=>setShowRules(e.currentTarget.open)}><summary>此版本機制與獨立試算</summary>{showRules&&<GameReleaseRulePreview key={snapshot.commit+':'+group} snapshot={snapshot} mode={group==='items'?'equipment':group==='cards'?'cards':'both'} cardId={row?.id}/>}</details>}
    {privateCheckpoint&&mode==='jerry'&&group==='cards'&&loaded?.key===key&&!error&&<p className="release-hint" data-checkpoint-card-coverage>170 種特效、3,740 階參數與觸發文字已逐筆核對。資料已備齊，實際觸發與戰報仍由新版木樁驗證。</p>}

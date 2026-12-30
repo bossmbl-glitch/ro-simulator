@@ -14,9 +14,9 @@ function readPack(s,kind){
  const bundle=JSON.parse(raw);cache.set(p.file,bundle);return bundle;
 }
 test('explicit HANS reference checkpoints ordered numerically, no guessed missing version or Jerry runtime claim',()=>{
- assert.equal(index.snapshots.length,9);
- assert.equal(index.latestReference,'0.38.0');
- assert.equal(exactRelease(index,'0.39.0'),null);
+ assert.equal(index.snapshots.length,10);
+ assert.equal(index.latestReference,'0.39.0');
+ assert.equal(exactRelease(index,'0.40.0'),null);
  assert.equal(exactRelease(index,'0.28.36'),null);
  assert.equal(compareGameVersions('0.28.42','0.33.2'),-1);
  assert.equal(compareGameVersions('0.37.0','0.38.0'),-1);
@@ -64,7 +64,7 @@ test('boundary is read-only view preference, cannot use an unverified missing ve
  assert.equal(readReleaseBoundary(storage,index),'');
  assert.equal(saveReleaseBoundary(storage,index,'0.37.0'),true);
  assert.equal(readReleaseBoundary(storage,index),'0.37.0');
- assert.equal(saveReleaseBoundary(storage,index,'0.39.0'),false);
+ assert.equal(saveReleaseBoundary(storage,index,'0.40.0'),false);
  assert.equal(readReleaseBoundary(storage,index),'0.37.0');
  assert.equal(map.get('ro-simulator:card-loadout:v1'),'original');
  assert.equal(saveReleaseBoundary(storage,index,''),true);

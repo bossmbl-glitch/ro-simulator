@@ -12,7 +12,9 @@ test('pinned December checkpoint stays at 0.38.0 even when HANS latest increases
  assert.equal(frozenJerryReference({...index,latestReference:'0.39.0'}),s);
  assert.equal(releaseSide('0.39.0',s.version),'preview');assert.equal(releaseSide('0.38.0',s.version),'through-boundary');
  assert.equal(JERRY_REFERENCE_CHECKPOINT.runtimeVerified,false);
- const changed=structuredClone(index);changed.snapshots.at(-1).packs.profession.sha256='0'.repeat(64);
+ const futureChanged=structuredClone(index);futureChanged.snapshots.find(s=>s.version==='0.39.0').packs.profession.sha256='0'.repeat(64);
+ assert.equal(frozenJerryReference(futureChanged)?.version,'0.38.0');
+ const changed=structuredClone(index);changed.snapshots.find(s=>s.version==='0.38.0').packs.profession.sha256='0'.repeat(64);
  assert.equal(frozenJerryReference(changed),null);
 });
 test('checkpoint uses archived complete catalogue and the exact f404 term correction without mutating input',()=>{

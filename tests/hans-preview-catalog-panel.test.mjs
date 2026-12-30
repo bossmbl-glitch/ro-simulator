@@ -48,7 +48,7 @@ test('filter by true slot, set name, ID and effect, never synthesizing an equipm
  assert.equal(previewPanelRows(model,'cards','4698').length,0);
 });
 test('first render does not claim counts or verified status; ready view offers only explicit read-only data and source links',()=>{
- const blank=renderToStaticMarkup(createElement(HansPreviewCatalogPanel,{}));assert.match(blank,/HANS 先行圖鑑/);assert.doesNotMatch(blank,/data-hans-preview-verified|昇天黑龍|異●卡浩卡片/);
+ const blank=renderToStaticMarkup(createElement(HansPreviewCatalogPanel,{}));assert.match(blank,/HANS 0\.38\.0 歷史圖鑑/);assert.doesNotMatch(blank,/data-hans-preview-verified|昇天黑龍|異●卡浩卡片/);
  const model=create(latest,catalog,mechanics,baseline,old);assert.ok(model);
  const gear=renderToStaticMarkup(createElement(HansPreviewCatalogView,{model,initialKind:'items'}));assert.match(gear,/data-hans-preview-verified/);assert.match(gear,/T10 地獄Ⅴ/);assert.match(gear,/昇天黑龍/);assert.match(gear,/非 JERRY 版本認定/);assert.match(gear,new RegExp(latest.commit+'/public/data/catalog.json'));
  const card=renderToStaticMarkup(createElement(HansPreviewCatalogView,{model,initialKind:'cards'}));assert.match(card,/異●波利卡片/);assert.match(card,/未改造（1）/);assert.match(card,/地獄Ⅳ／Ⅴ（17）/);assert.match(card,/不等同可實際插卡/);assert.doesNotMatch(card,/變異晶片卡片/);

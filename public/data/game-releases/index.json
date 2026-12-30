@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceRepository": "https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io",
   "sourceSite": "https://hans-ro-fanwiki.github.io/",
-  "latestReference": "0.38.0",
+  "latestReference": "0.39.0",
   "snapshots": [
     {
       "version": "0.28.35",
@@ -2402,6 +2402,292 @@
         "cardSets": 17,
         "gearSets": 27,
         "mechanicsFiles": 37
+      }
+    },
+    {
+      "version": "0.39.0",
+      "commit": "4899d8684f338856d33f17bf90d85e2994f43e15",
+      "date": "2026-12-31",
+      "description": "V0.39.0 公開維基先行資料（與 JERRY 凍結 0.38 分離）",
+      "coverage": "wiki-reference",
+      "packs": {
+        "catalog": {
+          "file": "catalog-282790be468822e32779e05b7e7c513e70094a31e297bd5c82ded4e1d28ad412.json.gz",
+          "sha256": "282790be468822e32779e05b7e7c513e70094a31e297bd5c82ded4e1d28ad412",
+          "bytes": 2473169,
+          "compressedBytes": 170684
+        },
+        "profession": {
+          "file": "profession-030abaae58de06a58d301547036c40a8069412248d487f6dbc7b1a488d8c0017.json.gz",
+          "sha256": "030abaae58de06a58d301547036c40a8069412248d487f6dbc7b1a488d8c0017",
+          "bytes": 1404920,
+          "compressedBytes": 198971
+        },
+        "mechanics": {
+          "file": "mechanics-f931165c3109ad9ab837f3583a1032664bf39b34bf4ad230b2bfb82c2acab1c3.json.gz",
+          "sha256": "f931165c3109ad9ab837f3583a1032664bf39b34bf4ad230b2bfb82c2acab1c3",
+          "bytes": 1479930,
+          "compressedBytes": 262357
+        }
+      },
+      "files": {
+        "public/data/catalog.json": {
+          "pack": "catalog",
+          "gitBlob": "5e9e579767301aa5bdc88b8e86895c43afbf0e8a",
+          "sourceSha256": "20230fe83afcae563f2306b16ff9ef966cd9f1012ac57c9e99a94c477471834a",
+          "sourceVersion": "HANS 2026-12-10（四章節慶・超級初心者・進階三轉）"
+        },
+        "public/data/skills.json": {
+          "pack": "profession",
+          "gitBlob": "7cbedf910ef82f65182cb505ea095ef3a5dc384b",
+          "sourceSha256": "aa14622e9fe5989fe9d7b9bb6fccdd3f9784ffb22ffde618f1a9f710c8c71161",
+          "sourceVersion": "0.28.31"
+        },
+        "public/data/talents.json": {
+          "pack": "profession",
+          "gitBlob": "94748870725fb9a07ed38ace4d5529bc000467fd",
+          "sourceSha256": "45c07f432a4306c44b3b6e0307afa2985dfb84851e74bf41d14ef610d39ba50a",
+          "sourceVersion": null
+        },
+        "docs/HANS_BALANCE_RELEASES.json": {
+          "pack": "mechanics",
+          "gitBlob": "4af0750ea5ef19bc6cfb3dc2a6cfa907d62e7ede",
+          "sourceSha256": "a12ee70cb5466aaf83d74478db7076e20ed2c6bcfe340b64eb939fb6559f6c75",
+          "sourceVersion": null
+        },
+        "docs/HANS_SOURCE_AUDIT.json": {
+          "pack": "mechanics",
+          "gitBlob": "00f22d5d4cf15bc1ce80b781be646f534e4c9dde",
+          "sourceSha256": "8cb8bc2a96208fd76b7916dcea1aece5ee5d1d741f05cfa7152325de4a762f5a",
+          "sourceVersion": null
+        },
+        "public/data/balance.json": {
+          "pack": "mechanics",
+          "gitBlob": "eb6c5ffa7cc371539e4c2fe88da2af366213dd44",
+          "sourceSha256": "308ea9ed048ae10c46e58a831cc50e5f0e2f7ee57871ace048dca5649fcf7ba7",
+          "sourceVersion": null
+        },
+        "src/data/hans-20261210.json": {
+          "pack": "mechanics",
+          "gitBlob": "72843ceb6a1be146026cadce38bd70a0dc1dd223",
+          "sourceSha256": "0992a0466113381993b0f957259a84be5db7904435a9f4d6c4c8115592cdba2e",
+          "sourceVersion": null
+        },
+        "src/data/hans-bd1.json": {
+          "pack": "mechanics",
+          "gitBlob": "1bfa671fd4778e90da237d6e84e9c7e7a5deb5cc",
+          "sourceSha256": "23878648e033554608a5f0dfac26ae41f47d4a735b54c8e5197dbec776700462",
+          "sourceVersion": "0.33.2"
+        },
+        "src/data/hans-boss-skill-multipliers.json": {
+          "pack": "mechanics",
+          "gitBlob": "18ad20f715b29d04ce99984a9dcc9cbe22adc8de",
+          "sourceSha256": "652d2a3b77eab44d71935e2e47e5b705a5d75a6ba5b44e1f4b0fe7e0461d12c0",
+          "sourceVersion": "0.16.0"
+        },
+        "src/data/hans-card-abilities.json": {
+          "pack": "mechanics",
+          "gitBlob": "fe5e90bd30708b51df10372d265977a92ddc0598",
+          "sourceSha256": "64400e43f0aac05a06b76a8abe6977dd6a307adcfda02cb4fb8bf40753e04049",
+          "sourceVersion": null
+        },
+        "src/data/hans-card-fusion.json": {
+          "pack": "mechanics",
+          "gitBlob": "6db09b7f3bbac07bc0c23aab8dd60de068a1f2e3",
+          "sourceSha256": "473a6f422449c12cd0a32ed3e44114b3d03abe80d41d05fb45c1e126f8d56403",
+          "sourceVersion": "V0.18.8"
+        },
+        "src/data/hans-card-model.json": {
+          "pack": "mechanics",
+          "gitBlob": "ed3627260055d3c5a17b7619223256b61f45dbd4",
+          "sourceSha256": "c0876aa71d2db6d6953ece3b96a61412e5712212a09a9346f6847d51713165db",
+          "sourceVersion": null
+        },
+        "src/data/hans-card-sets.json": {
+          "pack": "mechanics",
+          "gitBlob": "a4fade702edb40ddb99e4c045bbd5dec6f519cb7",
+          "sourceSha256": "da3b259be0770f5178002e599778f200ff041f73b5fece1b1f444e257519c2b2",
+          "sourceVersion": "0.28.40"
+        },
+        "src/data/hans-chapter4-live.json": {
+          "pack": "mechanics",
+          "gitBlob": "f55154da5c45fed9625794acd133cc4fb1583454",
+          "sourceSha256": "5dd4384f56c55239ea5cc20586a6b06b111870d76eed0ed38ebacf1e11acf71e",
+          "sourceVersion": "0.21.0"
+        },
+        "src/data/hans-cosmetics.json": {
+          "pack": "mechanics",
+          "gitBlob": "c06b7c669a640feb9506a688dde853be3013540e",
+          "sourceSha256": "759d64917cf4528b68cd55415932bf04e8869d5a2b86489055987a4cde974ba6",
+          "sourceVersion": null
+        },
+        "src/data/hans-equipment-difficulty.json": {
+          "pack": "mechanics",
+          "gitBlob": "0df62ff925f0537607cfeed185dfdd2d86006ff2",
+          "sourceSha256": "1b0590179d238ab6b6fd73b6548c796c0181445d6e5e25980f17a03c35f9149e",
+          "sourceVersion": "0.20.0"
+        },
+        "src/data/hans-equipment-rules.json": {
+          "pack": "mechanics",
+          "gitBlob": "42e7b3d80bef8cdd76ee6272264f68f993885136",
+          "sourceSha256": "7362c0189ecc9c5d3d4efd41bfa93a33d635df70ca42c6208e2713f44756fce0",
+          "sourceVersion": "0.18.0"
+        },
+        "src/data/hans-experience.json": {
+          "pack": "mechanics",
+          "gitBlob": "58eb3bf82dfce442f74d326dd15e1069ccfd48c7",
+          "sourceSha256": "cc94782c5148b3539ec36088278c8a0a389fa2d73cae0e3beb9f2fd11f60c49e",
+          "sourceVersion": "0.18.0"
+        },
+        "src/data/hans-gear-sets.json": {
+          "pack": "mechanics",
+          "gitBlob": "a4dc572815ef358bd30b7b95d8d7165054b5e4f8",
+          "sourceSha256": "452089e17e0a78b5357e74cf6f19adc1c24923151b8a62401814060de71b548a",
+          "sourceVersion": "0.26.0"
+        },
+        "src/data/hans-hero.json": {
+          "pack": "mechanics",
+          "gitBlob": "9f16b9c6b9de42b01a460b92e44abfbbf41eebaf",
+          "sourceSha256": "664fc50670f9606f80ac141946caaa58f67716f84398662d43c078b108207f1c",
+          "sourceVersion": "0.25.1"
+        },
+        "src/data/hans-job-balance-layers.json": {
+          "pack": "mechanics",
+          "gitBlob": "cfeda7270ecf276d67706d016084c890f695ab9d",
+          "sourceSha256": "bc9740347734a44a1595f01232966f95d2f239b91c6d02584e24cad755dc919c",
+          "sourceVersion": "0.18.0"
+        },
+        "src/data/hans-mvp-descriptions.json": {
+          "pack": "mechanics",
+          "gitBlob": "e75ab5012bd9b16ff2b8d7b4198dd0857b486ce7",
+          "sourceSha256": "3c0313e3a54cc373886daa142a7b9a6432afb10e62061b483335e10f968c88a3",
+          "sourceVersion": "0.36.0"
+        },
+        "src/data/hans-overflow-damage.json": {
+          "pack": "mechanics",
+          "gitBlob": "e6b17f3f1f8572065d7e6ba7e24083052e42c795",
+          "sourceSha256": "a25c1193915cd1828b18857a8429904b446ac0952a920539ef20ca09dca0e1aa",
+          "sourceVersion": "0.24.0"
+        },
+        "src/data/hans-pets.json": {
+          "pack": "mechanics",
+          "gitBlob": "56fa03ac6a8eb49033e7c76894fd5b74d905d060",
+          "sourceSha256": "a3a062b09b500405c91f031b9ff8d9569bae4d80fcb120f45c2034533e127d6a",
+          "sourceVersion": null
+        },
+        "src/data/hans-raids.json": {
+          "pack": "mechanics",
+          "gitBlob": "ce2301a50519b3522cb4db0e24ad079c3d0c5402",
+          "sourceSha256": "e61bd2ceda74e7a6d8734c0c4406fcff848b1c393032d2b8b179b8a2fa37623a",
+          "sourceVersion": null
+        },
+        "src/data/hans-run-items.json": {
+          "pack": "mechanics",
+          "gitBlob": "ef3a2886e7cbcdabf42e5edda7a169c692bbb6c3",
+          "sourceSha256": "14f1fe48fe4b5a13c8b51eb910805c41803045a316a5b83747a4d653ad989476",
+          "sourceVersion": null
+        },
+        "src/data/hans-shield-onehand.json": {
+          "pack": "mechanics",
+          "gitBlob": "2a92aecf4b842d785e1ce327b0720d4a0f720d7f",
+          "sourceSha256": "1d9ab954c5e2d21d7c248dfaad879698dfe88d8be04fa517fb59a0c6796f2e76",
+          "sourceVersion": "0.28.1"
+        },
+        "src/data/hans-skill-affix-rules.json": {
+          "pack": "mechanics",
+          "gitBlob": "6d9e48a11c14bbda7ba2158fda54771cce586b8f",
+          "sourceSha256": "09cfbb0f26d725eee56d80c592c7d4b453e7d1fa96761dc77cd966f5f3cddd7d",
+          "sourceVersion": "0.24.0"
+        },
+        "src/data/hans-stat-labels.json": {
+          "pack": "mechanics",
+          "gitBlob": "c8baa68c364fef48687a998d271b9bd4ce571462",
+          "sourceSha256": "2276f83ccb5e62a06df5caae19875d924c8bc1b2b1239fcb81beeb432e533994",
+          "sourceVersion": null
+        },
+        "src/data/hans-two-handed.json": {
+          "pack": "mechanics",
+          "gitBlob": "1d20302a464b75da552ed7685a78ce96e73dad27",
+          "sourceSha256": "8a34ee28a82b76785d375ca7b97c524170fefeebcd6962a04698e38a78e2e5bf",
+          "sourceVersion": "0.27.1"
+        },
+        "src/data/hans-v0220.json": {
+          "pack": "mechanics",
+          "gitBlob": "dd4edc52c25110e9921077939abfd77795c8c6c4",
+          "sourceSha256": "eeca9c70c54c00cc3ab55813a016a088ee0f5ad6c28e239f257d66af0fb3ffc8",
+          "sourceVersion": "0.22.0"
+        },
+        "src/data/hans-v0221.json": {
+          "pack": "mechanics",
+          "gitBlob": "3fe39bfb9ad6a5b119082e2508e167b3b7dbc55a",
+          "sourceSha256": "2806eb93b992cccae90962f65440717d44cb15776ed3735f7422fc0ba07f107e",
+          "sourceVersion": "0.22.1"
+        },
+        "src/data/hans-v0260.json": {
+          "pack": "mechanics",
+          "gitBlob": "721d61f888436d37db081361959acca58ac56c6a",
+          "sourceSha256": "a7a4f66b3c16105d777d872b93fbb144b6b5a87a6340b54e7156f199db9a53fb",
+          "sourceVersion": "0.26.0"
+        },
+        "src/data/hans-v0270.json": {
+          "pack": "mechanics",
+          "gitBlob": "e917b8692abfb65a88509e8ca20c33fa6ac622dd",
+          "sourceSha256": "6209b5ce8a797a39935b51e1028075f5cb6965bf1acb5e8a1677d668c83f1043",
+          "sourceVersion": "0.27.1"
+        },
+        "src/data/hans-v0282.json": {
+          "pack": "mechanics",
+          "gitBlob": "0fcf2f44e61d0b7ecdb2eaf624b25ccf4373b881",
+          "sourceSha256": "98e2ece7e6ecd11354e2db67f65eebbf4c47b5c0039c32f44d5876eb9aea491c",
+          "sourceVersion": "0.28.2"
+        },
+        "src/data/hans-v02824.json": {
+          "pack": "mechanics",
+          "gitBlob": "7232a6e2b94ed70a3ee641ccab17b77db28e2696",
+          "sourceSha256": "b4ac5bf815718875edd02947050049f4b49b3a5de9d0e8e4c17d65957d1c4e04",
+          "sourceVersion": "0.28.24"
+        },
+        "src/data/hans-v02831.json": {
+          "pack": "mechanics",
+          "gitBlob": "d4f4b0b7e04c66c04c7c5a86dceea78cb6c4f599",
+          "sourceSha256": "37105d2de83b42015860dd3680a7fc34fda4418ce83fd4969cabf451100f3497",
+          "sourceVersion": "0.28.31"
+        },
+        "src/data/hans-v02840.json": {
+          "pack": "mechanics",
+          "gitBlob": "337b9a964131b171970df81df322d2b5c6f1a6fc",
+          "sourceSha256": "18a58e8d04d1d7326b814bb651bd1a06ca4d75de87df916a5a6fedac160cda2b",
+          "sourceVersion": "0.28.40"
+        },
+        "src/data/hans-v0370.json": {
+          "pack": "mechanics",
+          "gitBlob": "3490d7c3361eee95c9e7644a8b8f499500598a46",
+          "sourceSha256": "a7daa5e0c1b39e0022df857a555e2788423d670209e6d1cf106ad666deaa2b2e",
+          "sourceVersion": "0.37.0"
+        },
+        "src/data/hans-v0380.json": {
+          "pack": "mechanics",
+          "gitBlob": "348dc242bfeab315d0fc72dd38b87fffc4ad5ac1",
+          "sourceSha256": "e76d7b7270a4badf528442ac6acb997c0f07a443e7185d926770e346b04f3969",
+          "sourceVersion": "0.38.0"
+        },
+        "src/data/hans-v0390.json": {
+          "pack": "mechanics",
+          "gitBlob": "8113c7acd2b968869dfc58ae51490834749a7557",
+          "sourceSha256": "57a327f7e660ac632c919f1b487d2de7f5c204355e73eca07fea2d91b70058e7",
+          "sourceVersion": "0.39.0"
+        }
+      },
+      "counts": {
+        "items": 878,
+        "cards": 492,
+        "stages": 46,
+        "monsters": 487,
+        "skills": 246,
+        "jobs": 40,
+        "cardSets": 19,
+        "gearSets": 27,
+        "mechanicsFiles": 38
       }
     }
   ]
