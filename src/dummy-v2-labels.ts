@@ -1,8 +1,14 @@
 import type {dummyV2Sources} from './dummy-v2-report.ts';
+// Display-only provenance for the historical model source keys. Never use these
+// labels to infer skill learning, talent damage or individual card contribution.
+export const cardDamageSourceProvenance={
+ ambush:{cardId:4678,cardName:'傘蜥王卡片',effectName:'伏擊'},
+ scythe:{cardId:4147,cardName:'巴風特卡片',effectName:'惡魔之鐮'},
+} as const;
 export const sourceNames:Record<typeof dummyV2Sources[number],string> = {
- direct:'迴旋斬',ambush:'迴旋斬・伏擊',ifrit:'燃燒・伊芙莉特',
+ direct:'迴旋斬',ambush:cardDamageSourceProvenance.ambush.cardName+'・'+cardDamageSourceProvenance.ambush.effectName,ifrit:'燃燒・伊芙莉特',
  firework:'迴旋斬・爆竹',stomp:'冰原踐踏',volley:'變異連射',
- scythe:'巴風特・惡魔之鐮',pharaoh:'法老詛咒',thunder:'連鎖閃電',earthquake:'變異震地',colossus:'巨像踐踏',burrow:'鑽地突刺',
+ scythe:cardDamageSourceProvenance.scythe.cardName+'・'+cardDamageSourceProvenance.scythe.effectName,pharaoh:'法老詛咒',thunder:'連鎖閃電',earthquake:'變異震地',colossus:'巨像踐踏',burrow:'鑽地突刺',
  areaBurn:'燃燒・範圍命中',pillar:'地獄火柱',pillarBurn:'燃燒・地獄火柱',phantom:'幻影分身',energyLink:'能量線',
  meteor:'隕石',bomb:'炸彈',sun:'太陽審判',servant:'冥王的僕從',overload:'魔力過載',
  burningKnight:'死靈騎士・對燃燒增傷',samurai:'元靈武士・低血增傷',highHp:'高血量增傷',lowHp:'低血量增傷',demonBlood:'魔王之血',execute:'目標低血增傷',

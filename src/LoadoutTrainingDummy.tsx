@@ -17,6 +17,7 @@ import {ObservedDpsComparison} from './ObservedDpsComparison';
 import {efficiencyPerMillion,type ascensionEfficiency} from './ascension-efficiency';
 import {defaultDummyPreferences,isDummyPreferences,type DummyPreferences} from './dummy-preferences';
 import {dummyModelEvidence} from './dummy-model-evidence';
+import {sourceNames} from './dummy-v2-labels';
 import type {DummyModelMode} from './dummy-v2-adapter';
 import {DummyEffectCatalog,type CoverageCapture,type EffectCatalogNavigation} from './DummyEffectCatalog';
 import {EffectV3ReferencePanel} from './EffectV3ReferencePanel';
@@ -62,7 +63,7 @@ type Props = {
 };
 
 const labels:Record<DummySource,string> = {
- direct:'迴旋斬',ambush:'迴旋斬・伏擊',ifrit:'燃燒・伊芙莉特',
+ direct:'迴旋斬',ambush:sourceNames.ambush,ifrit:'燃燒・伊芙莉特',
  firework:'迴旋斬・爆竹',stomp:'冰原踐踏',volley:'變異連射',
 };
 const compact=(number:number)=>formatCompactNumber(number);
@@ -466,7 +467,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
      <p className="loadout-effects">目前配裝暴擊率 {compact(currentPanel.crit)}%，爆傷 ×{compact(currentPanel.critMult)}，持續傷害 +{compact(currentPanel.dot)}%，迴旋斬專屬增傷 +{compact(skillBonus)}%。</p>
      <p className="loadout-effects">{measuredHit>0?'實測暴擊已包含該次天賦、裝備與目標修正。本場每個目標套同一命中基準。':'配裝估算使用技能等級、近戰威力、傷害加成、職業、天賦、裝備、雙重溢出和選定的首領及招牌係數。主目標以外一律當一般怪。'}</p>
      <p className="loadout-effects">小怪以相同半徑圍繞主目標，依距離處理彈跳及濺射。每波從主目標起依序計算命中，木樁不死亡，燃燒只計入時間內的跳傷。</p>
-     <p className="loadout-effects">伏擊列包含直傷額外增量與濺射。重複同卡以最高階特效試算。這一版使用固定命中節奏，尚未納入套裝聯動、怪物死亡補位、副本階段或額外減傷。</p>
+     <p className="loadout-effects">傘蜥王卡片的伏擊列包含直傷額外增量與濺射，不是盜賊天賦的伏擊傷害。盜賊同名天賦的獨立觸發與傷害仍待驗證。重複同卡以最高階特效試算。這一版使用固定命中節奏，尚未納入套裝聯動、怪物死亡補位、副本階段或額外減傷。</p>
      {dummyModelEvidence(trialCards.flatMap(card=>card?[card.card.id%cardStep]:[])).map(note=><p className="loadout-effects" key={note}>{note}</p>)}
     </details>
    </div>
