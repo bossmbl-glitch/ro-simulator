@@ -17,8 +17,8 @@ test('current Jerry baseline covers independently verified descriptors, absent s
   }
  }
  assert.equal(covered,40);
- assert.equal(count,220);
- assert.equal(unique.size,109);
+ assert.equal(count,222);
+ assert.equal(unique.size,111);
  assert.deepEqual(missing,[]);
  assert.equal(jerryCurrentJobReference(catalog,'hunter','blitz_beat'),null); // HANS new does not leak
  assert.equal(jerryCurrentJobReference(catalog,'ranger','arcane_shot'),null);

@@ -3,12 +3,13 @@ import {jerryCurrentHunterReference} from './jerry-current-physical-reference.ts
 import {jerryCurrentMagicReference} from './jerry-current-magic-reference.ts';
 import {jerryCurrentMeleeReference} from './jerry-current-melee-reference.ts';
 import {jerryCurrentSpecialReference} from './jerry-current-special-reference.ts';
+import {jerryCurrentAdditionalDamageSkill} from './jerry-current-additional-damage-skills.ts';
 import type {JerryCurrentDescriptor} from './jerry-current-hit.ts';
 import {jobSkillReference} from './job-skill-reference.ts';
 
 export function jerryCurrentJobReference(catalog:SkillCatalog,job:string,skill:string):JerryCurrentDescriptor|null{
  const results=[jerryCurrentHunterReference(catalog,job,skill),jerryCurrentMagicReference(catalog,job,skill),
-  jerryCurrentMeleeReference(catalog,job,skill),jerryCurrentSpecialReference(catalog,job,skill)].filter((r):r is JerryCurrentDescriptor=>r!==null);
+  jerryCurrentMeleeReference(catalog,job,skill),jerryCurrentSpecialReference(catalog,job,skill),jerryCurrentAdditionalDamageSkill(catalog,job,skill)].filter((r):r is JerryCurrentDescriptor=>r!==null);
  if(!results.length)return isolatedLegacyBase(catalog,job,skill);
  const first=results[0];
  if(results.some(r=>r.base!==first.base||r.kind!==first.kind||r.sourceVersion!==first.sourceVersion))return null;
