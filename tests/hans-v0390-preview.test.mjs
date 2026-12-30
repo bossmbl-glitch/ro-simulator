@@ -31,3 +31,17 @@ test('unknown or inconsistent evidence fails closed',()=>{
  const broken=structuredClone(m);broken['src/data/hans-v0390.json'].raidSetsPaused=[];assert.equal(makeHans039Preview(s,c,broken),null);
  const invalid=structuredClone(c);invalid['public/data/catalog.json'].cards.find(x=>x.id===4604).sources[0].verificationState='verified';assert.equal(makeHans039Preview(s,invalid,m),null);
 });
+
+test('0.39 never promotes older audited standalone calculators to new mechanics',async()=>{
+ const rules=await import('../src/game-release-rules.ts');
+ const effects=await import('../src/game-release-effect-rules.ts');
+ const ordinary=await import('../src/game-release-ordinary-effects.ts');
+ assert.deepEqual(rules.releaseStackCards('0.39.0',m),[]);
+ assert.equal(rules.releaseStackExtraGs('0.39.0',m,4699,2,495).status,'unknown');
+ assert.equal(rules.releaseRoleStackPreview('0.39.0',m,[4694,4694],495),null);
+ assert.ok(rules.releaseStackCards('0.38.0',om).length>0);
+ assert.equal(effects.hasReleaseCardCalculation('0.39.0',m,4700),false);
+ assert.equal(effects.releaseCardEffectExample('0.39.0',m,{cardId:4700,rankIndex:6,copies:2,mode:'ordinary',hpBonusPercent:200}).status,'unknown');
+ assert.equal(effects.releaseHellSetBonusExample('0.39.0',m,{hell_dragon:6,hell_crimson:0,hell_abyss:0}).status,'unknown');
+ assert.equal(ordinary.releaseOrdinaryCardExample('0.39.0',m,{cardId:4019,rankIndex:1,copies:1,mode:'ordinary',event:'confirmed',damage:100,targets:4}).status,'unknown');
+});

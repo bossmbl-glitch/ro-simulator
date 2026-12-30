@@ -38,7 +38,7 @@ export function GameReleaseRulePreview({snapshot,mode,cardId}:{snapshot:GameRele
   </section>}
   {mode!=='equipment'&&<section aria-label="版本異●卡疊加戰力">
    <h4>異●卡額外戰力</h4>
-   {!stack.length?<p>此節點未登錄 V0.38 疊加 GS 規則，不拿新版表補舊版。</p>:<>
+   {!stack.length?<p>此節點未核對 V0.38 疊加 GS 規則的適用性；如需已驗算的參考，請切換歷史 0.38.0。</p>:<>
     <label>卡片<select aria-label="疊加戰力卡片" value={id} onChange={e=>setId(Number(e.target.value))}>{stack.map(s=><option value={s.id} key={s.id}>{s.name}（最多{s.max}張）</option>)}</select></label>
     <label>插卡張數<input aria-label="疊加卡張數" type="number" min="0" step="1" value={copies} onChange={e=>setCopies(e.target.value)}/></label>
     {id===4699&&<label>角色暴擊率 %<input aria-label="鬼牌暴擊率" type="number" min="0" step="any" value={crit} onChange={e=>setCrit(e.target.value)}/></label>}

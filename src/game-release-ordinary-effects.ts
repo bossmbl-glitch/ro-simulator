@@ -33,7 +33,7 @@ const number=(label:string,value:number,unit:Row['unit']):Row=>({label,value,uni
 export function releaseOrdinaryCardExample(version:string,bundle:ReleaseBundle,input:OrdinaryEventInput):ReleaseEffectResult{
  const {cardId,rankIndex,copies,mode,event}=input;
  const spec=releaseOrdinaryCardSpec(cardId);
- if(!spec||compareGameVersions(version,'0.35.0')<0)return unknown('此版未登錄普通卡獨立效果');
+ if(!spec||compareGameVersions(version,'0.35.0')<0||compareGameVersions(version,'0.38.0')>0)return unknown('此版未核對普通卡獨立效果');
  if(copies!==1)return unknown('多張普通卡計數、冷卻與疊層規則未核對；只試算單張');
  if(mode!=='ordinary'&&!(cardId===4074&&mode==='world-boss'))return unknown('此模式適用方式未核對，不以一般模式代替');
  const e=releaseCardEvidence(bundle,String(cardId));

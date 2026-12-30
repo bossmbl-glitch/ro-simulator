@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releaseCardEvidence,releaseChanges,releasePackKind,releaseRows,releaseCardRows,releaseItemRows,releaseSide,saveReleaseBoundary,type GameReleaseIndex,type GameReleaseSnapshot,type ReleaseBundle,type ReleaseCatalogKind,type ReleaseRow} from './game-release-data';
+import {compareGameVersions,exactRelease,loadReleaseIndex,loadReleasePack,readReleaseBoundary,releaseCardEvidence,releaseChanges,releasePackKind,releaseRows,releaseCardRows,releaseItemRows,releaseSide,saveReleaseBoundary,type GameReleaseIndex,type GameReleaseSnapshot,type ReleaseBundle,type ReleaseCatalogKind,type ReleaseRow} from './game-release-data';
 import './game-release-data.css';
 import {GameReleaseRulePreview} from './GameReleaseRulePreview';
 import {hasReleaseCardCalculation,releaseCardEffectExample,releaseHellSetBonusExample,type ReleaseEffectMode,type HellSetId} from './game-release-effect-rules';
@@ -97,7 +97,7 @@ function CardReleaseEvidence({snapshot,id}:{snapshot:GameReleaseSnapshot;id:stri
    {e.discovery!==undefined&&<p>尋寶登錄值：{display(e.discovery)}</p>}
   </>}
   {e.memberships.length>0&&<ul>{e.memberships.map(s=><li key={String(s.id)}><strong>{display(s.name)}{hans039SetPaused(snapshot,String(s.id))&&'（效果暫停）'}</strong><p>{display(s.text)}</p></li>)}</ul>}
-  {!hans039CardStatus(snapshot,id)&&releaseOrdinaryCardSpec(Number(id))&&e.special.length===22?<OrdinaryCardCalculator key={snapshot.commit+':'+id+':'+level} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:!hans039CardStatus(snapshot,id)&&hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
+  {compareGameVersions(snapshot.version,'0.38.0')<=0&&!hans039CardStatus(snapshot,id)&&releaseOrdinaryCardSpec(Number(id))&&e.special.length===22?<OrdinaryCardCalculator key={snapshot.commit+':'+id+':'+level} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:!hans039CardStatus(snapshot,id)&&hasReleaseCardCalculation(snapshot.version,data,Number(id))?<ReferenceCardCalculator key={snapshot.commit+':'+id} snapshot={snapshot} data={data} id={id} rankIndex={level}/>:<p>此卡尚無獨立效果試算；保留該版登錄規則，未確認的傷害不以零計。</p>}
   <small>參考來源：hans-card-abilities.json、hans-card-sets.json、hans-mvp-descriptions.json；數值與卡文是版本快照，不等同已接入角色 DPS。</small>
  </section>;
 }

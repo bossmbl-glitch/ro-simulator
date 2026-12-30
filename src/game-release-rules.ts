@@ -36,7 +36,7 @@ export function releaseNeutralFallback(version:string,bundle:ReleaseBundle):stri
 const stackNames:Record<number,string>={4694:'異●瘋兔',4700:'異●幽靈劍士',4705:'異●卡浩',4706:'異●惡魔女僕',4708:'異●狂暴小惡魔',4699:'異●裘卡（鬼牌）'};
 type StackInput={max:Record<string,unknown>;tbl:Record<string,unknown>;jk:Record<string,unknown>;six:number[];core:number[]};
 function stackData(version:string,bundle:ReleaseBundle):StackInput|null{
- if(compareGameVersions(version,'0.38.0')<0)return null;
+ if(version!=='0.38.0')return null; // The verified 0.38 stack model is not automatically a 0.39 formula.
  const file=bundle['src/data/hans-v0380.json'];
  if(!object(file)||!object(file.stack))return null;
  const s=file.stack;

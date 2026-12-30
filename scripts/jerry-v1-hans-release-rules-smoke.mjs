@@ -27,10 +27,10 @@ await withPreview({},async(browser,base)=>{
    await view.getByRole('combobox',{name:'版本資料類別'}).selectOption('cards');
    await view.getByText('392 筆符合條件 · 卡片',{exact:true}).waitFor();
    const stack=view.getByRole('region',{name:'版本異●卡疊加戰力',exact:true});
-   await stack.getByText(/未登錄 V0\.38/).waitFor();
+   await stack.getByText(/未核對 V0\.38/).waitFor();
    await view.getByRole('button',{name:'HANS 先行參考',exact:true}).click();
    await view.getByText('492 筆符合條件 · 卡片',{exact:true}).waitFor();
-   await stack.getByText(/未登錄 V0\.38/).waitFor();
+   await stack.getByText(/未核對 V0\.38/).waitFor();
    await view.getByRole('button',{name:'歷史節點',exact:true}).click();
    await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.38.0');
    await stack.getByRole('combobox',{name:'疊加戰力卡片'}).waitFor();

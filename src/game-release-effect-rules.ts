@@ -7,7 +7,7 @@ const ids=[4693,4694,4695,4696,4697,4698,4699,4700,4701,4702,4703,4704,4705,4706
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e9;
 const positive=(x:unknown):x is number=>finite(x)&&x>0;
 export function hasReleaseCardCalculation(version:string,bundle:ReleaseBundle,id:number){
- return compareGameVersions(version,'0.35.0')>=0&&(ids as readonly number[]).includes(id)&&releaseCardEvidence(bundle,String(id)).levels.length>0;
+ return compareGameVersions(version,'0.35.0')>=0&&compareGameVersions(version,'0.38.0')<=0&&(ids as readonly number[]).includes(id)&&releaseCardEvidence(bundle,String(id)).levels.length>0;
 }
 /** An isolated reference calculation from a selected HANS snapshot.
  * Inputs name the exact source rank, homogeneous hypothetical copies and
@@ -149,7 +149,7 @@ function parseBonus(s:unknown){if(typeof s!=='string')return null;const match=/^
  * Actual drop eligibility or current role's inventory is not inferred. */
 export function releaseHellSetBonusExample(version:string,bundle:ReleaseBundle,counts:HellSetCounts):HellSetResult{
  const unknown=(reason:string):HellSetResult=>({status:'unknown',reason});
- if(compareGameVersions(version,'0.34.0')<0)return unknown('此節點尚無地獄套裝規則');
+ if(compareGameVersions(version,'0.34.0')<0||compareGameVersions(version,'0.38.0')>0)return unknown('此節點尚無已核對的地獄套裝獨立試算規則');
  const source=bundle['src/data/hans-gear-sets.json'];
  if(!isRecord(source)||!Array.isArray(source.sets)||!Array.isArray(source.hellCap))return unknown('此節點地獄套裝資料未核對');
  if(Object.keys(counts).length!==3||hellIds.some(id=>!Number.isSafeInteger(counts[id])||counts[id]<0||counts[id]>6)||hellIds.reduce((sum,id)=>sum+counts[id],0)>6)return unknown('請輸入三套各自符合地獄Ⅴ條件的件數，合計最多六個不同裝備部位');
