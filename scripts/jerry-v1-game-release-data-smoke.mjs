@@ -5,7 +5,7 @@ import {withPreview} from './preview-browser.mjs';
 const root='public/data/game-releases/';
 const index=JSON.parse(readFileSync(root+'index.json'));
 function catalog(version){const s=index.snapshots.find(s=>s.version===version);return JSON.parse(gunzipSync(readFileSync(root+s.packs.catalog.file)))['public/data/catalog.json'];}
-const older=catalog('0.28.35'),newer=catalog('0.38.0');
+const older=catalog('0.28.35'),newer=catalog('0.39.0');
 const newItem=newer.items.find(i=>!older.items.some(o=>o.id===i.id));
 assert.ok(newItem);
 await withPreview({},async(browser,base)=>{
@@ -31,7 +31,7 @@ await withPreview({},async(browser,base)=>{
    await view.getByRole('button',{name:new RegExp(newItem.name)}).first().waitFor();
    await view.getByRole('button',{name:new RegExp(newItem.name)}).first().click();
    await view.getByRole('region',{name:'版本資料明細',exact:true}).waitFor();
-   assert.match(await view.getByRole('region',{name:'版本資料明細',exact:true}).innerText(),/0\.38\.0/);
+   assert.match(await view.getByRole('region',{name:'版本資料明細',exact:true}).innerText(),/0\.39\.0/);
    await query.fill('');
    await view.getByRole('button',{name:'比較 Jerry／先行差異',exact:true}).click();
    const diff=view.getByRole('region',{name:'版本資料差異',exact:true});await diff.waitFor();
@@ -47,6 +47,14 @@ await withPreview({},async(browser,base)=>{
    assert.match(await view.locator('div.release-status').innerText(),/0\.37\.0/);
    await view.getByRole('combobox',{name:'版本資料類別'}).selectOption('cards');
    await view.getByText('482 筆符合條件 · 卡片',{exact:true}).waitFor();
+   await view.getByRole('button',{name:'HANS 先行參考',exact:true}).click();
+   await view.getByText('492 筆符合條件 · 卡片',{exact:true}).waitFor();
+   await query.fill('4604');await view.locator('.release-list').getByRole('button',{name:/闇答萊屍之靴/}).click();
+   await view.getByText('副本卡登錄；實際開放、掉落及兌換待遊戲確認。',{exact:true}).waitFor();
+   await cutoff.selectOption('0.38.0');
+   await view.getByRole('button',{name:'Jerry 對照版',exact:true}).click();
+   await view.getByText('0 筆符合條件 · 卡片',{exact:true}).waitFor();
+   await query.fill('');await view.getByText('482 筆符合條件 · 卡片',{exact:true}).waitFor();
    await view.getByRole('button',{name:'歷史節點',exact:true}).click();
    await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.28.35');
    await view.getByText('392 筆符合條件 · 卡片',{exact:true}).waitFor();

@@ -12,6 +12,10 @@ await withPreview({},async(browser,base)=>{
    await page.getByRole('button',{name:'查看遊戲版本資料',exact:true}).click();
    const view=page.getByRole('region',{name:'遊戲版本資料瀏覽',exact:true});
    await view.getByText('878 筆符合條件 · 裝備',{exact:true}).waitFor();
+   // RC20 audited mechanics are explicitly historical 0.38; 0.39 is reference-only.
+   await view.getByRole('button',{name:'歷史節點',exact:true}).click();
+   await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.38.0');
+   await view.getByText('878 筆符合條件 · 裝備',{exact:true}).waitFor();
    await view.getByText('此版本機制與獨立試算',{exact:true}).click();
    const gear=view.getByRole('region',{name:'版本裝備倍率',exact:true});
    await gear.getByText('地獄Ⅴ及 T11 裝備取得／升階',{exact:true}).click();

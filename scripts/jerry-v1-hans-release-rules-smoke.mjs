@@ -12,6 +12,11 @@ await withPreview({},async(browser,base)=>{
    await view.getByText('此版本機制與獨立試算',{exact:true}).click();
    const gear=view.getByRole('region',{name:'版本裝備倍率',exact:true});await gear.waitFor();
    const hell5=gear.getByRole('row').filter({has:page.getByRole('rowheader',{name:'地獄Ⅴ',exact:true})});await hell5.waitFor();
+   // Latest 0.39 data does not inherit 0.38's audited display multiplier.
+   assert.deepEqual(await hell5.getByRole('cell').allTextContents(),['1.65','待核','—','1.36']);
+   await view.getByRole('button',{name:'歷史節點',exact:true}).click();
+   await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.38.0');
+   await gear.getByText(/上游 0.37／0.38 詞綴顯示分支/).waitFor();
    assert.deepEqual(await hell5.getByRole('cell').allTextContents(),['1.65','2.3','1.13','1.36']);
    assert.match(await gear.innerText(),/主屬性 28、暴擊率 28\.589%/);
    await view.getByRole('button',{name:'歷史節點',exact:true}).click();
@@ -24,6 +29,10 @@ await withPreview({},async(browser,base)=>{
    const stack=view.getByRole('region',{name:'版本異●卡疊加戰力',exact:true});
    await stack.getByText(/未登錄 V0\.38/).waitFor();
    await view.getByRole('button',{name:'HANS 先行參考',exact:true}).click();
+   await view.getByText('492 筆符合條件 · 卡片',{exact:true}).waitFor();
+   await stack.getByText(/未登錄 V0\.38/).waitFor();
+   await view.getByRole('button',{name:'歷史節點',exact:true}).click();
+   await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.38.0');
    await stack.getByRole('combobox',{name:'疊加戰力卡片'}).waitFor();
    await stack.getByRole('combobox',{name:'疊加戰力卡片'}).selectOption('4699');
    await stack.getByRole('spinbutton',{name:'疊加卡張數'}).fill('9');
@@ -39,10 +48,14 @@ await withPreview({},async(browser,base)=>{
    // A formerly ordinary card with unchanged catalog row but new special
    // effect is visible in the HANS-only future-data filter.
    await view.getByRole('combobox',{name:'Jerry 對照分界'}).selectOption('0.34.0');
+   await view.getByRole('button',{name:'HANS 先行參考',exact:true}).click();
    await view.getByRole('button',{name:'只看分界後新增／變更',exact:true}).click();
    const query=view.getByRole('searchbox',{name:'查詢名稱或 ID'});
    await query.fill('4019');
    await view.locator('.release-list').getByRole('button',{name:/蜂兵卡片/}).waitFor();
+   await view.getByRole('button',{name:'顯示完整 HANS 版本',exact:true}).click();
+   await view.getByRole('button',{name:'歷史節點',exact:true}).click();
+   await view.getByRole('combobox',{name:'歷史維基節點'}).selectOption('0.38.0');
    await query.fill('4700');
    await view.locator('.release-list').getByRole('button',{name:/異●幽靈劍士卡片/}).click();
    await view.getByText('版本卡片特效與套裝',{exact:true}).click();
@@ -54,7 +67,7 @@ await withPreview({},async(browser,base)=>{
    await effect.getByText('所有傷害額外加成：180 %',{exact:true}).waitFor();
    await effect.getByRole('combobox',{name:'特效試算戰鬥模式'}).selectOption('pvp');
    await effect.getByText('所有傷害額外加成：90 %',{exact:true}).waitFor();
-   await query.fill('');await view.getByRole('button',{name:'顯示完整 HANS 版本',exact:true}).click();
+   await query.fill('');
    await view.getByRole('combobox',{name:'版本資料類別'}).selectOption('gearSets');
    await view.locator('.release-list').getByRole('button',{name:/黑龍冥騎套裝/}).click();
    const hellSets=view.getByRole('region',{name:'HANS 地獄套裝獨立試算'});
@@ -70,6 +83,7 @@ await withPreview({},async(browser,base)=>{
    const baseline=await page.evaluate(k=>localStorage.getItem(k),key);
    await page.getByText('HANS 先行：異●卡額外戰力',{exact:true}).click();
    const role=page.getByRole('region',{name:'HANS角色疊加戰力參考'});
+   await role.getByText(/來源 HANS 0\.38\.0 已核對疊加表/).waitFor();
    await role.getByText(/目前未插入此來源/).waitFor();
    await role.getByText('先行卡片假設試插（不改原配裝）',{exact:true}).click();
    await role.getByRole('spinbutton',{name:'異●瘋兔假設張數',exact:true}).fill('2');

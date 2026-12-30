@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {exactRelease,loadReleaseIndex,loadReleasePack,type ReleaseBundle,type GameReleaseSnapshot} from './game-release-data';
+import {loadReleaseIndex,loadReleasePack,type ReleaseBundle,type GameReleaseSnapshot} from './game-release-data';
 import {frozenJerryReference} from './jerry-reference-checkpoint';
 import {releaseRoleStackPreview,releaseStackCards} from './game-release-rules';
 
@@ -7,7 +7,7 @@ export function HansRoleStackPreview({cardIds,crit,unresolved}:{cardIds:readonly
  const [trial,setTrial]=useState<Record<number,number>>({});
  const [open,setOpen]=useState(false),[source,setSource]=useState<{snapshot:GameReleaseSnapshot;bundle:ReleaseBundle}|null>(null),[failed,setFailed]=useState(false);
  useEffect(()=>{if(!open||source)return;let live=true;
-  loadReleaseIndex().then(index=>{const snap=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1'?frozenJerryReference(index):exactRelease(index,index.latestReference);if(!snap)throw Error('No reference');return loadReleasePack(snap,'mechanics').then(bundle=>({snapshot:snap,bundle}))})
+  loadReleaseIndex().then(index=>{const snap=frozenJerryReference(index);if(!snap)throw Error('No reference');return loadReleasePack(snap,'mechanics').then(bundle=>({snapshot:snap,bundle}))})
    .then(value=>{if(live)setSource(value)}).catch(()=>{if(live)setFailed(true)});
   return()=>{live=false};
  },[open,source]);
@@ -18,6 +18,7 @@ export function HansRoleStackPreview({cardIds,crit,unresolved}:{cardIds:readonly
  {open&&<section aria-label="HANS角色疊加戰力參考">
   <p>使用目前方案已插的精確卡片、現有角色模型的原始暴擊率；即時重算額外 GS，不加到 Jerry 總 GS、不改傷害、實際配裝或卡冊。</p>
   {failed?<p role="alert">資料暫時無法載入。</p>:!source?<p role="status">讀取卡片資料…</p>:!result?<p>有無法識別的插槽、暴擊率或公式來源，未提供額外 GS。</p>:<>
+   <p>來源 HANS {source.snapshot.version} 已核對疊加表（不等於最新預覽規則）</p>
    <p>角色暴擊率 {crit.toLocaleString('zh-TW',{maximumFractionDigits:2})}%</p>
    {result.unresolvedVariants.length>0&&<p role="status">有 {result.unresolvedVariants.length} 個可能相關的副本變體 ID 尚無同版疊加適用證據，總額待核。</p>}
    {result.rows.length===0?<p>目前未插入此來源的六張精確異●卡，不由同名、其他版本或庫存推定。</p>:<>
