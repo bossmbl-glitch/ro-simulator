@@ -1,0 +1,12 @@
+{
+  "source": {"url":"https://ro-hans-calculator.pages.dev/#damage","checkedAt":"2026-12-30","pageRevision":"9d8e1fac3179","advertisedAnnouncement":"V0.39.0","displayedComparison":"V0.37.0","scope":"Public third-party estimate, expedition/normal enemy/Lv1/default other conditions; not JERRY or actual game DPS."},
+  "cases":[
+    {"job":"rune_knight","skill":"ignition_break","kind":"melee","base":78,"normalHit":98.28,"normalFactor":1.26,"totalIfAllHit":98.28,"hitCount":1,"notes":"UI manually tested power100,200; base adjustment already included."},
+    {"job":"rune_knight","skill":"pierce","kind":"melee","base":68,"normalHit":68,"normalFactor":1,"notes":"Ancestor skill while Rune Knight selected; actual hit count not assumed."},
+    {"job":"hunter","skill":"blitz_beat","kind":"ranged","base":33,"normalHit":52.14,"normalFactor":1.58,"canCrit":true,"notes":"Extra surrounding/dive variants excluded. 500% power ×2 damage ×3 crit => normal521.4, critical1564.2."},
+    {"job":"hunter","skill":"claymore_trap","kind":"ranged","base":69,"normalHit":100,"normalFactor":1.449275,"notes":"Timed blast is separate; not included."},
+    {"job":"hunter","skill":"beast_strafing","kind":"ranged","base":75,"normalHit":75,"normalFactor":1,"notes":"Default observed hit."},
+    {"job":"ranger","skill":"arrow_storm","kind":"ranged","base":23,"normalHit":56.12,"normalFactor":2.44,"hitCount":3,"totalIfAllHit":168.36,"notes":"Three hits if all land; excludes additional triggers."},
+    {"job":"warlock","skill":"comet","kind":"magic","base":391,"normalHit":582.59,"normalFactor":1.49,"notes":"UI Lv30 3961.61, initial reference restricted to Lv1."}
+  ]
+}

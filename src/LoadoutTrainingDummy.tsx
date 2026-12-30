@@ -31,6 +31,9 @@ import type {loadoutTalentEffects} from './loadout-talents';
 import type {GearSkillBonus} from './job-skill-bonuses';
 import {currentDummySkills} from './current-dummy-skill';
 import {CurrentDummySkill} from './CurrentDummySkill';
+import {AdvancedSignatureReference} from './AdvancedSignatureReference';
+import {AllJobSkillReference} from './AllJobSkillReference';
+import {HansCalculatorHitPreview} from './HansCalculatorHitPreview';
 import DummyTrialWorkbench,{trialPlacement} from './DummyTrialWorkbench';
 import {localizedSkillName} from './skills';
 
@@ -128,18 +131,25 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
  useEffect(()=>{restorePreferences(savedPreferences??defaultDummyPreferences);},[previewProfile,savedPreferences]);
  useEffect(()=>{setPreferenceMessage('');},[previewProfile]);
 
+ // Group the picker by canonical base card ID, but keep the exact registered
+ // variant/lap/plus key and its own effects, metrics and GS intact.
  const cardsWithEffects=useMemo(()=>{
   const byCard=new Map<string,CardOption[]>();
+  if(!Number.isSafeInteger(cardStep)||cardStep<=0)return [];
   for(const option of options) {
-   const id=String(option.card.id);
+   const id=String(option.card.id%cardStep);
    const versions=byCard.get(id)??[];
    versions.push(option);
    byCard.set(id,versions);
   }
-  return [...byCard].sort(([,a],[,b])=>a[0].card.name.localeCompare(b[0].card.name,'zh-TW'));
- },[options]);
+  for(const versions of byCard.values())versions.sort((a,b)=>
+   Number(!!a.card.raidVariant)-Number(!!b.card.raidVariant)||
+   (a.card.raidDifficulty??0)-(b.card.raidDifficulty??0)||
+   (a.lap??(a.plus?99:0))-(b.lap??(b.plus?99:0))||a.plus-b.plus||a.key.localeCompare(b.key,'en',{numeric:true}));
+  return [...byCard].sort(([idA,a],[idB,b])=>a[0].card.name.localeCompare(b[0].card.name,'zh-TW')||Number(idA)-Number(idB));
+ },[options,cardStep]);
  const trialVersions=cardsWithEffects.find(([id])=>id===trialId)?.[1]??[];
- const trial=trialVersions.find(option=>option.key===trialKey)??trialVersions.find(option=>option.lap===6)??trialVersions[0];
+ const trial=trialVersions.find(option=>option.key===trialKey);
  const placement=trialPlacement(slots,trial,replacement);
  const replacementSlot=placement?.slot;
  const equipped=slots.flatMap(slot=>slot.current?[slot.current]:[]);
@@ -333,7 +343,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
     <div className="dummy-workbench-settings">
      <h3 className="dummy-workbench-heading">01　試算設定</h3>
   {skillCatalogError?<p role="alert">技能圖鑑載入失敗，暫停角色技能模型。</p>:!skillLinkage?<p role="status">正在核對角色技能…</p>:<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={true}/>}
-  {chosenSkill&&<><label className="dummy-check dummy-advanced-third-toggle"><input type="checkbox" checked={advancedThird} onChange={e=>setAdvancedThird(e.target.checked)}/><span>是否進階三轉</span></label>{advancedThird&&<p className="loadout-effects">本次尚無已核對的進階三轉係數；不自動套用未確認倍率。</p>}</>}
+  {chosenSkill&&<><label className="dummy-check dummy-advanced-third-toggle"><input type="checkbox" checked={advancedThird} onChange={e=>setAdvancedThird(e.target.checked)}/><span>是否進階三轉</span></label>{advancedThird&&<AdvancedSignatureReference job={job} skill={chosenSkill}/>}</>}
   {isCutter&&<>  <p className="loadout-effects">迴旋斬配裝推估（非實戰）。</p>
   <p data-level-source={levelSource}>技能等級 Lv.{skillLevel}（預設 1）</p>
   <div className="dummy-box dummy-scene-card">
@@ -372,6 +382,8 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
    {!isCutter&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<Suspense fallback={<p>載入技能試算…</p>}><ObservedSkill key={JSON.stringify([previewProfile,job,weaponKey,cardStep,equipped.map(c=>c.key),panel,chosenSkill,modelMode])}
      job={job} records={records} equippedSlots={slots.flatMap(slot=>slot.current?[{slotId:slot.id,card:slot.current}]:[])} captureIdentity={observedCaptureIdentity} catalog={skillCatalog} catalogError={skillCatalogError} skillRows={skillLinkage?.rows??[]} selectedSkill={chosenSkill} onSkill={selectSkill} cards={equipped} cardStep={cardStep} panel={panel} selected={selected} saveSnapshot={saveSnapshot} modelMode={modelMode} onCoverage={captureCoverage}/></Suspense>}
 
+   {modelMode!=='jerry'&&skillCatalog&&chosenRow&&!chosenRow.blocked&&previewProfile!==null&&<HansCalculatorHitPreview catalog={skillCatalog} job={job} skill={chosenSkill} panel={panel} skillBonus={chosenRow.bonus?.value??0}/>}
+   {skillCatalog&&chosenRow&&<AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/>}
    {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary><CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
 
    {isCutter&&<>
@@ -507,7 +519,7 @@ export default function LoadoutTrainingDummy({records,previewProfile,job,cardSte
   </section>
   <section role="tabpanel" aria-labelledby="dummy-tab-trial" id="dummy-panel-trial" hidden={tab!=='trial'}>
    <DummyTrialWorkbench cardGroups={cardsWithEffects} cardId={trialId} card={trial} versions={trialVersions} slots={slots} slotId={replacementSlot?.id??''}
-    onCard={id=>{setTrialId(id);setTrialKey('');setReplacement('');setShowPreview(true);captureCoverage(null)}}
+    onCard={id=>{const variants=cardsWithEffects.find(([base])=>base===id)?.[1]??[];const initial=variants.find(option=>!option.card.raidVariant&&option.lap===6)??variants.find(option=>!!option.card.raidVariant&&option.card.raidDifficulty===0&&option.plus===0)??variants[0];setTrialId(id);setTrialKey(initial?.key??'');setReplacement('');setShowPreview(true);captureCoverage(null)}}
     onVersion={key=>{setTrialKey(key);setReplacement('');captureCoverage(null)}}
     onSlot={id=>{setReplacement(id);captureCoverage(null)}} onClear={()=>{setTrialId('');setTrialKey('');setReplacement('');captureCoverage(null)}}
     onScene={()=>{setTrialId('');setTrialKey('');setReplacement('');setTab('report')}} sceneLabel={`${mode==='raid'?'團本':'一般遠征'} · ${seconds} 秒 · ${size} 目標${chosenRow?.skill?' · '+localizedSkillName(chosenRow.skill):''}`}

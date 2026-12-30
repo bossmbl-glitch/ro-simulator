@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
 import {dummyCompare,chooseDummyTrial,openDummyDetails} from './dummy-acceptance-helpers.mjs';
+import catalog from '../public/data/catalog.json' with {type:'json'};
+import {catalogCardVariants} from '../src/card-ranking.ts';
+import {cardOptions} from '../src/card-loadout.ts';
 
 // RC14 layout regression: compare actual data with exact side-specific conditions;
 // no role/profile/inventory writes from trial view. All values are synthetic.
@@ -20,6 +23,37 @@ await withPreview({},async(browser,base)=>{
    },storageKey);
    await page.reload({waitUntil:'networkidle'});
    await dummyCompare(dummy);const before=await page.evaluate(k=>localStorage.getItem(k),storageKey);
+   // One canonical option for mixed normal/raid and raid-only cards. Compare
+   // every available exact key and its own GS/effects against the real catalog.
+   const actualOptions=cardOptions(catalogCardVariants(catalog.cards,catalog.lapRules),catalog.lapRules,'guillotine_cross');
+   await dummy.getByRole('tab',{name:'試用卡片',exact:true}).click();
+   const cardPicker=dummy.getByRole('combobox',{name:'試用卡片',exact:true});
+   const versionPicker=dummy.getByRole('combobox',{name:'試用卡片階級',exact:true});
+   for(const id of [4143,4145]){
+    const variants=actualOptions.filter(option=>option.card.id%catalog.lapRules.cardStep===id);
+    assert.ok(variants.length>7);
+    await dummy.getByRole('searchbox',{name:'搜尋卡片',exact:true}).fill(variants[0].card.name);
+    const baseOptions=await cardPicker.locator('option').evaluateAll(nodes=>nodes.map(node=>node.value));
+    assert.deepEqual(baseOptions,['',String(id)],'only one base option, no duplicated raid names');
+    await cardPicker.selectOption(String(id));
+    const displayed=await versionPicker.locator('option').evaluateAll(nodes=>nodes.filter(node=>node.value).map(node=>[node.value,node.textContent]));
+    assert.deepEqual(displayed.map(([key])=>key).sort(),variants.map(option=>option.key).sort(),'all exact original keys retained');
+    assert.equal(new Set(displayed.map(([key])=>key)).size,displayed.length);
+    for(const variant of variants){
+     const label=displayed.find(([key])=>key===variant.key)[1];
+     assert.ok(label.includes(variant.card.raidVariant?'副本卡':'一般卡'));
+     assert.ok(label.includes(variant.version));
+     assert.ok(label.includes(variant.gs==null?'GS 待確認':'GS '+variant.gs.toLocaleString('zh-TW')));
+    }
+    for(const variant of [variants.find(option=>option.card.raidDifficulty===0&&option.plus===0),variants.find(option=>option.card.raidDifficulty===1&&option.plus===0),variants.find(option=>option.card.raidDifficulty===0&&option.plus===1)].filter(Boolean)){
+     await versionPicker.selectOption(variant.key);
+     assert.equal(await versionPicker.inputValue(),variant.key);
+     const preview=dummy.getByRole('region',{name:'試用卡片效果',exact:true});
+     for(const line of variant.special)assert.ok((await preview.innerText()).includes(line),'variant-specific effect text must remain exact');
+     assert.equal(await dummy.getByRole('combobox',{name:'試用孔位',exact:true}).count()===0||await dummy.getByRole('combobox',{name:'試用孔位',exact:true}).inputValue()==='',true);
+    }
+    await dummy.getByRole('button',{name:'清除試用',exact:true}).click();
+   }
    await chooseDummyTrial(dummy,'4238',{slotId:'accessory-left:1',mode:'insert'});
    const compare=dummy.getByRole('region',{name:'v2 試卡唯讀比較',exact:true});
    await compare.waitFor();

@@ -36,3 +36,19 @@
  .dummy-acceptance .dummy-observed-workspace .dummy-observed-settings,.dummy-acceptance .dummy-observed-workspace .dummy-observed-results {border:0;padding:.35rem}
  .dummy-acceptance .dummy-observed-workspace .dummy-manual-calibration details {padding:.45rem 0;border:0;background:transparent}
 }
+
+/* Skill learning status is visible without relying on the native OS menu colors. */
+.dummy-acceptance .dummy-readable-skill-picker [data-skill-status="learned"] {--skill-state-ink:#9bddb4;--skill-state-edge:#4e9b72;--skill-state-wash:#254336}
+.dummy-acceptance .dummy-readable-skill-picker [data-skill-status="pending"] {--skill-state-ink:#ebc293;--skill-state-edge:#a07e59;--skill-state-wash:#473c31}
+.dummy-acceptance .dummy-readable-skill-picker [data-skill-status="unlearned"] {--skill-state-ink:#bfc4ca;--skill-state-edge:#7e8996;--skill-state-wash:#353c46}
+.dummy-acceptance .dummy-readable-skill-picker [data-skill-status="conflict"] {--skill-state-ink:#ffc1af;--skill-state-edge:#ba796b;--skill-state-wash:#4d3331}
+.dummy-acceptance .dummy-readable-skill-picker .dummy-skill-label {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.dummy-acceptance .dummy-readable-skill-picker .dummy-skill-status {color:var(--skill-state-ink);background:var(--skill-state-wash);border:1px solid var(--skill-state-edge);border-radius:5px;padding:.2rem .45rem;font-size:.85rem;font-weight:600;line-height:1.35}
+.dummy-acceptance .dummy-readable-skill-picker select[data-skill-status] {color:var(--skill-state-ink);border-color:var(--skill-state-edge)}
+.dummy-acceptance .dummy-readable-skill-picker select:focus-visible {outline:2px solid var(--dummy-accent);outline-offset:2px}
+.dummy-acceptance .dummy-readable-skill-picker select option,.dummy-acceptance .dummy-readable-skill-picker select optgroup {color:var(--skill-state-ink,var(--dummy-text));background:var(--dummy-field);font-size:1rem}
+.dummy-acceptance .dummy-readable-skill-picker select option:disabled {color:var(--skill-state-ink,var(--dummy-muted))}
+.dummy-acceptance .dummy-readable-skill-picker .dummy-skill-status-accessible {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media (forced-colors:active){
+ .dummy-acceptance .dummy-readable-skill-picker .dummy-skill-status,.dummy-acceptance .dummy-readable-skill-picker select[data-skill-status]{color:ButtonText;border-color:ButtonText;background:Canvas}
+}

@@ -17,12 +17,15 @@ html[data-jerry-theme="dusk"] {
  --wiki-selected:#354c5d;
  --wiki-focus:#e0c693;
  --wiki-panel:var(--wiki-surface);
- --jerry-heading:#e0c693;
+ --jerry-heading:#d8c9b0;
  --jerry-value:#9fd3f5;
  --jerry-gs:var(--jerry-value);
  --jerry-header:#2d3d4b;
  --jerry-hover:#304451;
  --jerry-success:#a6c9ac;
+ --jerry-success-soft:#32453d;
+ --jerry-success-border:#7caa88;
+ --jerry-locked:#82919d;
  --jerry-danger:#edaba6;
  --jerry-warning:#e0c693;
  --wiki-pending:#e0c693;
@@ -33,7 +36,7 @@ html[data-jerry-theme="dusk"] {
 }
 html[data-jerry-theme="dusk"] body {color:var(--wiki-text);background:var(--wiki-bg)}
 
-/* Headings only use warm gold. Inline labels / names remain neutral. */
+/* Headings use warm neutral rather than saturated gold. Inline labels / names remain neutral. */
 html[data-jerry-theme="dusk"] :is(h1,h2,h3,h4,h5,h6,.sheet-section,.tg-tree-title,.sk-group-title,.brand-names strong) {color:var(--jerry-heading)}
 html[data-jerry-theme="dusk"] :is(h1,h2,h3,h4,h5,h6) small {color:var(--wiki-muted)}
 html[data-jerry-theme="dusk"] :is(.result-main,.result-main strong,.compact-copy b,.loot-copy b,.sk-name,.tg-path-list span,.loadout-picker-effects) {color:var(--wiki-text)}
@@ -60,7 +63,7 @@ html[data-jerry-theme="dusk"] :is(.tg-game) {
  --tg-subtle:var(--wiki-subtle);
  --tg-warning:var(--jerry-warning);
 }
-html[data-jerry-theme="dusk"] :is(.tg-summary>div span,.tg-summary b small,.tg-detail p,.sk-route-current,.sk-base-current strong,.sk-facts span,.sk-matching-jobs>strong,.tg-career-stage>button,.tg-career-stage>button span,.tg-job.active,.tg-third.active) {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.tg-summary>div span,.tg-summary b small,.tg-detail p,.sk-route-current,.sk-base-current strong,.sk-matching-jobs>strong,.tg-career-stage>button,.tg-career-stage>button span,.tg-job.active,.tg-third.active) {color:var(--wiki-text)}
 html[data-jerry-theme="dusk"] :is(.tg-feedback) {background-color:var(--wiki-selected);color:var(--wiki-text)}
 html[data-jerry-theme="dusk"] :is(.tg-condition,.tg-base-note,.tg-branch-locked-label,.tg-dev-tag) {color:var(--jerry-warning)}
 html[data-jerry-theme="dusk"] :is(.tg-error) {color:var(--jerry-danger);background-color:var(--jerry-danger-soft)}
@@ -150,7 +153,7 @@ html[data-jerry-theme="dusk"] :is(.card-result .result-main strong,.card-result-
 }
 html[data-jerry-theme="dusk"] :is(.card-result .result-main strong,.card-result-effects) {overflow:visible}
 html[data-jerry-theme="dusk"] .card-result .result-main {min-width:0}
-/* Only the current/selected card needs a gold name; other card choices
+/* Only the current/selected card needs a warm neutral name; other card choices
    use the same neutral reading colour as the catalog. */
 html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-option:not([aria-pressed=true]) strong {color:var(--wiki-text)}
 html[data-jerry-theme="dusk"] .loadout-panel-side .loadout-option[aria-pressed=true] strong,
@@ -166,3 +169,60 @@ html[data-jerry-theme="dusk"] :is(.equipment-comparison-scroll,.comparison-table
 .jerry-compact-number {white-space:nowrap;font-variant-numeric:tabular-nums;display:inline-block;max-width:100%}
 .dummy-acceptance .dummy-workbench-settings label.dummy-advanced-third-toggle {display:flex;align-items:center;justify-content:flex-start;gap:.55rem;width:fit-content;max-width:100%;margin:.65rem 0;white-space:normal;cursor:pointer}
 .dummy-acceptance .dummy-workbench-settings label.dummy-advanced-third-toggle input[type=checkbox] {width:1.15rem;min-width:1.15rem;height:1.15rem;margin:0;flex:0 0 auto;accent-color:var(--wiki-accent)}
+
+/* RC21: semantic details with older local overrides. A highlighted value uses
+   blue; learning is green, selection is blue, unmet requirements use amber.
+   Official icons and item-rarity marks remain unchanged. */
+html[data-jerry-theme="dusk"] :is(.stage-boss-time,.stage-run-length,.difficulty-affix-values dd,.difficulty-affix-group h4 span,.skill-affix-meta,.loadout-gear-affixes input[type=number],.card-growth-values strong) {
+ color:var(--jerry-value);font-variant-numeric:tabular-nums;
+}
+html[data-jerry-theme="dusk"] .sk-detail .sk-facts span {
+ color:var(--jerry-value);background:var(--wiki-raised);border:1px solid var(--wiki-border);font-variant-numeric:tabular-nums;
+}
+html[data-jerry-theme="dusk"] :is(.affix-order-title strong,.skill-affix-tier-title strong,.sk-description>b,.loadout-gear-affixes legend) {color:var(--jerry-heading)}
+html[data-jerry-theme="dusk"] :is(.affix-slots li,.affix-slots li[data-kind="攻擊類"],.affix-slots li[data-kind="防禦類"],.affix-slots li[data-kind="技能傷害"]) {
+ background:var(--wiki-surface);border-color:var(--wiki-border);color:var(--wiki-text);
+}
+html[data-jerry-theme="dusk"] :is(.affix-slots li b,.affix-slots li[data-kind="攻擊類"] b,.affix-slots li[data-kind="防禦類"] b,.affix-slots li[data-kind="技能傷害"] b) {
+ background:var(--wiki-selected);color:var(--jerry-value);
+}
+html[data-jerry-theme="dusk"] :is(.card-result-rank,.card-score-overview strong,.card-version-price strong) {color:var(--jerry-value);font-variant-numeric:tabular-nums}
+html[data-jerry-theme="dusk"] .card-result[aria-current=true] .card-result-rank {color:var(--jerry-value)}
+html[data-jerry-theme="dusk"] .card-result-effects {color:var(--wiki-text);word-break:normal;overflow-wrap:anywhere}
+
+/* A hovered/keyboard-active listbox option and the selected option have
+   distinct fills, and a combined active/selected row keeps its selection. */
+html[data-jerry-theme="dusk"] .select-menu-option.is-active {
+ background:var(--jerry-hover);color:var(--wiki-text);box-shadow:inset 0 0 0 1px var(--wiki-accent);
+}
+html[data-jerry-theme="dusk"] .select-menu-option.is-selected,
+html[data-jerry-theme="dusk"] .select-menu-option.is-selected.is-active {
+ background:var(--wiki-selected);color:var(--wiki-text);
+}
+html[data-jerry-theme="dusk"] .select-menu-option.is-selected svg {color:var(--jerry-value)}
+html[data-jerry-theme="dusk"] .select-menu-option.is-selected.is-active {box-shadow:inset 0 0 0 2px var(--wiki-accent)}
+
+html[data-jerry-theme="dusk"] .tg-board {background:var(--wiki-bg)}
+html[data-jerry-theme="dusk"] .tg-board .tg-edge {stroke:var(--wiki-border);opacity:1}
+html[data-jerry-theme="dusk"] .tg-board .tg-edge.lit {stroke:var(--jerry-success);opacity:1}
+html[data-jerry-theme="dusk"] .tg-board .tg-node>.tg-icon {background:var(--wiki-raised);border-color:var(--wiki-border);box-shadow:none;color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] .tg-board .tg-node>.tg-icon.tg-icon-active {outline-color:transparent}
+html[data-jerry-theme="dusk"] .tg-board .tg-node .tg-rank {background:var(--wiki-bg);color:var(--wiki-muted);border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-node-locked>.tg-icon {filter:grayscale(.7);opacity:.55;border-color:var(--wiki-border)}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-node-locked .tg-rank {color:var(--jerry-locked);background:var(--wiki-bg)}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-learnable:not(.tg-taken)>.tg-icon {border-color:var(--wiki-accent);border-style:dashed;color:var(--jerry-value)}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-taken>.tg-icon {
+ border-color:var(--jerry-success-border);border-style:solid;background:var(--jerry-success-soft);color:var(--jerry-success);
+ box-shadow:0 0 0 2px var(--jerry-success-border);opacity:1;filter:none;
+}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-taken .tg-rank {
+ color:var(--jerry-success);background:var(--jerry-success-soft);border-color:var(--jerry-success-border);
+}
+html[data-jerry-theme="dusk"] .tg-board .tg-node.tg-selected>.tg-icon {outline:3px solid var(--wiki-accent);outline-offset:3px}
+html[data-jerry-theme="dusk"] .tg-board .tg-node:focus-visible>.tg-icon {outline:3px solid var(--wiki-focus);outline-offset:3px}
+html[data-jerry-theme="dusk"] .tg-detail-actions button:last-child,
+html[data-jerry-theme="dusk"] .tg-action.tg-primary {
+ background:var(--wiki-selected);color:var(--wiki-text);border-color:var(--wiki-accent);
+}
+html[data-jerry-theme="dusk"] :is(.tg-career-stage.active>button strong,.tg-mobile-tabs button.active small,.tg-job.active,.tg-third.active) {color:var(--wiki-text)}
+html[data-jerry-theme="dusk"] :is(.tg-condition,.tg-base-note,.tg-branch-locked-label,.tg-dev-tag) {border-color:var(--wiki-pending-border);background:var(--wiki-pending-soft);color:var(--jerry-warning)}

@@ -15,7 +15,7 @@ function contrast(fg,bg){
  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
 }
 test('RC19 approved dusk semantic tokens are distinct and readable on every general surface',()=>{
- assert.deepEqual(['--wiki-bg','--wiki-surface','--wiki-raised','--wiki-selected','--wiki-text','--jerry-heading','--jerry-value','--wiki-muted'].map(k=>tokens[k]),['#1b2530','#24323f','#2d3d4b','#354c5d','#c5cbd0','#e0c693','#9fd3f5','#a4b0ba']);
+ assert.deepEqual(['--wiki-bg','--wiki-surface','--wiki-raised','--wiki-selected','--wiki-text','--jerry-heading','--jerry-value','--wiki-muted'].map(k=>tokens[k]),['#1b2530','#24323f','#2d3d4b','#354c5d','#c5cbd0','#d8c9b0','#9fd3f5','#a4b0ba']);
  const surfaces=['--wiki-bg','--wiki-surface','--wiki-raised','--wiki-field','--jerry-hover'];
  for(const fg of ['--wiki-text','--wiki-muted','--jerry-heading','--jerry-value','--jerry-success','--jerry-danger','--wiki-accent']){
   for(const bg of surfaces)assert.ok(contrast(fg,bg)>=4.5,fg+' on '+bg+' = '+contrast(fg,bg));
@@ -41,4 +41,16 @@ test('comparison directions preserve zero, positive, negative and unknown withou
  assert.equal(numericDirection(NaN),'unknown');
  assert.equal(numericDirection(Infinity),'unknown');
  assert.equal(numericDirection(0),'equal');
+});
+test('RC21 warm neutral headings, learning-green and subdued warning roles are separate',()=>{
+ assert.notEqual(tokens['--jerry-heading'],tokens['--jerry-warning']);
+ assert.notEqual(tokens['--jerry-success'],tokens['--jerry-value']);
+ assert.ok(contrast('--jerry-success','--jerry-success-soft')>=4.5);
+ assert.ok(contrast('--jerry-success-border','--jerry-success-soft')>=3);
+ assert.ok(contrast('--jerry-warning','--wiki-pending-soft')>=4.5);
+ assert.ok(contrast('--jerry-locked','--wiki-bg')>=4.5);
+ assert.match(css,/\.tg-node\.tg-taken \.tg-rank\s*\{\s*color:var\(--jerry-success\)/);
+ assert.match(css,/\.tg-edge\.lit\s*\{stroke:var\(--jerry-success\)/);
+ assert.match(css,/\.select-menu-option\.is-active\s*\{\s*background:var\(--jerry-hover\)/);
+ assert.match(css,/\.select-menu-option\.is-selected\.is-active\s*\{\s*background:var\(--wiki-selected\)/);
 });

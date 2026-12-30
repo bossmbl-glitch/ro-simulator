@@ -23,6 +23,14 @@ await withPreview({},async(browser,base)=>{
    assert.match(await current.innerText(),/Lv\.1/);assert.doesNotMatch(await current.innerText(),/Lv\.0|矛盾/);
    assert.equal(await chooser.locator('option[value="cross_ripper_slasher"]').isDisabled(),true);
    assert.equal(await chooser.locator('option[value="rolling_cutter"]').isDisabled(),false);
+   assert.equal(await chooser.locator('optgroup[label="已選學習"] option[value="rolling_cutter"]').count(),1);
+   assert.equal(await chooser.locator('optgroup[label="未選學習"] option[value="cross_ripper_slasher"]').count(),1);
+   assert.match(await chooser.locator('option[value="rolling_cutter"]').innerText(),/^✓ /);
+   assert.match(await chooser.locator('option[value="cross_ripper_slasher"]').innerText(),/^○ /);
+   const learned=role.locator('.dummy-skill-status[data-skill-status="learned"]');
+   assert.equal(await learned.innerText(),'✓ 已選學習');
+   assert.equal(await learned.isVisible(),true);
+   assert.notEqual(await chooser.locator('option[value="rolling_cutter"]').evaluate(e=>getComputedStyle(e).color),await chooser.locator('option[value="cross_ripper_slasher"]').evaluate(e=>getComputedStyle(e).color));
    assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).draft.recordedSkillLevels.guillotine_cross.rolling_cutter,storage),0);
    await openDummyManagement(page);
    await page.getByRole('combobox',{name:'配裝職業',exact:true}).selectOption('mage');

@@ -25,6 +25,7 @@ export type DummyTrialWorkbenchProps={
  results?:ReactNode;
 };
 
+const versionLabel=(version:CardOption)=>`${version.card.raidVariant?'副本卡':'一般卡'} · ${version.version} · ${version.gs==null?'GS 待確認':'GS '+version.gs.toLocaleString('zh-TW')}`;
 const isPlacementMode=(slot:FitSlot,mode:PlacementMode)=>mode==='replace'?!!slot.current:!slot.current;
 
 function WaitingComparison(){
@@ -44,7 +45,7 @@ export default function DummyTrialWorkbench({cardGroups,cardId,card,versions,slo
  const [preferredPart,setPreferredPart]=useState('');
  const queryText=query.trim().toLocaleLowerCase('zh-TW');
  const matching=useMemo(()=>cardGroups.filter(([id,options])=>id===cardId||!queryText||
-  options.some(option=>[option.name,option.card.name,...option.special,...option.lines].some(text=>text.toLocaleLowerCase('zh-TW').includes(queryText)))),
+  options.some(option=>[option.name,option.card.name,option.version,...option.card.nameAliases??[],...option.special,...option.lines].some(text=>text.toLocaleLowerCase('zh-TW').includes(queryText)))),
   [cardGroups,cardId,queryText]);
  const available=legalTrialSlots(slots,card);
  const selected=available.find(slot=>slot.id===slotId);
@@ -79,12 +80,14 @@ export default function DummyTrialWorkbench({cardGroups,cardId,card,versions,slo
      <option value="">請選擇卡片</option>{matching.map(([id,versions])=>versions[0]&&<option value={id} key={id}>{versions[0].card.name}</option>)}
     </select></label>
     {!matching.length&&<p role="status" className="dummy-trial-help">沒有符合搜尋的卡片。</p>}
+    {!!versions.length&&<label>版本<select aria-label="試用卡片階級" value={card?.key??''} onChange={event=>{resetPlacement();onVersion(event.target.value)}}>
+      <option value="" disabled>請選擇卡片版本</option>
+      {versions.map(version=><option key={version.key} value={version.key}>{versionLabel(version)}</option>)}
+     </select></label>}
     {card&&<>
-     <label>版本<select aria-label="試用卡片階級" value={card.key} onChange={event=>onVersion(event.target.value)}>
-      {versions.map(version=><option key={version.key} value={version.key}>{version.name} · {version.version}</option>)}
-     </select></label>
      <section className="dummy-trial-card-preview" aria-label="試用卡片效果">
-      <h4>卡片效果</h4>
+      <h4>卡片效果</h4><p className="dummy-trial-help">{versionLabel(card)}</p>
+      {card.card.raidVariant&&card.plus>0&&<p className="dummy-trial-help">副本＋值的效果與 GS 為試算。</p>}
       {card.special.length>0?<ul>{card.special.map((line,index)=><li key={index}>{line}</li>)}</ul>:<p>此卡沒有獨立觸發特效，仍可能透過面板能力影響傷害。</p>}
       {otherLines.length>0&&<details><summary>查看卡片能力</summary><ul>{otherLines.map((line,index)=><li key={index}>{line}</li>)}</ul></details>}
       {evidence&&<details><summary>進階：來源與限制</summary>{evidence}</details>}
@@ -106,8 +109,8 @@ export default function DummyTrialWorkbench({cardGroups,cardId,card,versions,slo
        <option value="">請選擇孔位</option>{holes.map(slot=><option key={slot.id} value={slot.id}>{trialSocketLabel(slot)}</option>)}
       </select></label>
       {selected&&<div className="dummy-trial-card-preview dummy-trial-change" aria-label="卡片替換前後">
-       <span>原卡片</span><p>{selected.current?.name??'空孔位'}</p>
-       <p className="dummy-trial-arrow">↓ {selected.current?'換成':'插入'} {card.name}</p>
+       <span>原卡片</span><p>{selected.current?selected.current.name+' · '+versionLabel(selected.current):'空孔位'}</p>
+       <p className="dummy-trial-arrow">↓ {selected.current?'換成':'插入'} {card.name} · {versionLabel(card)}</p>
       </div>}
       <p className="dummy-trial-help">只列出目前可使用的孔位，不開新孔，也不超出裝備上限。</p>
      </>}
