@@ -81,3 +81,29 @@ test('H5 exact version and fixed gear rules, full/mixed eligible set counts',()=
  assert.equal(mixed.bonuses.find(x=>x.name==='減傷').raw,7);
  assert.equal(mixed.bonuses.find(x=>x.name==='減傷').applied,5);
 });
+
+test('HANS 0.35+ new cards are reference-only with exact mode/stack bounds',()=>{
+ const one=(id,opts={})=>ex(id,{rankIndex:1,...opts});
+ const row=(r,label)=>r.rows.find(x=>x.label===label).value;
+ const delay=(n,mode='ordinary')=>row(one(4693,{copies:n,mode}),'傷害延遲比例');
+ near(delay(5),90);near(delay(6),100);near(delay(9),100);near(delay(4,'pvp'),35);
+ assert.equal(one(4693,{mode:'world-boss'}).status,'unknown');
+ near(row(one(4697,{copies:10}),'護盾容量（最大 HP）'),130);
+ assert.equal(one(4697,{mode:'pvp'}).status,'unknown');
+ near(row(one(4703,{copies:5}),'冷卻'),4);
+ assert.equal(one(4703,{copies:13}).status,'unknown');assert.equal(one(4703,{mode:'world-boss'}).rows.length,0);
+ near(row(one(4708,{copies:3}),'存活時間加成'),150);
+ near(row(one(4708,{copies:3,mode:'pvp'}),'存活時間加成'),75);
+ assert.ok(!one(4708,{mode:'pvp'}).rows.some(x=>x.label.includes('傭兵')));
+ near(row(ex(4708,{rankIndex:22}),'召喚物／砲台／寵物傷害加成'),384);
+ assert.equal(one(4695,{mode:'pvp'}).rows.length,0);
+ near(row(one(4695,{mode:'world-boss'}),'每個鏡像的來源傷害比例'),25);
+ near(row(one(4696,{copies:2,mode:'world-boss'}),'冷卻'),80);
+ near(row(one(4701,{mode:'world-boss',copies:3}),'每張獨立冷卻'),120);
+ near(row(one(4702,{mode:'pvp',copies:2}),'一般治療來源轉換倍率'),3);
+ assert.equal(one(4704,{mode:'pvp'}).rows.length,0);
+ assert.equal(one(4698,{copies:2}).status,'unknown');
+ assert.equal(one(4698).status,'known');
+ assert.equal(releaseCardEffectExample('0.34.0',latest,{cardId:4693,rankIndex:1,copies:1,mode:'ordinary'}).status,'unknown');
+ assert.ok([4693,4694,4695,4696,4697,4698,4701,4702,4703,4704,4708].every(id=>one(id).referenceOnly===true));
+});
