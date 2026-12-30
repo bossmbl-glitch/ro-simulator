@@ -7,18 +7,22 @@ import {jerryCurrentMagicConditionOptions,jerryCurrentExplicitMagicConditions,ty
 import {jerryCurrentExplicitHunterConditions} from './jerry-current-explicit-hunter-conditions.ts';
 import {resolveJerryCurrentCrossRipper,resolveJerryCurrentUndeadCross} from './jerry-current-explicit-melee-conditions.ts';
 
-type Field=MagicConditionField|'stacks'|'stunned'|'targetClass';
+import {jerryCurrentArchivedTriggerCandidate} from './jerry-current-archived-trigger-candidates.ts';
+
+type Field=MagicConditionField|'stacks'|'stunned'|'targetClass'|'receivedHit'|'counterTarget'|'nearbyEnemies';
 type Values=Partial<Record<Field,string>>;
-type Kind='magic'|'hunter'|'melee';
+type Kind='magic'|'hunter'|'melee'|'archived-trigger';
 type Fields={kind:Kind;fields:readonly Field[]};
 type Result={
- status:'unknown'|'estimate'|'factor-only';base:number|null;adjustedBase:number|null;
+ status:'unknown'|'estimate'|'factor-only'|'not-triggered';base:number|null;adjustedBase:number|null;
  factors:{label:string;multiplier:number}[];normal:number|null;notes:string;dps:null;
 };
-const labels:Record<Field,string>={souls:'目前靈魂數',target:'命中目標',frozen:'目標已冰凍',undead:'目標為不死系',cursed:'目標已受詛咒',orbEvent:'法球事件',stacks:'迴旋計數',stunned:'目標已暈眩',targetClass:'目標類型'};
+const labels:Record<Field,string>={souls:'目前靈魂數',target:'命中目標',frozen:'目標已冰凍',undead:'目標為不死系',cursed:'目標已受詛咒',orbEvent:'法球事件',stacks:'迴旋計數',stunned:'目標已暈眩',targetClass:'目標類型',receivedHit:'已受到敵人命中',counterTarget:'反擊目標',nearbyEnemies:'身邊敵人數量'};
 const boolOptions=[['yes','是'],['no','否']] as const;
 const options=(field:Field):readonly (readonly [string,string])[]=>{
  if(field==='souls'||field==='stacks')return Array.from({length:field==='souls'?11:6},(_,n)=>[String(n),String(n)] as const);
+ if(field==='nearbyEnemies')return Array.from({length:11},(_,n)=>[String(n),n===10?'10 隻以上（增傷上限）':String(n)] as const);
+ if(field==='counterTarget')return [['primary','反擊主目標'],['splash','周圍副目標']];
  if(field==='target')return [['primary','主目標'],['nearby','周圍目標']];
  if(field==='targetClass')return [['normal','一般怪'],['elite','菁英'],['boss','首領']];
  if(field==='orbEvent')return [['contact','接觸爆裂'],['launch','結束發射']];
@@ -34,6 +38,8 @@ export function jerryExplicitConditionFields(catalog:SkillCatalog,job:string,ski
  if(hunter)return {kind:'hunter',fields:skill==='beast_strafing'?['targetClass']:skill==='aimed_bolt'?['stunned']:[]};
  if(skill==='cross_ripper_slasher'&&resolveJerryCurrentCrossRipper(catalog,job,0))return {kind:'melee',fields:['stacks']};
  if(resolveJerryCurrentUndeadCross(catalog,job,skill,false))return {kind:'melee',fields:['undead']};
+ if(skill==='auto_counter'&&jerryCurrentArchivedTriggerCandidate(catalog,job,skill,{kind:'received-hit',receivedHit:true,target:'primary'}))return {kind:'archived-trigger',fields:['receivedHit','counterTarget']};
+ if(skill==='genesis_ray'&&jerryCurrentArchivedTriggerCandidate(catalog,job,skill,{kind:'genesis',nearbyEnemies:0,undead:false}))return {kind:'archived-trigger',fields:['nearbyEnemies','undead']};
  return null;
 }
 function unknown():Result{return {status:'unknown',base:null,adjustedBase:null,factors:[],normal:null,notes:'請先明確設定本招所需條件。未設定不等於未觸發。',dps:null};}
@@ -46,6 +52,12 @@ export function resolveJerryExplicitConditionPreview(catalog:SkillCatalog,job:st
  const schema=jerryExplicitConditionFields(catalog,job,skill);
  if(!schema)return null;
  if(Object.keys(values).some(k=>!schema.fields.includes(k as Field)))return unknown();
+ // Explicitly no received hit is not an unknown condition. No target is
+ // required to establish that this event cannot trigger a counterattack.
+ if(schema.kind==='archived-trigger'&&skill==='auto_counter'&&values.receivedHit==='no'){
+  if(values.counterTarget!==undefined&&values.counterTarget!==''&&!options('counterTarget').some(([v])=>v===values.counterTarget))return unknown();
+  return {...unknown(),status:'not-triggered',notes:'已指定未受到敵人命中：反擊條件未成立。本次不產出傷害。'};
+ }
  for(const field of schema.fields)if(!options(field).some(([v])=>v===values[field]))return unknown();
  let base:number|null=null,adjustedBase:number|null=null,notes='',factors:Result['factors']=[],desc:JerryCurrentDescriptor|null=null,unsupportedBoss=false;
  if(schema.kind==='magic'){
@@ -64,6 +76,13 @@ export function resolveJerryExplicitConditionPreview(catalog:SkillCatalog,job:st
   if(!result)return unknown();
   base=result.rawBase;adjustedBase=result.base;desc=result;notes=result.notes;
   factors=[{label:skill==='cross_ripper_slasher'?labels.stacks:labels.undead,multiplier:result.multiplier}];
+ }else if(schema.kind==='archived-trigger'){
+  const condition=skill==='auto_counter'?{kind:'received-hit' as const,receivedHit:values.receivedHit==='yes',target:values.counterTarget==='primary'?'primary' as const:'splash' as const}:
+   {kind:'genesis' as const,nearbyEnemies:Number(values.nearbyEnemies),undead:values.undead==='yes'};
+  const result=jerryCurrentArchivedTriggerCandidate(catalog,job,skill,condition);
+  if(!result)return unknown();
+  base=result.rawBase;desc=result.descriptor;adjustedBase=desc?.base??null;notes=result.notes;
+  factors=Object.entries(result.factors).map(([key,multiplier])=>({label:key==='nearby'?labels.nearbyEnemies:key==='undead'?labels.undead:key,multiplier}));
  }else{
   const target=values.targetClass;
   const result=jerryCurrentExplicitHunterConditions(catalog,job,skill,skill==='beast_strafing'?{target:target==='normal'||target==='elite'||target==='boss'?target:undefined}:skill==='aimed_bolt'?{stunned:values.stunned==='yes'}:{});
@@ -104,13 +123,13 @@ export function JerryExplicitConditionPreview({catalog,job,skill,panel,skillBonu
     </select>
    </label>)}
   </div>}
-  {result.status==='unknown'?<p role="status">{result.notes}</p>:<>
+  {(result.status==='unknown'||result.status==='not-triggered')?<p role="status">{result.notes}</p>:<>
    <p>條件前基傷 <strong>{result.base===null?'待核':formatCompactNumber(result.base)}</strong>
     {result.factors.map(f=><span key={f.label}> · {f.label} ×{f.multiplier}</span>)}</p>
    {result.adjustedBase!==null&&<p>條件後基傷 <strong title={fullNumber(result.adjustedBase)}>{formatCompactNumber(result.adjustedBase)}</strong></p>}
    {result.normal===null?<p role="status">目前僅能核對條件，無完整單次傷害估算。</p>:<p className="dummy-metrics">條件單次命中　<strong data-jerry-explicit-hit={result.normal} title={fullNumber(result.normal)}>{formatCompactNumber(result.normal)}</strong></p>}
    <small>{result.notes}</small>
   </>}
-  <p className="loadout-effects">JERRY 舊圖鑑 V0.28.31 · Lv.1。選定條件只供此區試算，不修改角色、一般戰報或庫存；不代表遊戲實測。</p>
+  <p className="loadout-effects">JERRY 舊圖鑑 V0.28.31 · Lv.1。{schema.kind==='archived-trigger'&&'僅一般遠征、一般怪的減傷前單次基礎估算；非整招傷害。'}選定條件只供此區試算，不修改角色、一般戰報或庫存；不代表遊戲實測。</p>
  </section>;
 }

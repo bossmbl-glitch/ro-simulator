@@ -59,3 +59,52 @@ test('hunter boss/elite and missing/hybrid bases remain factor only, not falsely
   const r=g(j,s,v);assert.equal(r.status,'factor-only');assert.equal(r.base,null);assert.equal(r.normal,null);assert.equal(r.dps,null);
  }
 });
+
+test('archived counterattack is explicit, primary-only and uses current role melee panel once',()=>{
+ for(const [job,rank] of [['knight',2],['rune_knight',3]]){
+  assert.deepEqual(fields(catalog,job,'auto_counter').fields,['receivedHit','counterTarget']);
+  const html=renderToStaticMarkup(createElement(JerryExplicitConditionPreview,{catalog,job,skill:'auto_counter',panel}));
+  assert.match(html,/已受到敵人命中/);assert.match(html,/反擊目標/);
+  assert.equal((html.match(/<option value="" selected="">未指定<\/option>/g)||[]).length,2);
+  assert.doesNotMatch(html,/data-jerry-explicit-hit=/);
+  assert.equal(g(job,'auto_counter',{}).status,'unknown');
+  assert.equal(g(job,'auto_counter',{receivedHit:'yes'}).status,'unknown');
+  const no=g(job,'auto_counter',{receivedHit:'no'});assert.equal(no.status,'not-triggered');assert.equal(no.normal,null);
+  assert.match(no.notes,/未成立/);
+  const splash=g(job,'auto_counter',{receivedHit:'yes',counterTarget:'splash'});
+  assert.equal(splash.status,'factor-only');assert.equal(splash.adjustedBase,null);assert.equal(splash.normal,null);
+  const yes={receivedHit:'yes',counterTarget:'primary'};
+  const main=g(job,'auto_counter',yes,12);
+  const expected=estimateJerryCurrentHit({kind:'melee',base:63,sourceVersion:'0.28.31',notes:'test'},job,'auto_counter',rank,panel,12);
+  assert.equal(main.adjustedBase,63);assert.equal(main.normal,expected.normal);assert.equal(main.dps,null);
+  assert.match(main.notes,/反擊天賦/);
+  assert.equal(get(catalog,job,'auto_counter',yes,{...panel,rangedAtk:900,matk:900},12).normal,main.normal);
+  assert.notEqual(get(catalog,job,'auto_counter',yes,{...panel,meleeAtk:150},12).normal,main.normal);
+  assert.equal(get(catalog,job,'auto_counter',yes,{...panel,meleeAtk:NaN},12).normal,null);
+ }
+ assert.equal(g('crusader','auto_counter',{receivedHit:'yes',counterTarget:'primary'}),null);
+});
+test('archived genesis permits neutral or single non-unity factor only, no five-hit total',()=>{
+ const job='royal_guard',skill='genesis_ray';
+ const html=renderToStaticMarkup(createElement(JerryExplicitConditionPreview,{catalog,job,skill,panel}));
+ assert.match(html,/身邊敵人數量/);assert.match(html,/10 隻以上（增傷上限）/);
+ assert.equal((html.match(/<option value="" selected="">未指定<\/option>/g)||[]).length,2);
+ assert.doesNotMatch(html,/data-jerry-explicit-hit=/);
+ assert.equal(g(job,skill,{nearbyEnemies:'0'}).status,'unknown');
+ assert.equal(g(job,skill,{nearbyEnemies:'',undead:'no'}).status,'unknown');
+ for(const [n,undead,expected] of [['0','no',21],['0','yes',42],['2','no',21*1.03],['10','no',21*1.15]]){
+  const r=g(job,skill,{nearbyEnemies:n,undead},12);
+  assert.equal(r.adjustedBase,expected);
+  assert.equal(r.normal,estimateJerryCurrentHit({kind:'melee',base:expected,sourceVersion:'0.28.31',notes:'test'},job,skill,3,panel,12).normal);
+  assert.equal(r.dps,null);
+ }
+ const both=g(job,skill,{nearbyEnemies:'2',undead:'yes'});
+ assert.deepEqual(both.factors,[{label:'身邊敵人數量',multiplier:1.03},{label:'目標為不死系',multiplier:2}]);
+ assert.equal(both.status,'factor-only');assert.equal(both.normal,null);assert.equal(both.adjustedBase,null);
+ assert.match(both.notes,/疊算順序未核/);
+ assert.equal(g(job,skill,{nearbyEnemies:'11',undead:'no'}).status,'unknown');
+ assert.equal(g(job,skill,{nearbyEnemies:'01',undead:'no'}).status,'unknown');
+ assert.equal(g('rune_knight',skill,{nearbyEnemies:'0',undead:'no'}),null);
+ for(const c of [{...catalog,source:{...catalog.source,version:'0.28.42'}},{...catalog,skills:catalog.skills.map(s=>s.id===skill?{...s,baseDamage:999}:s)}])assert.equal(get(c,job,skill,{nearbyEnemies:'0',undead:'no'},panel),null);
+ for(const [j,s] of [['sura','tiger_cannon'],['rebellion_rank3','dragon_tail'],['sura','rampage_blaster']])assert.equal(fields(catalog,j,s),null);
+});
