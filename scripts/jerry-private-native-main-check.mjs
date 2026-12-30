@@ -28,6 +28,10 @@ await withPreview({args:['--no-sandbox','--disable-dev-shm-usage']},async(browse
    const prior=await page.evaluate(k=>localStorage.getItem(k),key);
    await goto('?page=cards&detail=card:4693');await page.getByText(/異●波利/).first().waitFor();
    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),prior,'catalog never rewrites role saves');
+   await goto('?page=cards');const preview=page.getByText('0.39 新增卡片與套裝（先行）',{exact:true});await preview.waitFor();await preview.click();
+   const reference=page.getByRole('region',{name:'0.39 已核對新增資料'});await reference.waitFor();
+   assert.match(await reference.innerText(),/王域（7 張，未開放）/);assert.match(await reference.innerText(),/遠征精英.*暫停生效/);
+   assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),prior,'HANS 0.39 readonly preview never rewrites role saves');
    await noEngineering();assert.deepEqual(errors,[]);
    console.log('PASS main latest display, exclusive Hell V, sets, dummy and save isolation '+width+'px');
   }finally{await ctx.close()}

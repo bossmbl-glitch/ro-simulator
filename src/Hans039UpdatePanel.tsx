@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
-import {loadReleasePack,type GameReleaseSnapshot} from './game-release-data';
-import {makeHans039Preview} from './hans-v0390-preview';
+import {exactRelease,loadReleaseIndex,loadReleasePack,type GameReleaseSnapshot} from './game-release-data';
+import {isHans039Snapshot,makeHans039Preview} from './hans-v0390-preview';
 const slots:Record<string,string>={shoes:'鞋子',garment:'披肩',weapon:'武器',shield:'盾牌',accessory:'飾品',armor:'護甲',headgear:'頭飾'};
 export function Hans039UpdatePanel({snapshot}:{snapshot:GameReleaseSnapshot}){
  const [open,setOpen]=useState(false),[failed,setFailed]=useState(false),[model,setModel]=useState<ReturnType<typeof makeHans039Preview>>(null);
@@ -18,4 +18,12 @@ export function Hans039UpdatePanel({snapshot}:{snapshot:GameReleaseSnapshot}){
    <p><a href={'https://github.com/hans-ro-fanwiki/hans-ro-fanwiki.github.io/commit/'+model.commit} target="_blank" rel="noreferrer">0.39 公開維基來源</a></p>
   </section>)}
  </details>;
+}
+
+/** Private current catalog stays mounted and frozen. Only a separate
+ * read-only preview is inserted on relevant wiki pages, never role editing. */
+export function Hans039LatestPanel(){
+ const [snapshot,setSnapshot]=useState<GameReleaseSnapshot|null>(null),[failed,setFailed]=useState(false);
+ useEffect(()=>{let active=true;loadReleaseIndex().then(index=>{if(!active)return;const next=exactRelease(index,'0.39.0');if(isHans039Snapshot(next))setSnapshot(next);else setFailed(true)}).catch(()=>{if(active)setFailed(true)});return()=>{active=false}},[]);
+ return failed?<p role="alert">HANS 0.39 先行資料無法核對；Jerry 現行資料保持不變。</p>:snapshot?<Hans039UpdatePanel snapshot={snapshot}/>:null;
 }
