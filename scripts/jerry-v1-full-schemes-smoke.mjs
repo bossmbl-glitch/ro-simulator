@@ -74,12 +74,12 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await renamed.getAttribute('aria-pressed'),'true');
    const restored=await read();assert.equal(restored.draft.weaponPlans.names[1],'魔法方案');
    assert.equal(restored.draft.weaponPlans.stored[3].job,'mage');
-   // Custom scheme names remain stored as title/accessibility text; dummy shows 1–4.
+   // Custom scheme names stay visible in both gear and dummy; unnamed schemes retain numeric buttons.
    await button('傷害木樁').click();
    const dummyScheme=page.getByRole('region',{name:'木樁角色與配裝方案'});
    const dummyRenamed=dummyScheme.getByRole('button',{name:'武器方案 2 魔法方案',exact:true});
    await dummyRenamed.waitFor();
-   assert.equal(await dummyRenamed.innerText(),'2');assert.equal(await dummyRenamed.getAttribute('title'),'魔法方案');
+   assert.equal(await dummyRenamed.innerText(),'魔法方案');assert.equal(await dummyRenamed.getAttribute('title'),'魔法方案');
    assert.equal(await dummyRenamed.getAttribute('aria-pressed'),'true');
    await button('手動配裝').click();
 

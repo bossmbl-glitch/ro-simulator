@@ -1542,7 +1542,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
      const chosen=index===weaponPlans.active;
      const label=weaponPlans.names?.[index]??name;
      return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} title={label} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
-      <strong>{privateCurrent?name:label}</strong>
+      <strong>{label}</strong>
      </button>;
     })}
    </div>
@@ -1592,10 +1592,10 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
       const label=weaponPlans.names?.[index]??name;
       return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} aria-pressed={chosen}
        title={label} disabled={!!readError||externalConflict}
-       onClick={()=>switchWeaponPlan(index)}>{index+1}</button>;
+       onClick={()=>switchWeaponPlan(index)}>{label===name?index+1:label}</button>;
      })}
     </div>
-    <small>方案 {weaponPlans.active+1} · {rules.jobs.find(j=>j.id===context.job)?.name??context.job}</small>
+    <small>{weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]} · {rules.jobs.find(j=>j.id===context.job)?.name??context.job}</small>
    </div>
    <button type="button" className="dummy-role-management-link" onClick={openRoleManager}>{privateCurrent?'存檔管理':'角色與歷史管理'}<span aria-hidden="true"> ↗</span></button>
   </section>}
