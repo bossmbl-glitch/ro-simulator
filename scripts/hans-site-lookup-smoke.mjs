@@ -80,10 +80,12 @@ await withPreview({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFO
    await input.fill('#1107');
    await lookup.getByRole('link',{name:/厚刃劍.*取得方式未確認/}).waitFor();
    await input.fill('#1101');
-   const item=lookup.getByRole('link',{name:/長劍.*裝備.*1101/});
+   assert.equal(await lookup.getByRole('status').innerText(),'沒有符合的結果');
+   await input.fill('#1104');
+   const item=lookup.getByRole('link',{name:/圓月刀.*裝備.*1104/});
    await press(item);
-   await detail.getByRole('heading',{name:/長劍/}).waitFor();
-   assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1101');
+   await detail.getByRole('heading',{name:/圓月刀/}).waitFor();
+   assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1104');
    await page.keyboard.press('Escape');
    await detail.waitFor({state:'hidden'});
    assert.ok(await trigger.evaluate(el=>el===document.activeElement));

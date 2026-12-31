@@ -167,6 +167,7 @@ await withPreview({live:process.env.WIKI_SMOKE_URL},async (browser,base)=>{
    await forgeNote(starterWeapon.id,/初始武器，不可鍛造/);
    await forgeNote(forgeableWeapon.id,/可鍛造（無際篇章與第一～五章有效）/);
    const version=page.getByRole('dialog').getByRole('combobox',{name:'裝備版本',exact:true});
+   await choose(page.getByRole('dialog').getByRole('combobox',{name:'裝備階級',exact:true}),'10');
    await choose(version,'bd1:10:6');
    assert.match(await page.getByRole('dialog').innerText(),/・T10・無際/);
    await fits('forgeable weapon');

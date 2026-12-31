@@ -36,7 +36,7 @@ await withPreview({live},async (browser,base)=>{
   await dialog.waitFor();
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/252 GS/);
   assert.match(await dialog.innerText(),/護甲 \+12\.6/);
-  for(const name of ['遠程系','魔法系']){
+  for(const name of ['遠程 GS','魔法 GS']){
    await dialog.getByRole('button',{name:new RegExp('^'+name+' ')}).click();
    assert.match(await dialog.locator('.card-gs-title strong').innerText(),/252 GS/);
   }
@@ -45,14 +45,14 @@ await withPreview({live},async (browser,base)=>{
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/132 GS/);
   assert.match(await dialog.innerText(),/每局復活次數 \+5/);
   assert.doesNotMatch(await dialog.innerText(),/GS 待確認/);
-  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:/^六周目/}).click();
+  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:'改⁵',exact:true}).click();
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/150 GS/);
   assert.match(await dialog.innerText(),/每局復活次數 \+6/);
   await page.goto(base+'?page=cards&detail=card:4374&lap=1',{waitUntil:'domcontentloaded'});
   await dialog.locator('.card-gs-title strong').waitFor();
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/160 GS/);
   assert.match(await dialog.innerText(),/對頭目與菁英怪傷害 \+58\.5%/);
-  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:/^六周目/}).click();
+  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:'改⁵',exact:true}).click();
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/299 GS/);
   await page.goto(base+'?page=cards&mode=gs&allLaps=1&q='+encodeURIComponent('俄塞里斯'),{waitUntil:'domcontentloaded'});
   const row=page.locator('[data-card-row="4144:5:0"]');
@@ -63,7 +63,7 @@ await withPreview({live},async (browser,base)=>{
   await row.click();
   assert.equal(new URL(page.url()).searchParams.get('lap'),'5');
   assert.match(await dialog.locator('.card-gs-title strong').innerText(),/132 GS/);
-  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:/^六周目/}).click();
+  await dialog.getByRole('group',{name:'選擇週目與合成等級'}).getByRole('button',{name:'改⁵',exact:true}).click();
   await page.goBack();
   await page.waitForFunction(()=>!new URLSearchParams(location.search).has('detail')&&document.activeElement?.id==='card-row-4144:5:0');
   assert.deepEqual(await page.evaluate(()=>({y:scrollY,list:document.querySelector('.card-workbench-list').scrollTop})),before);

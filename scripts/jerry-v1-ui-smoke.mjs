@@ -12,6 +12,12 @@ await withPreview({},async(browser,base)=>{
    const nav=page.getByRole('navigation',{name:'主要分類'});
    assert.deepEqual(await nav.getByRole('button').allTextContents(),['裝備','卡片','關卡','職業','角色模擬','遊戲機制']);
    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(27, 37, 48)');
+   // Default view: no empty collection or starter rows, same-name entries collapsed.
+   await page.locator('.equipment-name-group').first().waitFor();
+   assert.equal(await page.locator('.equipment-favorites').count(),0,'empty collection never occupies a row');
+   assert.equal(await page.getByText('角色初始裝備',{exact:true}).count(),0,'starter-only equipment excluded');
+   assert.equal(await page.locator('.equipment-name-group[open]').count(),0,'default same-name groups collapsed');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'default equipment page overflow');
    // Existing same-name records stay separate with their own source and deep link.
    await go('?page=items&q='+encodeURIComponent('圓月刀'));
    const namedGroup=page.locator('.equipment-name-group').filter({has:page.locator('summary').filter({hasText:'圓月刀'})});
@@ -22,12 +28,18 @@ await withPreview({},async(browser,base)=>{
    const firstVersion=namedGroup.locator('.result-card').filter({hasText:'失事輪'});
    await firstVersion.focus();await firstVersion.click();assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1104');
    const firstDetail=page.getByRole('dialog',{name:'詳細資訊'});await firstDetail.waitFor();assert.match(await firstDetail.innerText(),/章魚洞穴/);
+   assert.equal(await firstDetail.getByRole('combobox',{name:'裝備階級',exact:true}).count(),1);
+   assert.equal(await firstDetail.getByRole('combobox',{name:'裝備版本',exact:true}).count(),1);
+   assert.equal(await firstDetail.getByRole('group',{name:'同名裝備切換'}).getByRole('button').count(),2);
    await firstDetail.getByRole('button',{name:'關閉',exact:true}).click();await firstDetail.waitFor({state:'hidden'});
    assert.ok(await firstVersion.evaluate(el=>document.activeElement===el),'group detail returns keyboard focus');
    const secondVersion=namedGroup.locator('.result-card').filter({hasText:'普隆德拉地下水道'});
    await secondVersion.click();assert.equal(new URL(page.url()).searchParams.get('detail'),'item:1105');
    const secondDetail=page.getByRole('dialog',{name:'詳細資訊'});await secondDetail.waitFor();assert.doesNotMatch(await secondDetail.innerText(),/章魚洞穴/);
-   await secondDetail.getByRole('button',{name:'返回',exact:true}).click();await secondDetail.waitFor({state:'hidden'});
+   await secondDetail.getByRole('group',{name:'同名裝備切換'}).getByRole('button',{name:'失事輪',exact:true}).click();
+   await page.waitForURL(/detail=item%3A1104|detail=item:1104/);
+   assert.match(await secondDetail.innerText(),/章魚洞穴/);
+   await secondDetail.getByRole('button',{name:'關閉',exact:true}).click();await secondDetail.waitFor({state:'hidden'});
    await go('?page=items&source=raid&rd=0&q='+encodeURIComponent('圓月刀'));
    const raidRows=page.locator('.cards-list .result-card').filter({hasText:'圓月刀'});await raidRows.first().waitFor();assert.equal(await raidRows.count(),1);
    assert.doesNotMatch(await raidRows.first().innerText(),/普隆德拉地下水道/);

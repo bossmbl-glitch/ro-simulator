@@ -1,0 +1,67 @@
+/* Equipment encyclopedia and detail only: preserve the shared role math and dusk tokens. */
+.equipment-nav-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.45rem;margin:0 0 .75rem;min-width:0}
+.equipment-nav-row>.segment{flex:1 1 13rem;min-width:0;width:100%;margin:0}
+.equipment-nav-row>.equipment-mode-switch{flex:0 1 15rem}
+.equipment-nav-row>.segment button{flex:1;min-width:0;padding:.45rem .3rem;white-space:nowrap}
+.equipment-search-panel .primary-filters.catalog-filters{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:.55rem}
+.equipment-search-panel .catalog-filters>.job-picker{grid-column:auto;min-width:0;padding-top:1.4rem}
+.equipment-search-panel .catalog-filters>.job-picker:has(.job-picker-panel){grid-column:1/-1;padding-top:0}
+.equipment-search-panel .job-picker-bar{gap:.25rem}
+.equipment-search-panel .job-picker-trigger{padding:.4rem .5rem;flex:1 1 8rem}
+.equipment-search-panel .job-picker-fav{min-width:0;max-width:100%;font-size:.75rem}
+.equipment-search-panel .job-picker-fav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.equipment-search-panel .catalog-actions{justify-content:flex-end}
+.equipment-search-panel .loadout-section{margin:.1rem 0;padding:.45rem .55rem}
+.equipment-search-panel .primary-attr-filter{margin:0}
+.equipment-search-panel .primary-attr-strip{flex-wrap:wrap;gap:3px}
+.equipment-search-panel .primary-attr-strip button{min-width:0;flex:1 1 2.2rem;padding:.35rem}
+.equipment-name-group>summary{display:flex;align-items:center;gap:.55rem;list-style:none;min-height:56px;padding:.4rem .55rem}
+.equipment-name-group>summary::-webkit-details-marker{display:none}
+.equipment-name-group>summary .art{width:40px;height:44px;flex:0 0 40px;margin:0;border-radius:6px}
+.equipment-name-group>summary .equipment-group-label{display:grid;gap:.16rem;flex:1;min-width:0;margin:0;font-size:.92rem}
+.equipment-group-label strong{color:var(--wiki-text);font-size:.96rem;overflow-wrap:anywhere}
+.equipment-group-label small{color:var(--wiki-muted);font-size:.76rem}
+.equipment-name-group>summary>svg{flex:none;color:var(--wiki-accent)}
+.equipment-name-group[open]>summary>svg{transform:rotate(180deg)}
+.equipment-name-group .equipment-name-entries{gap:4px;padding:.3rem}
+.equipment-name-group .equipment-name-entries .result-card.loot-result-compact{min-height:56px;gap:.5rem;padding:.35rem .5rem}
+.equipment-name-group .result-card .art{width:32px;height:36px;flex:0 0 32px}
+.equipment-name-group .result-main{gap:2px}
+.equipment-name-group .result-main strong{font-size:.87rem}
+.equipment-name-group .result-sub,.equipment-name-group .result-place{line-height:1.25;font-size:.73rem}
+.equipment-name-group .fixed-affixes{gap:3px}
+.equipment-name-group .fixed-affix{padding:.1rem .3rem;line-height:1.25;font-size:.72rem}
+.equipment-detail-rc40 .detail-hero{gap:.75rem;padding:.3rem 0 .6rem;align-items:center}
+.equipment-detail-rc40 .detail-hero .art{width:72px;height:74px;flex:0 0 72px}
+.equipment-detail-rc40 .hero-info h2{font-size:1.2rem}
+.equipment-detail-rc40 .sheet-section{margin:.9rem 0 .45rem;font-size:1rem}
+.equipment-same-name-switch{display:flex;flex-wrap:wrap;gap:.35rem;margin:.6rem 0}
+.equipment-same-name-switch>button{flex:1 1 8rem;min-width:0;min-height:44px;border:1px solid var(--wiki-border);padding:.35rem .55rem;font-size:.83rem;overflow-wrap:anywhere}
+.equipment-preview-selectors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.6rem 0}
+.equipment-preview-selectors .catalog-select{min-width:0}
+.equipment-detail-rc40 .equipment-ability-box{border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-raised);padding:.55rem .65rem;margin:.7rem 0}
+.equipment-detail-rc40 .equipment-ability-box .sheet-section:first-child{margin-top:0}
+.equipment-detail-rc40 .bonus-list{gap:.35rem;flex-wrap:wrap}
+.equipment-detail-rc40 .bonus-list>span{max-width:100%;padding:.28rem .48rem;word-break:keep-all;overflow-wrap:break-word}
+.equipment-detail-rc40 .equipment-detail-actions{gap:.35rem}
+.equipment-detail-rc40 .equipment-detail-actions>button{min-height:44px;flex:1 1 8rem}
+.equipment-detail-rc40 .weapon-forge-note{margin:.55rem 0;padding:.55rem .65rem}
+.equipment-detail-rc40 .weapon-forge-note p{margin:0 0 .4rem;line-height:1.35}
+html[data-jerry-theme="dusk"] .equipment-detail-rc40 .hero-info h2,html[data-jerry-theme="dusk"] .equipment-group-label strong{color:var(--wiki-focus)}
+@media(max-width:760px){
+ .equipment-nav-row>.equipment-mode-switch{flex:1 1 100%}
+ .equipment-search-panel .primary-filters.catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .equipment-preview-selectors{gap:.4rem}
+ .equipment-name-group .equipment-name-entries{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:360px){
+ .equipment-nav-row .segment button{font-size:.76rem}
+ .equipment-search-panel .job-picker-caption{font-size:.7rem}
+ .equipment-search-panel .job-picker-value{font-size:.8rem}
+ .equipment-detail-rc40 .detail-hero .art{width:58px;height:62px;flex-basis:58px}
+}
+.gear-guide .gear-set-tools{display:grid;gap:.55rem;min-width:0}
+.gear-guide .gear-set-tools input{width:100%;min-width:0;min-height:44px}
+.gear-guide .gear-set-list>details>summary{padding:.55rem .7rem;min-height:44px}
+.gear-guide .gear-set-pieces li{padding-block:.35rem}
+.gear-guide .gear-total span{max-width:100%;overflow-wrap:anywhere}

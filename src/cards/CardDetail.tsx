@@ -29,6 +29,7 @@ const scoreText=(score:number|null)=>score===null?'—':'+'+score+' GS';
 const scoreSpeech=(score:number|null)=>score===null?'尚未確認':'+'+score+' GS';
 const scoreFor=(card:Card,rules:LapRules,lap:number,plus:number,job:string,m?:ReleaseBundle)=>displayCardScore(card,rules,lap,plus,job,m);
 const plusLevels=(max:number)=>Array.from({length:max},(_,index)=>index+1);
+const rankName=(index:number,label:string)=>index===0?'原卡':index<=5?'改'+'¹²³⁴⁵'[index-1]:label;
 // The detail remounts per card id, so a version switch carries its focus target across the remount.
 let versionFocus:{group:string;id:number}|null=null;
 
@@ -97,22 +98,26 @@ export function CardDetail({card,allCards,rules,stages,lap,plus:selectedPlus,gsJ
  const title=cardName(card,rules,lap)+(plus?'+'+plus:'');
  return <article className="card-inspector" ref={root}>
   <div className="detail-hero">{artwork}<div className="hero-info"><h2>{title}</h2><p>鑲嵌部位：{cardSlot(card)} · {TIER_LABELS[tier]}</p></div></div>
-  {!latestMechanics&&<CardRankEvidence card={card} rules={rules} stages={stages} lap={lap} plus={plus}/>}
-  {versions.length>1&&<div className="card-detail-controls" role="group" aria-label="卡片版本" data-focus-group="versions">{versions.map(version=><Chip key={version.id} active={version.id===card.id} onClick={()=>pickVersion('versions',version)}>{versionLabel(version)}</Chip>)}</div>}
-  {(!raid||maxPlus>0)&&<div className="card-detail-controls" role="group" aria-label={raid?'副本合成等級':'選擇週目與合成等級'}>
-   {raid?<Chip active={!plus} onClick={()=>setPlus(0)}>未合成</Chip>:rules.labels.map((label,index)=><Chip key={label} active={!plus&&index+1===lap} onClick={()=>setLap(index+1)}>{label}{index+1===rules.max?' · 改⁵':''}</Chip>)}
-   {plusLevels(maxPlus).map(level=><Chip key={level} active={plus===level} onClick={()=>setPlus(level)}>＋{level}</Chip>)}
-  </div>}
-  <CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>
-  <div className="lap-meta">{!latestMechanics&&<>卡片 ID：{!raid&&plus?baseId+(6+plus)*rules.cardStep:cardId(card,rules,lap)} · </>}效果倍率 {mult===null?'待確認':'×'+mult}</div>
+  <div className="card-version-controls">
+   {versions.length>1&&<div className="card-detail-controls card-edition-controls" role="group" aria-label="卡片版本" data-focus-group="versions">{versions.map(version=><Chip key={version.id} active={version.id===card.id} onClick={()=>pickVersion('versions',version)}>{versionLabel(version)}</Chip>)}</div>}
+   {(!raid||maxPlus>0)&&<div className="card-rank-controls" role="group" aria-label={raid?'副本合成等級':'選擇週目與合成等級'}>
+    {!raid&&<div className="card-detail-controls card-rank-choices" role="group" aria-label="改造階級">
+     {rules.labels.map((label,index)=><button key={label} type="button" className={'chip '+(!plus&&index+1===lap?'selected':'')} title={label} aria-pressed={!plus&&index+1===lap} onClick={()=>setLap(index+1)}>{rankName(index,label)}</button>)}
+    </div>}
+    {maxPlus>0&&<div className="card-detail-controls card-plus-choices" role="group" aria-label="合成階級">
+     {raid&&<Chip active={!plus} onClick={()=>setPlus(0)}>未合成</Chip>}
+     {plusLevels(maxPlus).map(level=><Chip key={level} active={plus===level} onClick={()=>setPlus(level)}>＋{level}</Chip>)}
+    </div>}
+   </div>}
+  </div>
 
   <section className="card-gs-section card-score-overview">
-   <div className="card-gs-title"><h3>卡片 GS {latestMechanics?'試算':'貢獻'}</h3><strong>{score===null?'尚未確認':scoreText(score)}</strong>{(score===null||baseId===4988||overflow||baseId===4144&&!raid&&osirisPlusEstimated(plus))&&pending()}</div>
+   <div className="card-gs-title"><h3>卡片 GS <small>{latestMechanics?'試算':'貢獻'}</small></h3><strong>{score===null?'尚未確認':scoreText(score)}</strong>{(score===null||baseId===4988||overflow||baseId===4144&&!raid&&osirisPlusEstimated(plus))&&pending()}</div>
    <div className="card-class-bars" role="group" aria-label="GS 計算類型">
-    {classes.map(row=><button key={row.id} type="button" aria-label={row.label+' '+scoreSpeech(row.score)} aria-pressed={row.id===group} onClick={()=>setGsJob(row.job)}>
-     <span>{row.label}</span>
-     <span className="card-score-track" aria-hidden="true">{row.score!==null&&<span style={{width:(Math.max(0,row.score)/maxClass*100)+'%'}}/>}</span>
+    {classes.map(row=><button key={row.id} type="button" aria-label={row.label.replace('系','')+' GS '+scoreSpeech(row.score)} aria-pressed={row.id===group} onClick={()=>setGsJob(row.job)}>
+     <span>{row.label.replace('系','')} GS</span>
      <strong>{scoreText(row.score)}</strong>
+     <span className="card-score-track" aria-hidden="true">{row.score!==null&&<span style={{width:(Math.max(0,row.score)/maxClass*100)+'%'}}/>}</span>
     </button>)}
    </div>
    {!group&&<p className="gs-unknown">請重新選擇計算類型。</p>}
@@ -124,17 +129,10 @@ export function CardDetail({card,allCards,rules,stages,lap,plus:selectedPlus,gsJ
      <span>{versionLabel(version)}</span><strong>{scoreText(scoreFor(version,rules,lap,plus,gsJob,latestMechanics))}</strong>
     </button>)}
    </div>:null}
-   {(card.equipSlot==='weapon'||card.equipSlot==='shield')&&<p className="card-gs-note">V0.28.0／V0.28.1：{card.equipSlot==='shield'?`鑲在盾牌上（且不是拿雙手武器）時卡片效果 ×${shieldRules.shield.cardMultiplier}（V0.28.1 由 ×${shieldRules.shieldCardMultiplierBefore} 調整），盾牌戰力 ×${shieldRules.shield.gsMultiplier}`:`鑲在單手武器上時卡片效果 ×${shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算），拿盾牌時武器戰力另 ×${shieldRules.oneHandWithShield.gsMultiplier}；雙手武器與左手武器（雙刀）不加成`}。上方 GS 是卡片本身的分數，未含這項加成。</p>}
+   {(card.equipSlot==='weapon'||card.equipSlot==='shield')&&<p className="card-gs-note">卡片本身 GS，未含武器／盾牌加成。</p>}
   </section>
-  <h3 className="sheet-section">{raid?'副本卡片效果'+(mult===null?'':'（×'+Math.round(mult*100)/100+'）'):plus?'改⁵＋'+plus+' 卡片效果':'此週目卡片效果'}</h3>
-  <div className="bonus-list">{displayCardEffects(card,rules,lap,plus,latestMechanics).map((value,index)=><span key={index}>{value}</span>)}{(overflow||raid&&plus>0)&&pending()}</div>
-  {observedJerry&&latestMechanics&&<p className="card-gs-note">先前遊戲面板曾顯示近戰 127 GS；目前試算數值仍需新版實測核對。</p>}
-  {observedJerry&&!latestMechanics&&<section className="card-gs-note" aria-label="Jerry 別西卜版本觀察">
-   <p>Jerry 別西卜改⁵（普通副本原 ID 6004145）：12/29 面板回報未合成效果 ×3.5、近戰 127 GS。現有模型重新計算，其餘計算類型及 ＋1～＋5 尚待遊戲核對；合成沿用既有相對倍率，未直接放大 127 GS。</p>
-   <details><summary>獨立 HANS 歷史參考（不套用 Jerry）</summary>
-    <p>HANS 普通副本舊參考倍率 ×{hansMult}：{cardEffects(card,rules,lap,hansMult).join(' · ')}；目前選擇的 GS 類型 {hansScore===null?'待核':scoreText(hansScore)}。非 Jerry 遊戲面板。</p>
-   </details>
-  </section>}
+  <h3 className="sheet-section">卡片效果</h3>
+  <div className="bonus-list card-effect-chips">{displayCardEffects(card,rules,lap,plus,latestMechanics).map((value,index)=><span key={index} data-tone={/[-−]\s*\d/.test(value)?'negative':/\+\s*\d/.test(value)?'positive':undefined}>{value}</span>)}{(overflow||raid&&plus>0)&&pending()}</div>
   <CardAbilityPanel card={card} lap={lap} baseId={baseId} plus={plus} latestMechanics={latestMechanics}/>
   {chapterSets.filter(set=>set.members.includes(baseId)).map(set=>
    <details key={set.id} className="combat-details">
@@ -152,13 +150,27 @@ export function CardDetail({card,allCards,rules,stages,lap,plus:selectedPlus,gsJ
   </section>}
   <h3 className="sheet-section">取得方式</h3>
   {routes}
+  <details className="combat-details card-source-notes">
+   <summary>卡片價格</summary>
+   <CardVersionPrice card={card} rules={rules} lap={lap} plus={plus}/>
+  </details>
   {hasUpgradeTable&&<CardUpgradeTable key={card.id} card={card} rules={rules} stages={stages} gsJob={gsJob} plus={plus} levels={upgradeLevels} onLevel={setPlus} pending={pending} latestMechanics={latestMechanics}/>}
   {raid&&raidRank&&<details className="combat-details card-raid-fusion">
    <summary>副本難度升階</summary>
    <RaidDifficultyFusion kind={raidRank}/>
   </details>}
+  {(card.equipSlot==='weapon'||card.equipSlot==='shield')&&<details className="combat-details card-source-notes"><summary>武器／盾牌加成說明</summary><p className="card-gs-note">V0.28.0／V0.28.1：{card.equipSlot==='shield'?`鑲在盾牌上（且不是拿雙手武器）時卡片效果 ×${shieldRules.shield.cardMultiplier}（V0.28.1 由 ×${shieldRules.shieldCardMultiplierBefore} 調整），盾牌戰力 ×${shieldRules.shield.gsMultiplier}`:`鑲在單手武器上時卡片效果 ×${shieldRules.oneHandWithShield.cardMultiplier}（拿不拿盾牌都算），拿盾牌時武器戰力另 ×${shieldRules.oneHandWithShield.gsMultiplier}；雙手武器與左手武器（雙刀）不加成`}。上方 GS 是卡片本身的分數，未含這項加成。</p></details>}
+  {!latestMechanics&&<CardRankEvidence card={card} rules={rules} stages={stages} lap={lap} plus={plus}/>}
   <details className="combat-details card-source-notes" id={notesId} ref={notes}>
    <summary>{latestMechanics?'數值說明':'資料來源與待確認說明'}</summary>
+   <div className="lap-meta">{!latestMechanics&&<>卡片 ID：{!raid&&plus?baseId+(6+plus)*rules.cardStep:cardId(card,rules,lap)} · </>}效果倍率 {mult===null?'待確認':'×'+mult}</div>
+  {observedJerry&&latestMechanics&&<p className="card-gs-note">先前遊戲面板曾顯示近戰 127 GS；目前試算數值仍需新版實測核對。</p>}
+  {observedJerry&&!latestMechanics&&<section className="card-gs-note" aria-label="Jerry 別西卜版本觀察">
+   <p>Jerry 別西卜改⁵（普通副本原 ID 6004145）：12/29 面板回報未合成效果 ×3.5、近戰 127 GS。現有模型重新計算，其餘計算類型及 ＋1～＋5 尚待遊戲核對；合成沿用既有相對倍率，未直接放大 127 GS。</p>
+   <details><summary>獨立 HANS 歷史參考（不套用 Jerry）</summary>
+    <p>HANS 普通副本舊參考倍率 ×{hansMult}：{cardEffects(card,rules,lap,hansMult).join(' · ')}；目前選擇的 GS 類型 {hansScore===null?'待核':scoreText(hansScore)}。非 Jerry 遊戲面板。</p>
+   </details>
+  </section>}
    <p>GS 依 HANS 客戶端與已核對的遊戲樣本試算，尚未與遊戲面板逐張比對。</p>
    {card.fieldProvenance.name==='candidate'&&<p>卡名暫依 HANS 的怪物譯名顯示。卡片原圖待核對。</p>}
    {baseId===4988&&<p>闇●神射手的庇護卡片的倍率與 GS 係數尚未證實，上面的 GS 只是試算；玩家截圖的 GS 是近戰職業的顯示值，遠程職業可能不同。取得方式為玩家回報掉在第四章最後一關，尚未經官方或實測確認。</p>}

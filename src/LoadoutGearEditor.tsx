@@ -179,12 +179,15 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
       const base=preferredVersion(matching);
       const meta=[weaponLabel(option),editorGearTiers(matching).map(t=>'T'+t).join('／')].filter(Boolean).join(' · ');
       const effects=(base?.observedT11?[]:base?.hell5&&latestMechanics?latestHellGearDisplay(option,latestMechanics)?.fixed??[]:fixedEquipmentEffects(option,base)).slice(0,2);
+      const sameName=matches.some(row=>row.option.id!==option.id&&row.option.name===option.name);
+      const sourceNames=sameName?[...new Set(option.sources.flatMap(s=>s.stageRefs.filter(r=>r.verified).map(r=>stages.get(r.stageId)?.name).filter(Boolean)))].slice(0,2).join('、'):'';
       return <li key={option.id}>
        <button type="button" aria-pressed={selected} onClick={()=>choose(option,matching)}>
         <span className="loadout-gear-icon" aria-hidden="true">{artwork(option)}</span>
         <span className="loadout-gear-result-name"><strong>{option.name}</strong>
          <small>{meta}</small>
          {effects.length>0&&<small>{effects.join(' · ')}</small>}
+         {sourceNames&&<small className="loadout-gear-source">{sourceNames}</small>}
         </span>
         {selected&&<Check size={17} aria-hidden="true"/>}
        </button>

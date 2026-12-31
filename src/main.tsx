@@ -44,7 +44,9 @@ import {usageEvents} from './usage-events';
 import {trackUsage} from './usage-tracker';
 import {equipmentBaseStats,fixedEquipmentEffects,fixedAffixes,equipmentOtherEffects,equipmentAffixPools,difficultyAffixOptions,gearRecord,isOneHandedGear,type OneHandGrip,EQUIPMENT_QUALITIES,HELL_AFFIX_RANGES} from './equipment-stats';
 import type {DifficultyAffix} from './equipment-stats';
-import {hasConfirmedAcquisition} from './acquisition';
+import {hasConfirmedAcquisition,isEncyclopediaEquipment} from './acquisition';
+import {editorGearTiers,editorGearVersions,editorVersionForTier,editorVersionLabel} from './gear-editor-version-selection';
+import './equipment-rc40.css';
 import {intruderLabel} from './stage-intruder';
 import {thornsStageNote} from './thorns-bosses';
 import {equipmentMatchesSlot,equipmentUsableBy,normalizeEquipmentSlot,weaponOptions,weaponLabel,isWeaponSubtype} from './weapon-filters';
@@ -500,7 +502,7 @@ function App(){
  const selectedEquipmentSlot=useMemo(()=>catalog?normalizeEquipmentSlot(state.slot,state.job,catalog.items):state.slot,[catalog,state.slot,state.job]);
  useEffect(()=>{if(catalog&&state.page==='items'&&state.slot!==selectedEquipmentSlot)navigate({slot:selectedEquipmentSlot},false,true)},[catalog,state.page,state.slot,selectedEquipmentSlot,navigate]);
  const matchingEquip=useMemo(()=>[...items.values()].filter(i=>
-  matchesBd1New(state.source,'item',i.id)&&
+  isEncyclopediaEquipment(i)&&matchesBd1New(state.source,'item',i.id)&&
   equipmentMatchesSlot(i,selectedEquipmentSlot)&&
   equipmentUsableBy(i,state.job)&&
   (i.sources.some(s=>matchesSource(s,state.source,stages)&&sourceChapterMatches(s,state.stageChapter,stages))||state.source==='all'&&state.stageChapter==='all')&&
@@ -595,7 +597,7 @@ function App(){
  const selectedMonster=detailKind==='monster'?monsters.get(detailId):undefined;
  const otherResults=!catalog?[]:state.page==='items'
   ?cardVariants.filter(card=>entryMatches(card,state.query,state.attr,privateDisplay?latestMechanics??undefined:undefined))
-  :catalog.items.filter(item=>(state.showUnknown||hasConfirmedAcquisition(item))&&entryMatches(item,state.query,state.attr));
+  :catalog.items.filter(item=>isEncyclopediaEquipment(item)&&(state.showUnknown||hasConfirmedAcquisition(item))&&entryMatches(item,state.query,state.attr));
  const sourceLine=(entry:GameEntry)=>{
   const refs=entry.sources.filter(s=>s.sourceType==='monsterDrop'&&s.verificationState==='official').flatMap(s=>s.stageRefs.filter(r=>r.verified));
   const names=[...new Set(refs.map(ref=>{
@@ -653,6 +655,10 @@ function App(){
  </nav>;
  const sectionGroup=NAV_GROUP[state.page]??state.page;
  const sectionTabs=SUB_TABS[sectionGroup]?.filter(([page])=>!cardPage||page!=='cards');
+ const equipmentModeSwitch=state.page==='items'&&<div className="segment equipment-mode-switch" role="group" aria-label="瀏覽方式">
+  <button type="button" aria-pressed={state.mode==='list'} className={state.mode==='list'?'on':''} onClick={()=>navigate({mode:'list'})}>依裝備看</button>
+  <button type="button" aria-pressed={state.mode==='stages'} className={state.mode==='stages'?'on':''} onClick={()=>navigate({mode:'stages'})}>依關卡看</button>
+ </div>;
  const sectionNavigation=sectionTabs&&<div className={cardPage?'segment sub-tabs card-page-tools':'segment sub-tabs'}
   role="group" aria-label={LABELS[sectionGroup]+'分頁'}>
   {sectionTabs.map(([page,label])=><button type="button" key={page} className={state.page===page?'on':''}
@@ -677,7 +683,7 @@ function App(){
     <div className="section-heading"><div className="section-title"><h1>{LABELS[state.page]}</h1>{!releaseBrowse&&!cardPage&&state.page!=='card-loadout'&&state.page!=='card-market'&&state.page!=='talents'&&state.page!=='skills'&&state.page!=='balance'&&state.page!=='sets'&&state.page!=='gear-difficulty'&&state.page!=='private-updates'&&state.page!=='events'&&state.page!=='notes'&&state.page!=='combat'&&!(state.page==='stages'&&state.query.trim())&&<span className="heading-count">
       {state.page==='items'?equip.length:showRaids?raids.length:catalog?.stages.filter(stage=>matchesStageType(stage,state.stageType)&&(state.stageChapter==='all'||String(stage.chapter)===state.stageChapter)).length||0}
      </span>}{!privateDisplay&&releaseBrowseKind[state.page]&&<button type="button" className="search-more release-entry" aria-expanded={releaseBrowse} onClick={()=>{if(state.detail)navigate({detail:null},false,true);setReleaseBrowse(v=>!v)}}>{releaseBrowse?'返回現有圖鑑／試算':'查看遊戲版本資料'}</button>}</div>{state.page==='items'&&<div className="section-actions"><a href="?page=combat#discovery" className="search-more calculator-entry combat-guide-section-link">尋寶率與掉落</a></div>}{cardPage&&sectionNavigation}</div>
-    {!cardPage&&sectionNavigation}
+    {!cardPage&&(state.page==='items'?<div className="equipment-nav-row">{sectionNavigation}{equipmentModeSwitch}</div>:sectionNavigation)}
     {privateDisplay&&state.page==='cards'&&<Hans039LatestPanel key={state.page}/>}
     {privateDisplay&&['stages','sets','balance','notes','events','combat','gear-difficulty'].includes(state.page)&&<Hans039GameplayPanel key={state.page} mode={['stages','sets','gear-difficulty'].includes(state.page)?'challenge':['notes','events','balance'].includes(state.page)?'both':'challenge'}/>}
 
@@ -711,7 +717,7 @@ function App(){
      </>:<>
      {browseLocations&&raidSwitch}
      {showRaids?renderRaid():<>
-     <section className="search-panel" aria-label="本頁搜尋與篩選">
+     <section className={state.page==='items'?'search-panel equipment-search-panel':'search-panel'} aria-label="本頁搜尋與篩選">
       <div className="search-field">
        <Search size={20} aria-hidden="true"/>
        <input aria-label={state.page==='stages'?'搜尋關卡或掉落':'搜尋裝備、卡片或屬性'} placeholder={state.page==='stages'?'篩選關卡、怪物或掉落物':'篩選名稱或屬性'} value={state.query} onChange={event=>navigate({query:event.target.value,stage:null},false,true)}/>
@@ -743,10 +749,7 @@ function App(){
        {gearRankingActive&&<button type="button" className="search-more" onClick={()=>navigate(defaultGearRanking)}>清除裝備數值條件</button>}
       </details>}
       <div className="catalog-actions">
-       {state.page==='items'&&<div className="segment" role="group" aria-label="瀏覽方式">
-        <button type="button" aria-pressed={state.mode==='list'} className={state.mode==='list'?'on':''} onClick={()=>navigate({mode:'list'})}>依裝備看</button>
-        <button type="button" aria-pressed={state.mode==='stages'} className={state.mode==='stages'?'on':''} onClick={()=>navigate({mode:'stages'})}>依關卡看</button>
-       </div>}
+
        <div className="search-filter-row">
         <button id="advanced-filter-trigger" className="search-more filter-trigger" type="button" aria-haspopup="dialog" aria-expanded={showFilters} aria-controls="advanced-filters" onClick={()=>setShowFilters(true)}><SlidersHorizontal size={16} aria-hidden="true"/>更多篩選{advancedCount>0?'（'+advancedCount+'）':''}</button>
         {state.page==='items'&&state.mode!=='stages'&&<button type="button" className="search-more" onClick={()=>navigate({mode:'stages',raid:'all',stage:null},true)}>查團隊副本</button>}
@@ -755,20 +758,20 @@ function App(){
       {advancedCount>0&&<div className="search-filter-row applied-row"><span className="applied-filters" id="applied-label">已套用：</span><ul className="applied-chips" aria-labelledby="applied-label">{appliedChips.map(chip=><li key={chip.label}><button type="button" className="chip selected applied-chip" onClick={chip.clear} aria-label={'移除篩選：'+chip.label}>{chip.label}<X size={14} aria-hidden="true"/></button></li>)}</ul><button className="search-more clear-extra" type="button" onClick={()=>navigate({attr:'all',source:raidSelected?'raid':bd1NewSelected?BD1_NEW_SOURCE:'all',cardSources:CARD_SOURCES,showUnknown:false,...(itemList?{}:{stageChapter:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})})}>清除進階條件</button></div>}
       <FilterSheet id="advanced-filters" triggerId="advanced-filter-trigger" open={showFilters} count={state.page==='items'&&state.mode!=='stages'?equip.length:undefined} onClose={()=>setShowFilters(false)} onClear={clearSearchFilters}>
        {ATTRIBUTE_GROUPS.map(group=><div key={group.label} className="filter-block"><div className="filter-label">{group.label}</div><div className="chips">{group.options.map(([key,label])=><Chip key={key} active={state.attr===key} onClick={()=>navigate({attr:toggleAttribute(state.attr,key)})}>{label}</Chip>)}</div></div>)}
-       <div className="filter-block"><div className="filter-label">取得方式</div><div className="chips"><Chip active={state.source==='all'} onClick={()=>navigate({source:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>全部</Chip>{Object.entries(SOURCES).filter(([v])=>v!==BD1_NEW_SOURCE&&(state.page==='items'||['monsterDrop','bossDrop','event','raid'].includes(v))).map(([v,name])=><Chip key={v} active={state.source===v} onClick={()=>navigate({source:v,...(itemList&&v==='raid'?{stageChapter:'all'}:{}),...(state.page==='items'&&v!=='raid'?{raidDifficulty:'all'}:{})})}>{name}</Chip>)}</div></div>
+       <div className="filter-block"><div className="filter-label">取得方式</div><div className="chips"><Chip active={state.source==='all'} onClick={()=>navigate({source:'all',...(state.page==='items'?{raidDifficulty:'all'}:{})})}>全部</Chip>{Object.entries(SOURCES).filter(([v])=>v!==BD1_NEW_SOURCE&&v!=='starter'&&(state.page==='items'||['monsterDrop','bossDrop','event','raid'].includes(v))).map(([v,name])=><Chip key={v} active={state.source===v} onClick={()=>navigate({source:v,...(itemList&&v==='raid'?{stageChapter:'all'}:{}),...(state.page==='items'&&v!=='raid'?{raidDifficulty:'all'}:{})})}>{name}</Chip>)}</div></div>
        {state.page==='items'&&<div className="source-visibility"><label className="toggle"><input type="checkbox" checked={state.showUnknown} onChange={event=>navigate({showUnknown:event.target.checked})}/>顯示取得方式未確認的裝備</label>{!state.showUnknown&&hiddenEquipCount>0&&<small>已隱藏 {hiddenEquipCount} 件未核實裝備</small>}</div>}
       </FilterSheet>
      </section>
-     {state.page==='items'&&state.mode!=='stages'&&<details className="equipment-favorites loadout-section">
+     {state.page==='items'&&state.mode!=='stages'&&!selectedItem&&favoriteNotice&&<p className="favorite-notice" role="status">{favoriteNotice}</p>}
+     {state.page==='items'&&state.mode!=='stages'&&(favoritesState.favorites.length>0||!!favoritesState.error)&&<details className="equipment-favorites loadout-section">
       <summary>我的裝備收藏（{favoritesState.favorites.length}）</summary>
       <p className="tier-note">收藏以裝備 ID 與版本保存，與實際庫存無關。可隨配裝存檔碼備份。</p>
       {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
-      {!selectedItem&&favoriteNotice&&<p role="status">{favoriteNotice}</p>}
       {!favoritesState.favorites.length&&!favoritesState.error&&<p>尚無收藏。請在裝備詳情中收藏指定版本。</p>}
       <ul>{favoritesState.favorites.map(favorite=>{
        const item=items.get(favorite.itemId);
        const option=item&&[...currentGearVersions(item,stages,privateDisplay?latestMechanics??undefined:undefined),...equipmentEnhancedPreviews(item)].find(x=>gearVersionKey(x)===favorite.version);
-       return <li key={favoriteKey(favorite)}><div><strong>{item?.name??'裝備待確認'} · ID {favorite.itemId}</strong><small>{option?gearVersionLabel(option):'版本待確認：'+favorite.version}</small></div>
+       return <li key={favoriteKey(favorite)}><div><strong>{item?.name??'裝備待確認'}</strong><small>{option?gearVersionLabel(option):'版本待確認：'+favorite.version}</small></div>
         <button type="button" disabled={!item||!option} onClick={()=>openDetail('item',favorite.itemId,0,favorite.version)}>查看版本</button>
         <button type="button" aria-label={'移除收藏 '+favorite.itemId+' '+favorite.version} onClick={()=>toggleFavorite(favorite,false)}>移除</button>
        </li>;
@@ -782,15 +785,15 @@ function App(){
         const selectedObservation=chosen?.observedT11?ownerObservedGearEvidence(entry.id,chosen.observedT11,OWNER_OBSERVED_T11):null;
         const rankingText=ranked?'比較版本 '+(chosen?gearVersionLabel(chosen):'待核')+' · 本體 GS '+(ranked.gs??'待核')+(state.gearAttribute?' · '+GEAR_ATTRIBUTES.find(([id])=>id===state.gearAttribute)?.[1]+' '+(ranked.attribute??'無可比數值'):''):undefined;
         const suffix='slot'in entry&&chosen?(state.raidDifficulty!=='all'?(versions.length===1?gearVersionSuffix(chosen):'・'+(chosen.hell5?'地獄Ⅴ':raidGearDifficulty(chosen.difficulty)?.name??'普通副本')):state.stageChapter==='5'&&versions.length===1?'・五章T'+chosen.tier:state.stageChapter==='4'&&versions.length===1?'・四章T'+chosen.tier:state.stageChapter==='3'?equipmentChapterSuffix({itemId:entry.id,tier:8,ilvl:71},!!entry.chapterThree,entry.sources.some(src=>src.chapterThree)):undefined):undefined;
-        return <LootResult latestMechanics={displayMechanics} key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap}
+        return <LootResult latestMechanics={displayMechanics} key={entry.id} entry={entry} rules={catalog.lapRules} lap={state.lap} compact
          onOpen={openDetail} gearPreview={(ranked||filteredVersion||!versions.length&&observedVersions.length>0)&&chosen?gearVersionKey(chosen):undefined} source={selectedObservation?.sourceLabel??sourceLine(entry)} rankingText={rankingText}
-         tier={'slot'in entry?[filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(chosen?.hell5?'地獄Ⅴ':raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):(!versions.length&&observedVersions.length?'':equipmentTier(entry,stages).text),formatEquipmentTiers(observedVersions)].filter(Boolean).join(' · '):undefined}
+         tier={'slot'in entry?[filteredVersion&&versions.length?formatEquipmentTiers(versions)+(state.raidDifficulty!=='all'?'・'+(chosen?.hell5?'地獄Ⅴ':raidGearDifficulty(chosen?.difficulty)?.name??'普通'):''):(!versions.length&&observedVersions.length?'':equipmentTier(entry,stages).status==='unknown'?'':equipmentTier(entry,stages).text),formatEquipmentTiers(observedVersions)].filter(Boolean).join(' · '):undefined}
          nameSuffix={suffix}
          affixOptions={'slot'in entry?(ranked&&chosen?[chosen].filter(v=>!v.hell5):state.raidDifficulty!=='all'?versions.filter(v=>!v.hell5):versions.filter(v=>!v.raid)):undefined}
          effect={'slot'in entry?(selectedObservation?.difficultyAffix??(state.raidDifficulty!=='all'&&chosen&&!chosen.hell5&&versions.length===1?[...equipmentBaseStats(entry,chosen),...fixedEquipmentEffects(entry,chosen).slice(0,entry.bonuses.length)].slice(0,3).join(' · '):matchedEffect(entry,state.query,state.attr)||undefined)):undefined}/>;
         });
-        return group.entries.length>1?<details className="equipment-name-group" key={group.key} open>
-         <summary aria-label={'同名裝備 '+group.name+'，'+group.entries.length+' 筆'}><strong>{group.name}</strong><span>同名裝備 · {group.entries.length} 筆</span></summary>
+        return group.entries.length>1?<details className="equipment-name-group" key={group.key+'|'+state.query} open={!!state.query.trim()||gearRankingActive}>
+         <summary aria-label={'同名裝備 '+group.name+'，'+group.entries.length+' 筆'}><Artwork kind="item" entity={group.entries[0]}/><span className="equipment-group-label"><strong>{group.name}</strong><small>{group.entries.length} 種版本／來源</small></span><ChevronDown size={17} aria-hidden="true"/></summary>
          <div className="equipment-name-entries">{rows}</div>
         </details>:rows[0];
        })}
@@ -807,7 +810,7 @@ function App(){
        <summary className="search-subtitle">其他{state.page==='items'?'卡片':'裝備'}結果（{otherResults.length}）</summary>
        <div className="cards-list">{otherResults.slice(0,40).map(entry=><LootResult latestMechanics={displayMechanics} key={entry.id} entry={entry} rules={catalog.lapRules}
         lap={state.lap} onOpen={openDetail} source={sourceLine(entry)}
-        tier={'slot'in entry?equipmentTier(entry,stages).text:undefined}
+        tier={'slot'in entry&&equipmentTier(entry,stages).status!=='unknown'?equipmentTier(entry,stages).text:undefined}
         score={'slot'in entry?undefined:displayCardScore(entry,catalog.lapRules,state.lap,0,state.gsJob,displayMechanics)}/>)}
        {otherResults.length>40&&<button className="load-more" type="button" onClick={()=>navigate({page:state.page==='items'?'cards':'items',mode:'list',slot:'all',job:'all'},true)}>查看更多{state.page==='items'?'卡片':'裝備'}</button>}</div>
       </details>}
@@ -820,7 +823,7 @@ function App(){
    <section className={isCardDetail(modalDetail)?'sheet card-sheet':'sheet'} role="dialog" aria-modal="true" aria-label="詳細資訊"><div className="sheet-grab"/>
     <div className="sheet-head"><button className="back-button" onClick={backFromDetail}><ArrowLeft size={19}/>返回</button>{!selectedCard&&<FeedbackLink href={feedbackUrl(location.href)}>回報資料</FeedbackLink>}<button ref={detailCloseRef} className="icon-button" aria-label="關閉" onClick={closeDetail}><X size={19}/></button></div>
     <div className="sheet-body">
-     {selectedItem&&<EquipmentDetail key={selectedItem.id} latestMechanics={privateDisplay?latestMechanics??undefined:undefined} latestSets={latestSets} item={selectedItem} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} favoritesState={favoritesState} favoriteNotice={favoriteNotice} onFavorite={toggleFavorite} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
+     {selectedItem&&<EquipmentDetail key={selectedItem.id} latestMechanics={privateDisplay?latestMechanics??undefined:undefined} latestSets={latestSets} item={selectedItem} sameName={[...items.values()].filter(x=>isEncyclopediaEquipment(x)&&x.slot===selectedItem.slot&&x.name.normalize('NFKC').trim()===selectedItem.name.normalize('NFKC').trim()).map(x=>({item:x,label:sourceLine(x)}))} rules={catalog.lapRules} lap={state.lap} tierFilter={state.page==='items'?state.tier:'all'} raidDifficulty={state.raidDifficulty} gearPreview={state.gearPreview} favoritesState={favoritesState} favoriteNotice={favoriteNotice} onFavorite={toggleFavorite} onGearHandoff={candidate=>{setGearHandoff(candidate);navigate({page:'card-loadout',detail:null},true);}} onGearPreview={gearPreview=>navigate({gearPreview},false,true)} stages={stages} monsters={monsters} openDetail={openDetail}/>}
      {selectedCard&&renderCardDetail(selectedCard)}
      {selectedMonster&&<MonsterDetail latestMechanics={displayMechanics} monster={selectedMonster} data={catalog} lap={state.lap} gsJob={state.gsJob} stages={stages} openDetail={openDetail}/>}
       {!selectedItem&&!selectedCard&&!selectedMonster&&<EmptyState>找不到這筆資料</EmptyState>}
@@ -1268,7 +1271,7 @@ function DifficultyAffixGuide({options}:{options:DifficultyAffix[]}){
   </details>
  </>;
 }
-function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,favoritesState,favoriteNotice,onFavorite,stages,monsters,openDetail}:{latestMechanics?:ReleaseBundle;latestSets?:readonly GearSet[];item:Equipment;rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;favoritesState:{favorites:GearFavorite[];error:string};favoriteNotice:string;onFavorite:(candidate:GearFavorite,include:boolean)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
+function EquipmentDetail({latestMechanics,latestSets,item,sameName,rules,lap,tierFilter,raidDifficulty,gearPreview,onGearPreview,onGearHandoff,favoritesState,favoriteNotice,onFavorite,stages,monsters,openDetail}:{latestMechanics?:ReleaseBundle;latestSets?:readonly GearSet[];item:Equipment;sameName:readonly {item:Equipment;label:string}[];rules:LapRules;lap:number;tierFilter:string;raidDifficulty:string;gearPreview:string;onGearPreview:(key:string)=>void;onGearHandoff:(candidate:GearHandoff)=>void;favoritesState:{favorites:GearFavorite[];error:string};favoriteNotice:string;onFavorite:(candidate:GearFavorite,include:boolean)=>void;stages:Map<string,Stage>;monsters:Map<string,Monster>;openDetail:(kind:Kind,id:string|number)=>void}){
  const tier=equipmentTier(item,stages),record=gearRecord(item);
  const observed=latestMechanics?ownerObservedT11Options(item.id,OWNER_OBSERVED_T11):[];
  const options=[...currentGearVersions(item,stages,latestMechanics),...observed];
@@ -1278,6 +1281,8 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
  const [quality,setQuality]=useState(4);
  const [grip,setGrip]=useState<OneHandGrip>('shield');
  const option=previews.find(x=>gearVersionKey(x)===gearPreview)??first;
+ const tierChoices=editorGearTiers(previews),versionChoices=option?editorGearVersions(previews,option.tier):[];
+ const chooseVersion=(v:string)=>{const evidence=ownerObservedGearEvidence(item.id,v,OWNER_OBSERVED_T11);if(evidence?.quality!==undefined)setQuality(evidence.quality);onGearPreview(v);};
  const difficulty=option?.raid?raidGearDifficulty(option.difficulty):undefined;
  const extraChoices=difficultyAffixOptions(item,option,grip);
  const latest=option?.hell5&&latestMechanics?latestHellGearDisplay(item,latestMechanics):null;
@@ -1290,12 +1295,14 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
  const oneHand=isOneHandedGear(item);
  const favorite=option&&!option.hell5&&!option.observedT11?{itemId:item.id,version:gearVersionKey(option)}:null;
  const favorited=favorite&&favoritesState.favorites.some(x=>favoriteKey(x)===favoriteKey(favorite));
- return <><DetailHero kind="item" entry={item} title={item.name+(option?.raid||option?.enhanced||option?.observedT11?gearVersionSuffix(option):'')} sub={(weaponLabel(item)||SLOTS[item.slot]||item.slot)+' · '+(option?.observedT11?gearVersionLabel(option):tier.text)}/>
+ return <article className="equipment-detail-rc40"><DetailHero kind="item" entry={item} title={item.name+(option?.raid||option?.enhanced||option?.observedT11?gearVersionSuffix(option):'')} sub={[weaponLabel(item)||SLOTS[item.slot]||item.slot,option?.observedT11?gearVersionLabel(option):tier.status==='unknown'?'':tier.text].filter(Boolean).join(' · ')}/>
+  {sameName.length>1&&<div className="equipment-same-name-switch" role="group" aria-label="同名裝備切換">{sameName.map(({item:entry,label},index)=><button key={entry.id} type="button" aria-pressed={entry.id===item.id} onClick={()=>{if(entry.id!==item.id)openDetail('item',entry.id);}}>{label}{sameName.filter(x=>x.label===label).length>1?' · 第 '+(index+1)+' 種':''}</button>)}</div>}
   {item.slot==='weapon'&&weaponLabel(item)==='短劍'&&/拳刃/.test(item.name)&&<p className="card-gs-note">此武器名稱為拳刃，但遊戲內歸類為短劍，所以篩選請選「短劍」，拳刃分類裡找不到。</p>}
   <section className="equipment-preview">
    <h3 className="sheet-section">裝備能力預覽</h3>
-   {options.length>0&&!record?.starter&&<div className="stage-controls equipment-preview-controls">
-    <CatalogSelect label="裝備版本" value={option?gearVersionKey(option):''} options={previews.map(x=>[gearVersionKey(x),gearVersionLabel(x)])} onChange={v=>{const evidence=ownerObservedGearEvidence(item.id,v,OWNER_OBSERVED_T11);if(evidence?.quality!==undefined)setQuality(evidence.quality);onGearPreview(v);}}/>
+   {options.length>0&&!record?.starter&&<div className="equipment-preview-selectors" aria-label="裝備版本與品質">
+    <CatalogSelect label="裝備階級" value={option?String(option.tier):''} options={tierChoices.map(t=>[String(t),'T'+t])} onChange={v=>{const next=editorVersionForTier(previews,option?gearVersionKey(option):'',Number(v));if(next)chooseVersion(gearVersionKey(next));}}/>
+    <CatalogSelect label="裝備版本" value={option?gearVersionKey(option):''} options={versionChoices.map(x=>[gearVersionKey(x),editorVersionLabel(x)])} onChange={chooseVersion}/>
     <CatalogSelect label="裝備品質" value={String(quality)} options={EQUIPMENT_QUALITIES.map((label,index)=>[String(index),label])} onChange={v=>setQuality(Number(v))}/>
     {oneHand&&<CatalogSelect label="左手" value={grip} options={[['shield','拿盾牌'],['bare','空著（不拿盾牌也不拿武器）']]} onChange={v=>setGrip(v==='bare'?'bare':'shield')}/>}
    </div>}
@@ -1305,13 +1312,13 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
    </div>
    {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
    {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
-   <h3 className="sheet-section">基礎能力</h3>
+   <div className="equipment-ability-box"><h3 className="sheet-section">基礎能力</h3>
    {observedEvidence&&<section className="stage-lap-note difficulty-affix-preview"><h3>難度詞綴</h3>{observedEvidence.sourceLabel&&<p>{observedEvidence.sourceLabel}</p>}<div className="bonus-list">{observedEvidence.whole!==undefined&&<span>整件 ×{observedEvidence.whole}</span>}{observedEvidence.affixMultiplier!==undefined&&<span>詞綴 ×{observedEvidence.affixMultiplier}</span>}{observedEvidence.difficultyAffix&&<span>{observedEvidence.difficultyAffix}</span>}</div><p></p></section>}
    {option?.hell5&&<p className="tier-note">地獄Ⅴ：整件倍率 ×1.65、額外難度詞綴 ×2.3。擲骰與王掉落分開，未確認的裝備面板值不套用舊倍率。</p>}
    {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'—':option?.hell5&&!latest?'—':latest?'此部位無獨立 DEF。':!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>
    {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'—':option?.hell5&&!latest?'此版本的固定效果數值仍需面板核對。':record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
-   {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
+   {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}</div>
    {item.slot==='weapon'&&!option?.observedT11&&<WeaponElementForgeNote item={item}/>}
    {option?.enhanced&&<p className="stage-lap-note">依有效 Tier 11、整件 ×1.08 估算，額外詞綴隨機。{option.enhancedChapter===4&&'第四章強化版實際取得待確認。'}</p>}
    <h3 className="sheet-section">取得方式</h3>{option?.observedT11?<p className="tier-note">{observedEvidence?.sourceLabel??'此實物取得方式待確認。'}</p>:<DropRoutes sources={item.sources} stages={stages} monsters={monsters} openDetail={openDetail} equipment raidDifficulty={option?.raid?option.difficulty??0:undefined}/> }
@@ -1336,7 +1343,7 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
   {item.fieldProvenance.name==='unknown'&&<p className="tier-note">來源已登錄此裝備。名稱及圖片索引待確認，目前以遊戲 ID 顯示。</p>}
   {item.jobs.length>0&&<><h3 className="sheet-section">可用職業</h3><div className="bonus-list">{rules.jobs.filter(job=>equipmentUsableBy(item,job.id)).map(job=><span key={job.id}>{job.name}</span>)}</div>{item.gender&&<p className="tier-note">此裝備另有性別限制（{item.gender==='m'?'男性':item.gender==='f'?'女性':item.gender}）。</p>}</>}
   {(()=>{const owned=(latestSets??gearSets.sets).filter(set=>set.pieces.some(slot=>slot.some(piece=>piece.id===item.id)));return owned.length>0&&<><h3 className="sheet-section">所屬套裝</h3>{owned.map(set=>{const needH5='needH5'in set&&Boolean(set.needH5);const needT11='needT11'in set&&Boolean(set.needT11);const boundless='boundless'in set&&Boolean(set.boundless);return <details className="combat-details gear-set" key={set.id}><summary>{set.name}<small>{needH5?'限 T10・地獄Ⅴ · ':boundless?'限 T10・無際 · ':needT11?'限 T10・第五章／英雄 · ':set.tier?'T'+set.tier+' · ':''}{set.pieces.length} 件</small></summary><dl className="gear-set-bonuses">{setBonusLines(set).map((row,i)=><div key={row.pieces+'-'+i}><dt>{row.pieces} 件</dt><dd>{row.text}</dd></div>)}</dl><p className="tier-note">{option?(gearSetPieceEligible(set,item.id,option)?'此版本符合套裝計件條件。':needH5?'只有地獄Ⅴ專屬部件計件。':boundless?'此版本不符合套裝條件（需為「・T10・無際」精良品；本頁可切換預覽）。':needT11?'此版本不符合套裝條件（需為「T10・第五章」精良品或第五章英雄模式的「T10・英雄」裝備；本頁可切換到前者預覽）。':'此版本未達套裝最低 Tier。'):'請先選擇裝備版本。'} {needH5?'三套地獄Ⅴ套裝共用效果上限。':'難度不改變套裝計件或套裝加成。'}<a href={`?page=sets&set=${encodeURIComponent(set.id)}`}>看完整成員與取得方式</a></p></details>;})}</>;})()}
- </>;
+ </article>;
 }
 function MonsterDetail({latestMechanics,monster,data,lap,gsJob,stages,openDetail}:{latestMechanics?:ReleaseBundle;monster:Monster;data:Catalog;lap:number;gsJob:string;stages:Map<string,Stage>;openDetail:(kind:Kind,id:string|number)=>void}){
  const results=[...data.items,...data.cards].flatMap(entry=>
@@ -1347,7 +1354,7 @@ function MonsterDetail({latestMechanics,monster,data,lap,gsJob,stages,openDetail
   <h3 className="sheet-section">裝備掉落與卡片關聯</h3>
   <div className="stage-loot-list">{results.map(({entry,source},i)=><LootResult latestMechanics={latestMechanics} key={entry.id+'-'+i} entry={entry}
    rules={data.lapRules} lap={lap} onOpen={openDetail} source={source.verificationState==='official'?undefined:'取得待確認'}
-   tier={'slot'in entry?equipmentTier(entry,stages).text:undefined}
+   tier={'slot'in entry&&equipmentTier(entry,stages).status!=='unknown'?equipmentTier(entry,stages).text:undefined}
    score={'slot'in entry?undefined:displayCardScore(entry,data.lapRules,lap,0,gsJob,latestMechanics)}/>)}</div>
   {!results.length&&<EmptyState>目前沒有已收錄掉落物品</EmptyState>}
  </>;

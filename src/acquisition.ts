@@ -9,3 +9,8 @@ export function hasConfirmedAcquisition(item:Equipment):boolean {
     return ['event','starter','story','reward','raid'].includes(source.sourceType) && !!source.detail;
   });
 }
+
+/** Initial loadout items remain in the role catalog, not the obtainable equipment encyclopedia. */
+export function isEncyclopediaEquipment(item:Equipment):boolean {
+  return !item.sources.some(s=>s.sourceType==='starter') || item.sources.some(s=>s.sourceType!=='starter'&&s.verificationState==='official');
+}

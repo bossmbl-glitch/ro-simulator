@@ -15,7 +15,8 @@ test('site lookup ranks exact names before prefixes and handles HANS aliases and
  assert.equal(search('獸人英雄地獄Ⅳ','card')[0].name,'獸人英雄卡片・地獄Ⅳ');
  assert.equal(search('獸人英雄地獄Ⅳ','card')[0].tradeKey,search('獸人英雄地獄Ⅳ','card')[0].id+':0');
  assert.equal(search('波利','card')[0].tradeKey,'4001:0:6');
- assert.equal(search('#1101','item')[0].name,'長劍');
+ assert.deepEqual(search('#1101','item'),[]);
+ assert.equal(search('#1104','item')[0].name,'圓月刀');
  assert.deepEqual(search('  '),[]);
  assert.deepEqual(search('無此搜尋結果測試'),[]);
 });
@@ -23,7 +24,8 @@ test('site lookup ranks exact names before prefixes and handles HANS aliases and
 test('site lookup narrows by type and uses existing routes for all four catalog entities',()=>{
  assert.equal(params(search('波利','card')[0]).get('detail'),'card:4001');
  assert.equal(params(search('波利','monster')[0]).get('detail'),'monster:poring');
- assert.equal(params(search('長劍','item')[0]).get('detail'),'item:1101');
+ assert.equal(params(search('圓月刀','item')[0]).get('detail'),'item:1104');
+ assert.ok(!search('長劍','item').some(x=>x.id==='1101'));
  const stage=params(search('普隆德拉原','stage')[0]);
  assert.equal(stage.get('page'),'stages');
  assert.equal(stage.get('ch'),'1');

@@ -2,7 +2,7 @@ import sets from './data/hans-card-sets.json' with {type:'json'};
 import {cardSets} from './card-abilities.ts';
 import type {Card,Catalog,Kind,Stage} from './types';
 
-import {hasConfirmedAcquisition} from './acquisition.ts';
+import {hasConfirmedAcquisition,isEncyclopediaEquipment} from './acquisition.ts';
 import {cardVersionKey} from './card-loadout.ts';
 import runItems from './data/hans-run-items.json' with {type:'json'};
 import bd1 from './data/hans-bd1.json' with {type:'json'};
@@ -110,7 +110,7 @@ const routes=[...LOOKUP_SHORTCUTS,...LOOKUP_DIRECTORY.flatMap(group=>group.route
 
 export function buildLookupIndex(catalog:Catalog,cards:readonly Card[]=catalog.cards,raids:readonly {id:string;name:string;href:string}[]=[]):LookupResult[]{
  return [
-  ...catalog.items.map(item=>indexEntry({kind:'item',unconfirmed:!hasConfirmedAcquisition(item)},item,'')),
+  ...catalog.items.filter(isEncyclopediaEquipment).map(item=>indexEntry({kind:'item',unconfirmed:!hasConfirmedAcquisition(item)},item,'')),
   ...cards.map(card=>indexEntry({kind:'card',tradeKey:cardVersionKey(card,catalog.lapRules.max,0),tradeVersion:card.raidVariant?undefined:'改⁵'},{
    id:card.id,
    name:card.name+(card.raidVariant?card.raid?.suffix??'':''),

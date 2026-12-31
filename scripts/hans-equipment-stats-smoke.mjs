@@ -33,7 +33,8 @@ await withPreview({live,webKit:useWebKit},async (browser,base)=>{
   const dialog=page.getByRole('dialog');await dialog.waitFor();
   assert.match(await dialog.innerText(),/DEF \+16/);
   assert.match(await dialog.innerText(),/傷害減免 \+8%/);
-  await choose(dialog.getByRole('combobox',{name:'裝備版本',exact:true}),'normal:6');
+  await choose(dialog.getByRole('combobox',{name:'裝備階級',exact:true}),'6');
+  assert.equal(await menuValue(dialog.getByRole('combobox',{name:'裝備版本',exact:true})),'normal:6');
   assert.match(await dialog.innerText(),/DEF \+12/);
   assert.match(await dialog.innerText(),/傷害減免 \+6%/);
   assert.equal(await menuValue(dialog.getByRole('combobox',{name:'裝備品質',exact:true})),'4');
