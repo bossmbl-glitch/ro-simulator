@@ -131,7 +131,7 @@ await withPreview({args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFO
    assert.equal(new URL(page.url()).searchParams.get('raid'),'r2');
 
    if(mobile){
-    for(const [path,selector] of [['','.cards-list .result-card'],['?page=cards','.cards-list .result-card'],['?page=stages','.stage-heading']]){
+    for(const [path,selector] of [['','.cards-list :is(.equipment-name-group>summary, .result-card):visible'],['?page=cards','.cards-list .result-card'],['?page=stages','.stage-heading']]){
      await go(path);
      const first=page.locator(selector).first();
      await first.waitFor();
