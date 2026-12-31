@@ -24,11 +24,13 @@ export type EffectHitEvent=Common&(
   /** Unverified damage bases can be independently supplied for reference-only scenarios. */
   shockBase?:{amount:number;basis:'average-hit'|'triggering-hit'|'independent-observed-base'};
   armorComposition?:'multiplicative'|'additive-multiplier';
-  countersBefore?:CounterOverride}|
+  countersBefore?:CounterOverride;
+  /** Strict shared replay requires explicit eligible cooldown state. */
+  readyBefore?:Partial<Record<4305|4367,boolean>>}|
  {kind:'kill';targetId:string;targetKind:EffectHitTarget['kind'];frozenAtDeath?:boolean;
   averageHit?:number;shatterTargets?:readonly EffectHitTarget[]}
 );
-export type EffectHitScenario={schema:typeof EFFECT_HIT_SCHEMA;mode:EffectHitMode;cards:readonly EffectHitCardInput[];events:readonly EffectHitEvent[]};
+export type EffectHitScenario={schema:typeof EFFECT_HIT_SCHEMA;mode:EffectHitMode;cards:readonly EffectHitCardInput[];events:readonly EffectHitEvent[];explicitStateOnly?:true};
 type Resolved=EffectHitCardInput&{canonicalId:EffectHitId;registryId:number;parameters:Readonly<Record<string,number>>;description:string;provenance:{numericReference:string;descriptionVersion:string;descriptionSourceSha:string;runtimeVerified:false}};
 type Detail=
  {kind:'damage';mechanic:string;targetId:string;amount:number;base:number;baseKind:string;multiplier:number;radius:number}|
@@ -63,7 +65,7 @@ function validList(list:readonly EffectHitTarget[]|undefined){
   typeof t.id==='string'&&!!t.id&&targetKind(t.kind)&&number(t.distance)&&typeof t.alive==='boolean'&&(t.hp===undefined||number(t.hp)));
 }
 function validate(s:EffectHitScenario){
- if(s.schema!==EFFECT_HIT_SCHEMA||!['ordinary','pvp','guild-war','battlefield','world-boss'].includes(s.mode)||!Array.isArray(s.cards)||s.cards.length>100||
+ if(s.schema!==EFFECT_HIT_SCHEMA||s.explicitStateOnly!==undefined&&s.explicitStateOnly!==true||!['ordinary','pvp','guild-war','battlefield','world-boss'].includes(s.mode)||!Array.isArray(s.cards)||s.cards.length>100||
   !Array.isArray(s.events)||!s.events.length||s.events.length>10000||s.events[0].kind!=='start'||s.events[0].time!==0||
   new Set(s.cards.map(c=>c.slotId)).size!==s.cards.length||s.cards.some(c=>!c.slotId||!Number.isSafeInteger(c.catalogId)||c.catalogId<=0||!Number.isInteger(c.level)||c.level<1||c.level>22))
   throw Error('Invalid hit replay scenario');
@@ -83,6 +85,7 @@ function validate(s:EffectHitScenario){
    ![e.explosionTargets,e.falconTargets,e.shockTargets].every(validList)||
    e.shockBase!==undefined&&(!e.shockBase||!number(e.shockBase.amount)||!['average-hit','triggering-hit','independent-observed-base'].includes(e.shockBase.basis))||
    e.armorComposition!==undefined&&!['multiplicative','additive-multiplier'].includes(e.armorComposition))throw Error('Invalid hit operands');
+  if(e.readyBefore!==undefined&&(!e.readyBefore||Object.entries(e.readyBefore).some(([id,v])=>!['4305','4367'].includes(id)||typeof v!=='boolean')))throw Error('Invalid hit readiness');
   if(e.countersBefore&&Object.entries(e.countersBefore as CounterOverride).some(([id,c])=>!c||!['4367','4458','4472'].includes(id)||!integer(c.count)||c.armed!==undefined&&typeof c.armed!=='boolean'||id!=='4458'&&c.armed!==undefined))throw Error('Invalid counter override');
  }
 }
@@ -129,7 +132,7 @@ export function replayEffectHitBatch(s:EffectHitScenario):EffectHitResult{
  let explosionReady=-Infinity,explosionUncertain=false;
  const setPresent=groups.has(4365),falcon=selected.get(4367);
  const setExact=setPresent&&groups.get(4365)!.length===1&&groups.get(4365)![0].catalogId===4365&&!!cardAbilities[4365]?.levels[groups.get(4365)![0].level-1];
- for(const id of [4367,4458,4472] as const){const c=selected.get(id);if(c)counters.set(id,{count:0,armed:false,last:-Infinity,threshold:id===4367&&setExact?c.parameters.setN:c.parameters.n});}
+ for(const id of [4367,4458,4472] as const){const c=selected.get(id);if(c)counters.set(id,{count:s.explicitStateOnly?null:0,armed:false,last:-Infinity,threshold:id===4367&&setExact?c.parameters.setN:c.parameters.n});}
  for(const e of s.events){
   if(e.kind==='start')continue;
   if(s.mode!=='ordinary'){for(const c of selected.values())note(c,e,'unknown','scene restrictions','Effect-specific behavior for this scene is not verified; ordinary rule not substituted.');continue;}
@@ -146,7 +149,8 @@ export function replayEffectHitBatch(s:EffectHitScenario):EffectHitResult{
   const explosion=selected.get(4305);
   if(explosion){
    const p=explosion.parameters;
-   if(e.time<explosionReady-EPS)note(explosion,e,explosionUncertain?'unknown':'excluded','explosion','Cooldown may be active or documented minimum spacing has not elapsed.');
+   if(s.explicitStateOnly&&e.readyBefore?.[4305]!==true)note(explosion,e,e.readyBefore?.[4305]===false?'excluded':'unknown','explosion cooldown','Explicit cooldown readiness required in shared receipt; no first phase assumed.');
+   else if(e.time<explosionReady-EPS)note(explosion,e,explosionUncertain||s.explicitStateOnly?'unknown':'excluded','explosion','Cooldown may be active or documented minimum spacing has not elapsed.');
    else if(e.rolls?.[4305]===undefined){note(explosion,e,'eligible','explosion','RNG roll required for chance '+p.chance+'.',{chance:p.chance,cd:p.cd});explosionReady=e.time+p.cd;explosionUncertain=true;}
    else if(e.rolls![4305]!>=p.chance)note(explosion,e,'excluded','explosion','Supplied roll failed chance '+p.chance+'.');
    else {explosionReady=e.time+p.cd;explosionUncertain=false;aoe(explosion,e,'explosion',e.damageBeforeEffect,'triggering hit',p.mult,p.r,e.explosionTargets);}
@@ -174,13 +178,14 @@ export function replayEffectHitBatch(s:EffectHitScenario):EffectHitResult{
      const rate=Math.min(setExact?p.setMax:p.max,Math.max(0,e.distance-1)*p.per),factor=1+rate;
      emit(falcon,e,'modeled',{kind:'modifier',mechanic:'distance damage',factor,...(e.damageBeforeEffect===undefined?{}:{base:e.damageBeforeEffect,resultDamage:e.damageBeforeEffect*factor,incrementDamage:e.damageBeforeEffect*rate})});
     }
-    const override=e.countersBefore?.[4367];if(override){if(override.count>=counter.threshold)throw Error('Falcon count exceeds threshold');counter.count=override.count;}
+    const override=e.countersBefore?.[4367];if(s.explicitStateOnly&&!override)counter.count=null;if(override){if(override.count>=counter.threshold)throw Error('Falcon count exceeds threshold');counter.count=override.count;}
     if(counter.count===null)note(falcon,e,'unknown','falcon count','Counter reset/carry uncertain; provide observed count before hit.');
     else{
      counter.count++;
      emit(falcon,e,'modeled',{kind:'count',mechanic:'falcon hit count',count:counter.count,threshold:counter.threshold});
      if(counter.count===counter.threshold){
-      if(e.time-counter.last<p.cd-EPS){counter.count=null;note(falcon,e,'unknown','falcon','Threshold reached during minimum interval; carry/reset behavior unresolved.');}
+      if(s.explicitStateOnly&&e.readyBefore?.[4367]!==true){counter.count=null;note(falcon,e,e.readyBefore?.[4367]===false?'excluded':'unknown','falcon cooldown','Explicit ready state required at threshold.');}
+      else if(e.time-counter.last<p.cd-EPS){counter.count=null;note(falcon,e,'unknown','falcon','Threshold reached during minimum interval; carry/reset behavior unresolved.');}
       else if(e.falconTargets===undefined){counter.count=null;note(falcon,e,'unknown','falcon','Actual live targets and current HP required.');}
       else{
        const candidates=e.falconTargets.filter(t=>t.alive&&t.distance<=p.range+EPS);
@@ -201,7 +206,8 @@ export function replayEffectHitBatch(s:EffectHitScenario):EffectHitResult{
   const rock=selected.get(4458);
   if(rock){
    const p=rock.parameters,counter=counters.get(4458)!,override=e.countersBefore?.[4458];
-   if(override){if(override.count>p.n||override.count===p.n&&!override.armed||override.armed&&override.count!==p.n)throw Error('Invalid rock slam count or armed state');counter.count=override.count;counter.armed=override.armed??false;}
+   if(s.explicitStateOnly&&(!override||override.armed===undefined)){counter.count=null;counter.armed=false;}
+   else if(override){if(override.count>p.n||override.count===p.n&&!override.armed||override.armed&&override.count!==p.n)throw Error('Invalid rock slam count or armed state');counter.count=override.count;counter.armed=override.armed??false;}
    if(counter.armed){
     counter.armed=false;counter.count=null; // exact following-cycle counting unknown
     if(e.armor===undefined)note(rock,e,'unknown','rock slam','Armor pre-effect operand required.',{mult:p.mult,armK:p.armK,armMax:p.armMax});
@@ -220,11 +226,14 @@ export function replayEffectHitBatch(s:EffectHitScenario):EffectHitResult{
   const shock=selected.get(4472);
   if(shock){
    const p=shock.parameters,counter=counters.get(4472)!,override=e.countersBefore?.[4472];
-   if(override){if(override.count>=p.n)throw Error('Bradium count exceeds threshold');counter.count=override.count;}
-   counter.count=(counter.count??0)+1;emit(shock,e,'modeled',{kind:'count',mechanic:'Bradium shock hit count',count:counter.count,threshold:p.n});
-   if(counter.count===p.n){counter.count=0;
-    if(e.shockBase===undefined)note(shock,e,'eligible','Bradium shock','Damage multiplier known; exact basis not established. Supply explicit scenario damage basis.',{mult:p.mult,r:p.r});
-    aoe(shock,e,'Bradium shock',e.shockBase?.amount,e.shockBase?.basis??'explicit shock base',p.mult,p.r,e.shockTargets,undefined,p.stun);
+   if(s.explicitStateOnly&&!override){counter.count=null;note(shock,e,'unknown','Bradium count','Exact pre-hit count required; no inferred count/reset.');}
+   else{
+    if(override){if(override.count>=p.n)throw Error('Bradium count exceeds threshold');counter.count=override.count;}
+    counter.count=(counter.count??0)+1;emit(shock,e,'modeled',{kind:'count',mechanic:'Bradium shock hit count',count:counter.count,threshold:p.n});
+    if(counter.count===p.n){counter.count=0;
+     if(e.shockBase===undefined)note(shock,e,'eligible','Bradium shock','Damage multiplier known; exact basis not established. Supply explicit scenario damage basis.',{mult:p.mult,r:p.r});
+     aoe(shock,e,'Bradium shock',e.shockBase?.amount,e.shockBase?.basis??'explicit shock base',p.mult,p.r,e.shockTargets,undefined,p.stun);
+    }
    }
   }
  }

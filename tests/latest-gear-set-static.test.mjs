@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {frozenJerryReference,frozenJerryCatalogBundle} from '../src/jerry-reference-checkpoint.ts';
+import index from '../public/data/game-releases/index.json' with {type:'json'};
+import {latestHellSetStaticBonus} from '../src/latest-gear-set-static.ts';
+import {activeLoadoutGearSets,totalGearMetrics} from '../src/loadout-equipment.ts';
+import {resolveEquipment} from '../src/weapon-plans.ts';
+const snapshot=frozenJerryReference(index),read=k=>JSON.parse(gunzipSync(readFileSync('public/data/game-releases/'+snapshot.packs[k].file)));
+const bundle=frozenJerryCatalogBundle(snapshot,read('catalog'),read('mechanics'));
+const catalog=bundle['public/data/catalog.json'],items=new Map(catalog.items.map(i=>[i.id,i])),stages=new Map(catalog.stages.map(s=>[s.id,s]));
+const version={tier:10,raid:true,difficulty:6,hell5:true,hell5Exclusive:true};
+const selected=(id,partKey)=>({itemId:id,item:items.get(id),version,partKey});
+const dragon=[selected(18691,'head-top'),selected(15014,'armor'),selected(2532,'garment'),selected(2483,'shoes'),selected(2779,'accessory-left'),selected(2780,'accessory-right')];
+test('H5 six piece static bonuses are only the new aggregate, recognized by existing role metric parser',()=>{
+ const r=latestHellSetStaticBonus(bundle,dragon);
+ assert.equal(r.status,'known');
+ assert.deepEqual(r.sets.map(s=>[s.id,s.pieces]),[['hell_dragon',6]]);
+ const active=activeLoadoutGearSets(dragon,bundle);
+ assert.equal(active.filter(s=>s.id==='hell_shared_038').length,1);
+ const old=activeLoadoutGearSets(dragon);
+ const m=totalGearMetrics([active.find(s=>s.id==='hell_shared_038').effects]);
+ assert.equal(m.get('damageMult%'),18);assert.equal(m.get('bossEliteMult%'),30);assert.equal(m.get('maxHpPct%'),10);assert.equal(m.get('damageReduction%'),5);assert.equal(m.get('str'),3);assert.equal(m.get('vit'),3);
+ assert.deepEqual(active.filter(s=>s.id!=='hell_shared_038'),old);
+});
+test('mixed H5 groups and malformed source or slots cannot duplicate set effects',()=>{
+ const mixed=[...dragon.slice(0,4),selected(2861,'accessory-left'),selected(2894,'accessory-right')];
+ const r=latestHellSetStaticBonus(bundle,mixed);
+ assert.equal(r.status,'known');assert.deepEqual(r.sets.map(s=>s.pieces),[4,2]);
+ const m=totalGearMetrics([r.effects]);assert.equal(m.get('maxHpPct%'),10);assert.equal(m.get('damageReduction%'),5);assert.equal(m.get('damageMult%'),9);
+ assert.equal(latestHellSetStaticBonus(bundle,[dragon[0],{...dragon[1],partKey:'head-top'}]).status,'unknown');
+ assert.equal(latestHellSetStaticBonus(bundle,[dragon[0],{...dragon[1],version:{...version,hell5Exclusive:undefined}}]).status,'unknown');
+ const bad=structuredClone(bundle);bad['src/data/hans-gear-sets.json'].sets[24].bonuses[0].effects[0]='最大 HP +999%';
+ assert.equal(latestHellSetStaticBonus(bad,dragon).status,'unknown');
+ const missing=structuredClone(bundle);delete missing['src/data/hans-gear-sets.json'].hellCap;assert.equal(latestHellSetStaticBonus(missing,dragon).status,'unknown');
+});
+test('actual resolveEquipment adds static H5 set once through existing gearTotals',()=>{
+ const draft={off:'shield',extra:{},selected:{},locked:{},gearLoadout:Object.fromEntries(dragon.map(e=>[e.partKey,{itemId:e.itemId,version:'raid:10:6',quality:4,refine:0,stars:0,affixes:[]}]))};
+ const resolved=resolveEquipment(draft,items,new Map(),stages,'melee',bundle);
+ assert.ok(resolved.equippedGear.filter(p=>p.result?.version?.hell5Exclusive).length===6);
+ assert.equal(resolved.activeSets.filter(s=>s.id==='hell_shared_038').length,1);
+ const setTotals=totalGearMetrics(resolved.setEffects);
+ assert.equal(setTotals.get('damageMult%'),18);
+ for(const [key,value] of setTotals)assert.equal(resolved.gearTotals.get(key),(totalGearMetrics(resolved.itemEffects).get(key)??0)+value);
+});
+test('every legacy static set bonus line now has a recognized metric, including exact boss spelling',()=>{
+ for(const s of bundle['src/data/hans-gear-sets.json'].sets.slice(0,24))for(const b of s.bonuses)for(const e of b.effects)assert.ok(totalGearMetrics([[e]]).size,e);
+ assert.equal(totalGearMetrics([['對頭目與菁英的傷害 +5%']]).get('bossEliteMult%'),5);
+});

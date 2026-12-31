@@ -8,12 +8,12 @@ const isJob=(j:string):j is SchedulerInput['job']=>jobs.includes(j as SchedulerI
 /** A hypothetical motionless dummy scenario, NOT an observed cast/hit receipt.
  * Scheduler's explicit event input is generated from selected target count.
  * No dynamic contact, status, critical, doublecast, or card hook is conjectured. */
-export function projectOldMageDummy(input:{skill:string;job:string;scene:SharedDummyScene;panel:SchedulerInput['panel'];timing:SchedulerInput['timing'];advanced:boolean}){
+export function projectOldMageDummy(input:{skill:string;job:string;scene:SharedDummyScene;panel:SchedulerInput['panel'];timing:SchedulerInput['timing'];advanced:boolean;includeOperands?:boolean}){
  if(!isSkill(input.skill)||!isJob(input.job))return null;
  const {scene}=input;
  if(!Number.isInteger(scene.targetCount)||scene.targetCount<1||scene.targetCount>12||!Number.isInteger(scene.targetsHit)||scene.targetsHit<1||scene.targetsHit>scene.targetCount)return null;
  const targets:SchedulerInput['targets']=Array.from({length:scene.targetCount},(_,i)=>({id:'target:'+i,category:i===0&&scene.primaryBoss?'boss':'normal',undead:false,role:i===0?'primary':'nearby'}));
- const base:SchedulerInput={version:'0.28.31',mainSha:source.mainSha,soulSha:source.soulSha,level:1,skill:input.skill,job:input.job,mode:scene.mode,duration:scene.duration,timing:input.timing,panel:input.panel,advanced:input.advanced,targets,scenario:'unmodified-direct-midpoint',cb:1,casts:[],receipts:[]};
+ const base:SchedulerInput={version:'0.28.31',mainSha:source.mainSha,soulSha:source.soulSha,level:1,skill:input.skill,job:input.job,mode:scene.mode,duration:scene.duration,timing:input.timing,panel:input.panel,advanced:input.advanced,includeOperands:input.includeOperands,targets,scenario:'unmodified-direct-midpoint',cb:1,casts:[],receipts:[]};
  const schedule=scheduleExactOldMage(base);
  if(!schedule)return null;
  const dynamic=input.skill==='fire_wall'||input.skill==='sight';

@@ -4,13 +4,14 @@ type Input=Parameters<typeof scheduleExactOldMelee>[0];
 /** Hypothetical static dummy contacts explicitly constructed from chosen settings.
  * Single-skill ripper uses zero rolling stacks: no alternate skill is simulated.
  * Contact ordering is a model assumption, not a live receipt. */
-export function projectOldMeleeDummy(input:{skill:string;job:string;scene:SharedDummyScene;panel:Input['panel'];timing:Omit<Input['timing'],'firstReadySeconds'>;advanced:boolean}){
+export function projectOldMeleeDummy(input:{skill:string;job:string;scene:SharedDummyScene;panel:Input['panel'];timing:Omit<Input['timing'],'firstReadySeconds'>;advanced:boolean;includeOperands?:boolean;rollingStacksByCast?:readonly number[]}){
  const q=exactOldMeleeDefinition(input.skill),{scene}=input;
  if(!q||!Number.isInteger(scene.targetCount)||scene.targetCount<1||scene.targetCount>12||!Number.isInteger(scene.targetsHit)||scene.targetsHit<1||scene.targetsHit>scene.targetCount)return null;
  const targets:Input['targets']=Array.from({length:scene.targetCount},(_,i)=>({id:'target:'+i,category:i===0&&scene.primaryBoss?'boss':'normal',undead:false,primary:i===0}));
- const base:Input={version:'0.28.31',mainSha:OLD_MELEE_SOURCE.mainSha,soulSha:OLD_MELEE_SOURCE.soulSha,skill:input.skill,job:input.job,level:1,mode:scene.mode,duration:scene.duration,timing:{...input.timing,firstReadySeconds:.4},panel:input.panel,targets,casts:[],receipts:[],scenario:'unmodified-direct-midpoint',cb:1,advanced:input.advanced};
+ const base:Input={version:'0.28.31',mainSha:OLD_MELEE_SOURCE.mainSha,soulSha:OLD_MELEE_SOURCE.soulSha,skill:input.skill,job:input.job,level:1,mode:scene.mode,duration:scene.duration,timing:{...input.timing,firstReadySeconds:.4},panel:input.panel,targets,casts:[],receipts:[],scenario:'unmodified-direct-midpoint',cb:1,advanced:input.advanced,includeOperands:input.includeOperands};
  const nominal=scheduleExactOldMelee(base);if(!nominal)return null;
- const casts:Input['casts']=nominal.nominalCasts.map(({cast})=>({cast,released:true,...(q.contact==='blades'?{bladeAnchors:targets.slice(0,4).map(t=>t.id),rollingStacks:0}:q.contact==='single'||q.contact==='anchored'?{anchorId:'target:0'}:{})}));
+ if(input.rollingStacksByCast!==undefined&&(input.skill!=='cross_ripper_slasher'||input.rollingStacksByCast.length!==nominal.nominalCasts.length||input.rollingStacksByCast.some(n=>!Number.isInteger(n)||n<0||n>5)))return null;
+ const casts:Input['casts']=nominal.nominalCasts.map(({cast})=>({cast,released:true,...(q.contact==='blades'?{bladeAnchors:targets.slice(0,4).map(t=>t.id),rollingStacks:input.rollingStacksByCast?.[cast-1]??0}:q.contact==='single'||q.contact==='anchored'?{anchorId:'target:0'}:{})}));
  const receipts:Input['receipts']=nominal.nominalCasts.flatMap(({cast,release})=>{
   const c=casts[cast-1],slots=q.contact==='blades'?c.bladeAnchors!.length:q.slots;
   return Array.from({length:slots},(_,i)=>i+1).flatMap(slot=>{
@@ -23,7 +24,7 @@ export function projectOldMeleeDummy(input:{skill:string;job:string;scene:Shared
   });
  });
  const schedule=scheduleExactOldMelee({...base,casts,receipts});
- return schedule?{schedule,spatialUnknown:false,rollingStacks:input.skill==='cross_ripper_slasher'?0:null}:null;
+ return schedule?{schedule,spatialUnknown:false,rollingStacks:input.skill==='cross_ripper_slasher'?(input.rollingStacksByCast??[]).reduce((a,b)=>Math.max(a,b),0):null}:null;
 }
 export function hasMeleeScheduledSkill(job:string,skill:string){
  const q=exactOldMeleeDefinition(skill);if(!q)return false;

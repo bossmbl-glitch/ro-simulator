@@ -12,6 +12,7 @@ import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './eq
 import {difficultyAffixOptions,equipmentAffixChoices,equipmentBaseStats,fixedEquipmentEffects,gearAffixMultiplier,equipmentHpStat,gearRecord,isOneHandedGear,scaleEquipmentEffect,type OneHandGrip} from './equipment-stats.ts';
 import statLabels from './data/hans-stat-labels.json' with {type:'json'};
 import gearSets from './data/hans-gear-sets.json' with {type:'json'};
+import {latestHellSetStaticBonus} from './latest-gear-set-static.ts';
 import {refineMultiplier,starMultiplier} from './equipment-upgrade.ts';
 
 export type GearPanelGs = {base?:number;final?:number;panelCardGs?:number;cardGs?:number;grip?:OneHandGrip};
@@ -191,6 +192,8 @@ for (const key of ['atk','matk','def']) gearMetricKeys.set(key,key);
 gearMetricKeys.set('雙重施放','doubleChance');
 gearMetricKeys.set('傷害加成','damageMult');
 gearMetricKeys.set('經驗值','expMult');
+// Exact static equipment-set catalogue spelling (without 怪).
+gearMetricKeys.set('對頭目與菁英的傷害','bossEliteMult');
 
 export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<string,number> {
  const totals = new Map<string,number>();
@@ -209,13 +212,17 @@ export function totalGearMetrics(effects:readonly (readonly string[])[]):Map<str
  return totals;
 }
 
-export function activeLoadoutGearSets(equipped:readonly {itemId:number;version:GearTierOption}[]) {
- return gearSets.sets.flatMap(set=>{
+export function activeLoadoutGearSets(equipped:readonly {itemId:number;version:GearTierOption;item?:Equipment;partKey?:string}[],latestMechanics?:ReleaseBundle) {
+ const legacyActive=gearSets.sets.flatMap(set=>{
   const eligible = new Set(equipped.filter(({itemId,version})=>gearSetPieceEligible(set,itemId,version)).map(({itemId})=>itemId));
   const pieces = set.pieces.filter(group=>group.some(({id})=>eligible.has(id))).length;
   const effects = set.bonuses.filter(bonus=>bonus.pieces<=pieces).flatMap(bonus=>bonus.effects);
   return effects.length ? [{id:set.id,name:set.name,pieces,effects}] : [];
  });
+ const latest=latestHellSetStaticBonus(latestMechanics,equipped.flatMap(e=>e.item&&e.item.id===e.itemId&&e.partKey?[{item:e.item,partKey:e.partKey,version:e.version}]:[]));
+ if(latest.status!=='known'||!latest.effects.length)return legacyActive;
+ // One aggregate source after the shared cap, never add each raw set separately.
+ return [...legacyActive,{id:'hell_shared_038',name:latest.sets.map(s=>s.name).join('／')+'（共同上限）',pieces:latest.sets.reduce((n,s)=>n+s.pieces,0),effects:latest.effects}];
 }
 
 export function matchingGearPanelGs(result:ReturnType<typeof evaluateLoadoutGear>|null,actual:GearPanelGs|undefined) {

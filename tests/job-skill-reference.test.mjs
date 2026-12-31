@@ -80,3 +80,16 @@ test('saved talent nodes distinguish chosen rank, unchosen, absent and corrupt; 
  assert.ok(get(packed,'warlock').problem);assert.ok(get(packed,'warlock').rows.every(r=>r.state==='unknown'));
  assert.equal(get('').rows.some(r=>r.jobId==='warlock'),false);
 });
+
+test('promoted basic registration is separate model availability, not a confirmed learned game skill',async()=>{
+ const {promotedBasicSkillCandidates}=await import('../src/job-skill-reference.ts');
+ const job=talentCatalog.jobs.find(j=>j.job==='guillotine_cross');
+ const node=job.branches[0].talents.find(n=>n.learn);
+ const packed=encodeCareer(talentCatalog,createCareer(talentCatalog,job,{[node.id]:1}));
+ const ids=promotedBasicSkillCandidates(catalog,talentCatalog,job.job,packed);
+ assert.equal(ids.length,8);assert.ok(ids.includes('fan_of_knives'));
+ assert.deepEqual(promotedBasicSkillCandidates(catalog,talentCatalog,job.job,''),[]);
+ assert.deepEqual(promotedBasicSkillCandidates(catalog,talentCatalog,job.job,'invalid'),[]);
+ assert.deepEqual(promotedBasicSkillCandidates(catalog,talentCatalog,'thief',packed),[]);
+ assert.equal(roleTalentSkillLinks(catalog,talentCatalog,job.job,packed).rows.some(r=>r.jobId==='thief'),false,'model availability is not learned-path proof');
+});

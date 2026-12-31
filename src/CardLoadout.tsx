@@ -1,6 +1,8 @@
 import type {ReleaseBundle,GameReleaseSnapshot} from './game-release-data';
 import {createLatestRoleCardOptions} from './latest-role-card-options';
 import {latestRoleSetMembership} from './latest-role-set-membership';
+import {buildRoleCombatState} from './role-combat-state';
+import {useRoleSkillSource} from './useRoleSkillSource';
 import {projectLatestRoleCards,createRoleProjectionWriteGuard} from './latest-role-card-integration';
 import {CompactNumber} from './CompactNumber';
 import {HansRoleStackPreview} from './HansRoleStackPreview';
@@ -604,14 +606,16 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  },[context]);
  const gearJob = rules.jobs.find(item=>item.id===context.job)?.scaling;
  const gearClass = gearJob==='magic' || gearJob==='ranged' ? gearJob : 'melee';
- const latestProjection=latestTable?projectLatestRoleCards(draft,latestTable,gearItems,stages,gearClass,legacyByKey,latestMechanics):null;
- const resolved=latestProjection?.resolved??resolveEquipment(draft,gearItems,byKey,stages,gearClass,latestMechanics);
+ // Resolve equipment only when the inputs that affect its projection change.
+ const gearPlan=useMemo(()=>({off,extra,equipmentGs,gearLoadout,selected,required:requiredCards,locked}),[off,extra,equipmentGs,gearLoadout,selected,requiredCards,locked]);
+ const latestProjection=useMemo(()=>latestTable?projectLatestRoleCards(gearPlan,latestTable,gearItems,stages,gearClass,legacyByKey,latestMechanics):null,[gearPlan,latestTable,gearItems,stages,gearClass,legacyByKey,latestMechanics]);
+ const resolved=useMemo(()=>latestProjection?.resolved??resolveEquipment(gearPlan,gearItems,byKey,stages,gearClass,latestMechanics),[latestProjection,gearPlan,gearItems,byKey,stages,gearClass,latestMechanics]);
  const cardSummary=latestProjection?.summary;
  const currentDamageReady=!privateCurrent||Boolean(latestProjection?.damageReady);
  const directDamageReady=!privateCurrent||Boolean(latestProjection?.directReady);
  const rawSlotLabel=(id:string,fallback='空孔')=>selected[id]?'插卡資料待確認':fallback;
  const {mainGear,twoHandedMain,layout,equipmentCount,grip,gsRules,equippedGear,slots,itemEffects,activeSets,setEffects,gearTotals,gearSkillDamage}=resolved;
- const currentCardSets=latestSnapshot&&latestMechanics&&latestTable?latestRoleSetMembership(latestSnapshot,latestMechanics,latestTable,slots.map(slot=>({...slot,key:selected[slot.id]}))):undefined;
+ const currentCardSets=useMemo(()=>latestSnapshot&&latestMechanics&&latestTable?latestRoleSetMembership(latestSnapshot,latestMechanics,latestTable,slots.map(slot=>({...slot,key:selected[slot.id]}))):undefined,[latestSnapshot,latestMechanics,latestTable,slots,selected]);
  function rememberMainGrip(gear:Record<string,LoadoutGear>):Record<string,LoadoutGear> {
   const main=gear.main;
   if(mainGear&&isOneHandedGear(mainGear)&&main?.actualGs&&!main.actualGs.grip)
@@ -651,7 +655,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    [{id:part.id,key,off:handoffOff,label:part.label+(part.id==='off'?(handoffOff==='shield'?'（盾牌）':'（武器）'):'')}]:[];
  }):[];
 
- const equipped = slots.map(slot => slot.current);
+ const equipped = useMemo(()=>slots.map(slot => slot.current),[slots]);
  const totals = totalMetrics(equipped);
  const currentDamageStats = loadoutDamageStats(equipped);
  const gearVitSources = equippedGear.flatMap(({item,result,partKey})=>{
@@ -760,7 +764,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  };
  const plannedAttack = allocatedAttackDelta(statPlan,baseDamage.kind);
  const plannedLuck = statPlan.planned.luk-statPlan.base.luk;
- const panelCards = cardSummary?.metrics??characterCardMetrics(equipped);
+ const panelCards = useMemo(()=>cardSummary?.metrics??characterCardMetrics(equipped),[cardSummary,equipped]);
  function clearObservedPanel() {
   setObservedPanel(null);
   setVitLink(null);
@@ -774,12 +778,20 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   clearObservedPanel();
   setNotice('已匯入遊戲面板紀錄。');
  }
- const livePlan = liveStatPlan(statPlan,context.job);
+ const livePlan = useMemo(()=>liveStatPlan(statPlan,context.job),[statPlan,context.job]);
  const observation=observationReferenceState(statPlan,context.job);
  const observationMismatch=!!(statPlan.observedJob&&statPlan.observedJob!==context.job);
- const referenceInputs=dummyInputs(resolved,livePlan,talentTotals,jobInfo?.id);
- const panel=privateCurrent?projectedPanel(livePlan,panelCards,gearTotals,talentTotals,jobInfo?.id):referenceInputs.panel;
+ const referenceInputs=useMemo(()=>dummyInputs(resolved,livePlan,talentTotals,jobInfo?.id,privateCurrent?panelCards:undefined),[resolved,livePlan,talentTotals,jobInfo?.id,privateCurrent,panelCards]);
+ const panel=referenceInputs.panel;
  const skillBonus=referenceInputs.skillBonus;
+ const roleSkills=useRoleSkillSource(privateCurrent&&(dummyOpened||workspaceView==='stats'));
+ const currentRawGearCardFlee=directDamageReady&&!readError&&!archivedActive&&!slots.some(slot=>!!selected[slot.id]&&!slot.current)&&
+  !equippedGear.some(part=>part.gear?(!part.item||!part.result?.version||part.result.partial):!part.blocked&&
+   (part.scores?.base!==undefined||part.scores?.final!==undefined))?(gearTotals.get('flee%')??0)+(panelCards.get('flee%')??0):undefined;
+ const combatState=useMemo(()=>privateCurrent?buildRoleCombatState({job:context.job,panel,slots,selected,gearSkillDamage,talentCatalog,packedTalent,talentEffects,
+  skillCatalog:roleSkills.catalog,skillCatalogError:roleSkills.error,snapshot:latestSnapshot,mechanics:latestMechanics,table:latestTable,cardSets:currentCardSets,
+  rawGearCardFlee:currentRawGearCardFlee,directReady:directDamageReady&&!readError&&!archivedActive}):undefined,[privateCurrent,context.job,panel,slots,selected,gearSkillDamage,talentCatalog,packedTalent,talentEffects,roleSkills.catalog,roleSkills.error,latestSnapshot,latestMechanics,latestTable,currentCardSets,currentRawGearCardFlee,directDamageReady,readError,archivedActive]);
+
  function compareWeapons(){
   return weaponCandidates(draft,weaponPlans).map(candidate=>{
    if(!candidate)return null;
@@ -794,7 +806,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    const candidatePlan=liveStatPlan(candidate.statPlan??defaultStatPlan,candidate.job);
    if(result.slots.some(slot=>candidate.selected[slot.id]&&!slot.current)||
       result.equippedGear.some(part=>part.gear&&(!part.item||!part.result?.version)))throw Error('Unknown equipment or card');
-   return {...dummyInputs(result,candidatePlan,talent.totals,candidate.job),active:candidate===draft};
+   return {...dummyInputs(result,candidatePlan,talent.totals,candidate.job,projection?.summary.metrics),active:candidate===draft};
   });
  }
  const withoutCards = projectedPanel(livePlan,new Map(),gearTotals,talentTotals,jobInfo?.id);
@@ -1878,7 +1890,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'} className="dummy-workspace-stable">
     <DummyPanelBoundary canReload={!storageError&&!externalConflict&&!readError} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])}><Suspense fallback={<p className="dummy-load-placeholder" role="status">載入傷害木樁…</p>}>
-     <TrainingDummy currentCardSets={currentCardSets} latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} legacyEffectsAllowed={currentDamageReady} previewProfile={!directDamageReady||readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={!privateCurrent?saveDummySnapshot:undefined}
+     <TrainingDummy combatState={combatState} currentCardSets={currentCardSets} latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} legacyEffectsAllowed={currentDamageReady} previewProfile={!directDamageReady||readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={!privateCurrent?saveDummySnapshot:undefined}
       skillBonus={skillBonus} compareWeapons={compareWeapons} talentCatalog={talentCatalog} packedTalent={packedTalent} talentEffects={talentEffects} gearSkillDamage={gearSkillDamage} talentError={talentError}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
@@ -1891,7 +1903,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
        !equippedGear.some(part=>part.gear?(!part.item||!part.result?.version||part.result.partial):!part.blocked&&
         (part.scores?.base!==undefined||part.scores?.final!==undefined))
        ?trialCards=>(gearTotals.get('flee%')??0)+(privateCurrent&&trialCards.length===equipped.length&&trialCards.every((c,i)=>c?.key===equipped[i]?.key)?panelCards.get('flee%')??0:characterCardMetrics(trialCards).get('flee%')??0):undefined}
-      panelFor={trialCards=>projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
+      panelFor={trialCards=>privateCurrent&&trialCards.length===equipped.length&&trialCards.every((c,i)=>c?.key===equipped[i]?.key)?panel:projectedPanel(livePlan,characterCardMetrics(trialCards),gearTotals,talentTotals,jobInfo?.id)}/>
     </Suspense></DummyPanelBoundary>
    </div>}
    {workspaceView==='cards'&&<section className="loadout-card-column" aria-label="裝備插卡">

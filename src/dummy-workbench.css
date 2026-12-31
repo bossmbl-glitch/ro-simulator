@@ -39,3 +39,8 @@
 .dummy-talent-event-list details{padding:.55rem;border-bottom:1px solid #455b68}
 .dummy-talent-event-list summary{cursor:pointer;color:#e0c693;white-space:normal;overflow-wrap:anywhere}
 .dummy-talent-event-list summary small{display:block;color:#b5aea0;font-size:.8rem}
+
+/* Internal full-role / single-skill view selector, separate from the existing feature tabs. */
+.dummy-acceptance .dummy-report-view-switch{display:flex;gap:.4rem;flex-wrap:wrap;margin:.35rem 0 .65rem}
+.dummy-acceptance .dummy-report-view-switch button{flex:1 1 8rem;min-width:0;min-height:44px;padding:.45rem .7rem;border:1px solid var(--dummy-edge);border-radius:6px;background:var(--dummy-raised);color:var(--dummy-text);font-weight:600}
+.dummy-acceptance .dummy-report-view-switch button[aria-pressed=true]{background:var(--dummy-selected);border-color:var(--dummy-accent)}

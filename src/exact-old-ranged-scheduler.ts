@@ -1,6 +1,6 @@
 /** Private historical 0.28.31 nominal direct-hit schedule. Not JERRY live.
  * All contacts are explicit receipts; no crit/echo/DoT/talent/card hooks. */
-import {estimateExactOldClientHit} from './exact-old-hit.ts';
+import {estimateExactOldClientHit,historicalNativeOperand} from './exact-old-hit.ts';
 import layers from './old-client-job-factors.json' with {type:'json'};
 const soulSha='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 export const OLD_RANGED_SOURCE={version:'0.28.31',mainSha:layers.sourceSHA,soulSha,serverVerified:false,
@@ -29,7 +29,7 @@ type Timing={hastePct:number;skillCooldownHastePct:number;buffHastePct:number;de
 type Target={id:string;category:'normal'|'elite'|'boss';undead:boolean;primary:boolean};
 type Receipt={cast:number;slot:number;targetId:string;outcome:'hit'|'miss';conditionMultiplier:number;time?:number;anchorId?:string;stunned?:boolean};
 type CastReceipt={cast:number;released:true;contactsComplete?:boolean};
-type Input={version:string;mainSha:string;soulSha:string;job:Job;skill:Skill;level:1;mode:'expedition'|'raid';duration:number;timing:Timing;panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];receipts:readonly Receipt[];casts:readonly CastReceipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean};
+type Input={version:string;mainSha:string;soulSha:string;job:Job;skill:Skill;level:1;mode:'expedition'|'raid';duration:number;timing:Timing;panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];receipts:readonly Receipt[];casts:readonly CastReceipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean;includeOperands?:boolean};
 const fin=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
 const approx=(a:number,b:number)=>Math.abs(a-b)<=1e-7;
 const rank=(j:Job)=>j==='archer'?1:j==='hunter'||j==='bard'?2:3;
@@ -70,17 +70,17 @@ export function scheduleExactOldRanged(i:Input){
   if(q.contact==='single'&&slot.length||i.skill==='claymore_trap'&&slot.length&&!approx(slot[0].time!,r.time!))return null;
   slot.push(r);bySlot.set(sk,slot);
  }
- const ledger:{id:string;src:Skill;part:string;time:number;target:string|null;cast:number;slot:number|null;damage:number|null;status:string}[]=[];
+ const ledger:{id:string;src:Skill;part:string;time:number;target:string|null;cast:number;slot:number|null;damage:number|null;status:string;operand?:ReturnType<typeof historicalNativeOperand>}[]=[];
  const add=(c:number,slot:number|null,time:number,id:string|null,r?:Receipt)=>{
-  let damage:number|null=null,status='unknown';
+  let damage:number|null=null,status='unknown',operand:ReturnType<typeof historicalNativeOperand>|undefined;
   if(r?.outcome==='miss'){damage=0;status='explicit-miss';}
   else if(r&&id!==null){
    const target=targets.get(id)!;
    const native=(q.contact==='anchored'&&id!==r.anchorId?q.splash!:1)*(i.skill==='beast_strafing'&&target.category!=='normal'?1.5:1)*(i.skill==='aimed_bolt'&&r.stunned?2:1);
    const result=estimateExactOldClientHit({version:'0.28.31',soulSha,skill:i.skill,owner:q.owner,prePowerComponent:q.base,powerSelection:q.power,area:q.area},i.panel,{version:'0.28.31',mainSha:i.mainSha,job:i.job,rank:rank(i.job),mode:i.mode,target:target.category,undead:target.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:r.conditionMultiplier*native},true);
-   if(result){damage=result.normal;status='hit-estimate';}
+   if(result){damage=result.normal;status='hit-estimate';if(i.includeOperands)operand=historicalNativeOperand(result);}
   }
-  ledger.push({id:'ranged:'+String(ledger.length+1),src:i.skill,part:'direct',time,target:id,cast:c,slot,damage,status});
+  ledger.push({id:'ranged:'+String(ledger.length+1),src:i.skill,part:'direct',time,target:id,cast:c,slot,damage,status,...(operand?{operand}:{})});
  };
  for(const c of nominal){
   for(let s=1;s<=q.slots;s++){

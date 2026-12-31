@@ -27,6 +27,7 @@ import type {TalentCatalog} from './talents';
 import type {ReleaseBundle} from './game-release-data';
 import {latestCompatibleDummyAbility} from './latest-compatible-dummy-ability';
 import {projectRollingBleedFromNativeDirect} from './rolling-bleed-preview';
+import {EquippedDamageBreakdown} from './EquippedDamageBreakdown';
 import {selectedTalentEventFacts} from './selected-talent-event-reference';
 
 const fields={
@@ -43,6 +44,7 @@ type Props={
 const format=(n:number)=>formatCompactNumber(n,{smallScientific:.01});
 
 export default function DummyV2Preview({base,cards,slots,cardStep,measured,panelHp,rawGearCardFlee,reference,selected,saveSnapshot,compareConfig,modelMode,onCoverage,talentCatalog=null,packedTalent='',latestMechanics}:Props){
+ const privateCurrent=import.meta.env.VITE_JERRY_PRIVATE_SITE==='1';
  const [values,setValues]=useState<Record<Field,string>>(()=>defaultDummyEncounter(panelHp,rawGearCardFlee));
  const [confirmed,setConfirmed]=useState(()=>!!values.playerMaxHp&&!!values.rawGearCardFlee);
  const [error,setError]=useState('');
@@ -70,7 +72,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
  const missing=keys.filter(k=>!values[k].trim()||!Number.isFinite(Number(values[k])));
  function calculate(){
   setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setCaptureNotice('');
-  if(missing.length||!confirmed)return;
+  if(missing.length||(!privateCurrent&&!confirmed))return;
   const {playerHp,primaryHp,playerMaxHp,rawGearCardFlee,hurtGap,incomingDamage,jerrySignature}=values;
   if(+playerHp<0||+playerHp>100||+primaryHp<0||+primaryHp>100||+playerMaxHp<=0)return setError('血量請填 0 到 100%，最大 HP 須大於 0。');
   if(+hurtGap===0&&+incomingDamage!==0)return setError('無受擊時請將每次受到的傷害填 0。');
@@ -131,19 +133,20 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
    setError(e instanceof Error&&e.message==='Too many v2 hurt events'?'受擊次數超過 14,400 次預覽上限，請增加間隔。':'場景、卡片或模型資料無法核對，未產生預覽。');
   }
  }
- useEffect(()=>{if(confirmed&&!missing.length)calculate()},[]);
+ useEffect(()=>{if(privateCurrent||confirmed)calculate()},[privateCurrent?liveStamp:'initial']);
  return <section aria-label="v2 唯讀試算" data-equipped-count={cards.length} data-supported-count={abilities.length} style={{overflowWrap:'anywhere'}}>
   {missing.length>0&&<p>待填：{missing.map(k=>fields[k]).join('、')}</p>}
-  <label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
-   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>確認本次試算條件</label>
-  <button type="button" className="loadout-primary" disabled={!confirmed||!!missing.length} onClick={calculate}>重新試算傷害</button>
+  {!privateCurrent&&<label className="dummy-check"><input type="checkbox" checked={confirmed} disabled={!!missing.length}
+   onChange={e=>{setConfirmed(e.target.checked);setPair(undefined);setSingle(undefined);clearAutomatic();onCoverage(null);setError('');setCaptureNotice('');}}/>確認本次試算條件</label>}
+  {(!privateCurrent||error)&&<button type="button" className="loadout-primary" disabled={(!privateCurrent&&!confirmed)||!!missing.length} onClick={calculate}>重新試算傷害</button>}
   {error&&<p role="alert">{error}</p>}
   {!pair&&!single&&<div className="dummy-empty-metrics" aria-label="尚未試算結果">
-   {['全場 DPS','主目標 DPS','總傷害'].map(label=><div key={label}><span>{label}</span><strong>—</strong><small>尚未試算</small></div>)}
+   {['全場 DPS','主目標 DPS','總傷害'].map(label=><div key={label}><span>{label}</span><strong>—</strong><small>{privateCurrent?(missing.length?'缺少試算資料':error?'試算失敗':'計算中'):'尚未試算'}</small></div>)}
   </div>}
   {(pair||single)&&<DummyBattleReport key={generation} readLedger={reportLedger} skill="迴旋斬" runs={pair?[{key:'jerry',label:'Jerry 現行模型',...pair.jerry},{key:'reference',label:'HANS 先行參考模型',...pair.reference}]:
    [{key:modelMode,label:modelMode==='jerry'?'Jerry 現行模型':'HANS 先行參考模型',...single!}]} sourceLabels={sourceNames}
    configured={abilities.flatMap(a=>a.effect==='pillar'?['pillar','pillarBurn']:[a.effect])} unsupported={unknown} support={support} tableLabel="傷害來源排名"/>}
+  {privateCurrent&&<EquippedDamageBreakdown equipped={cards} cardStep={cardStep} mechanics={latestMechanics} run={single}/>}
   {ambush?.status==='model-candidate'&&<section className="dummy-box" aria-label="迴旋斬伏擊試算">
     <h4>迴旋斬・伏擊</h4><p>已依本次暴擊與木樁位置計算可觸發的命中。伏擊需要再次傷害結算，以下不包含在總傷害中。</p>
     <dl className="dummy-source-summary">
@@ -170,7 +173,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
   {!!unknown.length&&<p>未建模特效（傷害未知，未計入）：{unknown.join('、')}</p>}
   {!!support.length&&<p>輔助效果（開場技能選擇，未模擬選技、不計傷害）：{support.join('、')}</p>}
   </details>
-  {!confirmed&&<p>若角色缺少必要資料，可在進階條件中補充；未提供的資料不會自行猜測。</p>}
+  {!privateCurrent&&!confirmed&&<p>若角色缺少必要資料，可在進階條件中補充；未提供的資料不會自行猜測。</p>}
   <details className="dummy-detail"><summary>進階：戰鬥情境與資料來源</summary>
   <div className="loadout-fields dummy-fields">
    {keys.filter(k=>k!=='jerrySignature').map(k=><label key={k}>{fields[k]}<input required type="number" step="any" inputMode="decimal" value={values[k]}
@@ -195,7 +198,7 @@ export default function DummyV2Preview({base,cards,slots,cardStep,measured,panel
      <li key={k}>{sourceNames[k]}：{sourceStatus(pair.jerry,k,format)}／{sourceStatus(pair.reference,k,format)}</li>)}</ul>
    </details>
   </div>}
-  {confirmed&&automaticStamp===liveStamp&&(pair||single)&&<EffectV3AutomaticPreview key={'auto:'+generation} capture={automaticCapture} bindingError={automaticError}/>}
+  {(privateCurrent||confirmed)&&automaticStamp===liveStamp&&(pair||single)&&<EffectV3AutomaticPreview key={'auto:'+generation} capture={automaticCapture} bindingError={automaticError}/>}
   {pair&&compareConfig&&<DummyV2Compare key={generation+':'+compareConfig.identity} pair={pair} config={compareConfig}/>}
   {pair&&<DummyV2Diagnostics key={generation} pair={pair} controls={{...values,trialId:'',measured}}/>}
  </section>;

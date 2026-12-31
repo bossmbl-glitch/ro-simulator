@@ -34,6 +34,47 @@ export function hitMultiplierFormula(versionId:string,source:DummySource,amount:
    assumptions:['The before value includes preceding model modifiers. Only the additional damage is recorded, not the whole modified hit. The causal parent is not necessarily the entire before operand.'],
   });
  }
+ if(kind==='frozen-current-4985-increment'){
+  if(source!=='execute')return null;
+  const {hit,multiplier,op}=calculation,{binding:b,hpAtCheck,maxTargetHp,targetKind}=op,p=b.params;
+  const ratio=hpAtCheck/maxTargetHp,chosen=targetKind==='boss'?p.boss:p.mult;
+  if(!Number.isFinite(hit)||hit<0||!(ratio>0&&ratio<p.hp)||multiplier!==chosen-1||hit*multiplier!==amount)return null;
+  return capturedFormula(versionId,formulaKey,amount,{
+   reference:b.source.mechanicsSha+'; '+op.reference,sourceVersion:b.source.version,confidence:'estimated',
+   scope:'Frozen 0.38 rank parameter, explicit per-contact target state and exact existing conditional modifier order. No server HP settlement or ordering parity verified.',
+  },{
+   domain:'damage',expression:'{hit} × ({chosenMultiplier} − 1)',substituted:`${hit} × (${chosen} − 1)`,
+   inputs:{hit,chosenMultiplier:chosen,targetHp:hpAtCheck,maxTargetHp,hpRatio:ratio,threshold:p.hp,targetKind,slotId:b.slotId,rank:b.rank,cardKey:b.cardKey,params:p,nativeEventId:op.nativeEventId,receiptId:op.receiptId},
+   inputUnits:{hit:'damage',chosenMultiplier:'multiplier',targetHp:'HP',maxTargetHp:'HP',hpRatio:'fraction',threshold:'fraction'},rounding,
+   assumptions:['Only the increment is counted; the same modified hit is used in the subsequent historical V2 model hooks. Unlike 4357, this is not an execute kill. HP at threshold and absent HP do not trigger.'],
+  });
+ }
+ if(kind==='timed-average-multiplier'){
+  if(!['meteor','bomb','sun','sandWolves','beastPack'].includes(source))return null;
+  const {averageHit,multiplier}=calculation;
+  if(![averageHit,multiplier].every(v=>Number.isFinite(v)&&v>=0)||averageHit*multiplier!==amount)return null;
+  return capturedFormula(versionId,formulaKey,amount,{
+   reference:'dummy-v2-triggers.ts:scheduled average-hit card',sourceVersion:versionId,confidence:'estimated',
+   scope:'Exact operands captured at the original timer; no real server formula or target/skill trigger claimed.',
+  },{
+   domain:'damage',expression:'{averageHit} * {multiplier}',substituted:`${averageHit} * ${multiplier}`,
+   inputs:{averageHit,multiplier},inputUnits:{averageHit:'damage',multiplier:'multiplier'},rounding,
+   assumptions:['Average is the existing running modeled hit value: first eligible hit, then 97% previous average + 3% current modified hit. It was captured before the timer contribution, not attributed to an arbitrary native skill.'],
+  });
+ }
+ if(kind==='sand-wolves-recent-dps'){
+  if(source!=='sandWolves')return null;
+  const {recentDps,bite,dK,rawCrit,xK}=calculation;
+  if(![recentDps,bite,dK,rawCrit,xK].every(v=>Number.isFinite(v)&&v>=0)||recentDps*bite*dK*(1+rawCrit*xK)!==amount)return null;
+  return capturedFormula(versionId,formulaKey,amount,{
+   reference:'dummy-v2-triggers.ts:scheduled newer sand wolves bite',sourceVersion:versionId,confidence:'estimated',
+   scope:'Original modeled rolling three-second direct-hit-window operands, not current live game formula.',
+  },{
+   domain:'damage',expression:'{recentDps} * {bite} * {dK} * (1 + {rawCrit} * {xK})',substituted:`${recentDps} * ${bite} * ${dK} * (1 + ${rawCrit} * ${xK})`,
+   inputs:{recentDps,bite,dK,rawCrit,xK},inputUnits:{recentDps:'damage/sec',bite:'sec',dK:'multiplier',rawCrit:'fraction',xK:'multiplier'},rounding,
+   assumptions:['Original newer V2 preview branch only; rolling three-second modeled post-modifier direct damage divided by three. Not substituted into the frozen shared old V2 runtime.'],
+  });
+ }
  let reference:string;
  let assumptions:string[];
  if(kind==='hit-multiplier'){

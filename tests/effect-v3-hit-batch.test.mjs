@@ -88,3 +88,11 @@ test('duplicates/unknown rank and restricted scenes do not fabricate results; ma
  assert.throws(()=>run([card(4458)],[hit(1,{countersBefore:{4458:{count:10}}})]),/Invalid/);
  assert.equal(mode.referenceOnly,true);assert.equal(mode.rows[0].provenance.runtimeVerified,false);
 });
+test('strict shared replay cannot turn incomplete receipt stream into readiness or inferred counts',()=>{
+ const cards=[card(4305),card(4367),card(4458),card(4472)],targets=[target('a',0)];
+ const events=Array.from({length:12},(_,i)=>hit(i+1,{rolls:{4305:0},damageBeforeEffect:100,averageHit:100,explosionTargets:targets,falconTargets:targets,shockTargets:targets,shockBase:{amount:100,basis:'triggering-hit'}}));
+ const result=replayEffectHitBatch({schema:EFFECT_HIT_SCHEMA,mode:'ordinary',cards,events:[{...common('start',0),kind:'start'},...events],explicitStateOnly:true});
+ assert.equal(damage(result).length,0);
+ assert.ok(result.rows.some(r=>r.canonicalId===4305&&r.status==='unknown'));
+ assert.ok(result.rows.some(r=>r.canonicalId===4472&&r.status==='unknown'));
+});

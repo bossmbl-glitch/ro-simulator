@@ -1,7 +1,7 @@
 /** Private exact-source 0.28.31 summon baseline. Nominal elapsed clock, not
  * frame-exact server or JERRY live. Explicit receipts or separately selected
  * hypothetical always-in-range static dummy. No automatic crit/cards/echo. */
-import {estimateExactOldClientHit} from './exact-old-hit.ts';
+import {estimateExactOldClientHit,historicalNativeOperand} from './exact-old-hit.ts';
 import layers from './old-client-job-factors.json' with {type:'json'};
 const soulSha='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 export const OLD_SUMMON_SOURCE={version:'0.28.31',mainSha:layers.sourceSHA,soulSha,serverVerified:false,offsets:{summon:3526504,callHomunculus:3927428,flora:3928179,silverSniper:3674148,shadowWarrior:3660029,wargStrike:3704152,hellsPlant:3624464,power:3228033,cooldown:3232822,initial:3227318}};
@@ -18,7 +18,7 @@ const defs={
 type Target={id:string;category:'normal'|'elite'|'boss';undead:boolean;primary:boolean};
 type Check={cast:number;unit:number;check:number;selection:'target'|'no-target';targetId?:string;aliveAtImpact?:boolean;conditionMultiplier?:number;splash?:readonly {targetId:string;hit:boolean;conditionMultiplier:number}[]};
 type Cast={cast:number;released:true};
-type Input={version:string;mainSha:string;soulSha:string;skill:Skill;job:Job;level:1;mode:'raid'|'expedition';duration:number;timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number};modifiers:{countBonus:number;durationRatio:number;homunHasteRatio:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];checks:readonly Check[];contactMode:'explicit-receipts'|'hypothetical-single-static-dummy';scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean};
+type Input={version:string;mainSha:string;soulSha:string;skill:Skill;job:Job;level:1;mode:'raid'|'expedition';duration:number;timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number};modifiers:{countBonus:number;durationRatio:number;homunHasteRatio:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];checks:readonly Check[];contactMode:'explicit-receipts'|'hypothetical-single-static-dummy';scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean;includeOperands?:boolean};
 const fin=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 const rank=(j:Job)=>j==='alchemist'?2:3;
 function allowed(s:Skill,j:Job){return (s==='call_homunculus'||s==='summon_flora')?j==='alchemist'||j==='genetic':defs[s].owner===j;}
@@ -49,13 +49,13 @@ export function scheduleExactOldMerchantSummon(i:Input){
   for(const x of r.splash??[]){if(!x||!targets.has(x.targetId)||x.targetId===r.targetId||seen.has(x.targetId)||typeof x.hit!=='boolean'||!fin(x.conditionMultiplier))return null;seen.add(x.targetId);}
   const k=JSON.stringify([r.cast,r.unit,r.check]);if(checks.has(k))return null;checks.set(k,r);
  }
- const rows:{id:string;src:Skill;part:'direct'|'splash'|'check';time:number;cast:number;unit:number;check:number;target:string|null;status:string;damage:number|null;hypothetical:boolean}[]=[];
+ const rows:{id:string;src:Skill;part:'direct'|'splash'|'check';time:number;cast:number;unit:number;check:number;target:string|null;status:string;damage:number|null;hypothetical:boolean;operand?:ReturnType<typeof historicalNativeOperand>}[]=[];
  const used=new Set<string>();
  let ordinal=0;
- const add=(cast:number,unit:number,check:number,time:number,target:string|null,part:'direct'|'splash'|'check',status:string,damage:number|null)=>{rows.push({id:'summon:'+ ++ordinal,src:i.skill,part,time,cast,unit,check,target,status,damage,hypothetical:hyp});};
+ const add=(cast:number,unit:number,check:number,time:number,target:string|null,part:'direct'|'splash'|'check',status:string,damage:number|null,operand?:ReturnType<typeof historicalNativeOperand>)=>{rows.push({id:'summon:'+ ++ordinal,src:i.skill,part,time,cast,unit,check,target,status,damage,hypothetical:hyp,...(operand?{operand}:{})});};
  const hit=(target:string,mult:number)=>{
   const x=targets.get(target)!;
-  return estimateExactOldClientHit({version:'0.28.31',soulSha,skill:i.skill,owner:d.owner,prePowerComponent:d.base,powerSelection:d.power,area:d.area},i.panel,{version:'0.28.31',mainSha:i.mainSha,job:i.job,rank:rank(i.job),mode:i.mode,target:x.category,undead:x.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:mult},true)?.normal??null;
+  return estimateExactOldClientHit({version:'0.28.31',soulSha,skill:i.skill,owner:d.owner,prePowerComponent:d.base,powerSelection:d.power,area:d.area},i.panel,{version:'0.28.31',mainSha:i.mainSha,job:i.job,rank:rank(i.job),mode:i.mode,target:x.category,undead:x.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:mult},true);
  };
  for(const c of nominal){
   if(!hyp&&!castSet.has(c.cast)){add(c.cast,0,0,c.release,null,'check','release-unconfirmed',null);continue;}
@@ -73,12 +73,13 @@ export function scheduleExactOldMerchantSummon(i:Input){
      add(c.cast,unit,n,checkTime,null,'check','explicit-no-target',0);at+=shadow?d.every:.2;continue;
     }
     if(impact<=i.duration+1e-9){
-     const val=r.aliveAtImpact===true?hit(r.targetId!,r.conditionMultiplier!):r.aliveAtImpact===false?0:null;
-     add(c.cast,unit,n,impact,r.targetId!,'direct',val===null?'impact-unconfirmed':r.aliveAtImpact?'hit-estimate':'target-dead',val);
+     const direct=r.aliveAtImpact===true?hit(r.targetId!,r.conditionMultiplier!):null;
+     const val=r.aliveAtImpact===false?0:direct?.normal??null;
+     add(c.cast,unit,n,impact,r.targetId!,'direct',val===null?'impact-unconfirmed':r.aliveAtImpact?'hit-estimate':'target-dead',val,i.includeOperands&&direct?historicalNativeOperand(direct):undefined);
      if(splashing&&r.aliveAtImpact===true)for(const target of i.targets){
       if(target.id===r.targetId)continue;
-      const x=r.splash?.find(y=>y.targetId===target.id),v=x?.hit===true?hit(target.id,x.conditionMultiplier*.5):x?.hit===false?0:null;
-      add(c.cast,unit,n,impact,target.id,'splash',v===null?'splash-unconfirmed':x?.hit?'hit-estimate':'explicit-miss',v);
+      const x=r.splash?.find(y=>y.targetId===target.id),splash=x?.hit===true?hit(target.id,x.conditionMultiplier*.5):null,v=x?.hit===false?0:splash?.normal??null;
+      add(c.cast,unit,n,impact,target.id,'splash',v===null?'splash-unconfirmed':x?.hit?'hit-estimate':'explicit-miss',v,i.includeOperands&&splash?historicalNativeOperand(splash):undefined);
      }
     }
     at+=every;

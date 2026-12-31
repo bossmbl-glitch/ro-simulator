@@ -1,0 +1,42 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import catalog from '../public/data/skills.json' with {type:'json'};
+import {auditHistoricalConditionalNativeComponents,buildHistoricalConditionalComponentContacts} from '../src/historical-conditional-native-contacts.ts';
+import {sharedRoleEventLedger} from '../src/shared-role-event-ledger.ts';
+const base={catalog,job:'knight',talentCatalog:null,packedTalent:'',gearSkillDamage:[],observedLearnedSkillIds:['bowling_bash'],duration:8,mode:'expedition',advanced:false,cb:1,completeNativeStream:true,panel:{meleeAtk:100,rangedAtk:100,matk:100,damageBonus:0,areaSkillDmgPct:0,hybridDmgPct:0,bossUndead:0,bossElite:0},targets:[{id:'a',kind:'normal',undead:false},{id:'b',kind:'normal',undead:false}],receipts:[]};
+const cast=(skillId,id='c',extra={})=>({kind:'cast',id,skillId,time:0,released:true,basis:'explicit-release',...extra});
+const contact=(skillId,id,time,target,component,hitOrdinal=1,extra={})=>({kind:'contact',id,castId:'c',skillId,time,target,component,hitOrdinal,outcome:'normal-hit',area:false,componentAreaConfirmed:true,conditionMultiplier:1,conditionBasis:'additional-unapplied-conditions-only',conditionConfirmed:true,evidenceReference:'synthetic same-source explicit native contact and condition',cardHitHookEligibility:'unknown',...extra});
+test('exact historical component registry separates 26 direct from two status-only, no schedule claimed',()=>{
+ const r=auditHistoricalConditionalNativeComponents(catalog);
+ assert.equal(r.rows.length,28);assert.equal(r.explicitDirectSkillCount,26);assert.equal(r.statusOnlySkillCount,2);
+ assert.equal(r.completeRuntime,false);assert.ok(r.rows.every(s=>!s.automaticSchedule));
+ assert.equal(r.rows.find(s=>s.skillId==='charge_attack').components.find(c=>c.label==='路徑天賦分量').nativeEligibleByReference,false);
+ assert.equal(auditHistoricalConditionalNativeComponents({...catalog,source:{...catalog.source,version:'0.38.0'}}),null);
+});
+test('bowling two native main hits and separate rear splash retain exact component bases and event identities',()=>{
+ const receipts=[cast('bowling_bash'),contact('bowling_bash','h1',.2,0,'主目標每擊'),contact('bowling_bash','h2',.35,0,'主目標每擊',2),contact('bowling_bash','h3',.35,1,'後方濺射')];
+ const r=buildHistoricalConditionalComponentContacts({...base,receipts});
+ assert.ok(r.canReplayResolvedCandidate);assert.equal(r.events.length,4);assert.equal(r.completeConfiguration,false);
+ const hits=r.events.filter(e=>e.kind==='contact');
+ assert.deepEqual(hits.map(e=>e.operand.baseComponent),[77,77,92.4]);
+ assert.deepEqual(hits.map(e=>e.operand.component.label),['主目標每擊','主目標每擊','後方濺射']);
+ const model={basis:r.basis,modelVersion:r.modelVersion,duration:8,targetCount:2,radius:1,hurtGap:0,crit:0,critMultiplier:1,dotBonus:0,hpBonus:0,burnMultiplier:1,incomingDamage:0,playerHp:100,primaryHp:100,primaryBoss:false,rawGearCardFlee:0,playerMaxHp:100,catalogIds:[],abilities:[],events:r.events};
+ const ledger=sharedRoleEventLedger(model,[]);
+ assert.equal(ledger.ledger.events.length,3);assert.ok(ledger.ledger.events.every(e=>e.formula?.trace));
+ assert.equal(ledger.ledger.events[2].formula.trace.inputs.nativeComponent.label,'後方濺射');assert.equal(ledger.all.dps,null);
+ assert.equal(ledger.unresolvedCardHookEventIds.length,3);
+ const forged={...hits[0],operand:{...hits[0].operand,component:{...hits[0].operand.component,label:'forged'}}};
+ assert.throws(()=>sharedRoleEventLedger({...model,events:[r.events[0],forged]},[]),/Unverified historical native branch/);
+ assert.equal(buildHistoricalConditionalComponentContacts({...base,receipts:[...receipts,contact('bowling_bash','h4',.5,0,'主目標每擊',3)]}),null);
+});
+test('status, unknown contact, shield requirement and talent-only path are not reconstructed',()=>{
+ const poison=buildHistoricalConditionalComponentContacts({...base,job:'assassin',observedLearnedSkillIds:['venom_dust'],receipts:[cast('venom_dust')]});
+ assert.equal(poison.events.length,0);assert.equal(poison.canReplayResolvedCandidate,false);
+ const shield=buildHistoricalConditionalComponentContacts({...base,job:'crusader',observedLearnedSkillIds:['shield_charge'],receipts:[cast('shield_charge')]});
+ assert.equal(shield.events.length,0);assert.equal(shield.canReplayResolvedCandidate,false);
+ const talent=buildHistoricalConditionalComponentContacts({...base,receipts:[cast('bowling_bash'),contact('bowling_bash','unk',.1,0,'fiction')]});
+ assert.equal(talent.events.length,1);assert.equal(talent.canReplayResolvedCandidate,false);
+ const charge=buildHistoricalConditionalComponentContacts({...base,observedLearnedSkillIds:['charge_attack'],receipts:[cast('charge_attack'),contact('charge_attack','extra',.1,0,'路徑天賦分量')]});
+ assert.equal(charge.events.length,1);assert.equal(charge.issues.length,1);
+ const unknown=buildHistoricalConditionalComponentContacts({...base,receipts:[cast('bowling_bash'),contact('bowling_bash','h',.2,0,'主目標每擊',1,{conditionConfirmed:false})]});
+ assert.equal(unknown.events.length,1);assert.equal(unknown.canReplayResolvedCandidate,false);
+});

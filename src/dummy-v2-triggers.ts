@@ -1,6 +1,6 @@
 // Isolated preview derived from 0012ff0e34341e560e1e18b5536b858b1387c0d6.
 // Ifrit refresh redistributes pending damage across six ticks. Game parity is unknown.
-import type {DamageObservation,DummyAbility,DummyBurnSource,DummyEffect,DummyScenario,DummySource} from './dummy-v2-engine.ts';
+import type {Current4985NativeHit,DamageObservation,DummyAbility,DummyBurnSource,DummyEffect,DummyScenario,DummySource} from './dummy-v2-engine.ts';
 
 type Params=Record<string,number>;
 type Context={
@@ -53,8 +53,14 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
    if(count>=p.maxN)return;
    count++;
    every(time+p.bite,p.bite,at=>{
-    const bite=effect==='sandWolves'&&s.newer?recentDps(at)*p.bite*p.dK*(1+rawCrit*p.xK):average()*p.mult;
-    recordGroup(effect,[0],bite);
+    if(effect==='sandWolves'&&s.newer){
+     const windowDps=recentDps(at);
+     const bite=windowDps*p.bite*p.dK*(1+rawCrit*p.xK);
+     recordGroup(effect,[0],bite,{calculation:{kind:'sand-wolves-recent-dps',recentDps:windowDps,bite:p.bite,dK:p.dK,rawCrit,xK:p.xK}});
+    }else{
+     const averageHit=average();
+     recordGroup(effect,[0],averageHit*p.mult,{calculation:{kind:'timed-average-multiplier',averageHit,multiplier:p.mult}});
+    }
    });
   });
  }
@@ -75,7 +81,10 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   if(!p)continue;
   const candidates=nearby(0,p.range).map(center=>nearby(center,p.r));
   const densest=candidates.reduce<number[]>((best,next)=>next.length>best.length?next:best,[]);
-  every(p.every,p.every,()=>recordGroup(effect,densest,p.mult*average()));
+  every(p.every,p.every,()=>{
+   const averageHit=average();
+   recordGroup(effect,densest,p.mult*averageHit,{calculation:{kind:'timed-average-multiplier',averageHit,multiplier:p.mult}});
+  });
  }
  const phantom=param('phantom'), link=param('energyLink'), servant=param('servant');
  const mark=param('nightmare'), solstice=param('solstice'), wolf=param('frostBite');
@@ -206,7 +215,7 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   if(!solstice)return 0;
   return Math.min(wolf?solstice.setMax:solstice.max,progress(time,solstice.every)*(wolf?solstice.setPer:solstice.per));
  }
- function modify(target:number,time:number,hit:number,parentOrdinal?:number) {
+ function modify(target:number,time:number,hit:number,parentOrdinal?:number,current4985?:Current4985NativeHit) {
   const memory=state[target],isBoss=s.primaryBoss&&target===0;
   const factors:Partial<Record<DummyEffect,number>>={
    burningKnight:knight&&burning(target,time)?knight.burn:0,
@@ -214,7 +223,10 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
    highHp:highHp&&playerHp>highHp.hp?highHp.dmg:0,
    lowHp:lowHp&&playerHp<.4?lowHp.low:0,
    demonBlood:demonBlood&&playerHp<demonBlood.hp?demonBlood.dmg:0,
-   execute:execute&&target===0&&mainHp<execute.hp?(isBoss?execute.boss:execute.mult)-1:0,
+   execute:current4985
+    ?current4985.hpAtCheck>0&&current4985.hpAtCheck/current4985.maxTargetHp<current4985.binding.params.hp
+     ?(current4985.targetKind==='boss'?current4985.binding.params.boss:current4985.binding.params.mult)-1:0
+    :execute&&target===0&&mainHp<execute.hp?(isBoss?execute.boss:execute.mult)-1:0,
    curse:curse&&memory.curseUntil>time?curse.per*memory.curse:0,
    nightmare:mark&&isBoss&&markUntil>time?(has(4407)?mark.setDmg:mark.dmg):0,
    overload:overload&&overloadUntil>time?overload.per*overloadCount:0,
@@ -224,7 +236,9 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
   for(const [effect,bonus] of Object.entries(factors)) {
    if(!bonus)continue;
    const extra=hit*bonus;
-   recordGroup(effect as DummyEffect,[target],extra,{parentOrdinal,calculation:{kind:'conditional-increment',hit,multiplier:bonus}});
+   recordGroup(effect as DummyEffect,[target],extra,{parentOrdinal,calculation:effect==='execute'&&current4985
+    ?{kind:'frozen-current-4985-increment',hit,multiplier:bonus,op:current4985}
+    :{kind:'conditional-increment',hit,multiplier:bonus}});
    hit+=extra;
   }
   return hit;
@@ -356,5 +370,5 @@ export function createDummyCardTriggers(s:DummyScenario,cards:ReadonlyMap<DummyE
    }
   }
  }
- return {advance,cast,modify,hit,critical};
+ return {advance,cast,modify,hit,critical,nextTimerTime:()=>timers.reduce((next,timer)=>Math.min(next,timer.next),Infinity)};
 }

@@ -76,3 +76,12 @@ test('all ten gear positions, explicit GS, affixes, cards, hole counts, locks an
  assert.deepEqual(switchPlan(restored.next,restored.plans,1).next,changed);
  assert.equal(restored.next.gearLoadout.armor.affixes[0],'affix-3');
 });
+
+test('shared role panel consumes the exact catalog metrics without recomputing a second legacy panel',()=>{
+ const resolved=resolve(live),talents=new Map([['skillDamage:rolling_cutter',3]]),exact=new Map([['critChance%',123]]);
+ const current=dummyInputs(resolved,defaultStatPlan,talents,'guillotine_cross',exact);
+ const old=dummyInputs(resolved,defaultStatPlan,talents,'guillotine_cross');
+ assert.equal(current.skillBonus,old.skillBonus);
+ assert.notEqual(current.panel.crit,old.panel.crit);
+ assert.equal(exact.get('critChance%'),123);
+});

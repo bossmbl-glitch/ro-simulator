@@ -1,7 +1,7 @@
 /** Owner-private HANS 0.28.31 historical baseline cast/event schedule.
  * Includes no cards, echo/double, signature procs, live monster AI or actual
  * server timing. Only explicit per-cast confirmed hit receipts contribute. */
-import {exactOldMagicDescriptor,estimateExactOldClientHit} from './exact-old-hit.ts';
+import {exactOldMagicDescriptor,estimateExactOldClientHit,historicalNativeOperand} from './exact-old-hit.ts';
 import layers from './old-client-job-factors.json' with {type:'json'};
 const soulSha='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 export const OLD_MAGE_SCHEDULER_SOURCE=Object.freeze({
@@ -17,7 +17,7 @@ type CastReceipt={cast:number;/** explicitly successful release */released:true;
 type Panel=Parameters<typeof estimateExactOldClientHit>[1];
 type Input={version:string;mainSha:string;soulSha:string;skill:Skill;job:Job;level:1;mode:'expedition'|'raid';duration:number;
  timing:Timing;panel:Panel;targets:readonly Target[];receipts:readonly EventReceipt[];casts:readonly CastReceipt[];
- scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean};
+ scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean;includeOperands?:boolean};
 type Definition={cooldown:number;cast:number;threshold:number;delay:number;gap:number;slots:number;targetSlots:number|null;spatial:'single'|'area'|'dynamic';activeSeconds?:number;part:string};
 const definitions:Record<Skill,Definition>={
  lightning:{cooldown:7,cast:2.2,threshold:100,delay:.55,gap:.1,slots:1,targetSlots:1,spatial:'single',part:'Golpe'},
@@ -35,7 +35,7 @@ const named=(s:unknown):s is string=>typeof s==='string'&&!!s.trim();
 const rankFor=(job:Job)=>job==='mage'?1:job==='sage'||job==='wizard'?2:3;
 const approx=(a:number,b:number)=>Math.abs(a-b)<=1e-7;
 type LedgerRow={id:string;version:string;src:Skill;part:string;time:number;target:string|null;cast:number;slot:number|null;
- status:'hit-estimate'|'explicit-miss'|'unknown';damage:number|null;reason:string};
+ status:'hit-estimate'|'explicit-miss'|'unknown';damage:number|null;reason:string;operand?:ReturnType<typeof historicalNativeOperand>};
 export function exactOldMageTiming(skill:Skill,t:Timing){
  if(!Object.hasOwn(definitions,skill)||![t.hastePct,t.skillCooldownHastePct,t.buffHastePct,t.dex,t.castHasteRatio,t.skillCastHasteRatio,t.buffCastHasteRatio,t.endlessMultiplier,t.firstReadySeconds??.4].every(finite)||t.endlessMultiplier<=0)return null;
  const q=definitions[skill],cooldown=q.cooldown/(1+(t.hastePct+t.skillCooldownHastePct+t.buffHastePct)/100)*t.endlessMultiplier;
@@ -106,7 +106,7 @@ export function scheduleExactOldMage(input:Input){
   // undead flag doubles that hit, separate from character bossUndead.
   const nativeCondition=(input.skill==='napalm'&&t.role==='nearby'?.7:1)*(input.skill==='soul_strike'&&t.undead?2:1);
   const r=estimateExactOldClientHit(desc!,input.panel,{version:'0.28.31',mainSha:input.mainSha,job:input.job,rank:rankFor(input.job),mode:input.mode,target:t.category,undead:t.undead,scenario:input.scenario,cb:input.cb,advanced:input.advanced,skillConditionMultiplier:e.conditionMultiplier*nativeCondition},true);
-  rows.push({...row,status:r?'hit-estimate':'unknown',damage:r?.normal??null,reason:r?'同源舊版指定命中與中點倍率；非實測。':'角色倍率或必要條件缺失。'});
+  rows.push({...row,status:r?'hit-estimate':'unknown',damage:r?.normal??null,...(input.includeOperands&&r?{operand:historicalNativeOperand(r)}:{}),reason:r?'同源舊版指定命中與中點倍率；非實測。':'角色倍率或必要條件缺失。'});
  }
  for(const c of nominal){
   const cast=byCast.get(c.cast);

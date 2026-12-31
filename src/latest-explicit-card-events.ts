@@ -23,21 +23,58 @@ const unknown=(reason:string)=>({status:'unknown' as const,reason,actualDamage:n
 const excluded=(reason:string)=>({status:'excluded' as const,reason,actualDamage:null,dps:null});
 function validTargets(x:Targets){return x.targetsConfirmed===true&&Array.isArray(x.targetIds)&&x.targetIds.every(id=>typeof id==='string'&&!!id.trim())&&new Set(x.targetIds).size===x.targetIds.length;}
 function damage(targets:readonly string[],value:number){return targets.map(targetId=>({targetId,amount:value}));}
+type ExplicitRow={params:Record<string,number>;description:string};
+function readLatestExplicitRows(bundle:ReleaseBundle,id:Id):readonly ExplicitRow[]|null {
+ const raw=bundle['src/data/hans-card-abilities.json'],catalog=bundle['public/data/catalog.json'];
+ if(!object(raw)||!object(catalog)||!Array.isArray(catalog.cards))return null;
+ const entry=raw[id],schema=schemas[id];
+ if(catalog.cards.filter(x=>object(x)&&x.id===id&&!x.raidVariant).length!==1||!object(entry)||!Array.isArray(entry.levels)||entry.levels.length!==22)return null;
+ const levels=entry.levels.map((p,index)=>{
+  const text=latestAbilityDisplay(bundle,id,index+1);
+  if(text.status!=='known'||!object(p)||Object.keys(p).sort().join(' ')!==schema||!Object.values(p).every(finite))return null;
+  return {params:structuredClone(p) as Record<string,number>,description:text.description};
+ });
+ return levels.some(x=>x===null)?null:levels as ExplicitRow[];
+}
+/** Read one source-bound registered rank, not all cards. Worker receives only
+ * this serializable row through the role binder, never a whole pack. */
+export function prepareLatestExplicitCardRow(snapshot:GameReleaseSnapshot,bundle:ReleaseBundle,id:Id,rank:number){
+ if(!isJerryReferenceCheckpoint(snapshot)||!integer(rank)||rank<1||rank>22)return null;
+ return readLatestExplicitRows(bundle,id)?.[rank-1]??null;
+}
+export type Explicit4134Operands=Extract<LatestExplicitCardEvent,{id:4134}>;
+/** Same single verified bat event arithmetic as the original evaluator.
+ * Does not generate a proc, bounce path, healing/HP progression or cooldown. */
+export function evaluateLatest4134(params:Readonly<Record<string,number>>,input:Explicit4134Operands){
+ const p=params;
+ if(Object.keys(p).sort().join(' ')!==schemas[4134]||!Object.values(p).every(finite)||p.chance>1||!integer(p.n)||p.n<=0||
+  input.singleCardConfirmed!==true||input.ordinaryModeConfirmed!==true||input.eventConfirmed!==true||!integer(input.rank)||input.rank<1||input.rank>22||
+  input.basicHitConfirmed!==true||input.cooldownEligibleConfirmed!==true||input.basisConfirmed!==true||!finite(input.basis)||!finite(input.roll)||input.roll>=1||!finite(input.maxHp)||input.maxHp<=0||!validTargets(input)||input.targetIds.length>p.n)return unknown('需確認普攻、冷卻、機率樣本、實際彈跳、最大HP與傷害基準');
+ if(input.roll>=p.chance)return excluded('未觸發蝙蝠群');
+ const events=damage(input.targetIds,input.basis*p.pct),healGrantPerTarget=input.maxHp*p.heal;
+ if(!events.every(e=>finite(e.amount))||!finite(healGrantPerTarget))return unknown('結果無法可靠計算');
+ return {status:'reference' as const,result:{events,documentedTargets:p.n,healGrantPerTarget,passiveLifesteal:p.ls}};
+}
+export type Explicit4490Operands=Extract<LatestExplicitCardEvent,{id:4490}>;
+/** Exact no-set foxfire bounce calculation, conditional on an explicitly
+ * confirmed dodge window and the actual hit ordinal; no inferred dodge. */
+export function evaluateLatest4490(params:Readonly<Record<string,number>>,input:Explicit4490Operands){
+ const p=params;
+ if(Object.keys(p).sort().join(' ')!==schemas[4490]||!Object.values(p).every(finite)||!integer(p.shots)||p.shots<=0||!integer(p.bounce)||p.bounce<=0||
+  input.singleCardConfirmed!==true||input.ordinaryModeConfirmed!==true||input.eventConfirmed!==true||!integer(input.rank)||input.rank<1||input.rank>22||
+  input.dodgeWindowConfirmed!==true||input.setInactiveConfirmed!==true||!integer(input.hitOrdinal)||input.hitOrdinal<1||input.hitOrdinal>p.shots||!finite(input.sinceDodgeSeconds)||input.sinceDodgeSeconds===0||input.sinceDodgeSeconds>=p.secs||input.basisConfirmed!==true||!finite(input.basis)||!validTargets(input)||input.targetIds.length>p.bounce)return unknown('需確認閃避窗、已確認命中序號與目標、無套裝加成；同刻及過期後剩餘狐火待核');
+ const events=damage(input.targetIds,input.basis*p.pct);
+ if(!events.every(e=>finite(e.amount)))return unknown('結果無法可靠計算');
+ return {status:'reference' as const,result:{damageBonus:p.dmg,windowSeconds:p.secs,documentedCooldown:p.cd,events,hitOrdinal:input.hitOrdinal,maxShots:p.shots}};
+}
 /** Single explicit events only. Observed cooldown/readiness/target and damage-basis inputs are required rather than inferred. No automatic event scheduling or DPS. */
 export function prepareLatestExplicitCardEvents(snapshot:GameReleaseSnapshot,bundle:ReleaseBundle){
  if(!isJerryReferenceCheckpoint(snapshot))return null;
- const raw=bundle['src/data/hans-card-abilities.json'],catalog=bundle['public/data/catalog.json'];
- if(!object(raw)||!object(catalog)||!Array.isArray(catalog.cards))return null;
- const cards=catalog.cards,rows=new Map<number,readonly {params:Record<string,number>;description:string}[]>();
- for(const [idKey,schema] of Object.entries(schemas)){
-  const id=Number(idKey),entry=raw[idKey];
-  if(cards.filter(x=>object(x)&&x.id===id&&!x.raidVariant).length!==1||!object(entry)||!Array.isArray(entry.levels)||entry.levels.length!==22)return null;
-  const levels=entry.levels.map((p,index)=>{
-   const text=latestAbilityDisplay(bundle,id,index+1);
-   if(text.status!=='known'||!object(p)||Object.keys(p).sort().join(' ')!==schema||!Object.values(p).every(finite))return null;
-   return {params:structuredClone(p) as Record<string,number>,description:text.description};
-  });
-  if(levels.some(x=>x===null))return null;rows.set(id,levels as {params:Record<string,number>;description:string}[]);
+ const rows=new Map<number,readonly ExplicitRow[]>();
+ for(const id of Object.keys(schemas).map(Number) as Id[]){
+  const levels=readLatestExplicitRows(bundle,id);
+  if(!levels)return null;
+  rows.set(id,levels);
  }
  function evaluate(input:LatestExplicitCardEvent){
   if(!input||input.singleCardConfirmed!==true||input.eventConfirmed!==true||input.ordinaryModeConfirmed!==true||!integer(input.rank)||input.rank<1||input.rank>22)return unknown('需確認單張卡、一般戰鬥事件與精確階級');
@@ -64,16 +101,19 @@ export function prepareLatestExplicitCardEvents(snapshot:GameReleaseSnapshot,bun
    case 4144:
     if(input.firstReviveConfirmed!==true||input.basisConfirmed!==true||!finite(input.basis)||!validTargets(input))return unknown('需確認首次復活、實際命中目標與傷害基準');
     result={invulnerabilitySeconds:p.inv,documentedRadius:p.r,events:damage(input.targetIds,input.basis*p.mult)};break;
-   case 4134:
-    if(input.basicHitConfirmed!==true||input.cooldownEligibleConfirmed!==true||input.basisConfirmed!==true||!finite(input.basis)||!finite(input.roll)||input.roll>=1||!finite(input.maxHp)||input.maxHp<=0||!validTargets(input)||input.targetIds.length>p.n)return unknown('需確認普攻、冷卻、機率樣本、實際彈跳、最大HP與傷害基準');
-    if(input.roll>=p.chance)return excluded('未觸發蝙蝠群');
-    result={events:damage(input.targetIds,input.basis*p.pct),documentedTargets:p.n,healGrantPerTarget:input.maxHp*p.heal,passiveLifesteal:p.ls};break;
+   case 4134:{
+    const evaluated=evaluateLatest4134(p,input);
+    if(evaluated.status!=='reference')return evaluated;
+    result=evaluated.result;break;
+   }
    case 4123:
     if(input.readyConfirmed!==true||input.basisConfirmed!==true||input.splashBasisConfirmed!==true||!finite(input.directBasis)||!finite(input.splashBasis)||!validTargets(input))return unknown('移速縮短／下擊就緒及濺射基準須由已確認事件提供');
     result={directAmount:input.directBasis*p.mult,splashEvents:damage(input.targetIds,input.splashBasis*p.splash),documentedCooldown:p.cd,documentedRadius:p.r};break;
-   case 4490:
-    if(input.dodgeWindowConfirmed!==true||input.setInactiveConfirmed!==true||!integer(input.hitOrdinal)||input.hitOrdinal<1||input.hitOrdinal>p.shots||!finite(input.sinceDodgeSeconds)||input.sinceDodgeSeconds===0||input.sinceDodgeSeconds>=p.secs||input.basisConfirmed!==true||!finite(input.basis)||!validTargets(input)||input.targetIds.length>p.bounce)return unknown('需確認閃避窗、已確認命中序號與目標、無套裝加成；同刻及過期後剩餘狐火待核');
-    result={damageBonus:p.dmg,windowSeconds:p.secs,documentedCooldown:p.cd,events:damage(input.targetIds,input.basis*p.pct),hitOrdinal:input.hitOrdinal,maxShots:p.shots};break;
+   case 4490:{
+    const evaluated=evaluateLatest4490(p,input);
+    if(evaluated.status!=='reference')return evaluated;
+    result=evaluated.result;break;
+   }
   }
   const valid=(x:unknown):boolean=>typeof x==='number'?finite(x):Array.isArray(x)?x.every(valid):object(x)?Object.values(x).every(valid):true;
   if(!valid(result))return unknown('結果無法可靠計算');

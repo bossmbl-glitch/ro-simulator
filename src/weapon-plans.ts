@@ -121,8 +121,8 @@ export function resolveEquipment(draft:WeaponPlan,gearItems:Map<number,Equipment
   return {...hole,socketIndex:hole.index,unopened:false,gsRule:rule?.kind==='normal' ? undefined : rule};
  });
  const itemEffects = equippedGear.flatMap(({result})=>result ? [result.effects] : []);
- const activeSets = activeLoadoutGearSets(equippedGear.flatMap(({item,result})=>
-  item&&result?.version ? [{itemId:item.id,version:result.version}] : []));
+ const activeSets = activeLoadoutGearSets(equippedGear.flatMap(({item,result,partKey})=>
+  item&&result?.version ? [{itemId:item.id,item,partKey,version:result.version}] : []),latestMechanics);
  const setEffects = activeSets.map(set=>set.effects);
  const gearTotals = totalGearMetrics([...itemEffects,...setEffects]);
  const gearSkillDamage = equippedGear.flatMap(({gear,item,result})=>{
@@ -132,10 +132,10 @@ export function resolveEquipment(draft:WeaponPlan,gearItems:Map<number,Equipment
  return {mainGear,twoHandedMain,layout,equipmentCount,grip,gsRules,equippedGear,slots,itemEffects,activeSets,setEffects,gearTotals,gearSkillDamage};
 }
 
-export function dummyInputs(resolved:ReturnType<typeof resolveEquipment>,plan:StatPlan,talents:ReadonlyMap<string,number>,job?:string){
+export function dummyInputs(resolved:ReturnType<typeof resolveEquipment>,plan:StatPlan,talents:ReadonlyMap<string,number>,job?:string,exactCardMetrics?:ReadonlyMap<string,number>){
  const {slots,gearTotals,gearSkillDamage}=resolved;
  const cards=slots.map(slot=>slot.current);
- const panel=projectedPanel(plan,characterCardMetrics(cards),gearTotals,talents,job);
+ const panel=projectedPanel(plan,exactCardMetrics??characterCardMetrics(cards),gearTotals,talents,job);
  const skillBonus=gearSkillDamage.filter(effect=>effect.id==='rolling_cutter').reduce((sum,effect)=>sum+effect.bonus,0)+(talents.get('skillDamage:rolling_cutter')??0);
  return {cards,panel,skillBonus};
 }

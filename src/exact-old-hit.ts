@@ -59,3 +59,9 @@ export function estimateExactOldClientHit(desc:Descriptor,panel:Panel,ctx:Contex
  if(!Number.isFinite(numeric))return null;
  return {normal:Math.max(1,Math.round(numeric)),unrounded:numeric,prePowerComponent:desc.prePowerComponent,factors,sourceVersion:'0.28.31',soulSha,mainSha:layers.sourceSHA,scope:'explicit-old-client-baseline-midpoint-not-live',fullDps:null as null};
 }
+
+/** Record exactly the arithmetic already used at native historical settlement.
+ * The caller can persist these plain operands without running a second model. */
+export function historicalNativeOperand(hit:NonNullable<ReturnType<typeof estimateExactOldClientHit>>){
+ return {sourceVersion:hit.sourceVersion,sourceSha:hit.mainSha,baseComponent:hit.prePowerComponent,factors:hit.factors,unrounded:hit.unrounded,rounding:'nearest-min-one' as const};
+}

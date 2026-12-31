@@ -97,3 +97,21 @@ export function roleTalentSkillLinks(catalog:SkillCatalog,talents:TalentCatalog,
  });
  return {rows,unlinkedPaths:paths.filter(path=>!path.skillId),problem:packed&&!valid?'已保存天賦配點無法核對此職業；不推定學習狀態':null};
 }
+
+/** First-rank registered skills have no learning node in the archived
+ * career tree. For a promoted role with a verified saved lineage, expose
+ * exact matching basic registrations as a MODEL availability assumption.
+ * This is not an observed skill bar, current game receipt or learned level. */
+export function promotedBasicSkillCandidates(catalog:SkillCatalog,talents:TalentCatalog|null,requested:string,packed:string){
+ if(!talents||!packed)return [];
+ const groups=jobSkillReference(catalog,requested);
+ if(!groups||groups.length<2)return [];
+ const base=groups[0],job=talents.jobs.find(j=>j.job===base.job.id);
+ if(base.job.rank!==1||!job||job.rank!==1||talentList(job).some(n=>n.learn))return [];
+ const decoded=decodeCareer(talents,packed),career=decoded.career;
+ if(decoded.error||!career||!career.jobs.includes(requested)||!career.jobs.includes(job.job))return [];
+ return base.entries.flatMap(({id,skill})=>{
+  const refs=job.skills?.filter(r=>r.id===id&&r.icon===skill?.icon)??[];
+  return skill?.sourceType==='basic'&&refs.length===1?[id]:[];
+ });
+}

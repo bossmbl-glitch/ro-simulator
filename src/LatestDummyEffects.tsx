@@ -5,10 +5,12 @@ import type {CardOption} from './card-loadout';
 import {latestAbilityDisplay,latestAbilityMeta,latestAbilityRank,latestAbilityRankLabel,latestPairEffect} from './latest-card-ability';
 import type {latestRoleSetMembership} from './latest-role-set-membership';
 import {cardSets} from './card-abilities';
+import {EquippedDamageBreakdown} from './EquippedDamageBreakdown';
+import type {V2Report} from './dummy-v2-scene';
 import type {EffectCatalogNavigation} from './DummyEffectCatalog';
 import './latest-dummy-effects.css';
 type Group={id:string;name:string;members:number[];text:string;tiers:number[]};
-export function LatestDummyEffects({catalog,mechanics,equipped,cardStep,navigation,membership}:{membership?:ReturnType<typeof latestRoleSetMembership>;catalog:readonly Card[];mechanics:ReleaseBundle;equipped:readonly CardOption[];cardStep:number;navigation?:EffectCatalogNavigation}){
+export function LatestDummyEffects({catalog,mechanics,equipped,cardStep,navigation,membership,run}:{run?:{report:V2Report};membership?:ReturnType<typeof latestRoleSetMembership>;catalog:readonly Card[];mechanics:ReleaseBundle;equipped:readonly CardOption[];cardStep:number;navigation?:EffectCatalogNavigation}){
  const [view,setView]=useState<'card'|'set'>('card'),[query,setQuery]=useState(''),[onlyEquipped,setOnlyEquipped]=useState(true),[selected,setSelected]=useState<number|null>(null),[rank,setRank]=useState(6);
  const owned=useMemo(()=>new Map(equipped.map(c=>[c.card.id%cardStep,c])),[equipped,cardStep]);
  const special=useMemo(()=>catalog.filter(c=>latestAbilityDisplay(mechanics,c.id,1).status==='known'),[catalog,mechanics]);
@@ -21,6 +23,7 @@ export function LatestDummyEffects({catalog,mechanics,equipped,cardStep,navigati
  const meta=card?latestAbilityMeta(card.id):null;
  const groups=(mechanics['src/data/hans-card-sets.json'] as {sets:Group[]}).sets;
  return <section className="latest-dummy-effects" aria-label="卡片特效">
+  <EquippedDamageBreakdown equipped={equipped} cardStep={cardStep} mechanics={mechanics} run={run}/>
   <div className="latest-dummy-tabs"><button type="button" aria-pressed={view==='card'} onClick={()=>setView('card')}>單卡特效</button><button type="button" aria-pressed={view==='set'} onClick={()=>setView('set')}>套裝特效</button></div>
   {view==='card'?<><label>搜尋卡片<input type="search" value={query} onChange={e=>{setQuery(e.target.value);setSelected(null)}} placeholder="卡片名稱或效果"/></label><label className="latest-dummy-check"><input type="checkbox" checked={onlyEquipped} onChange={e=>{setOnlyEquipped(e.target.checked);setSelected(null)}}/>只顯示已裝備卡片</label>
    <div className="latest-dummy-grid"><div className="latest-dummy-list" aria-label="特效卡片清單">{shown.map(c=><button type="button" key={c.id} aria-pressed={card?.id===c.id} onClick={()=>pick(c)}>{c.name}<small>{owned.has(c.id)?'已裝備':'未裝備'}</small></button>)}{!shown.length&&<p>沒有符合條件的卡片，可切換查看全部。</p>}</div>

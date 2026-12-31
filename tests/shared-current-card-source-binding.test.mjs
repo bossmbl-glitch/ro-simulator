@@ -1,0 +1,30 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';
+import index from '../public/data/game-releases/index.json' with {type:'json'};
+import {frozenJerryCatalogBundle,frozenJerryReference} from '../src/jerry-reference-checkpoint.ts';
+import {createLatestRoleCardOptions} from '../src/latest-role-card-options.ts';
+import {latestCompatibleDummyAbility} from '../src/latest-compatible-dummy-ability.ts';
+import {dummyCardAbility} from '../src/dummy-v2-engine.ts';
+import {bindFrozenRoleCardSources,bindFrozenRoleCardSourcesFromTable} from '../src/shared-current-card-source-binding.ts';
+const snapshot=frozenJerryReference(index);
+const read=k=>{const raw=gunzipSync(readFileSync('public/data/game-releases/'+snapshot.packs[k].file));assert.equal(createHash('sha256').update(raw).digest('hex'),snapshot.packs[k].sha256);return JSON.parse(raw)};
+const bundle=frozenJerryCatalogBundle(snapshot,read('catalog'),read('mechanics')),table=createLatestRoleCardOptions(snapshot,bundle,'guillotine_cross');
+test('exact equipped key, variant/rank and frozen catalog params; unsupported and missing not inserted into runtime',()=>{
+ const eligible=table.options.filter(c=>dummyCardAbility(c,table.rules.cardStep));
+ const a=eligible.find(c=>latestCompatibleDummyAbility(c,table.rules.cardStep,bundle)),b=eligible.find(c=>!latestCompatibleDummyAbility(c,table.rules.cardStep,bundle));
+ const slot=(card,slotId)=>({slotId,slotType:card.card.slot,cardKey:card.key});
+ // Use the actual slot resolver, not guessed variant identity.
+ const typeFor=c=>['headgear','weapon','shield','armor','garment','shoes','accessory'].find(t=>table.resolveSaved(c.key,t).status==='matched');
+ const equipped=[{...slot(a,'a'),slotType:typeFor(a)},{...slot(b,'b'),slotType:typeFor(b)},{slotId:'c',slotType:'weapon',cardKey:'missing:0:1'}];
+ const result=bindFrozenRoleCardSources(snapshot,bundle,'guillotine_cross',equipped);
+ assert.equal(result.rows.length,3);
+ assert.equal(result.abilities.length,1);assert.equal(result.rows[0].status,'compatible-v2');assert.equal(result.rows[0].cardKey,a.key);assert.deepEqual(result.rows[0].params,result.abilities[0].params);
+ assert.equal(result.rows[1].status,'unresolved-effect');assert.equal(result.rows[2].status,'unresolved-slot');assert.equal(result.completeConfiguration,false);
+ const changed=structuredClone(bundle),id=result.rows[0].catalogId,rank=result.rows[0].rank;
+ const row=changed['src/data/hans-card-abilities.json'][id].levels[rank-1],field=Object.keys(row)[0];row[field]+=1;
+ const changedResult=bindFrozenRoleCardSourcesFromTable(snapshot,changed,'guillotine_cross',equipped,table);
+ assert.equal(changedResult.rows[0].params[field],row[field]);assert.equal(changedResult.rows[0].status,'unresolved-effect');assert.equal(changedResult.rows[0].ability,null);
+ assert.equal(changedResult.abilities.length,0);
+ assert.equal(bindFrozenRoleCardSourcesFromTable(snapshot,bundle,'assassin',equipped,table),null);
+ assert.equal(bindFrozenRoleCardSources({...snapshot,version:'0.39.0'},bundle,'guillotine_cross',equipped),null);
+});

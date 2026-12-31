@@ -1,4 +1,4 @@
-import {estimateExactOldClientHit} from './exact-old-hit.ts';
+import {estimateExactOldClientHit,historicalNativeOperand} from './exact-old-hit.ts';
 import layers from './old-client-job-factors.json' with {type:'json'};
 export const SOUL_SHA='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 export const MAIN_SHA=layers.sourceSHA;
@@ -8,9 +8,9 @@ type Row=[string,number,number,number,number,Power,boolean,Kind,number,number,nu
 type Target={id:string;category:'normal'|'elite'|'boss';undead:boolean;primary:boolean};
 type Cast={cast:number;released:true;anchorId?:string;anchors?:readonly string[];hpBefore?:number};
 type Receipt={cast:number;event:string;targetId:string;outcome:'hit'|'miss';conditionMultiplier:number;time?:number};
-type Input={version:string;mainSha:string;soulSha:string;skill:string;job:string;level:1;mode:'expedition'|'raid';duration:number;timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];receipts:readonly Receipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean};
+type Input={version:string;mainSha:string;soulSha:string;skill:string;job:string;level:1;mode:'expedition'|'raid';duration:number;timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];receipts:readonly Receipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean;includeOperands?:boolean};
 type Event={cast:number;event:string;time:number;target:Target;base:number;nativeMultiplier:number;part:string};
-type LedgerRow={id:string;src:string;cast:number;event:string|null;time:number;target:string|null;targetId:string|null;damage:number|null;status:string;base?:number;nativeMultiplier?:number;part?:string};
+type LedgerRow={id:string;src:string;cast:number;event:string|null;time:number;target:string|null;targetId:string|null;damage:number|null;status:string;base?:number;nativeMultiplier?:number;part?:string;operand?:ReturnType<typeof historicalNativeOperand>};
 export const ROGUE_STAR_SOURCE={version:'0.28.31',mainSha:MAIN_SHA,soulSha:SOUL_SHA,serverVerified:false};
 const rows:Record<string,Row>={
  back_stab:['rogue',525,525,6,6,'melee',false,'single',1,0,0,0,3909078],
@@ -96,10 +96,10 @@ export function scheduleExactOldRogueStar(i:Input){
  }
  const ledger:LedgerRow[]=[...unconfirmed];
  for(const [key,e] of events){const r=receipts.get(key),target=e.target;
-  let damage:number|null=null,status='unknown';
+  let damage:number|null=null,status='unknown',operand:ReturnType<typeof historicalNativeOperand>|undefined;
   if(r?.outcome==='miss'){damage=0;status='explicit-miss';}
-  else if(r){const hit=estimateExactOldClientHit({version:'0.28.31',soulSha:SOUL_SHA,skill:i.skill,owner:d.owner,prePowerComponent:e.base,powerSelection:d.power,area:d.area},i.panel,{version:'0.28.31',mainSha:MAIN_SHA,job:i.job,rank:path.length as 1|2|3,mode:i.mode,target:target.category,undead:target.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:r.conditionMultiplier*e.nativeMultiplier},true);if(hit){damage=hit.normal;status='hit-estimate';}}
-  ledger.push({id:'rogue-star:event:'+key,src:i.skill,cast:e.cast,event:e.event,time:e.time,target:target.id,targetId:target.id,base:e.base,nativeMultiplier:e.nativeMultiplier,part:e.part,damage,status});
+  else if(r){const hit=estimateExactOldClientHit({version:'0.28.31',soulSha:SOUL_SHA,skill:i.skill,owner:d.owner,prePowerComponent:e.base,powerSelection:d.power,area:d.area},i.panel,{version:'0.28.31',mainSha:MAIN_SHA,job:i.job,rank:path.length as 1|2|3,mode:i.mode,target:target.category,undead:target.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:r.conditionMultiplier*e.nativeMultiplier},true);if(hit){damage=hit.normal;status='hit-estimate';if(i.includeOperands)operand=historicalNativeOperand(hit);}}
+  ledger.push({id:'rogue-star:event:'+key,src:i.skill,cast:e.cast,event:e.event,time:e.time,target:target.id,targetId:target.id,base:e.base,nativeMultiplier:e.nativeMultiplier,part:e.part,damage,status,...(operand?{operand}:{})});
  }
  ledger.sort((a,b)=>a.time-b.time||a.cast-b.cast);
  const all=ledger.reduce((n,e)=>n+(e.damage??0),0),primary=ledger.filter(e=>e.targetId===null||targets.get(e.targetId)?.primary),pri=primary.reduce((n,e)=>n+(e.damage??0),0),allComplete=ledger.every(e=>e.damage!==null),primaryComplete=primary.every(e=>e.damage!==null);

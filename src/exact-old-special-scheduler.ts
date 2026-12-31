@@ -1,6 +1,6 @@
 /** Owner-private exact 0.28.31 ninja/gunslinger/soul-family direct event schedule.
  * Historical nominal timings, explicit contacts, no JERRY live or full DPS. */
-import {estimateExactOldClientHit} from './exact-old-hit.ts';
+import {estimateExactOldClientHit,historicalNativeOperand} from './exact-old-hit.ts';
 import layers from './old-client-job-factors.json' with {type:'json'};
 const soulSha='111e988304356175eb7f1e45e7903b2ff90e9162b23f264e687796612e77178c';
 export const OLD_SPECIAL_SOURCE={version:'0.28.31',soulSha,mainSha:layers.sourceSHA,serverVerified:false,offsets:{registry:3396822,power:3228033,initial:3227318,cooldown:3232822,at:3252158,zone:3526240,aura:3255700,projectile:3238794,returnProjectileMain:673863,zenyMarkMain:644926,markMain:658006,ninja:3447593,gunslinger:3449571,kagerou:3652750,rebellion:3717403,soulLinker:3948028,soulReaper:3797257,alignment:3600573}};
@@ -38,7 +38,7 @@ const defs:Record<Skill,Def>={
 type Target={id:string;category:'normal'|'elite'|'boss';undead:boolean;primary:boolean};
 type Receipt={cast:number;slot:number;targetId:string;outcome:'hit'|'miss';time?:number;anchorId?:string;/** exact incoming target mark before this event, excluding unknown poison */markPct:number;cursed:boolean;conditionMultiplier:number};
 type Cast={cast:number;released:true;contactsComplete?:boolean;souls?:number};
-type Input={version:string;mainSha:string;soulSha:string;skill:Skill;job:Job;level:1;duration:number;mode:'raid'|'expedition';timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number;dex:number;castHasteRatio:number;skillCastHasteRatio:number;buffCastHasteRatio:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];receipts:readonly Receipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean};
+type Input={version:string;mainSha:string;soulSha:string;skill:Skill;job:Job;level:1;duration:number;mode:'raid'|'expedition';timing:{hastePct:number;skillCooldownHastePct:number;buffHastePct:number;endlessMultiplier:number;firstReadySeconds?:number;dex:number;castHasteRatio:number;skillCastHasteRatio:number;buffCastHasteRatio:number};panel:Parameters<typeof estimateExactOldClientHit>[1];targets:readonly Target[];casts:readonly Cast[];receipts:readonly Receipt[];scenario:'unmodified-direct-midpoint';cb:number;advanced:boolean;includeOperands?:boolean};
 const fin=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 const approx=(a:number,b:number)=>Math.abs(a-b)<=1e-7;
 const rank=(j:Job)=>j==='ninja'||j==='gunslinger'?1:j==='soul_linker'?2:3;
@@ -68,9 +68,9 @@ export function scheduleExactOldSpecial(i:Input){
   const sk=JSON.stringify([r.cast,r.slot]),slot=bySlot.get(sk)??[];
   if(q.contact==='single'&&slot.length)return null;slot.push(r);bySlot.set(sk,slot);
  }
- const ledger:{id:string;src:Skill;part:string;time:number;target:string|null;cast:number;slot:number;damage:number|null;status:string;postHitStatus:string|null}[]=[];
+ const ledger:{id:string;src:Skill;part:string;time:number;target:string|null;cast:number;slot:number;damage:number|null;status:string;postHitStatus:string|null;operand?:ReturnType<typeof historicalNativeOperand>}[]=[];
  const add=(cast:number,slot:number,time:number,targetId:string|null,r?:Receipt)=>{
-  let damage:number|null=null,status='unknown-contact',postHitStatus:string|null=null;
+  let damage:number|null=null,status='unknown-contact',postHitStatus:string|null=null,operand:ReturnType<typeof historicalNativeOperand>|undefined;
   if(r?.outcome==='miss'){damage=0;status='explicit-miss';}
   else if(r&&targetId!==null){const target=targets.get(targetId)!;
    // Target mark and curse state explicit before contact; no automatic stacking.
@@ -79,10 +79,10 @@ export function scheduleExactOldSpecial(i:Input){
    const splash=q.contact==='anchored'&&targetId!==r.anchorId?q.splash!:1;
    const base=i.skill==='soul_explosion'?Math.round((30+7*casts.get(cast)!.souls!)*4.42):q.base;
    const val=estimateExactOldClientHit({version:'0.28.31',soulSha,skill:i.skill,owner:q.owner,prePowerComponent:base,powerSelection:q.power,area:q.area},i.panel,{version:'0.28.31',mainSha:i.mainSha,job:i.job,rank:rank(i.job),mode:i.mode,target:target.category,undead:target.undead,scenario:i.scenario,cb:i.cb,advanced:i.advanced,skillConditionMultiplier:r.conditionMultiplier*mark*special*splash},true);
-   if(val){damage=val.normal;status='hit-estimate';}
+   if(val){damage=val.normal;status='hit-estimate';if(i.includeOperands)operand=historicalNativeOperand(val);}
    postHitStatus=i.skill==='cross_slash'?'incoming mark 15% 5s':i.skill==='crimson_marker'?'incoming mark 15% 10s':i.skill==='soul_curse'?'curse and incoming mark 15% 6s':i.skill==='spirit_charm'?'after attack: +15% damage and +10 haste 12s':i.skill==='esma'?'damage reduction 15% 2.5s':i.skill==='estun'?'stun 1.4s':null;
   }
-  ledger.push({id:'special:'+String(ledger.length+1),src:i.skill,part:q.contact==='return'?(slot===1?'outbound':'return'):'direct',time,target:targetId,cast,slot,damage,status,postHitStatus});
+  ledger.push({id:'special:'+String(ledger.length+1),src:i.skill,part:q.contact==='return'?(slot===1?'outbound':'return'):'direct',time,target:targetId,cast,slot,damage,status,postHitStatus,...(operand?{operand}:{})});
  };
  for(const c of nominal)for(let slot=1;slot<=q.slots;slot++){
   const time=c.release+q.delay+(slot-1)*q.gap;if(time>i.duration+1e-7)continue;

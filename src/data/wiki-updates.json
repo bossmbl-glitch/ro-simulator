@@ -10,6 +10,10 @@
       {
         "text": "修正配裝方案重新命名後的顯示，與傷害木樁同步。",
         "href": "?page=card-loadout"
+      },
+      {
+        "text": "傷害木樁已確認的模型自動試算，戰報優先顯示傷害、DPS 與已裝備卡片結果。",
+        "href": "?page=card-loadout"
       }
     ]
   },
