@@ -1,4 +1,5 @@
 import {decodeCareer,jobLineage,talentList,type TalentCatalog} from './talents.ts';
+import {localizedSkillName,type Skill,type SkillCatalog} from './skills.ts';
 import {THIEF_AMBUSH_02831} from './hans-private-v02831-ambush-reference.ts';
 type Entry={nodeId:string;skill:string|null;label:string;trigger:string;event:string};
 const e=(nodeId:string,skill:string|null,label:string,trigger:string,event:string):Entry=>({nodeId,skill,label,trigger,event});
@@ -38,4 +39,12 @@ export function selectedTalentEventFacts(catalog:TalentCatalog|null,job:string,p
   const rank=decoded.career!.builds[match.j.job]?.[row.nodeId];
   return Number.isInteger(rank)&&rank>0&&rank<=match.n.maxRank?[{...row,rank,source:'同源遊戲程式的條件，完整現行傷害尚無對照',finalDamage:null}]:[];
  });
+}
+
+/** Talent references can be ready before the asynchronously loaded skill catalog.
+ * Keep selected effects visible without requiring either catalog or skill lookup. */
+export function selectedTalentEventSkillLabel(trigger:string,chosenSkill:string,skill:Skill|null|undefined,catalog:SkillCatalog|null):string{
+ if(trigger.startsWith('普通攻擊'))return '普攻';
+ const resolved=skill??catalog?.skills.find(s=>s.id===chosenSkill);
+ return resolved?localizedSkillName(resolved):chosenSkill==='rolling_cutter'?'迴旋斬':'目前技能';
 }

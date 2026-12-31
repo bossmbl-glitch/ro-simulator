@@ -13,7 +13,7 @@ const get=(draft=gear,privateRows=records,bundle=mechanics)=>evaluateLoadoutGear
 test('Owner observed is exact private instance; no automatic T11 catalog or drop or set membership',()=>{
  const known=ownerObservedT11Options(id,records);assert.deepEqual(known.map(gearVersionKey),['obs11:11:1','obs11:11:4']);
  assert.ok(known.every(v=>!v.raid&&!v.hell5&&!v.enhanced));
- assert.match(gearVersionLabel(known[1]),/取得來源未確認/);assert.match(gearVersionSuffix(known[0]),/轉蛋 T11/);assert.match(formatEquipmentTiers(known),/實物/);
+ assert.match(OBSERVED_T11_LABELS[known[1].observedT11],/取得來源未確認/);assert.equal(gearVersionLabel(known[1]),'T11・地獄Ⅴ');assert.match(gearVersionSuffix(known[0]),/轉蛋 T11/);assert.doesNotMatch(formatEquipmentTiers(known),/實物|未確認/);
  assert.equal(expandGearVersions(known,'6').length,0);
  assert.equal(gearSetPieceEligible({pieces:[[{id}]],tier:1},id,known[0]),false);
  assert.deepEqual(loadoutGearVersions(item,stages,undefined,records),[]);

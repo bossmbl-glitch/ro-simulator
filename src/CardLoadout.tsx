@@ -17,7 +17,7 @@ import {parseRoleImport,prepareRoleImportWorkspace,roleImportDuplicates,roleImpo
 import {preserveBeforeReplace,writeLoadoutSnapshot} from './local-recovery';
 import {isGearFavorites,loadoutStorageKey,readFavoriteEnvelope,persistLoadoutWithFavorites,type GearFavorite} from './gear-favorites';
 import {loadoutWriteBaseline,requireLoadoutBaseline,StaleLoadoutError} from './loadout-write-baseline';
-import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile,switchSimulationDraft} from './simulation-workspace.ts';
+import {createSimulationSnapshotResult,createSimulationWorkspace,isSimulationWorkspace,snapshotSimulationProfile} from './simulation-workspace.ts';
 import {CURRENT_MODEL} from './equipment-comparison';
 import {matchesHistory,type RecordedModelDps} from './historical-dps';
 import type {SimulationSnapshotResult,SimulationWorkspace} from './simulation-workspace.ts';
@@ -26,7 +26,7 @@ import {TalentSimulator} from './TalentSimulator';
 import {useTalentCatalog} from './useTalentCatalog';
 import {loadoutTalentEffects} from './loadout-talents';
 import {LoadoutGearEditor} from './LoadoutGearEditor';
-import {isStoredGearVersion,isObservedT11Namespace} from './owner-observed-t11';
+import {isStoredGearVersion,isObservedT11Namespace,isLinkedT11VersionKey} from './owner-observed-t11';
 import {validObservedT11Affixes,evaluateLoadoutGear,gearPanelStatFields,isOptionalGearAffixSource,loadoutGearScores,loadoutGearVersions,totalGearMetrics,updateGearPanelGs,type LoadoutGear} from './loadout-equipment';
 import {gearFitsSlot,gearHandoffDraft,type GearHandoff} from './gear-handoff';
 import {EQUIPMENT_QUALITIES,isOneHandedGear,isTwoHandedGear} from './equipment-stats';
@@ -71,7 +71,7 @@ import './role-stats-rc19.css';
 import './dummy-role-header.css';
 import {CardTradePrice} from './CardTradePrice';
 import {formatPrice} from './format-price';
-import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPlanNames,socketCaps,socketLayout,switchPlan,migrateFullSchemes,copyScheme,resolveEquipment,dummyInputs,weaponCandidates} from './weapon-plans';
+import {type Equipped,type EquipmentGs,type WeaponPlan,type WeaponPlans,weaponPlanNames,socketCaps,socketLayout,switchPlan,migrateFullSchemes,copyScheme,clearActiveScheme,resolveEquipment,dummyInputs,weaponCandidates} from './weapon-plans';
 
 const TrainingDummy=import.meta.env.VITE_PUBLIC_MODE!=='1'||import.meta.env.VITE_JERRY_TRAINING_DUMMY==='1'
  ? lazy(()=>import('./LoadoutTrainingDummy')) : null;
@@ -89,8 +89,8 @@ function RoleStatusTools({sets,observed,advanced}:{sets:ReactNode;observed:React
  </div>;
 }
 
-function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=false,navigationKey}:{navigationKey?:string;
- title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;side?:boolean;
+function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=false,gearLayout=false,navigationKey}:{navigationKey?:string;
+ title:string;children:ReactNode;onClose:()=>void;headerAction?:ReactNode;headerNote?:string;wide?:boolean;side?:boolean;gearLayout?:boolean;
 }) {
  const dialog = useRef<HTMLDialogElement>(null);
  useEffect(() => { dialog.current?.showModal(); }, []);
@@ -100,7 +100,7 @@ function Panel({title,children,onClose,headerAction,headerNote,wide=false,side=f
   if(!panel.contains(document.activeElement))panel.querySelector('h2')?.focus({preventScroll:true});
  },[navigationKey]);
  const close = <button type="button" aria-label="關閉" onClick={onClose}><X size={20}/></button>;
- return <dialog ref={dialog} className={'loadout-panel'+(wide?' loadout-panel-wide':'')+(side?' loadout-panel-side':'')} aria-label={title} onCancel={onClose}>
+ return <dialog ref={dialog} className={'loadout-panel'+(wide?' loadout-panel-wide':'')+(side?' loadout-panel-side':'')+(gearLayout?' loadout-panel-gear-config':'')} aria-label={title} onCancel={onClose}>
   {headerAction ? <header className="loadout-picker-header">
    <div className="loadout-picker-title"><h2 tabIndex={navigationKey!==undefined?-1:undefined}>{title}</h2>
     {headerNote&&<small title={headerNote}>{headerNote}</small>}
@@ -223,7 +223,7 @@ const validEquipmentGs = (value:unknown):value is Record<string,EquipmentGs> => 
 
 const validGearLoadout = (value:unknown):value is Record<string,LoadoutGear> =>
  recordOf(value,entry=>isRecord(entry) && countValue(entry.itemId) && isStoredGearVersion(entry.version) &&
-  (!isObservedT11Namespace(entry.version)||validObservedT11Affixes(entry.affixes)) &&
+  (!(isObservedT11Namespace(entry.version)||isLinkedT11VersionKey(entry.version))||validObservedT11Affixes(entry.affixes)) &&
   (entry.panelVit===undefined || countValue(entry.panelVit)) &&
   (entry.panelStats===undefined || isRecord(entry.panelStats) && Object.entries(entry.panelStats).every(([key,value])=>
    gearPanelStatFields.some(([field])=>field===key) && typeof value==='number' && Number.isFinite(value) && value>=0)) &&
@@ -1080,6 +1080,15 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   catch{setStorageError(true);setNotice('方案切換未保存，已保留目前配裝。');return;}
   setStorageError(false);loadDraft(nextDraft);
  }
+ function clearCurrentScheme(){
+  if(readError||archivedActive||externalConflict)return;
+  if(!window.confirm('清空方案 '+(weaponPlans.active+1)+'？裝備、插卡、素質與天賦將重置，其他三個方案、共用卡冊、備份及歷史資料不變。'))return;
+  const blank:Scheme={off:'shield',extra:{},selected:{},locked:{},required:{},equipmentGs:{},gearLoadout:{},lap:1,job:rules.jobs[0]?.id??'swordsman',settings:structuredClone(defaultSettings),minimums:[],preserve:[],statPlan:structuredClone(defaultStatPlan),talentBuilds:{},recordedSkillLevels:{},ascensionTargets:structuredClone(defaultAscensionTargets)};
+  const cleared=clearActiveScheme(draft,migrateFullSchemes(draft,weaponPlans),blank);const next:Draft={...cleared.next,weaponPlans:cleared.plans};
+  try{persistEditor({draft:next,saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
+  catch{setStorageError(true);setNotice('清空未保存，原方案仍保留。');return;}
+  setStorageError(false);stopFit();setGearEditor(null);loadDraft(next);setNotice('已清空方案 '+(cleared.plans.active+1)+'。');
+ }
  function commitSchemeCollection(plans:WeaponPlans<Scheme>):boolean{
   if(readError||archivedActive||externalConflict)return false;
   try{persistEditor({draft:{...draft,weaponPlans:plans},saves,owned,raidRecipes,cardPrices,characters,inventoryJournal:inventoryJournal??stored.inventoryJournal});}
@@ -1133,19 +1142,6 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   setStorageError(false);setCharacters(next);
   if(restored)loadDraft(restored);
   return true;
- }
- function switchDummyRole(id:string){
-  const profile=characters.profiles[id];
-  if(id&&(!profile||profile.rulesVersionId!==CURRENT_MODEL)){
-   setNotice('此角色規則版本尚未接入，請至角色與歷史管理查看。');
-   return;
-  }
-  if((characters.activeId??'')===id)return;
-  // Same transaction as the full role manager: capture the old draft, then
-  // explicitly switch to the target workspace. No inventory mutation.
-  const copy=(value:Draft):Draft=>JSON.parse(JSON.stringify(value));
-  const next=switchSimulationDraft(characters,id||null,copy(draft));
-  setNotice(commitProfileWorkspace(next.workspace,copy(next.draft))?'已切換模擬角色，卡冊不變。':'無法保存角色切換；原角色與草稿未變。');
  }
  const activeSnapshotProfile=characters.activeId?characters.profiles[characters.activeId]:undefined;
  const saveDummyPreferences=(!readError&&(!activeSnapshotProfile||activeSnapshotProfile.rulesVersionId===CURRENT_MODEL))?(preferences:DummyPreferences):boolean=>{
@@ -1311,7 +1307,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   {readError&&<p role="alert">{readError}</p>}
   {externalConflict&&<p role="alert">其他分頁的配裝或庫存已更新，本頁未保存。請先匯出存檔碼，再重新載入。</p>}
   <SimulationProfiles workspace={characters} draft={draft} snapshotBlocked={true} onCommitWorkspace={commitProfileWorkspace}/>
-  <section className="loadout-section" aria-label="配裝存檔碼">
+  <section className="loadout-section" id={privateCurrent?'loadout-role-manager':undefined} aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>
    <p className="loadout-effects">舊版角色可匯出備份，不會自動保存、帶入、修改配裝存檔或扣除卡冊；切換至現行角色或未另存工作區後才可編輯。</p>
    <button type="button" onClick={()=>void copyBackup()}>產生代碼</button>
@@ -1523,8 +1519,8 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
  }
  return <section className="loadout" aria-label="模擬插卡">
   {workspaceView!=='dummy'&&<div className="loadout-role-header">
-   <strong>{characters.activeId?characters.profiles[characters.activeId]?.name:'目前工作區（未另存）'}</strong>
-   <button type="button" onClick={openRoleManager}>角色與歷史管理</button>
+   <strong>{privateCurrent?'配裝方案':characters.activeId?characters.profiles[characters.activeId]?.name:'目前工作區（未另存）'}</strong>
+   <button type="button" onClick={openRoleManager}>{privateCurrent?'存檔管理':'角色與歷史管理'}</button>
    <button type="button" onClick={()=>setShowInventory(true)}>我的庫存</button>
    <button type="button" onClick={()=>setShowAscension(true)}>升階目標</button>
    <button type="button" className="loadout-primary" onClick={()=>{setFit(null);setShowFit(true);}}>自動配卡</button>
@@ -1546,7 +1542,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
      const chosen=index===weaponPlans.active;
      const label=weaponPlans.names?.[index]??name;
      return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} title={label} aria-pressed={chosen} onClick={()=>switchWeaponPlan(index)}>
-      <strong>{label}</strong>
+      <strong>{privateCurrent?name:label}</strong>
      </button>;
     })}
    </div>
@@ -1557,6 +1553,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
      if(window.confirm('用目前完整配裝覆寫 '+(weaponPlans.names?.[i]??weaponPlanNames[i])+'？實體卡冊不變。'))
       commitSchemeCollection(copyScheme(draft,migrateFullSchemes(draft,weaponPlans),i));
     }}><option value="">選擇方案</option>{weaponPlanNames.map((n,i)=><option key={i} value={i} disabled={i===weaponPlans.active}>{weaponPlans.names?.[i]??n}</option>)}</select></label>
+    <button type="button" disabled={!!readError||archivedActive||externalConflict} className="loadout-scheme-clear" onClick={clearCurrentScheme}>清空方案</button>
     <button type="button" onClick={()=>setShowSchemeCompare(v=>!v)} aria-expanded={showSchemeCompare}>方案比較</button>
    </div>
    {renameScheme&&renameScheme.index===weaponPlans.active&&<form className="loadout-scheme-rename" aria-label="重新命名目前方案" onSubmit={e=>{
@@ -1587,13 +1584,6 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    {TrainingDummy&&<button type="button" aria-pressed={workspaceView==='dummy'} onClick={()=>switchWorkspaceView('dummy')}>傷害木樁</button>}
   </div>
   {workspaceView==='dummy'&&<section className="dummy-role-header" aria-label="木樁角色與配裝方案">
-   <label className="dummy-role-picker"><span>模擬角色</span>
-    <select aria-label="目前木樁模擬角色" value={characters.activeId??''} disabled={!!readError||externalConflict} onChange={event=>switchDummyRole(event.target.value)}>
-     <option value="">目前工作區（未另存）</option>
-     {Object.values(characters.profiles).map(p=><option key={p.id} value={p.id} disabled={p.rulesVersionId!==CURRENT_MODEL}>{p.name}{p.rulesVersionId!==CURRENT_MODEL?'（歷史版本）':''}</option>)}
-    </select>
-    <small title={rules.jobs.find(j=>j.id===context.job)?.name??context.job}>{rules.jobs.find(j=>j.id===context.job)?.name??context.job}</small>
-   </label>
    <div className="dummy-role-schemes">
     <span>配裝方案</span>
     <div role="group" aria-label="配裝方案" className="dummy-role-scheme-buttons">
@@ -1602,12 +1592,12 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
       const label=weaponPlans.names?.[index]??name;
       return <button type="button" key={index} aria-label={'武器'+name+(label!==name?' '+label:'')} aria-pressed={chosen}
        title={label} disabled={!!readError||externalConflict}
-       onClick={()=>switchWeaponPlan(index)}>{label===name?index+1:label}</button>;
+       onClick={()=>switchWeaponPlan(index)}>{index+1}</button>;
      })}
     </div>
-    <small title={weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]}>{weaponPlans.names?.[weaponPlans.active]??weaponPlanNames[weaponPlans.active]} · 使用中</small>
+    <small>方案 {weaponPlans.active+1} · {rules.jobs.find(j=>j.id===context.job)?.name??context.job}</small>
    </div>
-   <button type="button" className="dummy-role-management-link" onClick={openRoleManager}>角色與歷史管理<span aria-hidden="true"> ↗</span></button>
+   <button type="button" className="dummy-role-management-link" onClick={openRoleManager}>{privateCurrent?'存檔管理':'角色與歷史管理'}<span aria-hidden="true"> ↗</span></button>
   </section>}
   {workspaceView!=='dummy'&&<div className="loadout-fields loadout-role-fields">
    {workspaceView!=='gear'&&<label>配裝週目<select aria-label="週目" value={context.lap} onChange={event => {setContext({...context,lap:Number(event.target.value)});update('baselineCardGs',null);}}>
@@ -1677,7 +1667,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    }}>預覽{slot.label}（目前：{gearItems.get(gearLoadout[slot.key]?.itemId??-1)?.name??'未裝備'}）</button>)}</div>}
    <button type="button" onClick={()=>onConsumeGearHandoff?.()}>取消帶入</button>
   </Panel>}
-  {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+(gearTab==='cards'&&!gearEditorDirty?(slot?'｜第 '+(slot.index+1)+' 孔換卡':'｜插卡總覽'):'｜裝備設定')} wide side navigationKey={gearTab+':'+(slot?.id??'overview')} onClose={closePartEditor}
+  {gearEditor&&editedPart&&editorPartKey&&<Panel title={editedPart.label+(gearTab==='cards'&&!gearEditorDirty?(slot?'｜第 '+(slot.index+1)+' 孔換卡':'｜插卡總覽'):'｜裝備設定')} wide side gearLayout={gearTab==='gear'} navigationKey={gearTab+':'+(slot?.id??'overview')} onClose={closePartEditor}
    headerNote={gearTab==='cards'&&slot&&!gearEditorDirty&&canPick&&picked?'已選 '+picked.name:undefined}
    headerAction={gearTab==='cards'&&slot&&!gearEditorDirty?<button type="button" className="loadout-primary" disabled={!canPick} onClick={()=>replaceCard(slot,pick)}>確認插卡</button>:gearTab!=='cards'||gearEditorDirty?<button type="button" className="loadout-primary" onClick={()=>{
     setGearLoadout(previous=>{
@@ -1887,8 +1877,8 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   </Panel>}
   <div className="loadout-workspace" data-view={workspaceView}>
    {TrainingDummy&&dummyOpened&&<div hidden={workspaceView!=='dummy'} className="dummy-workspace-stable">
-    <DummyPanelBoundary key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])}><Suspense fallback={<p className="dummy-load-placeholder" role="status">載入傷害木樁…</p>}>
-     <TrainingDummy currentCardSets={currentCardSets} latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} legacyEffectsAllowed={currentDamageReady} previewProfile={!directDamageReady||readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={!privateCurrent||currentDamageReady?saveDummySnapshot:undefined}
+    <DummyPanelBoundary canReload={!storageError&&!externalConflict&&!readError} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])}><Suspense fallback={<p className="dummy-load-placeholder" role="status">載入傷害木樁…</p>}>
+     <TrainingDummy currentCardSets={currentCardSets} latestMechanics={latestMechanics} latestCards={latestCards} key={JSON.stringify([characters.activeId,weaponPlans.active,context.job])} records={recordedSkillLevels} legacyEffectsAllowed={currentDamageReady} previewProfile={!directDamageReady||readError||activeSnapshotProfile&&activeSnapshotProfile.rulesVersionId!==CURRENT_MODEL?null:characters.activeId??''} job={context.job} cardStep={rules.cardStep} slots={slots} options={options} panel={panel} selected={Object.fromEntries(Object.entries(draft.selected).filter((entry):entry is [string,string]=>typeof entry[1]==='string'))} saveSnapshot={!privateCurrent?saveDummySnapshot:undefined}
       skillBonus={skillBonus} compareWeapons={compareWeapons} talentCatalog={talentCatalog} packedTalent={packedTalent} talentEffects={talentEffects} gearSkillDamage={gearSkillDamage} talentError={talentError}
       savedPreferences={dummyPreferences} savePreferences={saveDummyPreferences}
       ascensionInputKey={JSON.stringify([owned,raidRecipes,cardPrices])} ascensionPlan={()=>{
@@ -2057,7 +2047,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
   </div>
 
   <div className="loadout-management-area" hidden={workspaceView==='dummy'}>
-  <section className="loadout-section" aria-label="配裝存檔碼">
+  <section className="loadout-section" id={privateCurrent?'loadout-role-manager':undefined} aria-label="配裝存檔碼">
    <h2>配裝存檔碼</h2>
    <div className="loadout-fields">
     <button onClick={() => void copyBackup()}>產生代碼</button>
@@ -2070,7 +2060,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    </label>
    {backupStatus && <p role="status">{backupStatus}</p>}
   </section>
-  <div id="loadout-role-manager">
+  {!privateCurrent&&<div id="loadout-role-manager">
   <SimulationProfiles workspace={characters} draft={draft} currentResult={snapshotResult} snapshotBlocked={!!readError||!snapshotResult} onCommitWorkspace={commitProfileWorkspace}/>
   <details className="loadout-section" aria-label="新增角色匯入">
    <summary>新增角色匯入（不覆蓋存檔）</summary>
@@ -2082,7 +2072,7 @@ export default function CardLoadout({latestSnapshot,latestMechanics,latestCards,
    <button type="button" className="loadout-primary" disabled={!roleImportCode.trim()||!!readError||externalConflict||!inventoryJournal||!!favoritesState.error} onClick={importRole}>新增並選取角色</button>
    {roleImportStatus&&<p role="status">{roleImportStatus}</p>}
   </details>
-</div>
+</div>}
   <details className="loadout-section" onToggle={event=>{if(event.currentTarget.open)setDriveOpened(true);}}>
    <summary>Google Drive 雲端存檔</summary>
    <p className="loadout-effects">儲存配裝、庫存、裝備收藏和設定。換電腦登入同一帳號，就能取回雲端存檔。</p>

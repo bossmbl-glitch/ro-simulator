@@ -1,10 +1,11 @@
 import type {Equipment,Stage} from './types.ts';
-import {isObservedT11Namespace,ownerObservedT11Options,type OwnerObservedT11} from './owner-observed-t11.ts';
+import {isObservedT11Namespace,isLinkedT11VersionKey,ownerObservedT11Options,type OwnerObservedT11} from './owner-observed-t11.ts';
 import {OWNER_OBSERVED_T11} from './owner-observed-t11-overlay.ts';
 import type {ReleaseBundle} from './game-release-data.ts';
 import {latestHellGearDisplay} from './latest-hell-gear-display.ts';
 import type {Coefficients} from './difficulty-rule-comparison.ts';
-import {currentGearVersions} from './current-equipment-versions.ts';
+import {currentGearVersions,archivedSpecialGearTerms} from './current-equipment-versions.ts';
+import {linkedRoleGearRule,linkedRoleDifficultyChoices} from './role-gear-rules.ts';
 import {equipmentEnhancedPreviews,type GearTierOption} from './tier.ts';
 import {gearSetPieceEligible,gearVersionKey} from './equipment-difficulty.ts';
 import {equipmentCardGs,equipmentGsRules,scoreEquipment,type GsClass} from './equipment-gs.ts';
@@ -53,26 +54,34 @@ export function loadoutGearVersions(item:Equipment,stages:Map<string,Stage>,late
  const observed=JERRY_OBSERVED_GEAR[item.id];
  if(observed&&!options.some(option=>gearVersionKey(option)===gearVersionKey(observed)))options.push(observed);
  // Latest private data must be loaded; observed-only rows never enter the catalog acquisition pool.
- if(latestMechanics)options.push(...ownerObservedT11Options(item.id,ownerT11));
+ if(latestMechanics){
+  options.push(...ownerObservedT11Options(item.id,ownerT11));
+  // Role simulation only; T11 choices do not declare that this item drops from every source.
+  if(gearRecord(item)&&!gearRecord(item)?.starter&&archivedSpecialGearTerms(latestMechanics).length===3){
+   options.push({tier:11,raid:false,t11:'gacha'},{tier:11,raid:false,t11:'mythic'},{tier:11,raid:false,t11:'raid'});
+  }
+ }
  return options;
 }
 
-export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip),coefficients?:Coefficients){
- if(version?.observedT11)return {ordinary:[],difficulty:[],seal:[]};
+export function loadoutAffixOptions(item:Equipment,version:GearTierOption|undefined,grip:OneHandGrip,affixMultiplier=gearAffixMultiplier(item,grip),coefficients?:Coefficients,latestMechanics?:ReleaseBundle){
+ if(version?.observedT11||version?.t11)return {ordinary:[],difficulty:[],seal:[]};
  const ordinary=equipmentAffixChoices(item,version,grip,affixMultiplier,coefficients?.multiplier);
  const attack=ordinary.find(group=>group.label==='攻擊類')?.choices ?? [];
  const primary=ordinary.find(group=>group.label==='能力值')?.choices ?? [];
+ const linked=linkedRoleGearRule(version,latestMechanics);
  const difficulty=difficultyAffixOptions(item,version,grip,affixMultiplier,coefficients);
+ const linkedDifficulty=linked&&version?linkedRoleDifficultyChoices(item,version,latestMechanics,grip):null;
  // Use the displayed tier for seal values. Each affix keeps its own unit.
  const sealValue=version ? String(version.tier*affixMultiplier) : '';
  return {
-  ordinary,
-  difficulty:version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
+  ordinary:version?.hell5?[]:ordinary,
+  difficulty:linkedDifficulty??(version?.enhanced ? ordinary.map(({label,choices})=>({label,choices:choices.map(choice=>({...choice,value:''}))})) :
    ['主屬性','攻擊','防禦'].map(label=>({label,choices:difficulty.filter(option=>option.group===label).map(option=>({
     key:option.key,name:option.name,value:option.displayValue?.replace(/^\+|%$/g,'') ?? '',
     unit:option.displayValue?.endsWith('%') || ['crit','critDmg','area','pierce','spd','flee'].includes(option.key) ? '%' : '',
-   }))})).filter(group=>group.choices.length),
-  seal:[
+   }))})).filter(group=>group.choices.length)),
+  seal:version?.hell5?[]:[
    {label:'主屬性',choices:primary.map(choice=>({...choice,value:sealValue}))},
    {label:'攻擊',choices:attack.map(choice=>({...choice,value:sealValue}))},
   ].filter(group=>group.choices.length),
@@ -104,11 +113,18 @@ export function validObservedT11Affixes(entries:unknown):entries is string[]{
 }
 export function switchObservedT11Version(gear:LoadoutGear,next:string):LoadoutGear{
  if(next===gear.version)return gear;
- const crossing=isObservedT11Namespace(next)||isObservedT11Namespace(gear.version);
+ const crossing=isObservedT11Namespace(next)||isObservedT11Namespace(gear.version)||isLinkedT11VersionKey(next)||isLinkedT11VersionKey(gear.version);
  return crossing?{...gear,version:next,actualGs:undefined,panelVit:undefined,panelStats:undefined,affixes:[],disabledAffixSources:undefined,skillDamage:undefined}:{...gear,actualGs:undefined,version:next};
 }
 export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<string,Stage>,job:GsClass,grip:OneHandGrip,coefficients?:Coefficients,latestMechanics?:ReleaseBundle,ownerT11:readonly OwnerObservedT11[]=OWNER_OBSERVED_T11) {
  const version=loadoutGearVersions(item,stages,latestMechanics,ownerT11).find(option=>gearVersionKey(option)===gear.version);
+ if(version?.t11){
+  const rule=linkedRoleGearRule(version,latestMechanics);const model={tier:10,raid:true};
+  const base=rule&&gear.refine===0&&gear.stars===0?[...equipmentBaseStats(item,model,gear.quality,1,rule.whole,true),...fixedEquipmentEffects(item,model,rule.whole)]:[];
+  const explicit=validObservedT11Affixes(gear.affixes)?gear.affixes.flatMap(entry=>{const {source,line}=readGearAffix(entry);return isOptionalGearAffixSource(source)&&gear.disabledAffixSources?.includes(source)?[]:[line];}):[];
+  const observed=new Map<string,string>();for(const [key,label] of gearPanelStatFields){const value=gear.panelStats?.[key];if(typeof value==='number'&&Number.isFinite(value)&&value>=0)observed.set(key,label+' +'+value);}if(typeof gear.panelVit==='number'&&Number.isFinite(gear.panelVit)&&gear.panelVit>=0)observed.set('vit','VIT +'+gear.panelVit);
+  return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:isOneHandedGear(item)?grip:undefined,partial:true,manualOnly:true as const,effects:[...[...base,...explicit].filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
+ }
  if(isObservedT11Namespace(gear.version)){
   // No automatic base/fixed/random/refine/star/GS values; an orphaned/forged version also never falls back to normal T11.
   const observed=new Map<string,string>();
@@ -124,21 +140,25 @@ export function evaluateLoadoutGear(item:Equipment,gear:LoadoutGear,stages:Map<s
   const observed=new Map<string,string>();
   for(const [key,label] of gearPanelStatFields){const value=gear.panelStats?.[key];if(value!==undefined)observed.set(key,label+' +'+value);}
   if(gear.panelVit!==undefined)observed.set('vit','VIT +'+gear.panelVit);
-  const fixed=reference&&gear.refine===0&&gear.stars===0?[...reference.base,...reference.fixed]:[];
-  const manual=gear.affixes.flatMap(entry=>{const {source,line}=readGearAffix(entry);if(line.startsWith('@')||!line||isOptionalGearAffixSource(source)&&gear.disabledAffixSources?.includes(source))return [];return totalGearMetrics([[line]]).size?[line]:[];});
+  const linked=linkedRoleGearRule(version,latestMechanics);
+  const fixed=gear.refine===0&&gear.stars===0?(reference?[...reference.base,...reference.fixed]:linked&&gearRecord(item)?[...equipmentBaseStats(item,version,gear.quality,1,linked.whole,true),...fixedEquipmentEffects(item,version,linked.whole)]:[]):[];
+  const available=loadoutAffixOptions(item,version,grip,undefined,undefined,latestMechanics);
+  const manual=gear.affixes.flatMap(entry=>{const {source,line}=readGearAffix(entry);if(!line||isOptionalGearAffixSource(source)&&gear.disabledAffixSources?.includes(source))return [];if(line.startsWith('@')){const resolved=source==='difficulty'?resolveLoadoutAffix(entry,available).text:undefined;return resolved?[resolved]:[];}return totalGearMetrics([[line]]).size?[line]:[];});
   const known=[...fixed,...manual];
   return {version,multiplier:1,baseGs:undefined,gearGs:undefined,scoreRule:undefined,scoreGrip:undefined,partial:true,effects:[...known.filter(effect=>![...totalGearMetrics([[effect]]).keys()].some(key=>observed.has(key))),...observed.values()]};
  }
  const starter=!!gearRecord(item)?.starter;
  const multiplier=refineMultiplier(canRefineEquipment(item) ? gear.refine : 0)*starMultiplier(starter ? 0 : gear.stars);
- const affixOptions=loadoutAffixOptions(item,version,grip,undefined,coefficients);
+ const linkedRule=linkedRoleGearRule(version,latestMechanics);
+ if(!coefficients&&linkedRule?.source==='raid'&&linkedRule.extra!==null)coefficients={multiplier:linkedRule.whole,affixMultiplier:linkedRule.extra};
+ const affixOptions=loadoutAffixOptions(item,version,grip,undefined,coefficients,latestMechanics);
  const activeAffixes=gear.affixes.filter(entry=>{
   const {source}=readGearAffix(entry);
   return !isOptionalGearAffixSource(source)||!gear.disabledAffixSources?.includes(source);
  });
  const resolved=activeAffixes.map(entry=>resolveLoadoutAffix(entry,affixOptions));
  const affixes=resolved.flatMap(({text})=>text?[text]:[]);
- const legacyOptions=loadoutAffixOptions(item,version,grip,1,coefficients);
+ const legacyOptions=loadoutAffixOptions(item,version,grip,1,coefficients,latestMechanics);
  const legacyAffixes=activeAffixes.flatMap(entry=>{
   const {text}=resolveLoadoutAffix(entry,legacyOptions);
   return text?[text]:[];

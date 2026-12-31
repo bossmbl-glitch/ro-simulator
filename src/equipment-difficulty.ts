@@ -1,7 +1,7 @@
 import data from './data/hans-equipment-difficulty.json' with {type:'json'};
 import {CHAPTER4_LIVE} from './chapter4-live.ts';
 import type {GearTierOption} from './tier.ts';
-import {OBSERVED_T11_LABELS} from './owner-observed-t11.ts';
+import {PLAYER_OBSERVED_GEAR_LABELS} from './owner-observed-t11.ts';
 import type {Stage} from './types';
 
 export const GEAR_DIFFICULTY_SOURCE={...data,version:CHAPTER4_LIVE.version,chapter4:CHAPTER4_LIVE.chapter4,chapter5:CHAPTER4_LIVE.chapter5};
@@ -74,9 +74,9 @@ export function chapter4GearTierText(stage:Stage,lap:number,filter:string):strin
  const p=isChapter4FestivalStage(stage.id)?undefined:CHAPTER4_LOOT.loot[lap-1]?.t10?.p;
  return (isChapter4FestivalStage(stage.id)?'四章節慶 ':'四章 ')+tiers.map(t=>'T'+t+(t===10&&p?'（'+percent(p)+'）':'')).join('／');
 }
-export const gearVersionKey=(x:GearTierOption)=>x.observedT11??(x.enhanced?(x.enhancedChapter===60?'bd1:10:6':x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:''));
-export const gearVersionLabel=(x:GearTierOption)=>x.observedT11?OBSERVED_T11_LABELS[x.observedT11]:x.hell5?'副本 T'+x.tier+'・地獄Ⅴ':x.enhanced?(x.enhancedChapter===60?BOUNDLESS_ENHANCED.name+'（精良品）':x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
-export const gearVersionSuffix=(x:GearTierOption)=>x.observedT11?'・'+OBSERVED_T11_LABELS[x.observedT11]:x.hell5?'・副本T'+x.tier+'・地獄Ⅴ':x.enhanced?enhancedInfo(x).suffix:x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
+export const gearVersionKey=(x:GearTierOption)=>x.t11?(x.t11==='gacha'?'gacha:11':x.t11==='mythic'?'gacha:11:6':'raid:11:6'):x.observedT11??(x.enhanced?(x.enhancedChapter===60?'bd1:10:6':x.enhancedChapter===5?'c5:10:6':'c4:10:6'):(x.raid?'raid:':'normal:')+x.tier+(x.raid&&x.difficulty?':'+x.difficulty:''));
+export const gearVersionLabel=(x:GearTierOption)=>x.t11?(x.t11==='gacha'?'轉蛋 T11':x.t11==='mythic'?'轉蛋神話 T11・地獄Ⅴ':'副本 T11・地獄Ⅴ'):x.observedT11?PLAYER_OBSERVED_GEAR_LABELS[x.observedT11]:x.hell5?'副本 T'+x.tier+'・地獄Ⅴ':x.enhanced?(x.enhancedChapter===60?BOUNDLESS_ENHANCED.name+'（精良品）':x.enhancedChapter===5?'T10・第五章（精良品）':'T10・第四章強化（理論）'):(x.raid?'副本 ':'')+'T'+x.tier+(x.raid?'・'+(raidGearDifficulty(x.difficulty)?.name??'普通'):'');
+export const gearVersionSuffix=(x:GearTierOption)=>x.t11?'・'+gearVersionLabel(x):x.observedT11?'・'+PLAYER_OBSERVED_GEAR_LABELS[x.observedT11]:x.hell5?'・副本T'+x.tier+'・地獄Ⅴ':x.enhanced?enhancedInfo(x).suffix:x.raid?'・副本T'+x.tier+(raidGearDifficulty(x.difficulty)?.suffix??''):'・T'+x.tier;
 // 地獄Ⅴ是掉落來源，擲骰沿用地獄Ⅳ；王掉落的 T11 另計。
 export const raidRollDifficulty=(id:string)=>id==='6'?'5':id;
 export function expandGearVersions(options:GearTierOption[],difficulty='all'):GearTierOption[]{
@@ -89,7 +89,7 @@ export function expandGearVersions(options:GearTierOption[],difficulty='all'):Ge
  });
 }
 export function gearSetPieceEligible(set:{tier?:number|null;needT11?:boolean;boundless?:boolean;needH5?:boolean;pieces:Array<Array<{id:number}>>},itemId:number,option:GearTierOption):boolean{
- if(option.observedT11)return false;
+ if(option.observedT11||option.t11)return false;
  if(!set.pieces.some(slot=>slot.some(piece=>piece.id===itemId)))return false;
  if(set.needH5)return Boolean(option.hell5&&option.tier===10);
  if(set.boundless)return Boolean(option.enhanced&&option.enhancedChapter===60);

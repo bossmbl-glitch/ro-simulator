@@ -74,12 +74,12 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await renamed.getAttribute('aria-pressed'),'true');
    const restored=await read();assert.equal(restored.draft.weaponPlans.names[1],'魔法方案');
    assert.equal(restored.draft.weaponPlans.stored[3].job,'mage');
-   // Saved custom names must show in the same role's dummy scheme selector.
+   // Custom scheme names remain stored as title/accessibility text; dummy shows 1–4.
    await button('傷害木樁').click();
    const dummyScheme=page.getByRole('region',{name:'木樁角色與配裝方案'});
    const dummyRenamed=dummyScheme.getByRole('button',{name:'武器方案 2 魔法方案',exact:true});
    await dummyRenamed.waitFor();
-   assert.equal(await dummyRenamed.innerText(),'魔法方案');
+   assert.equal(await dummyRenamed.innerText(),'2');assert.equal(await dummyRenamed.getAttribute('title'),'魔法方案');
    assert.equal(await dummyRenamed.getAttribute('aria-pressed'),'true');
    await button('手動配裝').click();
 
@@ -94,6 +94,15 @@ await withPreview({},async(browser,base)=>{
    assert.equal(await page.getByLabel('披肩 基礎 GS',{exact:true}).count(),0);
    await page.getByRole('button',{name:/^披肩 第 1 孔/}).click();
    await page.getByRole('dialog',{name:/披肩｜第 1 孔換卡/}).waitFor();
+   await page.getByRole('dialog',{name:/披肩｜第 1 孔換卡/}).getByRole('button',{name:'關閉',exact:true}).click();
+   await button('手動配裝').click();
+   const beforeClear=await read();
+   let resetDialog=page.waitForEvent('dialog').then(async dialog=>{assert.equal(dialog.type(),'confirm');assert.match(dialog.message(),/清空方案 2/);await dialog.dismiss();});
+   await Promise.all([resetDialog,button('清空方案').click()]);assert.deepEqual(await read(),beforeClear,'cancel must preserve exact saves');
+   resetDialog=page.waitForEvent('dialog').then(async dialog=>{assert.match(dialog.message(),/其他三個方案、共用卡冊/);await dialog.accept();});
+   await Promise.all([resetDialog,button('清空方案').click()]);
+   const reset=await read();assert.equal(reset.draft.weaponPlans.active,1);assert.deepEqual(reset.draft.gearLoadout,{});assert.deepEqual(reset.draft.selected,{});assert.deepEqual(reset.draft.extra,{});
+   assert.deepEqual(reset.draft.weaponPlans.stored,beforeClear.draft.weaponPlans.stored);assert.deepEqual(reset.owned,beforeClear.owned);assert.deepEqual(reset.saves,beforeClear.saves);assert.deepEqual(reset.inventoryJournal,beforeClear.inventoryJournal);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
    assert.deepEqual(errors,[]);
    console.log('PASS complete role schemes '+width+'px: migrated shared equipment, isolated independent job/stat, persisted copy/name/role storage, compact editor and card picker');

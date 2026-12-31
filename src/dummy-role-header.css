@@ -40,3 +40,9 @@ html[data-jerry-theme="dusk"] .loadout .dummy-role-header .dummy-role-scheme-but
 html[data-jerry-theme="dusk"] .loadout .loadout-scheme-bar .loadout-weapon-plans button[aria-pressed=true]:focus-visible {
  outline:2px solid var(--wiki-focus);outline-offset:3px;
 }
+
+/* Dummy follows the active scheme; role switching remains in management. */
+.dummy-role-header{grid-template-columns:minmax(0,1fr) auto}
+.dummy-role-header .dummy-role-schemes>span{font-size:.92rem;color:var(--wiki-text)}
+.loadout .dummy-role-header .dummy-role-scheme-buttons button{font-size:1.06rem;min-height:42px}
+@media(max-width:600px){.dummy-role-header{grid-template-columns:minmax(0,1fr)}.dummy-role-header .dummy-role-management-link{grid-column:auto;justify-self:start}}

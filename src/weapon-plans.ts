@@ -65,6 +65,11 @@ export function copyScheme<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>,ta
   throw Error('Invalid scheme copy');
  return {...plans,stored:plans.stored.map((plan,i)=>i===target?cleanScheme(draft):plan)};
 }
+/** Explicit reset of the active complete scheme. All inactive slots and saved names remain untouched. */
+export function clearActiveScheme<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>,blank:T):{next:T;plans:WeaponPlans<T>}{
+ const full=migrateFullSchemes(draft,plans);
+ return {next:cleanScheme(blank),plans:{...full,stored:full.stored.map((slot,index)=>index===full.active?null:slot)}};
+}
 export function weaponCandidates<T extends WeaponPlan>(draft:T,plans:WeaponPlans<T>){
  return weaponPlanNames.map((_,index)=>index===plans.active?draft:plans.stored[index]?switchPlan(draft,plans,index).next:null);
 }

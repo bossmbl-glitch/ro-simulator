@@ -470,3 +470,27 @@ summary.loadout-status-value::before {content:"";border:.29em solid transparent;
 /* Loading the dummy must not collapse the document and force the viewport to its footer. */
 .dummy-workspace-stable:not([hidden]){min-height:min(68vh,540px);overflow-anchor:none}
 .dummy-load-placeholder{min-height:min(55vh,420px)}
+
+/* A full-width live total is separate from tier, difficulty and affix selection. */
+.loadout-gear-edit-grid{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:12px;align-items:start}
+.loadout-gear-edit-grid>.loadout-gear-summary{grid-area:1/1/2/-1;min-width:0;margin:0;padding:10px 12px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-raised)}
+.loadout-gear-edit-grid>.loadout-gear-catalog{grid-area:2/1}
+.loadout-gear-edit-grid>.loadout-gear-config{grid-area:2/2}
+.loadout-gear-summary dl{grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:5px}
+.loadout-gear-summary dl>div{display:grid;grid-template-columns:1fr;align-content:center;gap:2px;padding:6px 9px}
+.loadout-gear-summary dt{font-size:.85rem;word-break:keep-all;overflow-wrap:normal}
+.loadout-gear-summary dd{font-size:1.04rem;line-height:1.2;white-space:nowrap}
+.loadout-gear-summary-skill{grid-column:span 2}
+.loadout-gear-selectors,.loadout-gear-enhancements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin:12px 0}
+.loadout-gear-enhancements{grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr))}
+.loadout-gear-config label{display:grid;gap:5px;min-width:0;font-size:.95rem;color:var(--wiki-text)}
+.loadout-gear-config select,.loadout-gear-config .loadout-fields input[type=number]{box-sizing:border-box;min-width:0;width:100%;min-height:42px;font-size:1rem;padding:7px 10px;border:1px solid var(--wiki-border);border-radius:var(--wiki-radius-control);background:var(--wiki-field);color:var(--wiki-text)}
+.loadout-gear-config .loadout-gear-affixes fieldset,.loadout-gear-config .loadout-gear-panel{padding:10px 12px;min-width:0}
+.loadout-gear-config .loadout-affix-title{margin:7px 0 0;font-size:1.05rem}
+.loadout-gear-config .loadout-gear-affixes li{flex:1 1 100%;justify-content:space-between;gap:8px}
+.loadout-gear-config .loadout-gear-affixes li select{flex:1 1 160px;width:auto}
+.loadout-gear-config .loadout-gear-affixes li span{white-space:nowrap;word-break:keep-all;overflow-wrap:normal}
+.loadout-gear-catalog .loadout-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.loadout-gear-catalog .loadout-gear-results{max-height:min(52dvh,480px)}
+@media(max-width:760px){.loadout-gear-edit-grid{grid-template-columns:minmax(0,1fr)}.loadout-gear-edit-grid>.loadout-gear-catalog{grid-area:1/1}.loadout-gear-edit-grid>.loadout-gear-config{grid-area:2/1}.loadout-gear-edit-grid>.loadout-gear-summary{grid-area:3/1}.loadout-gear-summary dl{grid-template-columns:repeat(2,minmax(0,1fr))}.loadout-gear-catalog .loadout-gear-results{max-height:210px}}
+.loadout-gear-linked-rule {display:flex;gap:10px;flex-wrap:wrap;padding:7px 0;color:var(--wiki-accent);font-variant-numeric:tabular-nums}

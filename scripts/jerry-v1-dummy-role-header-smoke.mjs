@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {withPreview} from './preview-browser.mjs';
-import {openDummyManagement,returnToDummy,compactRoleSelector} from './dummy-role-navigation.mjs';
+import {openDummyManagement,returnToDummy,compactRoleSelector,managementRoleSelector} from './dummy-role-navigation.mjs';
 
 await withPreview({},async(browser,base)=>{
  for(const width of [320,390,1280]){
@@ -24,7 +24,7 @@ await withPreview({},async(browser,base)=>{
    },key);
    await page.reload({waitUntil:'networkidle'});await compact.waitFor();
    const initial=await read();
-   assert.equal(await role.inputValue(),'');
+   assert.equal(await role.inputValue(),'');assert.equal(await compact.getByRole('combobox').count(),0,'dummy must not duplicate saved role selection');
    assert.equal(await compact.getByRole('button',{name:/武器方案/}).count(),4);
    assert.equal(await scheme(1).getAttribute('aria-pressed'),'true');
    assert.equal(await compact.getByRole('button',{name:'角色與歷史管理'}).count(),1);
@@ -73,8 +73,8 @@ await withPreview({},async(browser,base)=>{
    const beforeFailure=await raw();
    await page.evaluate(k=>{const original=Storage.prototype.setItem;window.restoreHeaderStorage=()=>Storage.prototype.setItem=original;
     Storage.prototype.setItem=function(name,value){if(name===k)throw new DOMException('quota','QuotaExceededError');return original.call(this,name,value);};},key);
-   await role.selectOption(a);
-   await page.getByText('無法保存角色切換；原角色與草稿未變。',{exact:true}).waitFor();
+   await openDummyManagement(page);await managementRoleSelector(page).selectOption(a);
+   await page.getByText('無法保存角色切換；原角色與草稿未變。',{exact:true}).waitFor();await returnToDummy(page);
    assert.equal(await role.inputValue(),b);assert.equal(await raw(),beforeFailure);
    await scheme(2).click();
    assert.equal(await scheme(3).getAttribute('aria-pressed'),'true');assert.equal(await raw(),beforeFailure);

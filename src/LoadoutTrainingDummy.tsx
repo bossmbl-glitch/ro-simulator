@@ -53,7 +53,7 @@ import {jerryCurrentJobReference} from './jerry-current-job-reference';
 import {sameSourceSkillComponent} from './same-source-skill-components';
 import {exactOldSkillFact} from './old-client-skill-facts';
 import {exactOldMagicDescriptor} from './exact-old-hit';
-import {selectedTalentEventFacts} from './selected-talent-event-reference';
+import {selectedTalentEventFacts,selectedTalentEventSkillLabel} from './selected-talent-event-reference';
 import {OldMageDummyBattleReport,hasScheduledSkillModel} from './OldMageDummyBattleReport';
 import {latestCompatibleDummyAbility} from './latest-compatible-dummy-ability';
 import {skillConditionSummary} from './skill-condition-summary';
@@ -447,7 +447,7 @@ export default function LoadoutTrainingDummy({latestMechanics,latestCards,legacy
 
    {selectedTalentEvents.length>0&&<section className="dummy-box" aria-label="天賦獨立傷害來源">
      <h4>天賦獨立傷害來源</h4><p>以下是已點選、具獨立傷害事件的天賦；尚無完整結算資料的列出條件，但不算進目前傷害總額。</p>
-     <div className="dummy-talent-event-list">{selectedTalentEvents.map(event=><details key={event.nodeId}><summary>{event.trigger.startsWith('普通攻擊')?'普攻':localizedSkillName(chosenRow?.skill??skillCatalog!.skills.find(s=>s.id===chosenSkill)!)}・{event.label} <small>傷害尚未計入</small></summary><p>觸發：{event.trigger}</p><p>{event.event}</p><dl className="dummy-source-summary"><div><dt>累計傷害</dt><dd>—</dd></div><div><dt>DPS</dt><dd>—</dd></div><div><dt>最高一擊</dt><dd>—</dd></div><div><dt>開始造成傷害</dt><dd>—</dd></div></dl></details>)}</div>
+     <div className="dummy-talent-event-list">{selectedTalentEvents.map(event=><details key={event.nodeId}><summary>{selectedTalentEventSkillLabel(event.trigger,chosenSkill,chosenRow?.skill,skillCatalog)}・{event.label} <small>傷害尚未計入</small></summary><p>觸發：{event.trigger}</p><p>{event.event}</p><dl className="dummy-source-summary"><div><dt>累計傷害</dt><dd>—</dd></div><div><dt>DPS</dt><dd>—</dd></div><div><dt>最高一擊</dt><dd>—</dd></div><div><dt>開始造成傷害</dt><dd>—</dd></div></dl></details>)}</div>
    </section>}
    {skillLinkage&&<details className="dummy-detail"><summary>技能與天賦計算來源</summary>{modelMode!=='jerry'&&skillCatalog&&chosenRow&&<><HansSkillConditionDetails catalog={skillCatalog} job={job} skill={chosenSkill}/><AllJobSkillReference catalog={skillCatalog} job={job} skill={chosenSkill}/></>}<CurrentDummySkill rows={skillLinkage.rows} skill={chosenSkill} onSkill={selectSkill} effects={talentEffects} problem={talentError||skillLinkage.problem} picker={false} details/></details>}
 

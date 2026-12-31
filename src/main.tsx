@@ -720,7 +720,7 @@ function App(){
       {state.page!=='stages'&&<div className="primary-filters catalog-filters">
         <EquipmentJobPicker label="職業" value={state.job} onChange={job=>navigate({job,slot:normalizeEquipmentSlot(state.slot,job,catalog.items)})}/>
         <EquipmentSlotSelect label="裝備部位" items={catalog.items} job={state.job} value={state.slot} onChange={slot=>navigate({slot})}/>
-        <CatalogSelect label="裝備等級" value={state.tier} options={privateDisplay?[...TIER_FILTER_OPTIONS,['11','T11']]:TIER_FILTER_OPTIONS} onChange={tier=>navigate({tier})}/>
+        <CatalogSelect label="裝備等級" value={state.tier} options={privateDisplay?[...TIER_FILTER_OPTIONS.filter(([key])=>key!=='unknown'),['11','T11']]:TIER_FILTER_OPTIONS} onChange={tier=>navigate({tier})}/>
         {itemList&&<CatalogSelect label="掉落來源" value={dropValue}
          options={dropValue==='raid'?[...dropOptions,['raid','副本・不限難度']]:dropOptions}
          onChange={value=>navigate(dropPatch(value,state.source))}/>}
@@ -1306,11 +1306,11 @@ function EquipmentDetail({latestMechanics,latestSets,item,rules,lap,tierFilter,r
    {favoritesState.error&&<p role="alert">{favoritesState.error}</p>}
    {favoriteNotice&&<p role="status">{favoriteNotice}</p>}
    <h3 className="sheet-section">基礎能力</h3>
-   {observedEvidence&&<section className="stage-lap-note difficulty-affix-preview"><h3>已確認實物詞綴</h3>{observedEvidence.sourceLabel&&<p>{observedEvidence.sourceLabel}</p>}<div className="bonus-list">{observedEvidence.whole!==undefined&&<span>整件 ×{observedEvidence.whole}</span>}{observedEvidence.affixMultiplier!==undefined&&<span>詞綴 ×{observedEvidence.affixMultiplier}</span>}{observedEvidence.difficultyAffix&&<span>{observedEvidence.difficultyAffix}</span>}</div><p>此件其餘數值待核；不推定掉落來源或完整 GS。</p></section>}
+   {observedEvidence&&<section className="stage-lap-note difficulty-affix-preview"><h3>難度詞綴</h3>{observedEvidence.sourceLabel&&<p>{observedEvidence.sourceLabel}</p>}<div className="bonus-list">{observedEvidence.whole!==undefined&&<span>整件 ×{observedEvidence.whole}</span>}{observedEvidence.affixMultiplier!==undefined&&<span>詞綴 ×{observedEvidence.affixMultiplier}</span>}{observedEvidence.difficultyAffix&&<span>{observedEvidence.difficultyAffix}</span>}</div><p></p></section>}
    {option?.hell5&&<p className="tier-note">地獄Ⅴ：整件倍率 ×1.65、額外難度詞綴 ×2.3。擲骰與王掉落分開，未確認的裝備面板值不套用舊倍率。</p>}
-   {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'此件本體數值待核對。':option?.hell5&&!latest?'此版本的本體數值尚無完整面板核對。':latest?'此部位無獨立 DEF。':!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
+   {base.length?<div className="bonus-list">{base.map(t=><span key={t}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'—':option?.hell5&&!latest?'—':latest?'此部位無獨立 DEF。':!record?'尚未核實':record.starter?'初始裝備沒有額外基礎能力。':!option?'取得等級尚未核實，無法計算數值。':'此部位無獨立 ATK、MATK 或 DEF。'}</p>}
    <h3 className="sheet-section">固定專屬效果</h3>
-   {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'此件固定效果仍需核對。':option?.hell5&&!latest?'此版本的固定效果數值仍需面板核對。':record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
+   {fixed.length?<div className="bonus-list">{fixed.map((t,i)=><span key={i}>{t}</span>)}</div>:<p className="tier-note">{option?.observedT11?'—':option?.hell5&&!latest?'此版本的固定效果數值仍需面板核對。':record?'無固定專屬詞條。':'尚未核實固定專屬詞條。'}</p>}
    {record?.fixed.length&& !option?<p className="tier-note">已確認詞條種類；數值依實際 Tier 而定。</p>:null}
    {item.slot==='weapon'&&!option?.observedT11&&<WeaponElementForgeNote item={item}/>}
    {option?.enhanced&&<p className="stage-lap-note">依有效 Tier 11、整件 ×1.08 估算，額外詞綴隨機。{option.enhancedChapter===4&&'第四章強化版實際取得待確認。'}</p>}

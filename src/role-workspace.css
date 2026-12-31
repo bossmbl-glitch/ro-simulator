@@ -120,3 +120,10 @@
 .loadout-scheme-rename label{display:grid;gap:.25rem;flex:1 1 12rem;min-width:0}
 .loadout-scheme-rename input{width:100%;min-width:0;font-size:1rem;padding:.55rem}
 .loadout-scheme-rename button{min-height:42px}
+
+/* Equipment settings only; the card picker and combined tab keep their current width. */
+.loadout-panel.loadout-panel-side.loadout-panel-gear-config{width:min(96vw,940px)}
+.loadout-panel-gear-config .loadout-editor-tabs{margin-block:8px}
+@media(max-width:760px){.loadout-panel.loadout-panel-side.loadout-panel-gear-config{inset:0;margin:0;width:100%;max-width:none;border-radius:0}}
+
+.loadout .loadout-scheme-actions .loadout-scheme-clear{color:var(--wiki-danger,#e8a5a0);border-color:var(--wiki-border)}

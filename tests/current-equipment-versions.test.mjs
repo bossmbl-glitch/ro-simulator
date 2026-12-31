@@ -6,6 +6,7 @@ import {releaseT11Sources} from '../src/game-release-rules.ts';
 import {currentGearVersions,archivedRaidRawRoll,specialGearVersionKey,archivedSpecialGearTerms} from '../src/current-equipment-versions.ts';
 import {loadoutGearVersions,evaluateLoadoutGear} from '../src/loadout-equipment.ts';
 import {gearVersionKey,gearVersionLabel} from '../src/equipment-difficulty.ts';
+import {equipmentBaseStats,fixedEquipmentEffects,gearRecord} from '../src/equipment-stats.ts';
 import {gearHandoffDraft} from '../src/gear-handoff.ts';
 import {catalogDifficultyIdsByTier,itemComparisonOptions} from '../src/equipment-comparison.ts';
 const snapshot=frozenJerryReference(index),read=k=>{const raw=gunzipSync(readFileSync('public/data/game-releases/'+snapshot.packs[k].file));assert.equal(createHash('sha256').update(raw).digest('hex'),snapshot.packs[k].sha256);return JSON.parse(raw);};
@@ -32,11 +33,11 @@ test('ordinary raid Hell V handoff works, missing gear GS not assumed, observed 
  const gear=gearHandoffDraft({itemId:1143,version:'raid:8:6',quality:4},item(1143),stageMap,b);
  assert.ok(gear);assert.ok(!gearHandoffDraft({itemId:1143,version:'raid:8:6',quality:4},item(1143),stageMap));
  const r=evaluateLoadoutGear(item(1143),{...gear,affixes:['difficulty|VIT +21'],panelVit:25},stageMap,'melee','bare',undefined,b);
- assert.equal(r.partial,true);assert.equal(r.gearGs,undefined);assert.deepEqual(r.effects,['VIT +25']);
+ assert.equal(r.partial,true);assert.equal(r.gearGs,undefined);assert.deepEqual(r.effects,[...equipmentBaseStats(item(1143),r.version,4,1,1.65,true),...fixedEquipmentEffects(item(1143),r.version,1.65),'VIT +25']);assert.ok(!r.effects.includes('VIT +21'));
 });
 
 test('no unverified T11 item acquisition, no normal tier alias',()=>{
- for(const id of [2333,2366,1143,18691])assert.equal(loadoutGearVersions(item(id),stageMap,b).map(gearVersionKey).some(k=>k==='gacha:11'||k==='gacha:11:6'||k==='raid:11:6'),false);
+ for(const id of [2333,2366,1143,18691]){const entry=item(id);assert.ok(!keys(id).some(k=>/^gacha:11|raid:11:6/.test(k)),'catalog cannot invent T11 acquisition');const options=loadoutGearVersions(entry,stageMap,b).filter(v=>v.t11);assert.equal(options.length,gearRecord(entry)&&!gearRecord(entry).starter?3:0);assert.ok(options.every(v=>v.tier===11));}
  const k=loadoutGearVersions(item(20939),stageMap,b).map(gearVersionKey);
  assert.ok(k.includes('bd1:10:6'));assert.ok(!k.includes('normal:11'));
 });

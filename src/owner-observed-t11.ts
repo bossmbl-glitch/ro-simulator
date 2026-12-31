@@ -9,6 +9,11 @@ export const OBSERVED_T11_LABELS={
  'obsgear:10:60':'T10・無際 第1階（實物）',
 } as const;
 export type ObservedT11Key=keyof typeof OBSERVED_T11_LABELS;
+export const PLAYER_OBSERVED_GEAR_LABELS:Record<ObservedT11Key,string>={
+ 'obs11:11:1':'轉蛋 T11','obs11:11:2':'副本 T11・地獄Ⅴ','obs11:11:3':'轉蛋神話 T11・地獄Ⅴ','obs11:11:4':'T11・地獄Ⅴ',
+ 'obsgear:8:6':'副本 T8・地獄Ⅴ','obsgear:10:4':'副本 T10・地獄Ⅲ','obsgear:10:60':'T10・無際 第1階'
+};
+
 export type OwnerObservedT11={itemId:number;key:ObservedT11Key;evidence:'individual';quality?:number;whole?:number;affixMultiplier?:number;difficultyAffix?:string;sourceLabel?:string};
 const tierFor=(key:ObservedT11Key)=>key.startsWith('obsgear:8:')?8:key.startsWith('obsgear:10:')?10:11;
 /** Only the exact individual observed affix can become a selectable numerical choice. */
@@ -23,8 +28,9 @@ export function ownerObservedGearEvidence(itemId:number,key:unknown,rows:readonl
  return row;
 }
 export const isObservedT11Key=(key:unknown):key is ObservedT11Key=>typeof key==='string'&&Object.hasOwn(OBSERVED_T11_LABELS,key);
+export const isLinkedT11VersionKey=(key:unknown):key is 'gacha:11'|'gacha:11:6'|'raid:11:6'=>key==='gacha:11'||key==='gacha:11:6'||key==='raid:11:6';
 export const isObservedT11Namespace=(key:unknown)=>typeof key==='string'&&(key.startsWith('obs11:')||key.startsWith('obsgear:'));
-export const isStoredGearVersion=(key:unknown):key is string=>typeof key==='string'&&(!isObservedT11Namespace(key)||isObservedT11Key(key));
+export const isStoredGearVersion=(key:unknown):key is string=>typeof key==='string'&&(!isObservedT11Namespace(key)||isObservedT11Key(key))&&(!key.startsWith('gacha:')||isLinkedT11VersionKey(key));
 export function ownerObservedT11Options(itemId:number,records:readonly OwnerObservedT11[]):GearTierOption[]{
  if(!Number.isSafeInteger(itemId)||itemId<=0)return [];
  const keys=new Set<ObservedT11Key>();
