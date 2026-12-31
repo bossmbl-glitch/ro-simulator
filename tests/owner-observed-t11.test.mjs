@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {isStoredGearVersion,isObservedT11Key,ownerObservedT11Options,OBSERVED_T11_LABELS} from '../src/owner-observed-t11.ts';
 import {gearVersionKey,gearVersionLabel,gearVersionSuffix,gearSetPieceEligible,expandGearVersions} from '../src/equipment-difficulty.ts';
-import {formatEquipmentTiers} from '../src/tier.ts';
+import {formatEquipmentTiers,parseTierFilter} from '../src/tier.ts';
 import {loadoutGearVersions,evaluateLoadoutGear,totalGearMetrics,loadoutAffixOptions,validObservedT11Affixes,switchObservedT11Version,loadoutGearScores,updateGearPanelGs} from '../src/loadout-equipment.ts';
 const id=9000001;
 const item={id,name:'Synthetic test only',slot:'armor',jobs:[],gender:null,bonuses:['VIT +99'],sources:[],originalName:'Fixture',image:null,icon:null,fieldProvenance:{}};
@@ -45,3 +45,13 @@ test('Explicit version change resets only current item manual values (legacy and
  assert.equal(switchObservedT11Version(gear,gear.version),gear);
  const legacy={...gear,version:'normal:10'};const switched=switchObservedT11Version(legacy,'normal:9');assert.equal(switched.panelVit,legacy.panelVit);assert.deepEqual(switched.affixes,legacy.affixes);
 });
+test('observed T8 and T10 identities preserve tier, distinct source, and fixed values',async()=>{
+ const {ownerObservedGearEvidence}=await import('../src/owner-observed-t11.ts');
+ const local=[{itemId:id,key:'obsgear:8:6',evidence:'individual',quality:4,whole:1.65,difficultyAffix:'VIT +21'},{itemId:id,key:'obsgear:10:4',evidence:'individual',quality:3,whole:1.11,difficultyAffix:'最大 HP +105'}];
+ const opts=ownerObservedT11Options(id,local);assert.deepEqual(opts.map(x=>x.tier),[8,10]);assert.ok(opts.every(x=>!x.raid&&!x.hell5));
+ assert.equal(ownerObservedGearEvidence(id,'obsgear:8:6',local).difficultyAffix,'VIT +21');assert.equal(ownerObservedGearEvidence(id+1,'obsgear:8:6',local),null);
+ assert.equal(ownerObservedGearEvidence(id,'obsgear:8:6',[...local,local[0]]),null);assert.equal(isStoredGearVersion('obsgear:8:99'),false);
+ const r=get({...gear,version:'obsgear:10:4',panelVit:undefined,panelStats:undefined,affixes:['difficulty|最大 HP +105']},local);assert.equal(r.version.tier,10);assert.equal(r.multiplier,1);assert.equal(r.gearGs,undefined);assert.deepEqual(r.effects,['最大 HP +105']);
+});
+
+test('T11 filter is opt-in on the owner private surface',()=>{assert.equal(parseTierFilter('11'),'all');assert.equal(parseTierFilter('11',true),'11');assert.equal(parseTierFilter('12',true),'all');});

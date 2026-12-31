@@ -2,7 +2,8 @@ import {useState,type ReactNode} from 'react';
 import {Check,Search,Shield} from 'lucide-react';
 import type {Equipment,Stage} from './types';
 import type {ReleaseBundle} from './game-release-data';
-import {isObservedT11Namespace,isObservedT11Key,OBSERVED_T11_LABELS} from './owner-observed-t11';
+import {isObservedT11Namespace,isObservedT11Key,OBSERVED_T11_LABELS,ownerObservedGearEvidence} from './owner-observed-t11';
+import {OWNER_OBSERVED_T11} from './owner-observed-t11-overlay';
 import {latestHellGearDisplay} from './latest-hell-gear-display';
 import {equipmentVersionOptions,formatEquipmentTiers,TIER_FILTER_OPTIONS,type GearTierOption} from './tier';
 import {BD1_NEW_SOURCE,dropOptions,dropPatch,isBoundlessNewEquipment} from './equipment-drops';
@@ -123,6 +124,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
  const combinedStats=[...combined].filter(([,value])=>value!==0);
  const manualOnly=!!gear&&isObservedT11Namespace(gear.version);
  const manualRegistered=!!result?.version?.observedT11;
+ const observedEvidence=gear&&manualRegistered?ownerObservedGearEvidence(gear.itemId,gear.version,OWNER_OBSERVED_T11):null;
  const affixOptions=item&&!manualOnly&&!result?.version?.hell5 ? loadoutAffixOptions(item,result?.version,grip) : null;
  const drop=dropPatch(source,'all');
  const matches=choices.filter(option=>equipmentMatchesSlot(option,weaponFilter)&&entryMatches(option,query,'all')&&
@@ -130,7 +132,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
   const available=loadoutGearVersions(option,stages,latestMechanics);
   const sourced=drop.raidDifficulty==='6'?available.filter(v=>v.hell5===true):source==='all'||source===BD1_NEW_SOURCE?available:equipmentVersionOptions(option,stages,undefined,
    entry=>(drop.source==='all'||entry.sourceType===drop.source)&&sourceChapterMatches(entry,drop.stageChapter,stages),drop.raidDifficulty);
-  const matching=sourced.filter(version=>tier==='all'||(tier==='11'?!!version.observedT11:String(version.tier)===tier));
+  const matching=sourced.filter(version=>tier==='all'||String(version.tier)===tier);
   return matching.length || !available.length&&source==='all'&&(tier==='all'||tier==='unknown')
    ? [{option,versions:matching}] : [];
  });
@@ -204,7 +206,7 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
       </dl> : <p className="loadout-effects">目前無可加總的屬性。</p>}
      </section>
      <div className="loadout-fields">
-      <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>{const next=event.currentTarget.value;if(next===gear.version)return;const crossing=manualOnly||isObservedT11Namespace(next);const hasData=!!gear.actualGs||gear.panelVit!==undefined||!!gear.panelStats||!!gear.affixes.length||!!gear.skillDamage;if(crossing&&hasData&&!window.confirm('切換實物版本會清除本件裝備的實測面板／詞綴／GS，其他角色、方案和已儲存資料不受影響。確定？'))return;onChange(switchObservedT11Version(gear,next));}}>
+      <label>裝備版本<select aria-label="裝備版本" value={gear.version} onChange={event=>{const next=event.currentTarget.value;if(next===gear.version)return;const crossing=manualOnly||isObservedT11Namespace(next);const hasData=!!gear.actualGs||gear.panelVit!==undefined||!!gear.panelStats||!!gear.affixes.length||!!gear.skillDamage;if(crossing&&hasData&&!window.confirm('切換實物版本會清除本件裝備的實測面板／詞綴／GS，其他角色、方案和已儲存資料不受影響。確定？'))return;const switched=switchObservedT11Version(gear,next);const evidence=ownerObservedGearEvidence(gear.itemId,next,OWNER_OBSERVED_T11);onChange(evidence?.quality===undefined?switched:{...switched,quality:evidence.quality});}}>
        {manualOnly&&!manualRegistered&&<option value={gear.version} disabled>{isObservedT11Key(gear.version)?OBSERVED_T11_LABELS[gear.version]:'實物版本'}（待登錄；原存檔保留）</option>}
        {!versions.length&&!manualOnly&&<option value="">版本未確認</option>}
        {versions.map(option=><option value={gearVersionKey(option)} key={gearVersionKey(option)}>{gearVersionLabel(option)}{observedGearVersion(item,option)&&!option.observedT11?"（Jerry 面板回報）":""}</option>)}
@@ -222,7 +224,13 @@ export function LoadoutGearEditor({latestMechanics,label,choices,gear,item,stage
      {result?.version?.hell5&&<p className="loadout-effects">地獄Ⅴ：未確認的本體與詞綴以實際面板填寫；精煉、升星不自動套用舊規則。</p>}
      {!manualOnly&&result?.version&&observedGearVersion(item,result.version)&&<p className="loadout-effects">此版本依 Jerry 遊戲面板回報供角色模擬選擇；實際取得來源待核，不自動套用個人 GS 或強化數值。</p>}
      {manualOnly&&<p className="loadout-effects">{manualRegistered?'僅本件實物；不代表圖鑑通用取得來源。未核裝備數值、GS、套裝、精煉及升星不自動計算。':'此實物版本尚未在這個站點登錄；原存檔仍保留，不套入角色數值。'}</p>}
-     {manualOnly&&manualRegistered&&<ManualObservedT11Affixes key={gear.itemId+'-'+gear.version} gear={gear} onChange={onChange}/>}
+     {manualOnly&&manualRegistered&&<fieldset className="loadout-gear-panel"><legend>已確認詞綴</legend>
+      {observedEvidence&&(observedEvidence.whole!==undefined||observedEvidence.affixMultiplier!==undefined)&&<p className="loadout-effects">{observedEvidence.whole!==undefined&&<>整件加成 ×{observedEvidence.whole}　</>}{observedEvidence.affixMultiplier!==undefined&&<>詞綴倍率 ×{observedEvidence.affixMultiplier}</>}</p>}
+      {observedEvidence?.sourceLabel&&<p className="loadout-effects">{observedEvidence.sourceLabel}</p>}
+      {observedEvidence?.difficultyAffix&&<label>難度／階級詞綴<select aria-label="已確認難度詞綴" value={gear.affixes.includes('difficulty|'+observedEvidence.difficultyAffix)?observedEvidence.difficultyAffix:''} onChange={event=>{const line=event.currentTarget.value;const other=gear.affixes.filter(entry=>readGearAffix(entry).source!=='difficulty');const next=line?[...other,'difficulty|'+line]:other;if(validObservedT11Affixes(next))onChange({...gear,actualGs:undefined,affixes:next,disabledAffixSources:gear.disabledAffixSources?.filter(x=>x!=='difficulty')});}}><option value="">選擇詞綴</option><option value={observedEvidence.difficultyAffix}>{observedEvidence.difficultyAffix}</option></select></label>}
+      {gear.affixes.filter(entry=>readGearAffix(entry).source==='difficulty').length>0&&<p className="loadout-effects">目前詞綴：{gear.affixes.filter(entry=>readGearAffix(entry).source==='difficulty').map(entry=>readGearAffix(entry).line).join('、')}</p>}
+      <details><summary>補充其他已實測詞綴</summary><ManualObservedT11Affixes key={gear.itemId+'-'+gear.version+'-'+JSON.stringify(gear.affixes)} gear={gear} onChange={onChange}/></details>
+     </fieldset>}
      {affixOptions&&(affixOptions.ordinary.length>0 || gear.affixes.some(line=>line.trim()))&&
       <GearAffixPicker key={gear.itemId+'-'+gear.version+'-'+grip} options={affixOptions} multiplier={result?.multiplier ?? 1}
        hasDifficulty={!!(result?.version?.difficulty || result?.version?.enhanced)}

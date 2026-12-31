@@ -8,7 +8,8 @@ export interface GearTierOption {tier:number;raid:boolean;difficulty?:number;hel
 export const TIER_FILTER_OPTIONS:ReadonlyArray<readonly [string,string]>=[
  ['all','全部等級'],...Array.from({length:10},(_,i)=>[String(i+1),'T'+(i+1)] as const),['unknown','等級未確認']
 ];
-export function parseTierFilter(v:string|null):string{
+export function parseTierFilter(v:string|null,allowObserved=false):string{
+ if(allowObserved&&v==='11')return '11';
  return TIER_FILTER_OPTIONS.some(([key])=>key===v)?v!:'all';
 }
 export function sourceTierOptions(source:Source,stages:Map<string,Stage>,lap?:number,verifiedOnly=true):GearTierOption[]{
